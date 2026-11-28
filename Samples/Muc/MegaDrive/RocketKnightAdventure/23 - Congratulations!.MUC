@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title BGM $BC
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Rocket Knight Adventures (U)
+#driver mucomDotNET
+#voice RKADVENT.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{r M1,1,-34,255 o4f+%5 v115 r MF0}
+#*2{M0,1,-88,255 o4f+& M0,1,-46,255 f+& M0,1,-92,255 f+}
+#*3{M1,1,-35,255 o4f+%7& M0,1,-62,255 f+24 *1}
+#*4{r M1,1,-33,255 o4f+12& *2}
+#*5{r M1,1,-34,255}
+#*6{r M1,1,-35,255}
+#*7{o4f+ v119}
+
+G C96 l96 t165 r L t165 r%234 t166 r%54
+
+J C96 l96 vm2 r L @8 p3 v119 r D-21 *3 [ f+ r ]8 *7 *5 f+%7& M0,1,-63,255 f+24
+J *1 [ f+ r ]8 *7 *4 *6 [ f+%5 *5 ]2 f+%5 *6 f+%5 *4 *1 [ f+ r ]8 *7 r *3 [ f+
+J r ]8 *7 r M1,1,-33,255 f+12& M0,1,-90,255 f+48& M0,1,-46,255 f+ *1 [ f+ r ]8
+J *7 [ *5 f+%5 ]2 *6 f+%5 *4 *5 f+%5 r *3 [ f+ r ]8 f+

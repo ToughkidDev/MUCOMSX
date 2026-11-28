@@ -1,0 +1,64 @@
+#mucom88 1.7
+#title BGM $BA
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Rocket Knight Adventures (U)
+#driver mucomDotNET
+#voice RKADVENT.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{M0,1,1,255 o7c& M0,1,-2286,255}
+#*2{M0,1,2285,255 o7c& M0,1,-1143,255 c& M0,1,-2286,255}
+#*3{r P1 E255,255,0,255,0,255}
+#*4{M0,1,3428,255 o7c& *1 c48& M0,2,2286,255 c48& *2}
+#*5{M0,1,2287,255 o7c& M0,1,-2286,255}
+#*6{o6f+%23 r g%23 r @73 p1 v127 D-4}
+
+A C96 l96 vm2 r%7 @4 p3 v101 D23 M1,1,20,255 o5f24& M0,1,5,255 f r v116 D-7
+A M1,1,69,255 g32& M0,1,35,255 g48 r D-22 M1,1,46,255 b32& M0,1,10,255 b48 r
+A D-8 M1,1,10,255 >c+%5 r v101 D-5 M1,1,1,255 d%5 r v116 D-1 M1,1,43,255
+A d32& M0,1,13,255 d48 r v101 D-12 M1,2,5,255 f%5 r v116 D-2 M1,1,8,255
+A f%7& MF0 f32& M0,3,1,255 f%13 r D0 M1,1,8,255 f+%7& MF0 f+& M0,3,1,255 f+%15
+A r @73 p1 v127 D-3 MF0 o4c%95 r
+
+B C96 l96 vm2 r%7 @4 p2 v94 D-22 M1,1,20,255 o5f+24& M0,1,5,255 f+ r p1 v109
+B D-4 M1,1,72,255 g32& M0,1,35,255 g48 r p2 D-15 M1,1,44,255 b32& M0,1,10,255
+B b48 r p1 D-4 M1,1,10,255 >c+%5 r p2 v94 D-2 M1,1,1,255 d%5 r p1 v109 D3
+B M1,1,42,255 d32& M0,1,14,255 d48 r p2 v94 D-8 M1,2,5,255 f%5 r p1 v109 D2
+B M1,1,8,255 f%7& MF0 f32& M0,4,1,255 f%13 r p2 D4 M1,1,8,255 f+%7& MF0
+B f+& M0,6,2,255 f+%15 r @73 v127 D0 MF0 o4c+%95 r
+
+C C96 l96 vm2 r @4 p3 v105 D0 MF0 o5g%5 r v90 g%5 r v105 b%5 r >c+%5 r d%5 r
+C v90 d%5 r v105 f%5 r v90 f%5 r v105 *6 o4d%95 r
+
+D C96 l96 @0 *3 v11 D-6 MF0 o5g16 v9 g16 v11 b16 c+16 d16 v9 d16 v11 D3 f16 v9
+D f16 v11 f+4 D-6 g4 E255,255,0,255,0,3 D-40 o7c16 r%90
+
+E C96 l96 @0 *3 v11 D12 MF0 o6g8 D-15 f+16 D3 f16 D-6 e16 v9 D12 g16 v11 D-4
+E d+16 v9 d+16 v11 d4 c+4 E255,255,0,255,0,3 c16 r%90
+
+F C96 l96 @0 *3 v10 D-24 MF0 o5g16 v8 g16 v10 b16 D-22 c+16 d16 v8 d16 v10 D-15
+F f16 v8 f16 v10 f+4 D-24 g4 E255,255,0,255,4,255 D32 M1,1,-2,255
+F o7c%20& M0,1,-250,255 c& M0,1,-571,255 c& M0,1,570,255 c32& M0,1,-853,255
+F c& M0,1,-1143,255 c& MF0 c& M0,1,1142,255 c48& M0,2,-1141,255
+F c48& M0,1,-2571,255 c& M0,1,1712,255 c32& M0,1,-1709,255 c& M0,1,-1999,255
+F c& M0,1,-2285,255 c& M0,1,2285,255 c& *4 c48& M0,1,2285,255 c48& *5
+F c48& M0,1,-1140,255 c& M0,1,2285,255 c& M0,1,2285,255 c& *1
+F c48& M0,2,3428,255 c48& M0,1,2285,255 c& M0,1,-2286,255 c32& M0,1,2286,255
+F c48& M0,1,2286,255 c& M0,1,-3427,255 c& M0,1,-2285,255 c& M0,2,2285,255
+F c48& M0,1,2285,255 c& *1 c& M0,1,-3428,255 c& M0,1,2284,255 c48& *5
+F c32& M0,1,2288,255 c& *4 c48& M0,1,2287,255 c
+
+G C96 l96 t192 r2. t191 r%57 t193 r%64
+
+H C96 l96 vm2 r @14 p2 v120 D4 MF0 o4g%11 r p1 D0 f+%5 r p2 f%5 r p1 e%5 r%7 p2
+H D6 d+%5 r%7 p1 D0 d%23 r p2 c+%23 r @73 v127 e%95 r
+
+I C96 l96 vm2 r @7 p3 v116 D0 MF0 o5g%5 r%7 b%5 r >c+%5 r d%5 r%7 f%5 r%7 *6
+I o4e%95 r
+
+J C96 l96 vm2 r @14 p3 v116 D0 MF0 o4g%11 r D-4 f+%5 r D-2 f%5 r D-4 e%5 r%7 D3
+J d+%5 r%7 D-4 d%23 r c+%23 r @73 p2 v127 D-2 f%95 r
