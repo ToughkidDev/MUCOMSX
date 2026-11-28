@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title BGM $25
+#composer Nihon Falcom
+#author ToughkidCST
+#comment Ys III: Wanderers from Ys (U)
+#driver mucomDotNET
+#voice YS3WANDR.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{r D8 o6e%31 r e%31 r o4f%31 r o6e%31 r e%31 r}
+#*2{r D12 M21,3,-11,2 o5b%31 r D6 M21,3,-5,2}
+#*3{r D8 o6e%31 r}
+#*4{r%7 P1 E255,255,0,255,0,255 v10 D12 M19,1,-18,4}
+#*5{r D6 o4c%31 *3 e%31 r D11 o3a%31 *1 d%31 r D6}
+#*6{M21,3,-11,2 o6b%31}
+#*7{o4c%31 *1 o4g%31 r o6d%31 r d%31 *5 c%31}
+#*8{M21,3,-5,2 o6a%31 r}
+#*9{D12 M17,3,-36,2}
+#*10{M17,3,-35,2 o5d3}
+#*11{M17,3,-36,2 o5c3}
+#*12{D9 M21,3,-5,2}
+
+A C96 l96 vm2 r @5 p1 v107 D6 M21,3,-5,2 *7 *2 <c%31 r o6c%39 r
+
+B C96 l96 vm2 r16 @5 p2 v99 D6 M17,3,-5,2 *7 r D12 M17,3,-11,2 <b%31 r D6
+B M17,3,-5,2 <c%31 r o6c%34 r
+
+C C96 l96 vm2 r%33 @5 p3 v99 D12 *6 r b%31 r%33 *8 a%31 r%33 *6 r b%31 r%33 D6
+C M21,3,-5,2 >c%31 r D12 *6 r%33 *8 a%31 r%33 a%31 r a%31 r *6 r *8 D9 g%31 *3
+C >e%39 r
+
+D C96 l96 @0 *4 o5e%64 MF0 g6 D21 f6 *9 e3 *10 D14 *11 M17,3,-18,2 <b3 *11 d3
+D D12 e3 r3 M19,1,-18,4 e%64 M17,3,-18,2 <b3 D14 *11 D29 M17,3,-18,2 <a3 D26
+D M17,3,-36,2 >d3 D14 c3 b3 r3 D12 g3 D32 M19,1,-36,4 >c2.
+
+E C96 l96 @0 *4 o5g%64 MF0 b6 D38 a6 *9 g3 D21 f3 D12 e3 *10 M17,3,-36,2 e3 D21
+E f3 D12 g3 r3 g3 D14 c3 d3 D12 e3 D14 c3 D29 M17,3,-18,2 <a3 *9 >e3 g3 r3 *10
+E M19,1,-18,4 e2.
+
+G C96 l96 t199 r%101 [ t198 r%75 t199 r%202 ]2 t198 r%76 t199 r%20
+
+H C96 l96 vm2 r @6 p3 v111 D8 M21,3,-5,2 o6e%63 r MF0 g%15 r f%15 r M21,3,-5,2
+H e%31 r d%31 r D6 c%31 *2 >c%31 r d%31 r D8 e%31 r%33 e%63 *2 >c%31 r D11
+H <a%31 r D7 >d%31 r c%31 r D12 M21,3,-11,2 <b%31 r%33 *12 >g%31 r D6
+H M22,2,-5,2 >c%71 r
+
+I C96 l96 vm2 r @6 p3 v111 *12 o6g%63 r D12 MF0 b%15 r a%15 r *12 g%31 r f%31
+I *3 d%31 r e%31 r f%31 r g%31 r%33 g%31 r D6 c%31 r d%31 *3 D6 c%31 r D11
+I <a%31 *3 g%31 r%33 d%31 r M22,2,-5,2 e%71 r

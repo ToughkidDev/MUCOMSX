@@ -1,0 +1,90 @@
+#mucom88 1.7
+#title BGM $15
+#composer Nihon Falcom
+#author ToughkidCST
+#comment Ys III: Wanderers from Ys (U)
+#driver mucomDotNET
+#voice YS3WANDR.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5g D11 a+ D7 >d e D9 g}
+#*2{D11 o6a f+ D7 d c+ D11 <a}
+#*3{D8 o6e d D11}
+#*4{*1 D11 o6a+ a f+ b a D7 >d c+}
+#*5{D21 o4g D9 a+ >d D12 e g}
+#*6{o4b D7 >d e D11 g+ b}
+#*7{r96 D9 o4g%95 r96 f+%95 r96 f+%95 r96}
+#*8{o5e d}
+#*9{D38 o5a D20 f+ d D-22 c+ D29 <a}
+#*10{o5a+ D9 g}
+#*11{D11 o6a+ D9 g}
+#*12{D7 o5d e D9}
+#*13{M21,3,-11,2 o4b%95 r96 M21,3,-5,2 a%95 r96 D7 d%95 *7}
+#*14{D8 o7e d D7 c+}
+#*15{D11 M21,3,-5,2 o4a%47 r96 a%47 r96 D7 >d%47 r96 d%47 r96}
+#*16{*8 D11 o4a f+ *3 *10 D8 *8 D11 <a+ D9 g}
+#*17{*11 D8 o6e D7 c+ D11 *10 D8 *8 e *4 e}
+#*18{*16 D7 o6c+ D12 <b a D8 *8 D7 c+ D11 <a}
+#*19{D30 o6e d}
+#*20{r96 D11 o4a+%95 r96 a%95 r96 D7}
+#*21{D18 o5a+ D38 a D20 f+ b D38 a >d D32}
+#*22{o6f *3 *10 *12 *4 e d D9 g f+ D12}
+#*23{o7d D10 f+ D7 d c+ *2 *12 *1 D11 a+}
+#*24{o4g D11 a+ *12 g f+ D8 *8 *1 f+ *3}
+#*25{*13 D11 o4a+%95 r96 D9 g%95 r96 a%95 r96 a%95 r96 D11}
+#*26{*14 D11 o6a D8 e d D7 c+ D12 <b g+}
+#*27{MF0 o6d D12 <b g+ D9 f D7 d D12 <b}
+#*28{*22 o7b a D9 g f+ *14 *17 *23 D7 d}
+#*29{o6f+ *3 <a f+ D8 *18 D8 e d e D11}
+#*30{D9 o4f D7 o6d c+ *2 f+ D7 o7d *11 *28}
+#*31{D7 *27 o4g+ *30 c+ e d D9 f D8 e}
+#*32{D12 *25 o4a+%95 *7 g%95 r96 g%95 r96 D7 d%95 *20}
+#*33{D18 o5a+ D12 g}
+#*34{o5c+ D11 <a f+ D7 d c+ e d D10}
+#*35{o6g f *2 f+ D7 d *34 f+ D8 e}
+#*36{D9 o4a+ D21 g}
+#*37{*15 o5c+%47 r96 c+%47 r96 D11 <g+%47 r96 g+%47 r96}
+#*38{D8 o4d}
+#*39{t198 r%75 t199}
+#*40{D11 *10 D7 o5d D11 <a+ D7 >d}
+#*41{*32 o5d%95 r96 c+%95 r96 D11 <g+%95 r96}
+#*42{D12 *8}
+#*43{@43 p3 v111}
+#*44{P1 E255,255,0,255,0,255 v10}
+#*45{D-22 o5c+}
+#*46{*38 o4e *5 *21 c+ *19}
+
+A C96 l8 vm2 r96 *43 *37 L *43 *41
+
+B C96 l8 vm2 r%25 @43 p3 v99 *37 L @43 p3 v99 *41
+
+C C96 l8 vm2 r96 *43 D10 M21,3,-5,2 o4f+%47 r96 f+%47 r96 a+%47 r96 a+%47 r96
+C a%47 r96 a%47 r96 D7 d%47 r96 d%47 r96 L *43 D9 M21,3,-5,2 f%95 r96 f+%95 r96
+C D11 <a+%95 r96 D8 >e%95 r96 d%95 r96 d%95 r96 g%95 r96 d%95 r96 f+%95 r96
+C f+%95 r96 g%95 r96 D11 <a+%95 r96 D7 [ >d%95 r96 ]4 D11 <a+%95 r96 D9 >g%95
+C r96 f+%95 *20 d%95 r96
+
+D C96 l8 @0 r%21 *44 D20 MF0 o6a f+ *19 D38 <a D20 f+ *42 D0 >a+ D12 g *19 *33
+D *8 D20 >a *19 D32 c+ D38 <a *42 *45 D14 <b D12 g+ *38 <b >d e g+ b L *44 D26
+D MF0 >d D14 <b D12 g+ f *38 <b g+ f D26 o5d *45 *9 D11 f+ o6d *33 D21 f *42
+D *36 *46 D12 g D20 f+ D-13 b D20 a D12 g D20 f+ *19 D32 c+ *33 e *45 *36 D12 e
+D *46 D20 f+ d D32 c+ *9 *38 e *5 D18 a+ d *45 *42 D21 f D12 e g D21 f *9 D11
+D f+ *38 c+ D15 <a D7 f+ d c+ e d f+ e g a+ >d e D21 g D11 f+ e *38 *5 D20 f+
+D *42 *33 d g d *36 *38 <a+ >d [ D21 g D9 a+ ]2 >d D20 f+ *42 D29 <a D11 f+ e
+D *38 D15 <a D7 f+ *42 *36 D12 e *38 <a+ g *45 D14 <b D29 a D12 e *38 c+ D15 <a
+D D8 e d e g+ b >d e g+ b
+
+G C96 l8 t199 r%102 *39 r%201 t198 r%31 L t198 r%37 t199 r%202 t198 r%76 t199
+G r%204 *39 r%202 t198 r%76 t199 r%203 [ *39 r%202 ]2 t198 r%76 t199 r%204 *39
+G r%128
+
+H C96 l8 vm2 r32 @6 p2 v116 D11 MF0 o7a f+ D8 e d D11 <a f+ *3 >a+ D9 g D8 e d
+H *11 *3 >a *26 D7 d D12 *6 L @6 p2 v116 *31 *35 *24 a+ [ D9 g D7 d ]2 *40 [ D9
+H g D11 a+ ]2 D7 >d D10 *29 g+ *6
+
+I C96 l8 vm2 r32 @6 p1 v111 D10 MF0 o7f+ D7 d D11 <a f+ *3 <a f+ D9 o7g D8 e
+I *11 *3 *10 r o7a *26 D7 d D12 *6 L @6 p1 v111 *31 *35 *24 a+ [ D9 g D7 d ]2
+I *40 [ D9 g D11 a+ ]2 D7 >d D10 *29 g+ *6
