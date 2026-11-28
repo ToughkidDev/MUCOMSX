@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title BGM $93
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Teenage Mutant Ninja Turtles: The Hyperstone Heist (U)
+#driver mucomDotNET
+#voice TMNTHH.DAT
+#pcm TMNTHH93.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o1b @11 D21119 b48}
+#*2{P1 E255,255,0,255,0,255 v10 D3 MF0 o4f+8}
+#*3{@15 D11690 o1b}
+#*4{@2 D20542 o1b48 @14}
+#*5{@17 D11598 o1b}
+#*6{o3b%5 r}
+
+A C96 l96 vm2 r @6 p3 v117 D6 MF0 [ *6 ]7 D-4 >d%10 r48 [ d%5 r ]5 e%10 r48 D6
+A [ *6 ]4 D0 a%10 r48 D6 b%10 r%14 *6 *6 b%10 r48
+
+B C96 l96 vm2 r @24 p3 v107 D2 MF0 o6f+%7 r%5 g+%7 r%5 f+24 r48 f+24 r48 g+24
+B r48 a%7 r%5 a24 r48 b%7 r%5 >d%7 r%5 e%7 r%5 [ <b24 r48 ]4 a%7 r%5 b%7 r%17
+B b24 r48 b24 r48 b%7 r%5
+
+C C96 l96 vm2 r @26 p3 v112 D6 MF0 [ *6 ]7 D0 >a%11 r D-4 [ d%5 r ]5 D0 b%11 r
+C D6 [ *6 ]4 D0 a%11 r D6 b%11 r%13 *6 *6 b%11 r
+
+D C96 l96 @0 r%43 *2 f+16 g+8 a8 b8 v11 [ f+16 ]4 e8 f+8 r8 f+16 f+16 f+16
+
+E C96 l96 @0 r *2 g+8 f+16 f+16 g+16 a8 a16 b8 >d8 D-6 e8 r32 [ b16 ]4 D2 a8 b8
+E r8 b16 b16 b16
+
+G C96 l96 t191 r%61 t192 r%120
+
+H C96 l96 vm2 r%10 @24 p1 v102 D-2 MF0 o6f+%11 r p2 g+%11 r p3 f+%5 r p1 f+%5 r
+H p2 g+%5 r p3 D-5 a%11 r p1 a%5 r p2 b%11 r p3 D-2 >d%11 r p1 e%11 r p2 D-4
+H <b%5 r p3 b%5 r p1 b%5 r p2 b%5 r p3 a%11 r p1 b%11 r%13 p2 b%5 r p3 b%5 r p1
+H b48 r
+
+I C96 l96 vm2 r @61 p3 v120 D6 MF0 o3b%38 r D-4 >d%29 r d%11 r e%11 r v114
+I M1,1,14,255 e8& M0,3,67,255 e24& M0,1,16,255 e12& M0,1,24,255
+I e16& M0,1,17,255 e16& MF0 e& M0,1,20,255 e%11& M0,1,4,255 e r%11 @24 v104 D0
+I MF0 [ o6b%5 r ]3
+
+K C96 l96 p3 @2 v62 D21275 o1b @21 D11303 *1 @22 D11603 b *3 *4 D11600 b @11
+K D17441 b @16 D4139 b *3 @3 D19141 b12 @13 D19589 b32 *5 @7 D15144 b48 @14
+K D4461 *1 @16 D5270 b @7 D15144 b48 @14 D2600 *1 @16 D11677 b @5 D18914 b16
+K @12 D13998 b48 @14 D2019 *1 @16 D4139 b @15 D6032 b @20 D11434 b @19 D10099 b
+K r32 *4 D3828 *1 *3 @3 D18663 b12 @13 D18598 b32 *5 @1 D18624 b16 @5 D18914
+K b16 *4 D3828 b @11 D21119 b @16 D3528 b *3 @18 D19136 b @20 D11434 b @19
+K D10840 b r32 @6 D19618 b16 @1 D17176 b16 b16 @4 D17733 b16 @9 D17558 b12 @13
+K D17500 b32 @17 D11227 b @4 D17733 b%7 r @13 D17500 b32 @17 D-42 b r8 @6
+K D21114 b16 @10 D19493 b16 @8 D19362 b%7 @13 D20485 b24 *5 r
