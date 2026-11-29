@@ -89,6 +89,19 @@ apart (a gain for each band, so the recording's own tone does not count). In eve
 6.35 dB), and the same, 5.7 to 6.2 dB, for the loud and the middling SSG notes; only the
 quietest quarter, 17 dB and more below the loudest, comes out at 4.3 dB, within the
 recording's noise. (It was -4, 2 dB, by ear.)
+In songs that play the OPNA together with the MSX's own chips it sets the SCC, the MSX PSG
+and MSX-MUSIC to -20 (10 dB, ×0.32): with a YM2608 cartridge in an MSX the MSX's chips sound
+9.6 dB quieter against the OPNA than in the emulator, where the OPNA's rhythm was nearly lost
+under the SCC. (A key ending in `with` and a chip counts only for songs that also play that
+chip: `'K051649 with YM2608'`.) Measured the same way on a recording of Snatcher "Theme of
+Snatcher (Part 1) - OPNA Rhythm" (OPNA rhythm with the MSX's SCC and PSG, MUCScope on an MSX
+turbo R with a YM2608 cartridge), fitted as a sum of the rhythm, SCC and PSG rendered apart:
+the rhythm against the SCC is 9.1 to 10.6 dB louder than here in every band from 0.1 to 7 kHz
+where it has a tenth of the sound or more (9.6 dB over all bands). The song has no FM and no
+MSX-MUSIC, so the MSX's chips are lowered together, taking the difference as the cartridge's
+output against the MSX's. The MSX's chips are lowered rather than the OPNA raised: MDSound
+raises a whole chip by only about 6 dB, and a louder OPNA would clip. Songs for the OPNA alone
+or the MSX alone are left as they are; songs with both play 10 dB quieter on the MSX side.
 `src/Engine/ChannelScope.cs` reads each channel's output from inside the chip emulators for
 the oscilloscope view.
 `src/Engine/MsxTrace.cs` recovers the source positions of MUCOMSX songs for the playback

@@ -8,9 +8,12 @@ using Kind = MDSound.MDSound.enmInstrumentType;
 // Balance settings use: a whole chip (SetVolume) or one part of it (SetVolumeYM2608PSG …).
 // The emulators set these back only when a chip is initialised.
 //   Set("YM2608 SSG=-4;YM2413=-2")
+// An entry ending in "with" and another chip counts only for songs that also play that chip:
+//   Set("K051649 with YM2608=-19")   the SCC 9.5 dB quieter, in songs that also play the OPNA
+// YM2413 also names MDSound's emu2413 (YM2413emu), the OPLL the MUC engine plays.
 public static class ChipLevels
 {
-    static readonly List<(Kind kind, string part, int volume)> levels = new();
+    static readonly List<(Kind kind, string part, int volume, Kind? with)> levels = new();
 
     // The parts each chip has (MDSound's per-part setters).
     static readonly Dictionary<Kind, Dictionary<string, Action<MDSound.MDSound, byte, int>>> parts = new()
@@ -34,22 +37,43 @@ public static class ChipLevels
             string[] kv = entry.Split('=');
             if (kv.Length != 2 || !int.TryParse(kv[1].Trim(), out int volume)) continue;
             string[] name = kv[0].Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            Kind? with = null;
+            if (name.Length >= 3 && name[^2] == "WITH")
+            {
+                if (!Enum.TryParse(name[^1], true, out Kind other)) continue;
+                with = other; name = name[..^2];
+            }
             if (name.Length is < 1 or > 2 || !Enum.TryParse(name[0], true, out Kind kind)) continue;
             string part = name.Length == 2 ? (name[1] == "PSG" ? "SSG" : name[1]) : "";
             if (part != "" && !(parts.TryGetValue(kind, out var p) && p.ContainsKey(part))) continue;
             volume = Math.Clamp(volume, -192, 20);
-            levels.Add((kind, part, volume));
-            taken.Add($"{kind}{(part == "" ? "" : " " + part)}={volume}");
+            levels.Add((kind, part, volume, with));
+            taken.Add($"{kind}{(part == "" ? "" : " " + part)}{(with is Kind w ? " with " + w : "")}={volume}");
         }
         return string.Join(";", taken);
     }
 
     public static void Apply(MDSound.MDSound mds)
     {
-        foreach (var (kind, part, volume) in levels)
+        var playing = Kinds(mds).ToHashSet();
+        if (playing.Contains(Kind.YM2413emu)) playing.Add(Kind.YM2413);
+        foreach (var (kind, part, volume, with) in levels)
         {
-            if (part == "") { mds.SetVolume(kind, volume); continue; }
+            if (with is Kind w && !playing.Contains(w)) continue;
+            if (part == "")
+            {
+                mds.SetVolume(kind, volume);
+                if (kind == Kind.YM2413) mds.SetVolume(Kind.YM2413emu, volume);
+                continue;
+            }
             for (byte id = 0; id < 2; id++) parts[kind][part](mds, id, volume);
         }
+    }
+
+    // The chips the song plays (MDSound keeps them in a private field).
+    static IEnumerable<Kind> Kinds(MDSound.MDSound mds)
+    {
+        var field = typeof(MDSound.MDSound).GetField("insts", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        return field?.GetValue(mds) is MDSound.MDSound.Chip[] insts ? insts.Where(c => c != null).Select(c => c.type) : Enumerable.Empty<Kind>();
     }
 }

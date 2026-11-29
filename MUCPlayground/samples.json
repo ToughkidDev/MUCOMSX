@@ -367,6 +367,22 @@
   ]
  },
  {
+  "name": "SpaceHarrier_32X",
+  "dir": "../Samples/Muc/MegaDrive/SpaceHarrier_32X/",
+  "songs": [
+   "03 - Theme.MUC",
+   "04 - Squilla.MUC",
+   "05 - Ida.MUC",
+   "06 - Godarni.MUC",
+   "08 - Battle Field (Bonus Stage).MUC",
+   "09 - Syura.MUC",
+   "10 - Valda.MUC",
+   "11 - Stanray.MUC",
+   "12 - Lake Side Memory (Ending).MUC",
+   "13 - Winner's Song (Name Entry).MUC"
+  ]
+ },
+ {
   "name": "TMNT_Hyperstone_Heist",
   "dir": "../Samples/Muc/MegaDrive/TMNT_Hyperstone_Heist/",
   "songs": [
@@ -789,6 +805,40 @@
   ]
  },
  {
+  "name": "Snatcher",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Snatcher/",
+  "songs": [
+   "01 Team Metal Slave (Logo).MUC",
+   "02 Bio Hazard Snatcher (Part A).MUC",
+   "03 Bio Hazard Snatcher (Part B).MUC",
+   "04 Squeak!!.MUC",
+   "05 Twilight of Neo Kobe City.MUC",
+   "06 Evil Ripple.MUC",
+   "08 Pleasure of Tension.MUC",
+   "09 Theme of Snatcher (Part 1) - OPNA Rhythm.MUC",
+   "09 Theme of Snatcher (Part 1).MUC",
+   "10 Creeping Silence.MUC",
+   "12 Criminal Omen.MUC",
+   "14 Endless Pursuer.MUC",
+   "15 Danger Dance... and Justice for All (Type 1).MUC",
+   "17 Lament for the Death.MUC",
+   "18 Innocent Girl.MUC",
+   "19 Theme of Jaime.MUC",
+   "20 Jingle Bell 2042.MUC",
+   "21 Decadance Beat (Outside).MUC",
+   "22 Decadance Beat.MUC",
+   "28 Midnight Science (Part 1).MUC",
+   "29 Midnight Science (Part 2).MUC",
+   "31 Faded Memories.MUC",
+   "35 Theme of Junker.MUC",
+   "39 Spreading Diehard.MUC",
+   "40 Restoration.MUC",
+   "41 Theme of Randam.MUC",
+   "54 SOUNDTEST1.MUC",
+   "55 SOUNDTEST2.MUC"
+  ]
+ },
+ {
   "name": "SpaceManbow",
   "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/SpaceManbow/",
   "songs": [
@@ -808,6 +858,28 @@
    "13 Moan (Final Boss).MUC",
    "14 Memoire (Ending).MUC",
    "15 Disappearance (Game Over).MUC"
+  ]
+ },
+ {
+  "name": "Treasure_of_Usas",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Treasure_of_Usas/",
+  "songs": [
+   "01 Play Start.MUC",
+   "02 Introduction - Temple Selection.MUC",
+   "03 Pegu Ruins (Neutral).MUC",
+   "07 Dunhuang Ruins (Neutral) (81).MUC",
+   "07 Dunhuang Ruins (Neutral) (85).MUC",
+   "11 Alchi Ruins (Neutral).MUC",
+   "15 Hunza Ruins (Neutral).MUC",
+   "19 Agra Ruins (Neutral) - OPNA Rhythm.MUC",
+   "19 Agra Ruins (Neutral).MUC",
+   "23 Boss Temple.MUC",
+   "24 Boss Fight (87).MUC",
+   "24 Boss Fight (88).MUC",
+   "25 Onwards to the Next Ruins.MUC",
+   "26 Ending.MUC",
+   "27 Player Dead.MUC",
+   "28 Game Over.MUC"
   ]
  },
  {
