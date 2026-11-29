@@ -243,12 +243,24 @@ public static class MucEngine
     // "Error line 3 (code 19): PCM file in #pcm tag not found\n> #pcm X.BIN" (MucoMsxSourceRules)
     // as a message on that row, with the code as MucoMSX numbers it.
     // "Error, line unknown (code 20): K part needs a #pcm tag" has no row.
+    // MucoMSX's code 9 has no line and one text for every error of the MSX grammar; the compiler
+    // puts the reason it found on the next row, from MDPlayer4Mac v0.3.7 with the row as written
+    // when it knows it ("line 72: PSGS: …"). That reason follows the message, and its row is the
+    // message's place. (The rows after other codes are the source row MucoMSX shows: not repeated.)
     static CompileMessage Refusal(string text)
     {
-        var m = System.Text.RegularExpressions.Regex.Match(text, @"^Error,? line (\d+|unknown) \(code (\d+)\): ([^\n]*)");
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"^Error,? line (\d+|unknown) \(code (\d+)\): ([^\n]*)(?:\n(.*))?",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
         if (!m.Success) return new(-1, -1, text);
         int row = int.TryParse(m.Groups[1].Value, out int r) ? r : -1;
-        return new(row, row > 0 ? 1 : -1, m.Groups[3].Value, "MSX" + m.Groups[2].Value);
+        string message = m.Groups[3].Value, reason = m.Groups[4].Success ? m.Groups[4].Value.Trim() : "";
+        if (m.Groups[2].Value == "9" && reason.Length > 0)
+        {
+            var at = System.Text.RegularExpressions.Regex.Match(reason, @"^line (\d+): (.*)$", System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (at.Success && row < 0) { row = int.Parse(at.Groups[1].Value); reason = at.Groups[2].Value; }
+            message += ": " + reason.Replace('\n', ' ');
+        }
+        return new(row, row > 0 ? 1 : -1, message, "MSX" + m.Groups[2].Value);
     }
 
     // The tempo byte of a MUB8's DATA block (DATA + 5), as MucoMsxMubWriter sets it for a

@@ -166,13 +166,13 @@ dotnet workload install wasm-tools   # .NET 8 SDK
 MUCPlayground/src/build.sh
 ```
 
-`build.sh` checks out MDPlayer4Mac at the pinned commit (v0.3.4), publishes `src/Web` and
+`build.sh` checks out MDPlayer4Mac at the pinned commit (v0.3.7), publishes `src/Web` and
 `src/VgmWeb`, and copies only the files the browser loads into `engine/` (about 11 MB, 4.2 MB
 compressed) and `engine-vgm/` (about 20 MB, 7.3 MB compressed); AOT compilation takes a
 few minutes. Run it again after
 adding samples to refresh `samples.json`.
 
-### MucoMSX native core fixes in MDPlayer4Mac v0.2.6 to v0.3.4
+### MucoMSX native core fixes in MDPlayer4Mac v0.2.6 to v0.3.7
 
 MDPlayer4Mac v0.2.6 took these fixes and additions from MUCPlayground
 ([ToughkidDev/MDPlayer4Mac#1](https://github.com/ToughkidDev/MDPlayer4Mac/pull/1), tests in
@@ -233,6 +233,8 @@ refused as MucoMSX refuses them, `Templates/6_Demos/Killer_Coast_Land_OPNA_Arran
 (`MSX9`, 16,550 bytes) and `VRC6/Madara/09ABYSPY.MUC` (`MSX16`), and were taken out of the samples.
 
 MDPlayer4Mac v0.3.3 fixes v0.3.2 failing to open a song next to a `MUCOMPCM.BIN` with samples (its 8.3 lookup found that file for the driver's default banks of the other chips; MUCPlayground's own file lookup already left those names out). The engine is built from it; compiling and playing are as with v0.3.2, and all 459 sample MUCs play in the page.
+
+MDPlayer4Mac v0.3.7 takes an instrument program (`?IM`'s `?FD`) written over several PSGS rows as MUC2MUB does: its later rows refused `?XPperiod,level,1` and levels 13 to 15, which only a program takes, with code 9, because the program the definition belongs to was not carried over to the next row. Reported with 15 MUCs of The Treasure of Usas made by ROM2MUC: 11 were refused, and all 15 now compile to MUC2MUB's MUBs byte for byte; the 1,074 MUCs of `Samples` compile as with v0.3.6. A refusal of the MSX grammar (code 9, which MucoMSX gives without a line for every such error, and which this page explained only as a score over 14,976 bytes) now shows the compiler's reason after the message, and goes to its row when the compiler names it (`line 72: PSGS: …`, from v0.3.7): `Refusal` in `src/Engine/MucEngine.cs` dropped that reason before. The engine also takes v0.3.5 and v0.3.6 with it: MSX chip rows start in phase with the OPNA rows, the MSX-MUSIC block is sent when it changes under a held note, and a standard row with a loop ends with the jump alone as in MUC2MUB (of `Samples`, the 11 PsychoWorld_FM songs compile to other MUBs for it; the others as before).
 
 MDPlayer4Mac v0.3.4 writes a slide tied on to its own first note as it reads: `{ff+}32 &f16.` was compiled with the tied note joined to the slide's note (one note of 12 clocks, the pitch left where the slide stopped) and is now the slide, the tie and the note (`FF F9 35 36 03 00 03 35 FD 09 35`), as it already was with a command between the `&` and the note. MucoMSX's compiler joins that tied note to the last plain note it compiled and is to change the same way; until it does, MUCPLAY and this page play such a MUC differently (the MGS and MDX converters do not write the form). On FM and MSX-MUSIC parts the driver sets no pitch for a tied note of the same name, so the pitch stays where the slide stopped, as on the MSX; SSG and SCC parts go back to the first note. The engine is built from it; 767 of the 768 sample MUCs compile to the same bytes as with v0.3.3 and play in the page. The 768th, `113 Athletic.muc`, compiled with neither: it plays voice `@68`, and its `YOSHISIS.DAT` held 68 voices (`@0`–`@67`), which v0.3.3 reported as an index error (MUCPLAY reads zeros for such a voice and plays the parts silent). With the voice file that has `@68` it compiles and plays, in the page and with MUCPLAY alike (558 FM notes within 5 ms of this engine's in the emulator). v0.3.4 stops on a voice number past the end of the `#voice` file with the voice-not-found message (E0492) and says which voice it is and which the file has (`(@68: the voice file has @0 to @67)`); the page points at the row and explains it.
 
