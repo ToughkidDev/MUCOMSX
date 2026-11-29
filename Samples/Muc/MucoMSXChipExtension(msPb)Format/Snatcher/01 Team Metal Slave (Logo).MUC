@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title Team Metal Slave (Logo)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0109).
+
+?WS0,7,1
+?WS1,4,1
+?WS2,6,1
+?WS3,5,1
+MSXD ?XU7 v0 ?XT4 o6 L c%1 c%1 c+%1 c+%1 d%1 c+%1 c+%1 c%1 c%1 c%1 c+%1 c+%1
+MSXD d%1 c+%1 c+%1 c%1 !
+MSXE ?XU7 v0 ?XT1 r%1 ?EA0,$34 v7 ?ET5 ?EP2,$07,$71 o4 L c%1 g%1 f%1 g%1 a+%1
+MSXE g%1 f%1 g%1 f%1 g%1 a+%1 o5 c%1 f%1 e%1 c%1 o4 a+%1 o5 c%1 o4 g%1 f%1 g%1
+MSXE a+%1 g%1 f%1 g%1 f%1 g%1 a+%1 o5 c%1 f%1 e%1 c%1 o4 a+%1 !
+MSXF ?XU7 v0 ?XT1 r%1 v7 ?ET0 ?EP2,$0A,$F0 L o4 c%1 c%1 o5 c%1 o4 c%1 c%1 c%1
+MSXF g%1 c%1 o3 a+%1 a+%1 o4 a+%1 o3 a+%1 a+%1 a+%1 f%1 a+%1 !
+SCCA ?XU7 ?XT1 v15 L @1 ?ET0 ?EP2,$09,$60 o2 c%1 c%2 c%2 c%1 g%1 c%1 o1 a+%1
+SCCA a+%2 a+%2 a+%1 f%1 a+%1 !
+SCCB ?XU7 ?XT1 v10 o3 L @3 ?EA0,$34 ?ET7 ?EP2,$07,$71 c%1 g%1 f%1 g%1 a+%1 g%1
+SCCB f%1 g%1 f%1 g%1 a+%1 o4 c%1 f%1 e%1 c%1 o3 a+%1 o4 c%1 o3 g%1 f%1 g%1 a+%1
+SCCB g%1 f%1 g%1 f%1 g%1 a+%1 o4 c%1 f%1 e%1 c%1 o3 a+%1 !
+SCCC ?XU7 ?XT1 v12 L @0 ?ET0 ?EP2,$0A,$F0 o3 c%1 c%1 o4 c%1 o3 c%1 c%1 c%1 g%1
+SCCC c%1 o2 a+%1 a+%1 o3 a+%1 o2 a+%1 a+%1 a+%1 f%1 a+%1 !
+SCCD ?XU7 ?XT1 v9 o4 L @2 ?MV0,$61 ?MW16 ?ET0 ?EP2,$09,$40 ?EL2 g%1 o5 c%1 r%1
+SCCD c%3 o4 g%1 a%1 a+%1 a%1 g%1 f%1 e%1 d%1 c%1 o3 a+%1 o4 c%6 o3 g%1 a%1 a+%1
+SCCD f%1 g%1 a+%1 o4 c%1 d+%1 f%1 a+%1 !
+SCCE ?XU7 v0 ?XT1 @2 ?MV0,$61 ?MW16 r%2 ?DB1 ?EL2 v6 o4 L ?ET0 ?EP2,$09,$21 g%1
+SCCE o5 c%1 r%1 c%3 o4 g%1 a%1 a+%1 a%1 g%1 f%1 e%1 d%1 c%1 o3 a+%1 o4 c%6 o3
+SCCE g%1 a%1 a+%1 f%1 g%1 a+%1 o4 c%1 d+%1 f%1 a+%1 !
+PSGS ?XD0={ ?XM2,1 ?GS$09,1 ?GH$01 ?GL$A0 ?XP1104,9 ?XP1536,9 ?XP1792,9
+PSGS ?XP2048,9 ! }
+PSGS ?XD1={ ?XM1,1 ?NP1 ?XS$09 ! }
+PSGS ?XD2={ ?XM2,1 ?XP560,10 ?XM1,1 ?NP5 ?XS$0A ?NP6 ?XS$09 ?NP8 ?XS$08 ?NP4
+PSGS ?XS$07 ?XM1,5 ?NP10 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$01 ! }

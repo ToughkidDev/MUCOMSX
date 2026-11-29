@@ -1,0 +1,85 @@
+#mucom88 1.7
+#title Decadance Beat (Outside)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,0,1
+?WS1,15,1
+?WS2,16,1
+?WS3,17,1
+?WS4,18,1
+?WS5,19,1
+?WS6,20,1
+?WS7,21,1
+?WS8,22,1
+?WS9,23,1
+?WS10,24,1
+?WS11,25,1
+?WS12,26,1
+?WS13,27,1
+?WS14,28,1
+?WS15,29,1
+?WS16,4,1
+?WS17,8,1
+?WS18,30,1
+?WS19,31,1
+?WS20,32,1
+?WS21,33,1
+?WS22,6,1
+?WS23,5,1
+?WS24,9,1
+?WS25,34,1
+?WS26,10,1
+?WS27,35,1
+?WS28,36,1
+?WS29,37,1
+?WS30,38,1
+?WS31,39,1
+?WS32,2,1
+?WS33,2,1
+?WS34,2,1
+?WS35,2,1
+?WS36,2,1
+?WS37,2,1
+?WS38,2,1
+?WS39,2,1
+?WS40,2,1
+?WS41,2,1
+?WS42,2,1
+?WS43,2,1
+?WS44,2,1
+?WS45,2,1
+?WS46,2,1
+MSXD ?XU7 v0 ?XT4 o5 L [ c%1 c%1 c%2 c%2 c%1 c%2 c%2 c%1 c%2 c%1 c%1 ]8 c%4 c%4
+MSXD ?XT2 ?XM1,1 [ ?NP31 ?XS$04 ?NP30 ?XS$03 ?NP24 ?XS$04 ?NP28 ?XS$04 ?NP30
+MSXD ?XS$04 ?NP31 ?XS$04 ?NP0 ?XS$03 ]8 ?XT4 o5 c%4 c%4 c%1 c%1 c%1 c%1 c%2 c%1
+MSXD c%1 !
+MSXE ?XU1 ?XT1 L [ ?XU7 ?EP2,$0A,$F0 v5 ?ET0 ?EL2 o2 e%2 e%2 ?XU1 ?EP2,$01,$23
+MSXE o3 e%3 d+%4 d%3 c+%4 c%3 o2 b%4 a%3 a%4 ?XU7 a%3 g%3 d%1 g%1 ]8 ?EL1
+MSXE ?EP2,$37,$71 e%4 e%4 e%1 e%1 e%1 e%1 e%1 e%1 e%1 e%1 e%4 e%4 o1 b%4 o2 d%4
+MSXE !
+SCCB ?XU1 ?XT1 L [ ?WM- @16 ?XU7 ?EP2,$0A,$F0 v11 ?ET0 ?EL2 o1 e%2 e%2 ?XU1
+SCCB ?WM- @32 ?EP2,$01,$23 o2 e%3 d+%4 d%3 c+%4 c%3 o1 b%4 a%3 a%4 ?XU7 ?WM-
+SCCB @16 ?EP2,$0A,$F0 a%3 g%3 d%1 g%1 ]8 ?WM16,6 v3 ?EP2,$17,$71 o2 e%4 e%4
+SCCB ?WM- @16 ?EP2,$0F,$F0 v8 e%1 e%1 e%1 e%1 e%1 e%1 e%1 e%1 ?WM16,6 v3
+SCCB ?EP2,$17,$71 e%4 e%4 ?WM- @16 ?EP2,$0A,$40 v11 o1 b%4 o2 d%4 !
+SCCC ?XU1 ?XT1 L [ ?WM- @16 ?MV0,$7F ?MW15 ?EL1 ?XU7 ?EP2,$31,$14 v8 ?ET0
+SCCC ?DS31,15 o2 g%6 ?DS- o3 e%16 ?EP- v1 e%2 v8 ?EP2,$09,$30 d%1 d%2 d%2 d%1
+SCCC g%2 b%2 f+%2 a%2 e%1 g%2 g%1 f+%2 e%2 e%1 g%1 ?XU1 e%3 d%4 ?XU7 e%1 o2 b%1
+SCCC o3 d%1 o2 a%1 g%2 e%1 o1 e%1 o2 d%1 e%1 o1 e%2 e%1 o2 d%1 e%1 ?EL0 ]2
+SCCC ?WM0,5 ?EP2,$17,$11 v4 o4 e%4 e%4 ?WM- @16 ?EP2,$41,$14 v8 o1 e%1 e%1 e%1
+SCCC e%1 e%1 e%1 e%1 e%1 ?WM0,5 ?EP2,$17,$11 v4 o4 e%4 e%4 ?WM- @16
+SCCC ?EP2,$09,$30 ?EL1 v8 o3 d%1 e%2 d%2 o2 b%1 a%2 !
+SCCD ?XU7 v0 ?XT1 L r%2 ?DB1 [ ?WM- @16 ?EL1 ?MV0,$7F ?MW15 ?XU7 ?EP2,$01,$10
+SCCD v4 ?ET0 ?DS31,15 o2 g%6 ?DS- o3 e%16 ?EP- v1 e%2 v4 ?EP2,$11,$10 d%1 d%2
+SCCD d%2 d%1 g%2 b%2 f+%2 a%2 e%1 g%2 g%1 f+%2 e%2 e%1 g%1 ?XU1 e%3 d%4 ?XU7
+SCCD e%1 o2 b%1 o3 d%1 o2 a%1 g%2 e%1 o1 e%1 o2 d%1 e%1 o1 e%2 e%1 o2 d%1 e%1
+SCCD ]2 ?WM0,5 ?EP2,$04,$11 ?EL1 v2 o4 e%4 e%4 ?EL0 ?WM- @16 ?EP2,$11,$10 o1
+SCCD e%1 e%1 e%1 e%1 e%1 e%1 e%1 e%1 ?WM0,5 ?EP2,$04,$11 ?EL1 v3 o4 e%4 e%4
+SCCD ?WM- @16 v4 ?EP2,$01,$10 o3 d%1 e%2 d%2 o2 b%1 !
+SCCE ?XU7 ?XT1 L ?WM- @21 ?EP2,$0A,$F0 v3 ?ET0 o5 e%1 v2 e%1 e%1 v1 e%1 v3 o6
+SCCE e%1 v2 e%1 e%1 v1 e%1 !
+PSGS ?XD0={ ?XM1,1 ?NP0 ?XS$07 ?XS$05 ! }

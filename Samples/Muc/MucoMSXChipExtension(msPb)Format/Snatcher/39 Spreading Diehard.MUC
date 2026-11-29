@@ -1,0 +1,25 @@
+#mucom88 1.7
+#title Spreading Diehard
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,12,1
+MSXD ?XU11 ?XT1 v8 L ?ET0 ?EA0,$05 ?EP2,$84,$40 [ o4 e%1 f+%1 g%1 a%1 ]16 [ o3
+MSXD b%1 o4 e%1 f+%1 g%1 ]16 !
+MSXE ?XU11 v0 ?XT1 r%1 ?DB1 ?XT1 ?XU11 v6 L ?ET0 ?DB1 ?EA0,$07 ?EP2,$83,$20 [
+MSXE o4 e%1 f+%1 g%1 a%1 ]16 [ o3 b%1 o4 e%1 f+%1 g%1 ]16 !
+SCCB ?XU11 ?XT1 o4 L @0 ?EP2,$23,$40 v9 ?ET0 b%3 v8 o5 e%3 g%3 f+%3 g%3 o4 b%1
+SCCB !
+SCCC ?XU11 ?XT1 @0 v3 ?ET0 ?EP2,$01,$20 r%1 ?XT1 ?XU11 v6 o5 L @0 ?ET0
+SCCC ?EP2,$16,$22 b%3 b%3 b%3 b%3 b%4 !
+SCCD ?XU10 v0 ?XT1 @0 r%2 ?XT1 ?XU11 L @0 [ v6 ?ET0 ?EP2,$16,$30 o5 e%3 e%3 e%3
+SCCD e%3 v8 ?EP1,$04,$32 a%4 v6 ]4 [ ?EP2,$16,$30 o4 b%3 b%3 b%3 b%3 v8 ?ET0
+SCCD ?EP1,$04,$32 o5 a%4 v5 ]4 !
+SCCE ?XU11 ?XT1 @0 v5 ?ET0 ?EP2,$00,$11 ?DB1 r%1 ?XT1 ?XU11 v4 L @0 ?ET0
+SCCE ?EP2,$01,$10 ?DB0 [ o5 b%1 o4 b%1 e%1 o5 e%1 o4 b%1 e%1 o5 g%1 o4 b%1 e%1
+SCCE o5 f+%1 o4 b%1 e%1 o5 g%1 o4 b%1 o5 a%1 o4 b%1 ]4 [ o5 b%1 o4 b%1 o3 b%1
+SCCE o5 e%1 o4 b%1 o3 b%1 o5 g%1 o4 b%1 o3 b%1 o5 f+%1 o4 b%1 o3 b%1 o5 g%1 o4
+SCCE b%1 o5 a%1 o4 b%1 ]4 !

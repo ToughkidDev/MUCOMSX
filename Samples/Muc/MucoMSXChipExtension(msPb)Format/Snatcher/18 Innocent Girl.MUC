@@ -1,0 +1,51 @@
+#mucom88 1.7
+#title Innocent Girl
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,2,1
+?WS1,12,1
+MSXD ?XU7 ?XT1 v9 L ?XU7 ?ET0 ?EP1,$06,$43 ?MV0,$91 ?MW8 o5 [ d+%4 d+%4 d+%4
+MSXD d+%4 d+%4 d+%4 d+%4 d+%4 d%4 d%4 d%4 d%4 d%4 d%4 d%4 d%4 c+%4 c+%4 c+%4
+MSXD c+%4 c+%4 c+%4 c+%4 c+%4 o4 b%4 b%4 b%4 b%4 o5 c+%4 c+%4 c+%4 c+%4 ]2 ?XT1
+MSXD ?XU7 v9 ?ET0 ?EP1,$06,$32 ?MV0,$91 ?MW8 a+%12 o6 f%8 c+%8 f%4 f%12 ?XU14
+MSXD o5 b%10 ?XU7 a+%12 o6 f%8 c+%8 f%4 g+%12 ?XU14 f+%10 !
+MSXE ?XU7 ?XT1 L v9 ?ET0 ?EP1,$06,$43 ?MV0,$91 ?MW8 o5 [ f+%4 f+%4 f+%4 f+%4
+MSXE f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4 f+%4
+MSXE f+%4 f+%4 f+%4 f+%4 f+%4 d+%4 d+%4 d+%4 d+%4 f%4 f%4 f%4 f%4 ]2 ?XT1 ?XU7
+MSXE r%3 ?DB1 ?EP2,$02,$31 v7 ?ET0 o5 d+%2 a+%2 g+%2 a+%2 f+%2 a+%2 f%2 c+%2
+MSXE f%2 g+%2 o6 c+%2 o5 g+%2 f%2 c+%2 o4 g+%2 o5 c+%2 c%2 g+%2 f+%2 g+%2 f%2
+MSXE g+%2 d+%2 o4 b%2 o5 d+%2 f+%2 b%2 f+%2 d+%2 o4 b%2 f+%2 d+%2 o5 d+%2 a+%2
+MSXE g+%2 a+%2 f+%2 a+%2 f%2 c+%2 f%2 g+%2 o6 c+%2 o5 g+%2 f%2 c+%2 o4 g+%2 o5
+MSXE c+%2 c%2 g+%2 f+%2 g+%2 f%2 g+%2 d+%2 o4 b%2 o5 d+%2 f+%2 b%2 f+%2 d+%2 o4
+MSXE b%2 f+%1 ?DR !
+SCCB ?XU14 ?XT1 v10 L @0 ?EP- ?ET0 o2 d+%16 d%16 c+%16 o1 b%8 o2 c+%8 d+%16
+SCCB d%16 c+%16 o1 b%8 o2 c+%8 @0 ?EP- v10 d+%6 f%10 c%6 o1 b%10 o2 d+%6 f%10
+SCCB o1 g+%6 b%10 !
+SCCC ?XU7 ?XT1 v5 L @1 ?EP2,$14,$31 ?ET0 ?MV0,$91 ?MW8 [ o5 d+%2 o4 a+%2 o5
+SCCC d+%2 f%2 f+%2 d+%2 o4 a+%2 o5 g+%2 d+%2 o4 a+%2 o5 f+%2 d+%2 o4 a+%2 o5
+SCCC f%2 d+%2 o4 a+%2 o5 d%2 o4 a+%2 o5 d%2 f%2 f+%2 d%2 o4 a+%2 o5 g+%2 d%2 o4
+SCCC a+%2 o5 f+%2 d%2 o4 a+%2 o5 f%2 d%2 o4 a+%2 o5 c+%2 o4 g+%2 o5 c+%2 d+%2
+SCCC f%2 c+%2 o4 g+%2 o5 f+%2 c+%2 o4 g+%2 o5 f%2 c+%2 o4 g+%2 o5 d+%2 c+%2 o4
+SCCC g+%2 o5 d+%2 f%2 d+%2 c+%2 o4 b%2 a+%2 g+%2 f+%2 f%2 d+%2 c+%2 o3 b%2 o4
+SCCC c+%2 o3 g+%2 o4 c+%2 f%2 ]2 ?XT1 ?XU7 @1 ?EP2,$14,$31 v5 ?ET0 [ o5 d+%2
+SCCC a+%2 g+%2 a+%2 f+%2 a+%2 f%2 c+%2 f%2 g+%2 o6 c+%2 o5 g+%2 f%2 c+%2 o4
+SCCC g+%2 o5 c+%2 c%2 g+%2 f+%2 g+%2 f%2 g+%2 d+%2 o4 b%2 o5 d+%2 f+%2 b%2 f+%2
+SCCC d+%2 o4 b%2 f+%2 d+%2 ]2 !
+SCCD ?XU7 ?XT1 o4 L @1 ?XU7 v8 ?ET0 ?EP2,$01,$51 ?MV0,$92 ?MW24 d+%2 f%2 f+%2
+SCCD g+%2 a+%6 d+%2 a+%10 g+%2 f+%2 f%2 d%8 f%4 b%8 a+%8 g+%2 f+%2 f%8 f+%4
+SCCD g+%8 o5 c+%8 o4 g+%4 a+%2 b%2 a+%8 g+%2 f+%2 f%8 c+%8 d+%2 f%2 f+%2 g+%2
+SCCD a+%6 d+%2 a+%10 g+%2 f+%2 f%2 d%8 f%4 b%8 a+%8 g+%2 f+%2 f%8 f+%4 g+%8 o5
+SCCD c+%8 o4 g+%4 a+%2 b%2 a+%8 g+%2 f+%2 f%8 c+%8 @0 v9 ?EA0,$02 ?EP2,$81,$41
+SCCD ?MV0,$93 ?MW24 d+%4 f+%4 a+%4 g+%8 f%8 g+%4 g+%12 ?XU14 f+%10 ?XU7 d+%4
+SCCD f+%4 a+%4 g+%8 f%8 g+%4 o5 c%12 o4 ?XU14 b%10 !
+SCCE ?XU7 v0 ?XT1 L @1 ?XU7 ?DB1 r%3 v2 ?ET0 ?EP- ?MV0,$92 ?MW24 o4 d+%2 f%2
+SCCE f+%2 g+%2 a+%6 d+%2 a+%10 g+%2 f+%2 f%2 d%8 f%4 b%8 a+%8 g+%2 f+%2 f%8
+SCCE f+%4 g+%8 o5 c+%8 o4 g+%4 a+%2 b%2 a+%8 g+%2 f+%2 f%8 c+%8 d+%2 f%2 f+%2
+SCCE g+%2 a+%6 d+%2 a+%10 g+%2 f+%2 f+%2 d%8 f%4 b%8 a+%8 g+%2 f+%2 f%8 f+%4
+SCCE g+%8 o5 c+%8 o4 g+%4 a+%2 b%2 a+%8 g+%2 f+%2 f%8 c+%5 @0 ?DB1 r%3 v3 ?EP-
+SCCE ?MV0,$93 ?MW24 d+%4 f+%4 a+%4 g+%8 f%8 g+%4 g+%12 ?XU14 f+%10 ?XU7 d+%4
+SCCE f+%4 a+%4 g+%8 f%8 g+%4 o5 c%12 o4 ?XU9 b%13 ?XU1 r%2 ?DR !

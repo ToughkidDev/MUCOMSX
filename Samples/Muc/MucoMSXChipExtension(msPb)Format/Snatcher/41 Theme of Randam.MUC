@@ -1,0 +1,44 @@
+#mucom88 1.7
+#title Theme of Randam
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,0,1
+?WS1,5,1
+MSXD ?XU7 v0 ?DB1 ?XT1 ?MV0,$82 ?MW16 r%4 ?EP- v2 ?ET0 o5 d%2 c+%2 ?XU14 o4
+MSXD f+%11 ?XU7 o5 d%2 c+%2 o4 f+%2 ?XU14 a%16 ?XU7 e%12 f+%2 g%2 a%1 b%5 a%6
+MSXD e%4 ?XU14 f+%16 o5 d%2 c+%2 o4 f+%10 ?XU7 o5 d%2 c+%2 d%2 e%2 e%1 f+%11
+MSXD e%2 d%2 c+%8 o4 a%8 b%12 o5 c+%2 d%2 c+%12 o4 b%2 a%2 b%16 ?EL0 ?XU12
+MSXD ?MV0,$81 ?MW32 ?EP1,$58,$43 o5 b%10 v1 ?MW- ?XU1 r%1 !
+MSXE ?XU7 v0 ?XT1 ?MV0,$82 ?MW16 r%2 ?EP2,$87,$71 ?EL2 v6 ?ET0 o5 d%2 c+%2
+MSXE ?XU14 o4 f+%11 ?XU7 o5 d%2 c+%2 o4 f+%2 ?XU14 a%16 ?XU7 e%12 f+%2 g%2 a%1
+MSXE b%5 a%6 e%4 ?XU14 f+%16 ?MV0,$82 ?MW16 ?XU7 ?EP2,$82,$71 ?EL2 v6 o5 d%2
+MSXE c+%2 ?XU14 o4 f+%10 ?XU7 o5 d%2 c+%2 d%2 e%2 e%1 f+%11 e%2 d%2 c+%8 o4 a%8
+MSXE b%12 o5 c+%2 d%2 c+%12 o4 b%2 a%2 b%16 ?EL0 ?XU12 ?MV0,$81 ?MW32
+MSXE ?EP1,$58,$43 o5 b%11 ?EP- v1 ?MW- ?XU1 r%1 !
+SCCB ?XU7 ?XT1 @1 ?MV0,$82 ?MW16 ?EP2,$47,$71 ?EL2 v14 ?ET0 o4 d%2 c+%2 ?XU14
+SCCB o3 f+%11 ?XU7 o4 d%2 c+%2 o3 f+%2 ?XU14 a%16 ?XU7 e%12 f+%2 g%2 a%1 b%5
+SCCB a%6 e%4 ?XU14 f+%16 @1 ?MV0,$82 ?MW16 ?XU7 ?EP2,$47,$71 ?EL2 v14 o4 d%2
+SCCB c+%2 ?XU14 o3 f+%10 ?XU7 o4 d%2 c+%2 d%2 e%2 e%1 f+%11 e%2 d%2 c+%8 o3 a%8
+SCCB b%12 o4 c+%2 d%2 c+%12 o3 b%2 a%2 b%16 @0 ?EL0 ?XU12 v13 ?MV0,$81 ?MW32
+SCCB ?EP1,$58,$43 o4 b%11 ?EP- v1 ?MW- ?XU7 b%2 ?XU1 r%1 !
+SCCC ?XU14 ?XT1 @0 ?MV0,$82 ?MW64 ?EP2,$17,$41 v9 ?ET0 o4 b%16 f+%8 o5 c+%8 o4
+SCCC e%8 a%8 f+%8 b%8 @0 ?MV0,$81 ?MW16 v9 r%4 ?EL0 ?EP1,$18,$43 o5 d%1 c+%1
+SCCC d%1 e%1 f+%4 b%4 a%6 ?EP2,$17,$41 v9 g%1 f+%1 e%4 c+%4 d%6 e%1 f+%1 e%4
+SCCC a%4 b%8 @0 ?XU7 r%1 ?XU9 v13 ?MV0,$81 ?MW32 ?EL0 ?EP1,$59,$43 d%15 !
+SCCD ?XU14 ?XT1 @1 ?EP1,$28,$43 ?EL1 v9 ?ET0 o1 b%4 o2 b%12 o1 f+%4 o2 f+%12 o1
+SCCD e%4 o2 e%4 o1 f+%4 o2 f+%4 o1 b%4 o2 b%12 @1 ?EP1,$28,$43 ?EL1 v9 o1 b%4
+SCCD o2 b%12 o1 f+%4 o2 f+%12 o1 g%4 o2 g%4 o1 a%4 o2 a%4 o1 b%4 o2 f+%5 @0
+SCCD ?XU7 ?XU9 v13 ?MV0,$81 ?MW32 ?EL0 ?EP1,$59,$43 o5 f+%14 ?EP- v1 ?MW- ?XU7
+SCCD ?XU2 r%1 !
+SCCE ?XU14 v0 ?XT1 r%2 @1 ?EP1,$28,$21 v7 ?ET0 o2 f+%4 o3 f+%10 r%2
+SCCE ?EP1,$28,$21 o2 c+%4 o3 c+%10 r%2 ?EP1,$28,$21 o1 b%4 o2 g%2 r%2
+SCCE ?EP1,$28,$21 c+%2 r%2 ?EP1,$28,$21 a%2 r%2 ?EP1,$28,$21 f+%2 r%2
+SCCE ?EP1,$28,$21 o3 d%10 r%2 @1 ?EP1,$28,$21 v7 o2 f+%4 o3 f+%10 r%2
+SCCE ?EP1,$28,$21 o2 c+%4 o3 c+%10 r%2 ?EP1,$28,$21 o2 d%4 o3 d%2 r%2
+SCCE ?EP1,$28,$21 o2 e%2 r%2 ?EP1,$28,$21 o3 e%2 r%2 ?EP1,$28,$21 o2 d+%4 a%3
+SCCE @0 ?XU7 r%1 v13 ?MV0,$81 ?MW32 ?EL0 ?EP1,$58,$43 o5 b%16 ?EP- v1 ?MW- b%2
+SCCE !

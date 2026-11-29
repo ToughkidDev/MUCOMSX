@@ -1,0 +1,47 @@
+#mucom88 1.7
+#title Evil Ripple
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,13,1
+?WS1,14,1
+?WS2,0,1
+?WS3,4,1
+MSXD ?XU9 ?XT1 ?EP- v4 ?ET0 r%3 ?XU18 o4 f+%3 g%13 f+%3 g%3 ?XU9 ?XT4 c%1 c+%2
+MSXD c+%2 d%2 d%2 d+%2 e%2 f%2 f%2 ?XT1 r%16 !
+MSXE ?XU18 ?XT1 ?EL1 ?EA0,$06 ?EP2,$86,$51 v10 ?DB3 o4 f+%3 g%13 f+%3 g%3 b%2
+MSXE ?XU9 b%1 r%1 a+%2 v8 a+%2 v6 a+%2 v5 a+%2 v4 a+%2 v3 a+%2 v2 a+%2 !
+MSXF ?XU18 ?XT1 ?EL1 ?EA0,$06 ?EP2,$86,$51 v9 ?DB3 o4 d%3 d+%13 d%3 d+%3 g%2
+MSXF ?XU9 g%1 r%1 g%2 ?EP- v6 g%2 v5 g%2 v4 g%2 v3 g%2 v2 g%2 v1 g%2 v1 g%2 v1
+MSXF g%2 !
+SCCA ?XU18 ?XT1 ?DB3 ?EP- @2 v9 ?ET0 o3 e%1 v9 d+%1 v8 d%1 v7 c+%1 v6 c%1 v8 o2
+SCCA b%1 v9 a+%1 v8 a%1 g+%1 g%1 f+%1 f%1 e%1 d+%1 d%1 c+%1 v8 @1 ?EP- o1 ?XU9
+SCCA e%2 f%2 f+%1 g%1 g+%1 a%1 a+%1 b%1 o2 c%1 c+%1 d%1 d+%1 e%2 ?EP2,$47,$71
+SCCA v15 o1 b%1 r%1 a+%2 v13 a+%2 v11 a+%2 v9 a+%2 v7 a+%2 ?EP2,$10,$12 v4 a+%2
+SCCA !
+SCCB ?XU18 ?XT1 @3 v6 ?ET0 o1 e%16 ?XU9 e%2 f%2 f+%1 g%1 g+%1 a%1 a+%1 b%1 o2
+SCCB c%1 c+%1 d%1 d+%1 e%2 ?EP2,$47,$61 v15 o1 b%1 r%1 a+%2 v13 a+%2 v8 a+%2 v3
+SCCB ?EP- a+%2 v2 a+%2 v1 a+%2 r%2 !
+SCCC ?XU9 v0 ?XT1 @0 ?DB1 r%3 ?XU18 ?EP2,$87,$10 v4 ?ET0 o4 f+%3 g%13 o5 f+%3
+SCCC g%3 b%2 ?XU9 b%1 r%1 ?EP- v4 a+%2 v3 a+%2 v2 a+%2 v1 a+%2 v1 a+%1 !
+SCCD ?XU18 ?XT1 @0 ?EL1 ?EA0,$04 ?EP2,$87,$61 ?MV0,$54 ?MW48 v9 o4 f+%3 g%13 o5
+SCCD ?MV0,$51 ?MW48 f+%3 g%3 b%2 ?XU9 b%1 r%1 a+%2 v7 a+%2 v5 a+%2 v4 a+%2 v3
+SCCD a+%2 v2 a+%2 r%2 !
+SCCE ?XU18 ?XT1 @0 ?EL1 ?EA0,$04 ?EP2,$87,$71 ?MV0,$54 ?MW48 v8 o4 d%3 d+%13
+SCCE d%3 d+%3 g%2 ?XU9 o5 g%1 r%1 ?EP- v6 g%2 v5 g%2 v4 g%2 v3 g%2 v2 g%2 v1
+SCCE g%2 r%2 !
+PSGS ?XD0={ ?XM1,1 ?NP5 ?XS$05 ?NP2 ?XS$07 ?NP0 ?XS$08 ?XM1,4 ?XS$07 ?XS$06
+PSGS ?XS$05 ?XS$04 ?XS$03 ?XS$02 ! }
+PSGS ?XD1={ ?XM2,1 ?XP560,9 ?XM1,1 ?NP5 ?XS$0A ?NP6 ?XS$08 ?NP8 ?XS$07 ?NP4
+PSGS ?XS$06 ?XM1,5 ?NP10 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$01 ! }
+PSGS ?XD2={ ?XM2,1 ?XP560,8 ?XM1,2 ?NP5 ?XS$08 ?XM1,2 ?NP6 ?XS$08 ?NP8 ?XS$06
+PSGS ?NP4 ?XS$05 ! }
+PSGS ?XD3={ ?XM2,1 ?XP560,7 ?XM1,2 ?NP5 ?XS$07 ?XM1,2 ?NP6 ?XS$07 ?NP8 ?XS$05
+PSGS ?NP4 ?XS$04 ! }
+PSGS ?XD4={ ?XM1,1 ?NP20 ?XS$06 ?XM2,1 ?XP512,6 ?XM1,1 ?NP16 ?XS$05 ?XS$04 ?NP6
+PSGS ?XS$02 ! }
+PSGS ?XD5={ ?XM1,1 ?NP20 ?XS$05 ?XM2,1 ?XP512,5 ?XM1,1 ?NP16 ?XS$04 ?XS$03 ?NP6
+PSGS ?XS$02 ! }

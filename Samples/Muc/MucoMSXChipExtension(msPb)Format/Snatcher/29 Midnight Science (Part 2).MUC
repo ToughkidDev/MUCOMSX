@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Midnight Science (Part 2)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,16,1
+?WS1,2,1
+MSXD ?XU7 v0 ?XT4 o5 L c%8 !
+MSXE ?XU1 !
+SCCB ?XU7 ?XT1 v13 o2 L @1 ?ET0 ?EP1,$27,$21 c+%2 d+%2 e%2 g+%2 g%12 c+%4 d+%4
+SCCB e%4 c+%2 d+%2 e%2 g+%2 g%12 c+%4 d+%4 e%4 c+%2 d+%2 e%2 b%2 a+%12 c+%4
+SCCB d+%4 e%4 c+%2 d+%2 e%2 b%2 a+%12 c+%4 d+%4 e%4 !
+SCCC ?XU7 ?XT1 L ?XU7 @0 v11 ?ET0 ?EP1,$27,$21 o4 c+%2 e%2 ?XU14 o5 c+%14 o4
+SCCC e%16 ?XU7 c+%2 e%2 ?XU14 v9 o5 e%14 g%8 a+%8 !
+SCCD ?XU7 ?XT1 L ?XU7 @0 v11 ?ET0 ?EP1,$27,$21 o4 r%1 d+%2 g+%1 ?XU14 g%14
+SCCD c+%16 ?XU7 r%1 d+%2 g+%1 ?XU14 a+%14 v9 o5 c+%8 e%8 !
+SCCE ?XU14 ?XT1 v9 o5 L @0 ?ET0 ?EP1,$27,$21 a+%16 !
+PSGS ?XD0={ ?XM1,1 ?NP0 ?XS$07 ?XS$05 ! }

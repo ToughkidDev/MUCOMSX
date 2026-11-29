@@ -1,0 +1,69 @@
+#mucom88 1.7
+#title Snatcher - BGM (block 50E9)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,0,1
+?WS1,15,1
+?WS2,16,1
+?WS3,17,1
+?WS4,18,1
+?WS5,19,1
+?WS6,20,1
+?WS7,21,1
+?WS8,22,1
+?WS9,23,1
+?WS10,24,1
+?WS11,25,1
+?WS12,26,1
+?WS13,27,1
+?WS14,28,1
+?WS15,29,1
+?WS16,10,1
+?WS17,10,1
+?WS18,10,1
+?WS19,10,1
+?WS20,10,1
+?WS21,10,1
+?WS22,10,1
+?WS23,10,1
+?WS24,10,1
+?WS25,10,1
+?WS26,10,1
+?WS27,10,1
+?WS28,10,1
+?WS29,10,1
+?WS30,10,1
+MSXD ?XU2 ?XT1 ?EP- v9 ?ET0 L o3 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1
+MSXD a+%1 b%1 o4 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 a+%1 b%1 o5 c%1
+MSXD c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 !
+MSXE ?XU8 ?XT1 ?EP- v8 ?ET0 ?DB1 r%3 ?XU2 L o3 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1
+MSXE g%1 g+%1 a%1 a+%1 b%1 o4 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 a+%1
+MSXE b%1 o5 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 !
+MSXF ?XU8 ?XT1 ?EP- v7 ?ET0 ?DB1 r%6 ?XU2 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1
+MSXF a%1 a+%1 b%1 o5 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 L o3 c%1 c+%1
+MSXF d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 a+%1 b%1 o4 c%1 c+%1 d%1 d+%1 e%1 f%1
+MSXF f+%1 g%1 g+%1 a%1 a+%1 b%1 o5 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1
+MSXF !
+SCCA ?XU8 ?XT1 ?WM0,1 ?EP- v8 ?ET0 ?DB1 r%3 o2 L c%16 d+%16 d%16 c+%16 !
+SCCB ?XU4 ?XT1 ?WM- @16 ?EP2,$10,$12 v15 ?ET0 ?FC1 ?FC1 v14 ?FC1 ?FC1 v13 ?FC1
+SCCB v12 ?FC1 v11 ?FC1 v10 ?EP- ?FC1 L [ o2 d+%1 o3 d+%1 o4 d+%1 o3 d+%1 ]8 [
+SCCB o2 d%1 o3 d%1 o4 d%1 o3 d%1 ]8 [ o2 c+%1 o3 c+%1 o4 c+%1 o3 c+%1 ]8 [ o2
+SCCB c%1 o3 c%1 o4 c%1 o3 c%1 ]8 !
+SCCC ?XU4 v0 ?XT1 ?WM- @16 ?EP2,$10,$12 ?DB1 r%3 v14 ?ET0 ?FC1 ?FC1 v13 ?FC1
+SCCC ?FC1 v12 ?FC1 v11 ?FC1 v10 ?FC1 v9 ?EP- ?FC1 L [ o2 d+%1 o3 d+%1 o4 d+%1
+SCCC o3 d+%1 ]8 [ o2 d%1 o3 d%1 o4 d%1 o3 d%1 ]8 [ o2 c+%1 o3 c+%1 o4 c+%1 o3
+SCCC c+%1 ]8 [ o2 c%1 o3 c%1 o4 c%1 o3 c%1 ]8 !
+SCCD ?XU8 ?XT1 ?WM0,1 ?EP- v10 ?ET0 [ o2 c%16 d+%16 d%16 c+%16 ]255 ?XT1 ?WM-
+SCCD @16 ?XU4 ?EP2,$10,$12 ?DB1 r%6 v13 ?ET0 ?FC1 ?FC1 v12 ?FC1 ?FC1 v11 ?FC1
+SCCD v10 ?FC1 v9 ?FC1 v7 ?EP- ?FC1 L [ o2 d+%1 o3 d+%1 o4 d+%1 o3 d+%1 ]8 [ o2
+SCCD d%1 o3 d%1 o4 d%1 o3 d%1 ]8 [ o2 c+%1 o3 c+%1 o4 c+%1 o3 c+%1 ]8 [ o2 c%1
+SCCD o3 c%1 o4 c%1 o3 c%1 ]8 !
+SCCE ?XU4 v0 ?XT1 ?WM- @16 ?EP2,$10,$12 ?DB1 r%6 v13 ?ET0 ?FC1 ?FC1 v12 ?FC1
+SCCE ?FC1 v11 ?FC1 v10 ?FC1 v9 ?FC1 v7 ?EP- ?FC1 L [ o2 d+%1 o3 d+%1 o4 d+%1 o3
+SCCE d+%1 ]8 [ o2 d%1 o3 d%1 o4 d%1 o3 d%1 ]8 [ o2 c+%1 o3 c+%1 o4 c+%1 o3 c+%1
+SCCE ]8 [ o2 c%1 o3 c%1 o4 c%1 o3 c%1 ]8 !
+SCCS ?FD1={ o2 c%1 o3 c%1 o4 c%1 o3 c%1 ?FR }

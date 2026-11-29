@@ -1,0 +1,22 @@
+#mucom88 1.7
+#title Lament for the Death
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,0,1
+?WS1,3,1
+MSXD ?XU2 ?XT1 v6 ?ET0 ?EP2,$81,$10 L [ o4 c+%12 f+%12 g%12 b%12 o5 c+%12 f+%12
+MSXD ]2 [ o4 c%12 f+%12 g%12 b%12 o5 c+%12 f+%12 ]2 !
+MSXE ?XU1 ?XT1 v5 ?ET0 ?DB1 ?EP2,$01,$10 r%16 ?XU2 L [ o4 c+%12 f+%12 g%12 b%12
+MSXE o5 c+%12 f+%12 ]2 [ o4 c%12 f+%12 g%12 b%12 o5 c+%12 f+%12 ]2 !
+SCCB ?XU9 ?XT1 v11 L @1 ?ET0 [ ?EP2,$27,$70 o4 c+%6 ?EL1 ?EP1,$47,$32 b%10 ]2 [
+SCCB ?EP2,$07,$70 c%6 ?EP1,$47,$32 b%10 ]2 !
+SCCC ?XU9 v0 ?XT1 o5 r%2 @1 ?EL1 L ?XU9 v11 ?ET0 ?EP2,$27,$70 o4 f+%4 ?XU4 r%1
+SCCC o5 c+%16 ?EP- v1 c+%10 !
+SCCD ?XU9 v0 ?XT1 o5 r%4 ?XT1 ?XU9 v10 L @1 ?ET0 ?EP2,$27,$70 o4 g%3 o5
+SCCD ?EP1,$47,$32 f+%13 !
+SCCE ?XU2 ?XT1 @0 v8 ?ET0 ?EP2,$81,$10 L [ o4 c+%12 f+%12 g%12 b%12 o5 c+%12
+SCCE f+%12 ]2 [ o4 c%12 f+%12 g%12 b%12 o5 c+%12 f+%12 ]2 !

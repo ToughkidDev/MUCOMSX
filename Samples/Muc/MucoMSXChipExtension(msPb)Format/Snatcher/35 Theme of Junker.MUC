@@ -1,0 +1,90 @@
+#mucom88 1.7
+#title Theme of Junker
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0109).
+
+?WS0,13,1
+?WS1,41,1
+?WS2,12,1
+?WS3,4,1
+?WS4,6,1
+MSXD ?XU5 v0 ?XT4 L o5 [ c%2 c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 d+%2 c%2 ?XT4 o6 e%4
+MSXD o5 d+%2 c%2 d%2 d%2 ]3 c%2 c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 d+%1 d%1 d%2 o6
+MSXD e%4 o5 c+%1 d+%1 d%1 d%1 d%1 d%1 d%1 d%1 [ ?XT4 o5 ?XU5 c%2 c+%2 d%2 c%2
+MSXD c+%2 c%2 d%2 c%2 c+%2 c%2 d%2 c+%2 c%2 c+%2 o6 e%4 ]3 o5 c%2 c+%2 d%2 c%2
+MSXD c+%2 c%2 d%2 c%2 d%2 c%2 d%2 c%2 d%2 c+%1 c%1 o6 e%4 [ ?XT4 o5 ?XU5 c%2
+MSXD c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 c+%2 c%2 d%2 c%2 c+%2 c%2 o6 e%4 ]3 o5 c%2
+MSXD c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 c+%2 c%2 c%4 c%2 d%1 d%1 o6 e%4 o5 [ c%2
+MSXD c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 ]6 c%2 c+%2 d%2 c%2 c+%2 c%2 d%2 c%2 d%1 d%1
+MSXD d%2 d%2 c%2 d%2 c%2 ?XT4 o6 e%4 !
+MSXE ?XU5 v0 ?XT1 L ?MV0,$A3 ?MV0,$13 ?XU5 r%3 v6 ?ET0 ?EP- o3 b%16 o4 d%16
+MSXE c+%16 c%16 o3 b%16 o4 d%16 c+%16 c%13 ?MV0,$73 ?MW19 ?XU10 ?EL3 [ r%2 v7
+MSXE ?ET0 ?EP2,$27,$11 o4 g%1 g%1 ?EP- v3 g%1 v7 ?EP2,$17,$11 f+%1 ?EP- v3 f+%1
+MSXE v7 ?EP2,$17,$11 d%10 ?EP- v3 d%1 v7 ?EP2,$27,$11 g%1 g%1 ?EP- v3 g%1 v7
+MSXE ?EP2,$17,$11 f+%1 ?EP- v3 f+%1 v7 ?EP2,$17,$11 d%2 f+%1 e%6 ]2 ?EL0 ?XT1
+MSXE ?MV0,$61 ?MW19 ?XU10 v7 ?EP2,$07,$10 g%8 f+%8 e%8 e%4 ?EP2,$87,$10
+MSXE ?EA0,$04 f+%4 ?EP2,$07,$10 g%8 f+%8 e%8 e%4 ?EP2,$87,$10 ?EA0,$04 f+%4
+MSXE ?MV0,$63 ?MW19 ?EA0,$05 v7 ?EP2,$87,$10 ?DS4,9 g%16 g%16 e%8 g%8 f+%8 e%8
+MSXE ?DS- !
+; SCCA plays nothing: it gives the SCCS phrases their compact context
+SCCA ?XU1 !
+SCCB ?XU5 ?XT1 v15 o2 L @3 ?ET0 ?EP2,$4E,$11 [ e%4 o3 e%2 o2 e%4 e%2 o3 e%2 o2
+SCCB e%4 e%2 o3 e%2 o2 e%4 e%2 ?EP2,$2F,$F0 d%1 d+%1 ?EP2,$4E,$11 e%2 ]4 ?XT1
+SCCB ?XU5 @3 v15 ?ET0 ?EP2,$4E,$11 [ o2 e%4 o3 e%2 o2 e%4 e%2 o3 e%2 o2 e%4 e%2
+SCCB o1 e%2 o2 e%2 o1 g%2 o2 g%2 o1 a%2 o2 a%2 e%4 o3 e%2 o2 e%4 e%2 o3 e%2 o2
+SCCB e%4 o3 e%2 o1 g%2 o2 g%2 o1 a%2 o2 a%2 o1 b%2 o2 b%2 ]2 ?XT1 ?XU5 @3 v15
+SCCB ?ET0 ?EP2,$4E,$11 [ o2 e%4 o3 e%2 o2 e%4 e%2 o3 e%2 o2 e%4 e%2 o3 e%2 o2
+SCCB e%4 e%2 ?EP2,$2F,$F0 d%1 d+%1 ?EP2,$4E,$11 e%2 ]4 [ o2 c+%4 o3 c+%2 o2
+SCCB c+%4 c+%2 o3 c+%2 o2 c+%2 ]2 [ o2 c%4 o3 c%2 o2 c%4 c%2 o3 c%2 o2 c%2 ]2
+SCCB o1 a%4 o2 a%2 o1 a%4 a%2 o2 a%2 o1 a%2 b%4 o2 b%2 o1 b%4 b%2 o2 b%2 o1 b%2
+SCCB o2 e%4 o3 e%2 o2 e%4 e%2 o3 e%2 o2 e%4 e%2 o3 e%2 o2 e%4 e%2 d%2 e%2 !
+SCCC ?XU5 ?XT1 L @1 ?MV0,$A2 ?MW19 ?XU5 v13 ?ET2 ?EA0,$32 ?EP2,$27,$30 o3 b%16
+SCCC ?DS- o4 d%16 c+%16 c%16 o3 b%16 ?DS- o4 d%16 c+%16 c%14 ?EP- v2 ?ET0 c%2
+SCCC @1 ?MV0,$73 ?MW19 ?XU10 v12 ?EP2,$77,$21 o3 ?XU1 a%1 a+%1 b%8 ?XU10 b%1
+SCCC ?EP- v3 b%1 v12 ?EP2,$77,$21 a%1 ?EP- v3 a%1 v12 ?EP2,$77,$11 f+%10 ?EP-
+SCCC v2 f+%1 v12 ?EP2,$77,$21 b%1 b%1 ?EP- v3 b%1 v12 ?EP2,$77,$21 a%1 ?EP- v3
+SCCC a%1 v12 ?EP2,$77,$11 f+%2 a%1 g%4 a%4 ?EP- @1 ?MV0,$73 ?MW19 v12
+SCCC ?EP2,$77,$21 ?XU1 a%1 a+%1 b%8 ?XU10 b%1 ?EP- v3 b%1 v12 ?EP2,$77,$21 a%1
+SCCC ?EP- v3 a%1 v12 ?EP2,$77,$11 f+%11 @1 v5 ?XU5 ?EP- o2 e%2 f%2 f+%2 g%2
+SCCC g+%2 a%2 a+%2 b%2 v7 o3 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1 a+%1
+SCCC b%1 o4 c%1 c+%1 d%1 d+%1 ?EL0 @1 ?MV0,$61 ?MW19 ?XU10 v12 ?ET2 ?EA0,$42
+SCCC ?EP2,$27,$30 e%8 d%8 c+%8 v10 ?ET0 c%4 ?EP2,$87,$30 ?EA0,$04 d%4
+SCCC ?EP2,$27,$30 v12 ?ET2 ?EA0,$42 e%8 d%8 c+%8 v10 ?ET0 c%4 ?EP2,$87,$30
+SCCC ?EA0,$04 d%4 @0 ?MV0,$63 ?MW19 v7 ?EP2,$87,$30 ?XU20 b%16 a%4 g%4 f+%4 e%4
+SCCC !
+SCCD ?XU5 ?XT1 L @1 ?MV0,$A3 ?MW19 ?XU5 v13 ?ET2 ?EA0,$32 ?EP2,$27,$30 ?DS1,7
+SCCD o3 g%16 ?DS- a%16 a%16 g%16 ?DS4,7 g%16 ?DS- a%16 a%16 g%14 ?EP- v2 ?ET0
+SCCD g%2 @1 ?MV0,$74 ?MW19 ?XU10 [ v12 ?ET0 ?EP2,$77,$21 o4 ?XU1 d%1 d+%1 e%8
+SCCD ?XU10 e%1 ?EP- v2 e%1 v12 ?EP2,$77,$21 d%1 ?EP- v2 d%1 v12 ?EP2,$77,$11 o3
+SCCD a%10 ?EP- v2 a%1 v12 ?EP2,$77,$21 o4 e%1 e%1 ?EP- v2 e%1 v12 ?EP2,$77,$21
+SCCD d%1 ?EP- v2 d%1 v12 ?EP2,$77,$11 o3 a%2 o4 d%1 c%7 ?EP- v2 c%1 ]2 ?XT1 @0
+SCCD v12 ?EP2,$57,$31 ?MV0,$41 ?MW21 b%6 e%2 a%8 b%1 o5 e%2 e%1 e%4 ?EP- v2 e%1
+SCCD v12 ?EP2,$57,$31 e%1 f+%1 g%1 f+%1 d%2 o4 a%1 b%6 e%2 a%8 b%1 o5 e%2 e%1
+SCCD e%4 ?EP- v2 e%1 v12 ?EP2,$57,$31 e%1 f+%1 g%1 f+%1 g%2 a%1 b%10 e%2 g%1
+SCCD a%2 b%1 g%8 c%2 e%2 g%1 a%2 b%1 a%12 b%1 a%2 g%1 ?XU1 f+%13 a%14 g%13
+SCCD ?XU10 e%12 !
+SCCE ?XU5 ?XT1 L @2 ?XU5 ?EP2,$1D,$F1 [ v7 ?ET0 o4 e%1 v4 o5 e%1 v7 e%1 v4 o4
+SCCE e%1 v7 o6 e%1 v4 o5 e%1 v7 e%1 v4 o4 e%1 ]16 ?XT1 @1 ?MV0,$73 ?MW19 ?XU10
+SCCE [ v11 ?ET0 ?EP2,$77,$21 o4 ?XU1 f%1 f+%1 g%8 ?XU10 g%1 ?EP- v1 g%1 v12
+SCCE ?EP2,$77,$21 f+%1 ?EP- v1 f+%1 v12 ?EP2,$77,$11 d%3 ?XU5 ?FC1 @1 ?XU10 v11
+SCCE ?ET0 ?EP2,$77,$21 o4 g%1 g%1 ?EP- v1 g%1 v12 ?EP2,$77,$21 f+%1 ?EP- v1
+SCCE f+%1 v12 ?EP2,$77,$11 d%2 f+%1 e%8 ]2 ?XT1 @0 ?XU5 r%3 ?XU10 ?DB1 v5 ?EL2
+SCCE ?EP2,$01,$11 ?MV0,$41 ?MW21 b%6 e%2 a%8 b%1 o5 e%2 e%1 e%4 ?EP- v2 e%1 v5
+SCCE ?EP2,$01,$11 e%1 f+%1 g%1 f+%1 d%2 o4 a%1 b%6 e%2 a%8 b%1 o5 e%2 e%1 e%4
+SCCE ?EP- v2 e%1 v5 ?EP2,$01,$11 e%1 f+%1 g%1 f+%1 g%2 a%1 b%10 e%2 g%1 a%2 b%1
+SCCE g%8 c%2 e%2 g%1 a%2 b%1 a%12 b%1 a%2 g%1 ?XU1 f+%13 a%14 g%13 ?XU8 e%13
+SCCE ?EP- v2 ?XU1 e%1 ?DR ?EL0 !
+SCCS ?FD1={ @4 ?EL1 v12 ?ET0 ?EP2,$0A,$A1 o3 e%1 r%1 g%1 v6 e%1 v13 b%1 v6 g%1
+SCCS v12 f+%1 v6 b%1 v12 a%1 v6 f+%1 v12 o4 d%1 o3 v6 a%1 v12 o4 c+%1 v6 d%1
+SCCS v12 e%1 ?EL0 v4 c+%1 ?FR }
+PSGS ?XD0={ ?XM2,1 ?GS$09,1 ?GH$01 ?GL$A0 ?XP1104,9 ?XP1536,9 ?XP1792,9
+PSGS ?XP2048,9 ! }
+PSGS ?XD1={ ?XM1,1 ?NP0 ?XS$07 ?XS$05 ! }
+PSGS ?XD2={ ?XM2,1 ?GS$0A,1 ?GH$00 ?GL$42 ?XP432,12 ?GS- ?XM1,1 ?NP8 ?XS$08
+PSGS ?XS$07 ?XS$06 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$02 ?XS$01 ?XS$01 ?XS$00 ! }
+PSGS ?XD3={ ?XM3,1 ?NP0 ?XP2560,8 ?XM1,4 ?XS$06 ?XS$05 ?XS$04 ?XS$03 ! }
+PSGS ?XD4={ ?XM2,1 ?XP560,10 ?XM1,1 ?NP5 ?XS$0A ?NP6 ?XS$09 ?NP8 ?XS$08 ?NP4
+PSGS ?XS$07 ?XM1,5 ?NP10 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$01 ! }

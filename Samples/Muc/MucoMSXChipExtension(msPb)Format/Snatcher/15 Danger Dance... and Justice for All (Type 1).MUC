@@ -1,0 +1,73 @@
+#mucom88 1.7
+#title Danger Dance... and Justice for All (Type 1)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0109).
+
+?WS0,0,1
+?WS1,2,1
+?WS2,4,1
+?WS3,8,1
+?WS4,30,1
+?WS5,6,1
+MSXD ?XU3 v0 ?XT4 o5 c%4 c+%4 c%4 c+%4 c%2 c%2 c%2 c%2 c%2 d%1 d+%1 c%2 c%2 c%4
+MSXD c+%2 c%2 e%1 e%1 e%2 e%2 e%2 ?XU3 L [ c+%2 d%2 d%2 c+%2 c%2 d%2 d%2 c+%2
+MSXD d%2 d%2 c+%2 c+%2 o6 f%4 o5 c+%2 d%2 ]7 c%2 c%2 c%4 d%2 c+%2 c%2 c%2 c%6
+MSXD c+%2 e%1 e%1 e%2 e%2 e%2 ?XU3 [ c+%2 d%2 d%2 c+%2 c%2 d%2 d%2 c+%2 d%2 d%2
+MSXD c+%2 c+%2 o6 f%4 o5 c+%2 d%2 ]7 o6 f%2 f%4 ?XT1 ?XT2 ?XM1,1 ?NP1 ?XS$07
+MSXD ?XM0 ?XS$05 ?XT4 f%2 f%4 o5 e%1 e%1 e%2 e%2 e%2 e%2 e%2 e%2 e%2 e%2 !
+MSXE ?XU3 ?XT1 ?EP2,$42,$F0 v11 ?ET0 o2 e%4 c%4 e%4 c%4 e%2 e%2 e%2 e%2 c%4 e%2
+MSXE e%2 e%2 e%2 c%4 e%2 e%2 e%2 e%2 !
+; SCCA plays nothing: it gives the SCCS phrases their compact context
+SCCA ?XU1 !
+SCCB ?XU3 ?XT1 @1 ?EP2,$42,$F0 v15 ?ET0 o1 e%4 c%4 e%4 c%4 e%2 e%2 e%2 e%2 c%4
+SCCB e%2 e%2 e%2 e%2 c%4 e%2 e%2 e%2 e%2 L ?XT1 @1 ?XU3 ?EP2,$1F,$F0 v15 ?ET0 [
+SCCB o1 g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2 c+%2 o1 g%2 f%2 o2 d%2 c+%2 c%2 o1 b%2
+SCCB a%2 f+%2 ]4 [ a%2 a%2 g%2 a%2 o2 c%2 o1 a%2 g%2 o2 d+%2 o1 a%2 g%2 o2 e%2
+SCCB d+%2 d%2 c%2 o1 b%2 g+%2 ]3 a%2 a%2 g+%2 o2 g%2 f+%2 d%2 f%2 e%2 c%2 e%2
+SCCB d+%2 o1 b%2 ?XT4 o5 @0 f+%2 g%2 g+%2 c+%2 ?XT1 @1 ?EP2,$1F,$F0 v15 ?ET0 [
+SCCB o1 b%2 b%2 a%2 b%2 o2 d%2 o1 b%2 a%2 o2 e%2 o1 b%2 a%2 o2 f+%2 f%2 e%2 d%2
+SCCB c+%2 o1 a+%2 ]4 [ g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2 c+%2 o1 g%2 f%2 o2 d%2
+SCCB c+%2 c%2 o1 a+%2 a%2 g+%2 ]3 g%2 o2 d+%2 r%4 o1 a%2 o2 f%2 r%2 ?XT4 o5 @0
+SCCB f+%1 f+%1 g%2 g+%2 c+%2 f+%2 g%2 g+%2 c+%2 c+%2 !
+SCCC ?XU3 ?XT1 @3 ?EP2,$16,$40 v12 ?ET0 o2 e%8 f%8 g+%4 a%4 e%4 f%8 g+%8 a%4 @3
+SCCC ?XT1 ?XU3 v14 L ?EP2,$2F,$20 ?ET0 [ o1 g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2
+SCCC c+%2 o1 g%2 f%2 o2 d%2 c+%2 c%2 o1 b%2 a%2 f+%2 ]4 [ a%2 a%2 g%2 a%2 o2
+SCCC c%2 o1 a%2 g%2 o2 d+%2 o1 a%2 g%2 o2 e%2 d+%2 d%2 c%2 o1 b%2 g+%2 ]3 a%2
+SCCC a%2 g+%2 o2 g%2 f+%2 d%2 f%2 e%2 c%2 e%2 d+%2 o1 b%2 o2 d%2 c+%2 o1 g+%2
+SCCC a%2 [ o1 b%2 b%2 a%2 b%2 o2 d%2 o1 b%2 a%2 o2 e%2 o1 b%2 a%2 o2 f+%2 f%2
+SCCC e%2 d%2 c+%2 o1 a+%2 ]4 [ g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2 c+%2 o1 g%2 f%2
+SCCC o2 d%2 c+%2 c%2 o1 a+%2 a%2 g+%2 ]3 g%2 o2 d+%2 r%4 o1 a%2 o2 f%2 r%4 g%2
+SCCC f+%2 d%2 f%2 e%2 c+%2 o1 b%2 g+%2 !
+SCCD ?XU3 ?XT1 @2 ?EP2,$19,$40 v15 ?ET0 ?DB2 o1 e%4 c%4 e%4 c%4 e%2 e%2 e%2 e%2
+SCCD c%4 e%2 e%2 e%2 e%2 c%4 e%2 e%2 e%2 e%2 ?DR @5 ?DB4 ?XT1 ?XU3 v14 L
+SCCD ?EP2,$2F,$20 ?ET0 [ o1 g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2 c+%2 o1 g%2 f%2 o2
+SCCD d%2 c+%2 c%2 o1 b%2 a%2 f+%2 ]4 [ a%2 a%2 g%2 a%2 o2 c%2 o1 a%2 g%2 o2
+SCCD d+%2 o1 a%2 g%2 o2 e%2 d+%2 d%2 c%2 o1 b%2 g+%2 ]3 a%2 a%2 g+%2 o2 g%2
+SCCD f+%2 d%2 f%2 e%2 c%2 e%2 d+%2 o1 b%2 o2 d%2 c+%2 o1 g+%2 a%2 [ o1 b%2 b%2
+SCCD a%2 b%2 o2 d%2 o1 b%2 a%2 o2 e%2 o1 b%2 a%2 o2 f+%2 f%2 e%2 d%2 c+%2 o1
+SCCD a+%2 ]4 [ g%2 g%2 f%2 g%2 a+%2 g%2 f%2 o2 c+%2 o1 g%2 f%2 o2 d%2 c+%2 c%2
+SCCD o1 a+%2 a%2 g+%2 ]3 g%2 o2 d+%2 r%4 o1 a%2 o2 f%2 r%4 g%2 f+%2 d%2 f%2 e%2
+SCCD c+%2 o1 b%2 g+%2 !
+SCCE ?XU3 ?XT1 @4 ?EP2,$16,$40 v7 ?ET0 o3 e%8 f%8 g+%4 a%4 e%4 f%8 g+%4 ?XT4 o5
+SCCE @0 g%1 g%1 g+%2 a%2 c+%2 !
+PSGS ?XD0={ ?XM2,1 ?GS$0A,1 ?GH$00 ?GL$42 ?XP432,12 ?GS- ?XM1,1 ?NP8 ?XS$08
+PSGS ?XS$07 ?XS$06 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$02 ?XS$01 ?XS$01 ?XS$00 ! }
+PSGS ?XD1={ ?XM2,1 ?GS$09,1 ?GH$01 ?GL$A0 ?XP1104,9 ?XP1536,9 ?XP1792,9
+PSGS ?XP2048,9 ! }
+PSGS ?XD2={ ?XM1,1 ?NP0 ?XS$07 ?XS$05 ! }
+PSGS ?XD3={ ?XM3,1 ?NP0 ?XP2560,8 ?XM1,4 ?XS$06 ?XS$05 ?XS$04 ?XS$03 ! }
+PSGS ?XD4={ ?XM2,2 ?GS$09,1 ?GH$00 ?GL$D0 ?XP640,10 ?XM1,2 ?NP7 ?XS$06 ?XM1,1
+PSGS ?NP3 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$01 ?XS$00 ! }
+PSGS ?XD5={ ?XM2,1 ?XP560,10 ?XM1,1 ?NP5 ?XS$0A ?NP6 ?XS$09 ?NP8 ?XS$08 ?NP4
+PSGS ?XS$07 ?XM1,5 ?NP10 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$01 ! }
+SCCS ?XD6={ ?XM2,1 ?XP346,11 ?XP384,9 ?XP394,8 ?XP405,7 ?XP416,6 ?XP426,5
+SCCS ?XP437,4 ?XP448,3 ?XP458,2 ?XP469,1 ?XP480,0 ! }
+SCCS ?XD7={ ?XM2,1 ?XP405,11 ?XP448,10 ?XP458,9 ?XP469,11 ?XP480,7 ?XP490,6
+SCCS ?XP501,5 ?XP512,4 ?XP522,3 ?XP533,2 ?XP544,1 ?XP560,0 ! }
+SCCS ?XD8={ ?XM2,1 ?XP480,12 ?XP528,11 ?XP538,10 ?XP549,9 ?XP560,8 ?XP570,7
+SCCS ?XP581,6 ?XP592,5 ?XP602,4 ?XP613,3 ?XP624,2 ?XP634,1 ?XP645,0 ! }
+PSGS ?XD9={ ?XM2,1 ?GS$09,1 ?GH$00 ?GL$0A ?XP1104,9 ?XP1536,9 ?XP1792,9
+PSGS ?XP2048,9 ! }

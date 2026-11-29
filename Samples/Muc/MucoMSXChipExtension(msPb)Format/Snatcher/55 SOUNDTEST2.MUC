@@ -1,0 +1,24 @@
+#mucom88 1.7
+#title Snatcher - BGM (block 2743)
+#composer Masahiro Ikariko
+#author ToughkidCST
+#comment Snatcher
+#sccvoice SNATCHER.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,0,1
+?WS1,5,1
+MSXD ?XU1 !
+MSXE ?XU1 !
+SCCB ?XU1 ?XT1 L @1 [ ?XU8 v13 ?ET0 ?EL1 ?EP1,$07,$32 o3 d+%3 ?XU16 o4 c+%11
+SCCB r%2 ?XU8 o3 r%1 e%3 o4 ?XU16 d%11 r%2 ?XU8 r%1 ]2 o5 c%3 o3 f+%3 o2 ?XU32
+SCCB c%8 r%2 ?XU16 r%1 !
+SCCC ?XU1 ?XT1 L @1 ?DB1 [ ?XU8 v12 ?ET0 ?EL1 ?EP1,$07,$32 o3 r%1 f%2 ?XU16
+SCCC f+%11 r%2 ?XU8 r%1 r%1 f+%2 o4 ?XU16 o3 g%11 r%2 ?XU8 r%1 ]2 o5 r%1 o4
+SCCC f+%3 o3 c%2 o2 ?XU32 f+%10 ?XU16 r%1 !
+SCCD ?XU1 ?XT1 L @1 [ ?XU8 v12 ?ET0 ?EL1 ?EP2,$25,$82 ?MV0,$43 o3 r%1 r%1 f+%1
+SCCD ?XU16 d+%11 r%2 ?XU8 r%1 r%1 r%1 g%1 o4 ?XU16 o3 e%11 r%2 ?XU8 r%1 ]2 o5
+SCCD r%1 o4 r%1 c%3 o2 f+%1 ?XU32 o3 c%10 ?XU16 r%1 !
+SCCE ?XU8 ?XT1 @0 ?DB2 v5 ?ET0 ?EP2,$01,$20 r%3 ?MV0,$43 L ?XU8 [ o4 d+%1 f%1
+SCCE f+%1 ?XU16 o5 c+%9 r%4 ?XU8 o4 r%1 e%1 f+%1 g%1 o5 ?XU16 d%9 r%4 ?XU8 r%1
+SCCE ]2 o6 c%1 o5 f+%1 c%1 o4 f+%1 c%1 o3 f+%1 ?XU32 c%9 r%1 ?XU16 r%1 !
