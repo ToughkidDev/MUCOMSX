@@ -1,0 +1,41 @@
+#mucom88 1.7
+#title Godarni
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Space Harrier (32X, Japan/USA)
+#driver mucomDotNET
+#voice SHARR32X.DAT
+#pcm SHARR32X.BIN
+#CarrierCorrection Yes
+; H I J = YM2612 FM4-6, C = FM3, A B = free FM (PWM bass, FM3 operators)
+; D E F = SN76489 tone 1-3, K = PWM drums (32X), G = tempo only
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v18 o1b%5 r%5 @6 v80 b r24 @1 v18 b%5 r%5}
+#*2{o6e%10 a%10 b%10 e%10 a%10 b%10}
+#*3{o6e%10 f+%10 b%10 e%10 f+%10 b%10}
+#*4{P1 E255,255,0,255,0,255 v5}
+
+D C96 l16 @0 L *4 D5 M2,1,-9,2 o4b%10 v6 b%10 b%10 v7 b%10 v8 b%10 b%10 v9 b%10
+D v10 b%10 b%80 b%255&b%225
+
+E C96 l16 @0 L *4 D3 MF0 o4f+%10 v6 f+%10 f+%10 v7 f+%10 v8 f+%10 f+%10 v9
+E f+%10 v10 f+%10 f+%80 f+%255&f+%225 v5 a%10 v6 a%10 a%10 v7 a%10 v8 a%10 a%10
+E v9 a%10 v10 a%10 a%80 a%255&a%225
+
+F C96 l16 @0 L *4 D3 MF0 o4e%10 v6 e%10 e%10 v7 e%10 v8 e%10 e%10 v9 e%10 v10
+F e%10 e%80 e%255&e%225
+
+G C96 l16 L t193 r%7 t195 r%10 t196 r%31 t197 r%255 r%255 r%255 r%255 o4 r%212
+
+H C96 l16 vm2 L @58 v127 D-1 MF0 [ o3e%30 b%30 >e%40 f+%20 b%10 b%10 f+%20
+H <e%30 b%30 >e%40 r%60 ]2 [ <a%30 >e%30 a%40 >c%20 d+%10 d%10 c%20 o3a%30
+H >e%30 a%40 r%60 ]2
+
+I C96 l16 vm2 L @59 v127 D-1 MF0 [ *3 *3 e%10 f+%10 b%10 f+%10 ]4 [ *2 *2 e%10
+I a%10 b%10 a%10 ]4
+
+J C96 l16 vm2 L @60 v127 D-1 MF0 o3e%255&e%255&e%130 <a%255&a%255&a%130
+
+K C96 l16 p3 L @3 v87 D19470 o1b r24 @1 v18 [ b%5 r%5 ]3 @5 v89 b%7 r32 @1 *1
+K v24 b%5 r%5 *1 @5 v89 b%7 r32 @1 *1

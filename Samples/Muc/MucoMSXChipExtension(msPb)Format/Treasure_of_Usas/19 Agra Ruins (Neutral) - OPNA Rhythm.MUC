@@ -1,0 +1,154 @@
+#mucom88 1.7
+#title The Treasure of Usas - BGM 84
+#composer Kinuyo Yamashita
+#author ToughkidCST
+#comment The Treasure of Usas
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+?IM0={100,101,102,103,104,105,106,107,108,109,110,111}
+MSXD ?XU1 ?XT1 ?KT0 v13 ?EP7,3,2 L ?FC1 v13 ?EP7,3,2 o5 e%2 o4 b%2 o5 f+%2 g%1
+MSXD a%2 a%2 g%1 a%2 o6 d%2 o5 b%4 v9 ?EP7,1,1 b%2 v9 ?EP7,0,1 ?MV0,$43 ?MW14
+MSXD o4 a%5 o5 d%4 o4 b%1 ?FC1 v11 ?EP7,0,3 o5 e%3 f+%3 g%2 f+%3 g%3 a%2 f+%6
+MSXD ?MV0,$43 ?MW14 g%6 v9 ?EP7,1,1 g%2 v6 ?EP7,0,1 g%2 ?FC2 f+%2 e%6 e%6 f+%1
+MSXD e%1 d+%6 v9 ?EP7,1,1 d+%2 ?FC2 a%2 v9 ?EP7,1,1 a%2 v13 ?EP7,2,2 o5 d%2
+MSXD ?MV0,$44 ?MW14 o4 b%8 v10 ?EP7,1,1 b%2 v7 ?EP7,0,1 b%2 ?IM0 d%2 c+%2 d%1
+MSXD d%1 ?FC3 ?FC4 c%4 d%4 e%4 o4 b%6 o5 c%1 o4 b%1 a%4 v9 ?EP7,1,1 a%2 ?IM0
+MSXD d%1 d%1 ?FC3 ?FC4 o4 b%4 o5 f+%2 v9 ?EP7,1,1 f+%2 v13 ?EP7,2,3 a%3 v9
+MSXD ?EP7,1,1 a%1 v13 ?EP7,2,3 e%2 v9 ?EP7,1,1 e%1 v13 ?EP7,2,3 f+%4 v9
+MSXD ?EP7,1,1 f+%1 v13 ?EP7,2,3 g%2 v9 ?EP7,1,1 g%1 v13 ?EP7,2,3 a%3 o6 d%2
+MSXD e%14 v9 ?EP7,1,1 e%2 r%16 !
+MSXE ?XU1 ?XT1 ?KT0 v13 ?EP7,3,2 L [ ?XU6 v13 ?EP7,3,2 ?FC5 d%2 d%1 d%1 o3 d%1
+MSXE e%1 o2 b%1 b%1 c%2 c%1 c%1 o3 d%1 e%1 o2 b%1 b%1 o1 b%2 b%1 b%1 o3 c%2 d%2
+MSXE ]3 o2 c%2 c%1 c%1 c%2 c%1 c%1 d%2 d%1 d%1 d%2 d%1 d%1 [ ?FC5 ]2 v14
+MSXE ?EP7,4,2 ?FC6 a%2 a%1 a%1 ?FC6 a%1 b%1 f+%1 a%1 ?FC7 [ v13 ?EP7,3,2 o2 g%2
+MSXE g%1 g%1 ]4 [ v14 ?EP7,4,2 c%2 c%1 c%1 ]4 [ d%2 d%1 d%1 ]3 d%1 a%1 o3 c%1
+MSXE o2 b%1 ?FC7 [ v14 ?EP7,4,2 o2 g%2 g%1 g%1 ]4 c%2 c%1 c%1 c%2 c%1 c%1 d%2
+MSXE d%1 d%1 d%2 ?IM0 c+%1 c+%1 ?IM- ?XC v13 ?EP7,3,1 o3 e%3 d%3 ?IM0 c+%1 c+%1
+MSXE ?IM- ?XC o2 b%3 a%3 g%2 v13 ?EP7,3,2 [ o2 e%2 e%1 e%1 o3 d%1 e%1 o2 a%1
+MSXE b%1 e%2 e%1 e%1 a%1 b%1 o3 d%1 e%1 ]2 !
+MSXF ?XU1 ?XT1 ?KT0 v13 ?EP7,3,2 L ?FC8 v13 ?EP7,3,2 o4 b%2 g%2 o5 d%2 e%1 d%2
+MSXF d%2 d%1 d%2 a%2 g%4 v9 ?EP7,1,1 g%2 v11 ?EP7,0,4 ?MV0,$43 ?MW14 o4 a%4 o5
+MSXF d%4 o4 b%2 ?FC8 v11 ?EP7,0,3 ?MV0,$43 ?MW14 o3 e%3 f+%3 g%2 f+%3 g%3 a%2
+MSXF ?MV0,$51 ?MW15 o3 f+%6 ?MV0,$43 ?MW14 e%6 v9 ?EP7,1,1 e%2 ?IM0 d%1 d%1
+MSXF ?IM- ?XC [ ?DB2 ?XU3 v11 ?EP7,0,5 o3 d%2 g%2 b%2 o4 d%2 o3 g%2 b%2 o4 d%2
+MSXF g%2 v12 ?EP7,0,5 o3 b%2 o4 d%2 g%2 b%2 d%2 g%2 b%2 g%2 v11 ?EP7,0,5 o3 e%2
+MSXF a%2 o4 c+%2 e%2 o3 a%2 o4 c+%2 e%2 a%2 v12 ?EP7,0,5 c+%2 e%2 a%2 o5 c+%2
+MSXF o4 e%2 a%2 o5 c+%2 o4 a%2 v11 ?EP7,0,5 o3 f+%2 a%2 o4 c+%2 f+%2 o3 a%2 o4
+MSXF c+%2 f+%2 a%2 v12 ?EP7,0,5 c+%2 f+%2 a%2 o5 c+%2 o4 a%2 f+%2 c+%2 o3 a%2
+MSXF v11 ?EP7,0,5 o2 b%2 o3 e%2 f+%2 e%2 v12 ?EP7,0,5 f+%2 b%2 f+%2 b%2 o4 e%2
+MSXF o3 b%2 o4 e%2 f+%2 e%2 f+%2 b%2 ?DB0 f+%2 ]2 ?FC9 v12 ?EP7,0,5 c%1 e%1 g%1
+MSXF o5 c%1 o4 e%1 g%1 o5 c%1 o4 g%1 v11 ?EP7,0,5 o3 f+%1 a%1 o4 d%1 f+%1 o3
+MSXF a%1 o4 d%1 f+%1 a%1 v12 ?EP7,0,5 d%1 f+%1 a%1 o5 d%1 o4 f+%1 a%1 o5 d%1 o4
+MSXF a%1 ?FC9 v12 ?EP7,0,5 o3 a%1 o4 d%1 f+%1 a%1 v13 ?EP7,0,5 d%1 f+%1 a%1 o5
+MSXF d%1 v13 ?EP7,2,3 ?MV0,$51 ?MW15 o4 b%2 v9 ?EP7,1,1 b%1 v13 ?EP7,2,3 o5 d%4
+MSXF v9 ?EP7,1,1 d%1 v13 ?EP7,2,3 e%2 v9 ?EP7,1,1 e%1 v13 ?EP7,2,3 f+%3 a%2
+MSXF b%14 v9 ?EP7,1,1 b%2 ?IM0 c%2 c%1 c%1 c+%2 d%1 d%1 c%2 d%1 c%1 c+%2 d%1
+MSXF d%1 ?IM- ?XC !
+PSGS ?FD1={ ?XU6 v13 ?EP7,3,2 ?MV0,$51 ?MW15 o5 e%1 v9 ?EP7,1,1 e%1 v13
+PSGS ?EP7,3,2 o4 b%1 v9 ?EP7,1,1 b%1 v13 ?EP7,3,2 o5 f+%1 v9 ?EP7,1,1 f+%1 v13
+PSGS ?EP7,3,2 g%1 a%2 a%2 g%1 f+%2 g%2 f+%4 d%2 o4 b%2 v9 ?EP7,1,1 b%2 v13
+PSGS ?EP7,3,2 b%2 o5 d%2 ?XU3 v12 ?EP7,2,1 f%1 f+%3 ?XU6 ?FR }
+PSGS ?FD2={ v13 ?EP7,2,2 ?MV0,$43 ?MW14 o4 d%4 g%2 f+%2 v10 ?EP7,0,1 f+%2 v13
+PSGS ?EP7,2,2 g%6 e%4 g%2 f+%2 v10 ?EP7,0,1 f+%2 v13 ?EP7,2,2 g%6 a%4 g%4 ?FR }
+PSGS ?FD3={ ?FC10 o5 e%6 v9 ?EP7,1,1 e%2 v10 ?EP7,0,1 o4 f+%1 v11 ?EP7,0,1 f+%1
+PSGS v12 ?EP7,0,1 f+%2 v10 ?EP7,0,1 a%1 v11 ?EP7,0,1 a%1 v11 ?EP7,0,1 a%2 ?IM0
+PSGS c%1 c%1 ?IM- ?XC v13 ?EP7,2,3 o4 g%2 b%2 o5 g%2 a%2 g%2 a%1 v9 ?EP7,1,1
+PSGS a%1 v13 ?EP7,2,3 o6 d%1 ?MV0,$42 ?MW14 o5 b%6 v9 ?EP7,1,1 b%1 ?MV0,$43
+PSGS ?MW14 v11 ?EP7,0,3 o4 b%3 v9 ?EP7,1,1 b%1 v12 ?EP7,1,2 b%2 a%4 ?FC10 o5
+PSGS e%8 v13 ?EP7,2,4 e%2 e%2 e%2 e%2 ?FR }
+PSGS ?FD4={ v13 ?EP7,2,3 ?MV0,$51 ?MW15 o5 e%2 d%2 d%8 v9 ?EP7,1,1 d%2 v13
+PSGS ?EP7,2,3 d%2 d%4 ?FR }
+PSGS ?FD5={ o2 e%2 e%1 e%1 o3 d%1 e%1 o2 b%1 b%1 ?FR }
+PSGS ?FD6={ [ o2 g%2 g%1 g%1 ]8 [ f+%2 f+%1 f+%1 ]4 [ b%2 b%1 b%1 ]3 ?FR }
+PSGS ?FD7={ [ o2 e%2 e%1 e%1 v13 ?EP7,3,2 o3 d%1 e%1 o2 b%1 b%1 v14 ?EP7,4,2
+PSGS d%2 d%1 d%1 v13 ?EP7,3,2 o3 d%1 e%1 o2 b%1 b%1 v14 ?EP7,4,2 c%2 c%1 c%1
+PSGS v13 ?EP7,3,2 o3 d%1 e%1 o2 b%1 b%1 v14 ?EP7,4,2 c%2 c%1 c%1 c%2 d%2
+PSGS ]3 ?FR }
+PSGS ?FD8={ ?DB1 ?XU6 v13 ?EP7,3,2 ?MV0,$51 ?MW15 o4 b%1 v9 ?EP7,1,1 b%1 v13
+PSGS ?EP7,3,2 g%1 v9 ?EP7,1,1 g%1 v13 ?EP7,3,2 o5 d%1 v9 ?EP7,1,1 d%1 v13
+PSGS ?EP7,3,2 e%1 d%2 d%2 d%1 d%2 d%2 c%4 o4 g%2 g%2 v9 ?EP7,1,1 g%2 v13
+PSGS ?EP7,3,2 g%2 b%2 ?XU3 v10 ?EP7,2,1 d%1 d%3 ?XU6 ?FR }
+PSGS ?FD9={ ?FC11 o5 c%6 v9 ?EP7,1,1 c%2 v10 ?EP7,0,1 o4 d%1 v11 ?EP7,0,1 d%1
+PSGS v12 ?EP7,0,1 d%2 v10 ?EP7,0,1 f+%1 v11 ?EP7,0,1 f+%1 v12 ?EP7,0,1 f+%2 v13
+PSGS ?EP7,2,3 o4 r%2 e%2 g%2 o5 e%2 f+%2 e%2 f+%1 v9 ?EP7,1,1 f+%1 v13 ?EP7,2,3
+PSGS a%1 g%7 v11 ?EP7,0,3 ?MV0,$43 ?MW14 o4 e%3 v9 ?EP7,1,1 e%1 v12 ?EP7,1,2
+PSGS e%2 d%4 ?FC11 o5 c%8 v13 ?EP7,2,4 c%2 c%2 c%2 c%2 v11 ?EP7,0,5 o3 d%1 g%1
+PSGS b%1 o4 d%1 o3 g%1 b%1 o4 d%1 g%1 v12 ?EP7,0,5 o3 b%1 o4 d%1 g%1 b%1 d%1
+PSGS g%1 b%1 g%1 v11 ?EP7,0,5 o3 e%1 g%1 o4 c%1 e%1 o3 g%1 o4 c%1 e%1 g%1 ?FR }
+PSGS ?FD10={ v13 ?EP7,2,3 ?MV0,$51 ?MW15 ?IM0 c%1 c%1 ?IM- ?XC v13 ?EP7,2,3 o4
+PSGS g%2 b%2 o5 g%2 f+%2 v9 ?EP7,1,1 f+%1 v13 ?EP7,2,3 d%3 o4 b%2 ?FR }
+PSGS ?FD11={ ?DB1 ?XU6 v13 ?EP7,2,3 ?MV0,$51 ?MW15 o4 r%2 e%2 g%2 o5 e%2 d%2 v9
+PSGS ?EP7,1,1 d%1 v13 ?EP7,2,3 o4 b%3 g%2 ?FR }
+PSGS ?FD100={ ?EN2 ?XM1,1 ?NP0 ?XP0,10,1 ?FR }
+PSGS ?FD101={ ?EN2 ?XM3,1 ?NP0 ?XP2560,11 ?XM1,3 ?NP0 ?XP0,9,1 ?FC200 ?FR }
+PSGS ?FD200={ ?XP0,8,1 ?XP0,7,1 ?XP0,6,1 ?XP0,5,1 ?FR }
+PSGS ?FD102={ ?EN2 ?XM1,1 ?NP10 ?XP6,11,1 ?XM2,1 ?XP512,11 ?XM1,2 ?FC201 ?FR }
+PSGS ?FD201={ ?NP16 ?XP6,7,1 ?XP6,6,1 ?XM1,1 ?NP6 ?XP6,6,1 ?FR }
+PSGS ?FD103={ ?EN2 ?XM3,1 ?NP6 ?XP416,12 ?XM2,1 ?XP512,12 ?XP624,9
+PSGS ?XP816,7 ?FR }
+PSGS ?FD104={ ?EN2 ?FR }
+PSGS ?FD105={ ?EN2 ?XM2,1 ?XP256,11 ?XP266,10 ?XP277,10 ?XP288,9 ?XP298,9
+PSGS ?XP309,9 ?XP320,8 ?XP330,8 ?XP341,8 ?XP352,8 ?XP362,7 ?XP373,7 ?XP384,7
+PSGS ?XP394,7 ?XP405,7 ?XP416,7 ?XP426,6 ?XP437,6 ?XP448,5 ?FR }
+PSGS ?FD106={ ?EN2 ?XM2,1 ?XP336,11 ?XP346,10 ?XP357,10 ?XP368,9 ?XP378,9
+PSGS ?XP389,9 ?XP400,8 ?XP410,8 ?XP421,8 ?XP432,8 ?XP442,7 ?XP453,7 ?XP464,7
+PSGS ?XP474,7 ?XP485,7 ?XP496,7 ?XP506,6 ?XP549,6 ?XP560,5 ?FR }
+PSGS ?FD107={ ?EN2 ?XM2,1 ?XP416,11 ?XP426,10 ?XP437,10 ?XP448,9 ?XP458,9
+PSGS ?XP469,9 ?XP480,8 ?XP490,8 ?XP501,8 ?XP512,8 ?XP522,7 ?XP533,7 ?XP544,7
+PSGS ?XP554,7 ?XP565,7 ?XP576,7 ?XP586,6 ?XP597,6 ?XP608,5 ?FR }
+PSGS ?FD108={ ?EN2 ?XM2,1 ?XP512,12 ?XP522,11 ?XP533,11 ?XP544,10 ?XP554,10
+PSGS ?XP565,10 ?XP576,9 ?XP586,9 ?XP597,9 ?XP608,9 ?XP618,8 ?XP629,8 ?XP640,8
+PSGS ?XP650,8 ?XP661,8 ?XP672,7 ?XP682,7 ?XP693,7 ?XP704,7 ?XP714,6 ?XP725,6
+PSGS ?XP736,5 ?FR }
+PSGS ?FD109={ ?EN2 ?XM2,1 ?XP768,13 ?XP778,12 ?XP789,12 ?XP800,11 ?XP810,11
+PSGS ?XP821,11 ?XP832,10 ?XP842,10 ?XP853,10 ?XP864,10 ?XP874,9 ?XP885,9
+PSGS ?XP896,9 ?XP906,9 ?XP917,9 ?XP928,8 ?XP938,8 ?XP949,8 ?XP960,7 ?XP970,7
+PSGS ?XP981,6 ?XP992,5 ?FR }
+PSGS ?FD110={ ?EN2 ?XM2,1 ?XP1024,14 ?XP1045,13 ?XP1072,12 ?XP1093,12
+PSGS ?XP1120,11 ?XP1141,11 ?XP1168,11 ?XP1200,10 ?XP1232,10 ?XP1264,10
+PSGS ?XP1296,10 ?XP1328,9 ?XP1360,9 ?XP1136,9 ?XP1168,9 ?XP1200,9 ?XP1232,8
+PSGS ?XP1264,8 ?XP1296,7 ?XP1328,6 ?FR }
+PSGS ?FD111={ ?EN2 ?XM2,1 ?GH3 ?GL0 ?GS$09 ?EN0 ?XP976,14,1 ?XM2,1 ?FC202 ?FR }
+PSGS ?FD202={ ?EN0 ?XP1536,14,1 ?EN0 ?XP1792,14,1 ?EN0 ?XP2048,14,1 ?FR }
+
+; OPNA rhythm. @ bits: BD=1 SD=2 CY=4 HH=8 TOM=16 RIM=32.
+# *1{@9c@8c}
+# *2{@10c@8c}
+# *3{@8cc@10c@1c@8c@33c}
+# *4{@9cc@8c}
+# *5{cc@11c@8c*1*1c@9c32@32c32@10c}
+# *6{c@10c8@9c8c@8cc@32c@11c@24cc}
+# *7{@2c16@1c16}
+# *8{*1c@9c}
+# *9{@8cc@9c}
+# *10{*9*2c@9cc@8ccc@10c*1c}
+# *11{*4c*2@9cc}
+# *12{@8c@9cc@40c*2*1}
+G t198 C96 L
+; Opening
+G v50,27,26,19,17,24,17 l8 @5c@8c[*2[*1@10c@9c ]2[*1*2]2/@9c@8c16
+G @32c16[@10c*4]2@2c16 @32c16
+G @16c16@1c16*1]2[*1 @10c@9c]2@1c16@32c16 @2c16@16c16@2c16@16c16 @2c16c16
+; Arpeggios
+G l16 @5c*10 [*11*12 @9c*10 *11 /
+; Bar 12, beats 3-4: kick and rim pickup, backbeat, soft drag, accented answer.
+G @9c@32c@2c@1c @10c%9 v50,27,20,19,17,24,17 @2c32c
+G v50,27,26,19,17,24,17 @3c @9c*10 ]2
+G @17c@16c@2c@32c@17c@16c@2c32c32c
+; Second theme
+G v52,29,28,19,17,24,15 [@13c*9*2*1*8@11c@8c cc@9c8*3*1@9c8/*2@9c8
+G [*8*2*1/*1c@9c32@32c32 @11c
+G @8ccc@9c8@8c@9c@10c8 @9c8@8c*1@33c@10c@24c c8*4c@10c8@9c8c@8c
+G c8@11c@8cc@1c@9c8*3 *1@9c8*2
+G @9c32@1c%9]2*8*2@9c cc8*3@8c*1@32c@11c @24c@25c@2c*1*5@9c
+G @10c@11c]2*2@9c32@1c%9 *4*6@1c
+G @9c8*3@8c@9c@8c%9@32c32 @11c@8c@9c8c*9[*2*1 *8/*2@9c32@1c32*4*5
+G *1@9cc@1c@8c*6@3c@5c *9]2*2
+G @9ccc8@8c@9c@10c8@9c @33c@8ccc@1c@10c@24c @9c@2c
+; Closing fill
+G v50,28,25,19,16,0,14 l8 @9c@8c16@1c16*2
+G v51,28,26,19,17,0,14 @9c*7@10c*7
+G v52,28,27,19,17,0,14 @9c*7@3c*7
+G v53,29,28,19,17,0,14 @3c12@2c12c12
+G v54,29,29,19,17,0,14 @3c16@2c16c32c32@3c16

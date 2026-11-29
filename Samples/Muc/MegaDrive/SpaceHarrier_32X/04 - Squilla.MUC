@@ -1,0 +1,62 @@
+#mucom88 1.7
+#title Squilla
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Space Harrier (32X, Japan/USA)
+#driver mucomDotNET
+#voice SHARR32X.DAT
+#pcm SHARR32X.BIN
+#CarrierCorrection Yes
+; H I J = YM2612 FM4-6, C = FM3, A B = free FM (PWM bass, FM3 operators)
+; D E F = SN76489 tone 1-3, K = PWM drums (32X), G = tempo only
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{@18 v95 o1b16 r48 @1 v22 b%5 r32 b%5 r32}
+#*2{v35 o1b%5 r32 @5 v79 b @1 v22 b%5 r32 v35 b%5 r32}
+#*3{v22 o1b%5 r32 @6 v88 b16 r48 *1 @16 v94 b @1 v22}
+#*4{o5e e b e e b}
+#*5{o3e >e >g o3e >e >g}
+#*6{o3a >a >a o3a >a >a}
+#*7{o3a >a o6c o3a >a o6c}
+#*8{o5a a >e <a a >e}
+#*9{o3e >e >e o3e >e >e}
+#*10{r32 @18 v95 o1b16 r48 @6 v88 b16 r48 @5 v79 b @1 v22}
+#*11{*1 *2 @6 v88 o1b16 r48 b16 r48 @1 v35 b%5 r32 v22}
+#*12{r32 o1b%5 *10 b%5 r32 *1 *2 *3 b%5 r32 @5 v79}
+#*13{o1b b *11 b%5 *12 b b}
+#*14{@2 v71 o1b16 r48}
+#*15{o3g >g}
+#*16{o2a%10 r%14 D-5 g+%11 r%13 D-12 g%11 r%13 D-2 f+8}
+#*17{o2e%14 r%10 D6 f%13 r%11 D-2 f+8 r8 D-12 g%11}
+#*18{@28 v127 D-1 MF0}
+#*19{o5g g}
+#*20{o3d >d}
+#*21{@6 v88 o1b16 r48}
+
+A C96 l12 vm2 L @27 v127 D-11 MF0 [ o2e%14 r%10 e%14 r48 e%14 r48 e%14 r8. e%14
+A r%10 e%14 r48 ]7 *17 r%13 D-5 g+%11 r%5 g+%11 r%5 D-2 [ a%10 r%14 a%10 r16
+A a%10 r16 a%10 r%22 a%10 r%14 a%10 r16 ]7 *16 r8 D6 f%13 r32 f%13 r32
+
+B C96 l12 vm2 L r%64 @27 v127 D-11 MF0 [ o2e%14 r%114 ]6 e%14 r%58 *17 r%101
+B D-2 [ a%10 r%118 ]6 a%10 r%62 *16 r4.
+
+G C96 l12 L t193 r%5 t195 r8 t199 r%29 t198 r%255 r%255 r%255 r%255 o4
+G r%255 r%255 r%255 r%217
+
+H C96 l12 vm2 L *18 [ *4 *4 d d a >d *4 *4 d d a6 ]3 [ e e b ]4 d d a >d <e e b
+H f f >c <f+ f+ >c+ *19 >d <g+ g+ >d+6 [ *8 *8 *19 >d g *8 *8 *19 >d6 ]3 [ <a a
+H >e ]4 *19 >d g <a a >e <g+ g+ >d+ *19 >d <f+ f+ >c+ <f f >c6
+
+I C96 l12 vm2 L *18 [ *5 *5 *20 >f f *5 *5 *20 >f6 ]3 [ o3e >e >g ]4 *20 >f f
+I o3e >e >g o3f >f >g+ o3f+ >f+ >a *15 >a+ o3g+ >g+ >b6 [ *7 *7 *15 >a+ a+ *7
+I *7 *15 >a+6 ]3 [ o3a >a o6c ]4 *15 >a+ a+ o3a >a o6c o3g+ >g+ >b *15 >a+ o3f+
+I >f+ >a o3f >f >g+6
+
+J C96 l12 vm2 L *18 [ *9 *9 *20 >d d *9 *9 *20 >d6 ]3 [ o3e >e >e ]4 *20 >d d
+J o3e >e >e o3f >f >f o3f+ >f+ >f+ *15 >g o3g+ >g+ >g+6 [ *6 *6 *15 *19 *6 *6
+J *15 >g6 ]3 [ o3a >a >a ]4 *15 *19 o3a >a >a o3g+ >g+ >g+ *15 >g o3f+ >f+ >f+
+J o3f >f >f6
+
+K C96 l12 p3 L @18 v95 D19470 o1b16 r48 @1 v22 b%5 r32 b%5 r32 *2 *3 b%5 r32 @5
+K v79 *13 *11 b%5 *12 *13 *21 *14 @26 v125 b *14 *21 @10 v52 b @15 v138 b *14
+K @24 v64 b *14 @15 v138 b @10 v52 b *21 *14 @32 v130 b r

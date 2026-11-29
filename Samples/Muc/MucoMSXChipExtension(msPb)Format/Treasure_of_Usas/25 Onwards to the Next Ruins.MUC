@@ -1,0 +1,32 @@
+#mucom88 1.7
+#title The Treasure of Usas - BGM 8B
+#composer Kinuyo Yamashita
+#author ToughkidCST
+#comment The Treasure of Usas
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU1 ?XT1 ?KT0 v13 ?EP7,2,3 L ?XU5 v13 ?EP7,2,3 ?FC1 o3 a%2 b%2 e%2 b%2
+MSXD a%2 b%2 e%2 b%2 a%2 o4 c+%2 o3 e%2 o4 c+%2 o3 g%2 o4 d%2 o3 d%2 o4 d%2
+MSXD ?FC1 [ ?DB0 o3 g%2 ?DB2 o4 d%2 o3 d%2 o4 d%2 ]2 o3 d%2 o4 d%2 o3 f+%2 o4
+MSXD d%2 o3 a%2 o4 d%2 o3 f+%2 o4 d%2 o3 e%2 o4 e%2 o3 g+%2 o4 e%2 o3 b%2 o4
+MSXD e%2 o3 e%2 o4 e%2 v13 ?EP7,3,1 o3 e%4 e%2 f+%4 g+%4 a%2 !
+MSXE ?XU1 ?XT1 ?KT0 v14 ?EP7,3,2 L ?XU5 v14 ?EP7,3,2 o4 r%2 a%4 o5 c+%4 e%2 a%2
+MSXE e%2 v13 ?EP7,3,4 g%4 g%2 f+%4 f+%2 o4 a%2 e%2 g%2 o5 d%2 d%2 d%2 d%2 o4
+MSXE g%2 v12 ?EP7,4,2 o6 d%2 v13 ?EP7,3,4 o4 g%2 e%10 v13 ?EP7,4,6 o5 e%2 e%2
+MSXE e%2 v7 ?EP7,1,1 e%2 v13 ?EP7,3,2 o4 a%4 o5 c+%4 e%2 a%2 e%2 v13 ?EP7,2,2
+MSXE b%6 o6 c+%6 o5 e%4 g%2 v13 ?EP7,2,6 o4 g%2 g%2 g%2 v7 ?EP7,1,1 g%2 v13
+MSXE ?EP7,3,2 f+%2 g%2 v11 ?EP7,0,4 a%6 b%6 o5 c+%4 o4 b%6 o5 c+%6 d%4 v8
+MSXE ?EP7,1,1 d%4 v12 ?EP7,4,1 o6 d%2 v14 ?EP7,4,2 o4 d%2 d%2 f+%2 g+%4 a%2 !
+MSXF ?XU1 ?XT1 ?KT0 v13 ?EP7,3,2 L ?XU5 v13 ?EP7,3,2 ?DB2 o4 r%2 a%2 e%2 a%4 o5
+MSXF c+%2 e%2 c+%2 v13 ?EP7,3,4 d%4 d%2 c+%4 c+%2 o4 e%2 c+%2 v13 ?EP7,4,2 o5
+MSXF g%2 o6 d%2 d%2 d%2 d%2 o5 g%2 v13 ?EP7,6,2 o6 d%2 v13 ?EP7,4,2 o4 g%2 v13
+MSXF ?EP7,6,2 o5 e%2 e%2 e%2 e%2 e%2 v13 ?EP7,9,1 ?DB1 o6 e%2 e%2 e%2 ?DB2 v7
+MSXF ?EP7,1,1 e%2 v13 ?EP7,3,2 o4 a%2 e%2 a%4 o5 c+%2 e%2 v13 ?EP7,3,2 c+%2 d%4
+MSXF d%2 c+%4 c+%2 e%4 v13 ?EP7,3,2 o5 d%2 v13 ?EP7,2,6 o4 d%2 d%2 d%2 v7
+MSXF ?EP7,1,1 d%2 v13 ?EP7,3,2 o5 f+%2 g%2 v13 ?EP7,3,2 o4 a%4 v11 ?EP7,3,2 a%2
+MSXF v13 ?EP7,3,2 g%4 v11 ?EP7,3,2 g%2 v13 ?EP7,3,2 e%4 b%4 v11 ?EP7,3,2 b%2
+MSXF v13 ?EP7,3,2 g+%4 v11 ?EP7,2,2 g+%2 v13 ?EP7,3,2 f+%4 v8 ?EP7,1,1 f+%4 v13
+MSXF ?EP7,3,2 o5 d%2 o4 d%2 d%2 f+%2 g+%4 a%2 !
+PSGS ?FD1={ [ o3 a%2 o4 e%2 o3 e%2 o4 e%2 ]2 o3 a%2 o4 d%2 o3 e%2 o4 d%2 o3 a%2
+PSGS o4 c+%2 o3 e%2 o4 c+%2 ?FR }

@@ -1,0 +1,34 @@
+#mucom88 1.7
+#title Valda
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Space Harrier (32X, Japan/USA)
+#driver mucomDotNET
+#voice SHARR32X.DAT
+#pcm SHARR32X.BIN
+#CarrierCorrection Yes
+; H I J = YM2612 FM4-6, C = FM3, A B = free FM (PWM bass, FM3 operators)
+; D E F = SN76489 tone 1-3, K = PWM drums (32X), G = tempo only
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{@11 v78 o1b @1 v14 b%5 r32}
+#*2{@26 v118 o1b @21 v60 b @25 v140 b *1 @19 v67}
+#*3{@1 v14 o1b24 b24 b24 *1 @11 v78 b b @1 v14}
+#*4{o1b%5 r32 b%5 r32}
+#*5{D0 M2,1,2,2}
+
+G C96 l12 L t195 r16 t197 r%11 t199 r4. t200 r%239 t199 r%71 t200 r%240 t199
+G r%71 t200 r%239 t199 r%71 t200 r%40
+
+H C96 l12 vm2 L @63 v127 D-2 MF0 o5d [ e <e ]3 >e d e <e >e *5 a6 g6 D-2 MF0 d
+H [ e <e ]3 >e <a b >d6 *5 g6 e6
+
+I C96 l12 vm2 L @63 v127 D-2 MF0 o4a [ b <b ]3 >b a b <b >b *5 >e6 d6 D-2 MF0
+I <a [ b <b ]3 >b e f+ a6 *5 >d6 <b6
+
+J C96 l12 vm2 L @64 v127 D-2 MF0 o4d r6 e r3 e e r6 d6 d+6 d r4 e r4 e e r6 <a6
+J b6
+
+K C96 l12 p3 L @4 v79 D19470 [ o1b24 @1 v14 b24 b24 b24 b%5 r32 @4 v79 b16 r48
+K *1 *4 @4 v79 b16 r48 b16 r48 @1 v14 *4 *1 *4 @4 v79 ]6 b24 *3 *4 *2 b *1 @4
+K v79 b24 *3 *4 *2 b @11 v78 b b

@@ -1,0 +1,19 @@
+#mucom88 1.7
+#title The Treasure of Usas - Jingle 8E
+#composer Kinuyo Yamashita
+#author ToughkidCST
+#comment The Treasure of Usas
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU7 ?XT1 ?KT0 v13 ?EP7,1,1 v13 ?EP7,1,1 ?MV0,$53 ?MW15 o4 a%5 b%1 o5 c%1
+MSXD a%1 g%4 d%4 e%6 c%1 e%1 ?XU8 d%2 c%2 o4 b%2 o5 d%2 ?XU2 v11 ?EP7,0,1 o4
+MSXD a%1 a+%1 b%1 o5 c%1 ?XU9 v13 ?EP7,1,1 ?MV0,$64 ?MW16 c+%10 v10 ?EP7,4,1
+MSXD c+%1 !
+MSXE ?XU7 ?XT1 ?KT0 v12 ?EP7,0,3 v12 ?EP7,0,3 o4 f%1 e%1 f%2 f%1 g%1 a%1 o5 e%1
+MSXE d%1 e%1 d%1 c%1 o4 b%1 a%1 g%1 e%1 a%1 b%1 o5 c%1 o4 b%1 a%1 g%1 e%1 g%1
+MSXE ?XU8 b%1 o5 c%1 o4 b%1 a%1 g%1 e%1 d%1 g%1 ?XU2 v11 ?EP7,0,1 c%1 c+%1 d%1
+MSXE d+%1 ?XU9 v12 ?EP7,1,1 e%10 v9 ?EP7,4,1 e%1 !
+MSXF ?XU7 ?XT1 ?KT0 v14 ?EP7,2,3 v14 ?EP7,2,3 o2 d%2 d%2 d%1 d%2 d%1 e%2 e%1
+MSXF e%1 e%1 e%2 e%1 f%2 f%2 f%2 f%1 f%1 ?XU8 g%2 g%2 g%1 g%1 g%1 g%1 ?XU9 v14
+MSXF ?EP7,2,1 a%10 ?XU8 v12 ?EP7,0,1 a%1 ?XU9 v9 ?EP7,4,1 a%1 !
