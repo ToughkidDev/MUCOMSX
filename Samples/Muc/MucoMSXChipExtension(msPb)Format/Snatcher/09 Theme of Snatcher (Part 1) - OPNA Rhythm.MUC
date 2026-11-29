@@ -35,7 +35,7 @@ MSXE f+%2 v4 f+%4 v6 f+%2 !
 MSXF ?XU6 v0 ?XT1 L ?DB1 ?EP- r%7 ?MW35 ?MV0,$42 v6 ?ET0 o4 b%12 e%2 ?XU12 a%9
 MSXF ?XU4 v5 b%4 o5 c%4 e%4 b%4 g%4 e%4 a%4 f+%4 d%4 ?XU6 o4 a%3 f+%3 d%2 v6
 MSXF b%12 e%2 ?XU12 a%9 ?XU4 v5 b%4 o5 c%4 e%4 b%4 g%4 e%4 a%4 f+%4 d%4 ?XU6
-MSXF ?DB1 r%3 v6 ?EP- ?MV0,$67 ?MW16 o3 g%16 ?XU15 f+%8 ?XU6 v8 ?EP2,$11,$10
+MSXF o4 a%1 ?DB1 r%3 v6 ?EP- ?MV0,$67 ?MW16 o3 g%16 ?XU15 f+%8 ?XU6 v8 ?EP2,$11,$10
 MSXF d%4 d%2 d%2 ?EP- v3 d%2 v8 ?EP2,$11,$10 d%2 ?EP- v3 d%4 v8 ?EP2,$11,$10
 MSXF d%4 d%2 d%2 ?EP- v3 d%2 v8 ?EP2,$11,$10 d%2 v6 ?EP- g%16 f+%16 a%16 v8
 MSXF ?EP2,$11,$10 f+%2 f+%2 ?EP- v3 f+%2 v8 ?EP2,$11,$10 f+%2 ?EP- v3 f+%2 v8
