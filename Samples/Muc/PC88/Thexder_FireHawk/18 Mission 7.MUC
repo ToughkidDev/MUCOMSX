@@ -1,0 +1,79 @@
+#mucom88 1.7
+#title Mission 7
+#composer Mecano Associates (Masakuni Mitsuhashi, Masahiko Yoshimura)
+#author ToughkidCST
+#comment Fire Hawk: Thexder The Second Contact (PC-8801)
+#driver mucomDotNET
+#voice FHAWK.DAT
+#pcm FHAWK.BIN
+#CarrierCorrection Yes
+; A B C H I J = OPNA FM1-6, G = rhythm, K = ADPCM
+
+#*1{l16 vm2}
+#*2{p3 M33,1,1,7}
+#*3{q1 o3 g2 >d2 f2 M33,1,2,7 a+2 MF0 >d32}
+#*4{r32 v97 d32 r32 v93 d32 r32 v89 d32 r32 v85 d32 r32 v81 d32 r32}
+#*5{v114 M33,1,2,7 a4 a+4 MF0 *6}
+#*6{>c8 <a+ >c8 <a+ a g a+ d r v110 a+ d r v106 a+ d r v102 a+ d r v98 a+ d}
+#*7{v114 *8 *10 r8 v114 *10}
+#*8{M33,1,1,7 *9 <a+ a g}
+#*9{d+4 g4 M33,1,2,7 a+4 r MF0 g a a+ >c r2.}
+#*10{a+ g r v110 a+ g r v106 a+ g r v102 a+ g r v98 a+ g}
+#*11{M33,1,1,7 d+4 g4 M33,1,2,7 a+4}
+#*12{*13 d2 r2}
+#*13{MF0 a a+ >c *14 a+ r M33,1,1,7 g%60 d2 *9 <a a+ >c M33,1,1,7 d2& d2& q1}
+#*14{<g M33,1,2,7 a2 r%60 MF0 a g+ g M33,1,1,7 f+2 r MF0 d d+ f+ r >c <a+ a a}
+#*15{q1 o3 d2 M33,1,2,7 a2 M33,1,1,7 >c2 f2 MF0}
+#*16{a+ >d *17 *18 *17}
+#*17{g r1 r2. <g a+ >d g p2 <g a+ >d g}
+#*18{r1 r2. <g a+ >d+ g p1 <g a+ >d+}
+#*19{[ g ]8}
+#*20{[ g [ *21 <g ]11 *22 ]2 *23 *24 *25 *26}
+#*21{>d g c8 f d+ d}
+#*22{>d g c8 f d+ d <d+ [ a+ >d+ <g8 >c <a+ a d+ ]3 a+ >d+ <g8 >c <a+ a}
+#*23{g [ >d g c8 f d+ d <g ]3 >d g c8 f d+ d [ c g >c <d+8 g >c <g ]2}
+#*24{[ <f >c f <a8 >c d+ c ]2 [ d a >d <f+8 >c <a+ a ]2}
+#*25{<g >d g <a+8 >d+ <a+ g g >d g <a+8 >d+ <a+ g >c g >c <d+8 g >c <g c g >c}
+#*26{<d+8 g >c <g [ <f >c f <a8 >c d+ c ]2 [ d a >d <f+8 >c <a+ a ]4}
+#*27{q1 o3 g [ *21 <g ]7 *22 g [ *21 <g ]11 *22 *23 *24 *25 *26}
+#*28{a32 r32}
+#*29{@63 v111}
+#*30{*31 M33,1,1,7 d4 *35}
+#*31{g4 MF0 a8 g *32 v111 M33,1,1,7 >d4 g4 MF0 a8 g *32 *33 *34}
+#*32{a8 g f d d <a+ r v107 >d <a+ r v103 >d <a+ r v99 >d <a+ r v95 >d <a+ r8}
+#*33{v111 M33,1,2,7 a+4 M33,1,1,7 >d+4 g4 r MF0 d+ f g d+ r8.}
+#*34{r%108 g f d+ [ g d r v107 g d r v103 g d r v99 g d r v95 g d r8 v111 ]2}
+#*35{*31 M33,1,2,7 <a+4 *36 r4 *37 M33,1,2,7 <a+2 a+4 *36 r%60 *38 *39}
+#*36{M33,1,1,7 >d+4 g4 MF0 f g a d+ M33,1,1,7 f2}
+#*37{r MF0 f e d+ M33,1,2,7 <a2 r MF0 a a >d r f+ f+ f+ f+ g r M33,1,1,7 d%60}
+#*38{MF0 f g a M33,1,1,7 f+4 MF0 g12 a12 a+12 >c12 <a+12 a12 a+12 a12 g12 a12}
+#*39{g12 f+12 g12 f+12 d+12 M33,1,1,7 >d2}
+#*40{*41 d *42 *43 *8 *44 *43 *44 [ *42 ]2 *43 *8 [ *44 *43 ]2 *11}
+#*41{MF0 >c8 <a+ >c8 <a+ a g a+ d r v107 a+ d r v103 a+ d r v99 a+ d r v95 a+}
+#*42{r8 v111 M33,1,2,7 a4 a+4 *41 d}
+#*43{r8 v111}
+#*44{a+ g r v107 a+ g r v103 a+ g r v99 a+ g r v95 a+ g}
+#*45{p48 p49 p34 p35 p36}
+#*46{c c c c}
+#*47{@9 c c @10 c @9 c c @13 c y16,132 @18 c32 @16 c32 @17 c32 @16 c32}
+#*48{c16 c16 @1 c16 @8 c16 c16 c16 @4 p1 c c c c}
+A C192 *1 t207 @60 v109 *2 D0 *3 r32 v105 d32 r32 v101 d32 *4 r1 r2 @61 [ [ *5
+A r8 ]2 *7 r8 ]2 v114 *11 *12 L vm2 @61 v114 p3 M33,1,2,7 D0 q1 o5 a4 a+4 MF0
+A *6 r8 *5 r8 *7 [ r8 *5 ]2 r8 v114 *8 [ *10 r8 v114 ]2 *11 *12
+B C192 l32 vm2 @60 v106 *2 D0 *15 a r v102 a r v98 a r v94 a r v90 a r v86 a r
+B v82 a r v78 a r r1 r4. @62 v111 p2 >g a+ >d g L vm2 @62 v111 p1 MF0 D0 q1 o5
+B g *16 r1 r2. <g a+ >d g p1 <g *16 [ *18 g r1 r2. <f+ a >d f+ p2 <f a+ >d f+
+B ]2 r1 r2. <g a+ >d g
+C C192 *1 @27 v93 p3 MF0 D0 q1 o3 *19 v101 *19 v109 *19 v117 *19 v114 *20 L vm2
+C @27 v114 p3 MF0 D0 *27
+H C192 *1 @60 v101 p1 M33,1,1,7 D2 *15 *28 v97 *28 v93 *28 v89 *28 v85 *28 v81
+H *28 v77 *28 v73 *28 r1 r2 *29 *2 D-2 >d4 *30 L vm2 *29 *2 D-2 q1 o5 d4 *30
+I C192 *1 @60 v101 p2 M33,1,1,7 D2 *3 *4 v77 d32 r32 v73 d32 r32 r1 r2 *29
+I M33,1,2,7 D4 a4 a+4 *40 *12 L vm2 *29 p2 M33,1,2,7 D4 q1 o5 a4 a+4 *40 *12
+J C192 *1 @27 v87 p3 MF0 D4 q1 o3 *19 v95 *19 v103 *19 v111 *19 v106 *20 L vm2
+J @27 v106 p3 MF0 D4 *27
+G C192 l16 v63,18,18,6,2,18,0 *45 @8 *46 v63,18,18,6,3,18,0 *46
+G v63,18,18,6,4,18,0 *46 v63,18,18,6,5,18,0 *46 v63,18,18,6,6,18,0 *46
+G v63,18,18,6,7,18,0 *46 v63,18,18,6,8,18,0 *46 v63,18,18,6,10,18,0 c c @18 [
+G c32 ]4 *47 L v63,18,18,6,10,18,0 *45 *47
+K C192 l32 r1 r%168 @4 v75 p1 D-194 o1 *46 @8 p3 *48 L @8 v75 p3 D-194 o1 *48

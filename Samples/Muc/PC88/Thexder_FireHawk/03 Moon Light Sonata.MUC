@@ -1,0 +1,114 @@
+#mucom88 1.7
+#title Moon Light Sonata
+#composer Ludwig van Beethoven (arr. Mecano Associates)
+#author ToughkidCST
+#comment Fire Hawk: Thexder The Second Contact (PC-8801)
+#driver mucomDotNET
+#voice FHAWK.DAT
+#CarrierCorrection Yes
+; A B C H I J = OPNA FM1-6
+
+#*1{v113 <g+ v109}
+#*2{v113 <a v109}
+#*3{*4 [ *1 b >e ]2 [ *2 b >d+ ]2}
+#*4{*5 [ *1 >c+ e ]3 [ *1 >d+ f+ ]4 [ *1 >c+ e ]2 [ *2 >c+ f+ ]2}
+#*5{v113 <e v109 g+ >c+}
+#*6{v113 <g+}
+#*7{v109 >c+}
+#*8{v113 <f+ v109}
+#*9{v113 <e v109}
+#*10{v113 <b v109}
+#*11{v109 f+}
+#*12{v113 c+ v109}
+#*13{g+ v113}
+#*14{v113 e v109 g+ >c+}
+#*15{c+ f+ a v113 c v109 f+ g+ a g+ f+}
+#*16{d+ <f+ >c d+ *5 [ *1 >c+ e ]3 [ *1 >d+ f+ ]4}
+#*17{e c+ v113 c v109 d+ <a v113 >c v109 <f+ a v113 d+ v109 f+ <a12 g+ f+}
+#*18{c+ v107 <f+ b v111 b v107 >e2 v111 e2 v107 d2 v111 c8 v107 <b8 a+ v111 b}
+#*19{g8 v107 e8 v111 <b2& q1 b8 >e8 v115 g8 v107 e8 v111 <b g+ f v107 f+ v111}
+#*20{<f+8 v107 g8 v111 [ g+2 ]7 g+2& g+2& q1 g+2 g+2 g+2 g+ v107 a f+ g+ v111}
+A C192 l8 vm2 t154 @13 r2 r2 r2 r2 r4. v114 p3 MF0 D0 q1 o4 g+16. g+32 g+4.
+A g+16. g+32 g+4 v110 a4 g+4 f+ v114 b v110 e r4. r4. v114 [ g16. g32 g4. ]2 f+
+A f+4 v110 g e f+4 v114 f+4 v110 <b r4 v114 >b v110 >c4. <a+ b4. v114 b v110
+A >c4. <a+ b4 v114 b4 b4 v110 a4 g4 f+4 c+4 v114 c+ c+ v110 <f+ r4 v114 o5
+A c+16. c+32 c+4. c+16. c+32 c+4 v110 c c+ d+4. v114 d+ v110 e4 d+ c+ c v114
+A <g+ v110 a f+ r v114 <g+ a v110 f+ r v114 o5 c+ v118 e v114 c+ r v118 <c+
+A v122 e v118 c+ [ r2 ]5 r4 <a24 d+12 c+ c4 d+ v114 c+ v118 c4 d v114 c+ v118
+A c4 r4 r2 r4. >g+16. g+32 g+4. g+16. g+32 g+4 v114 a4 g+4 f+ b e r4 v118 b16.
+A b32 b4. b16. b32 b4 v114 >c c+ d+4 e4 d4 c4 [ c+4. v118 c+ v114 d4. c ]2 c+4
+A v118 c+4 v114 <b4. v118 b v114 a a g+ g+ v118 f+4 v114 g+ a v118 g+4 g+4 c+
+A r4. r2 r2 r4. c v114 c+ r4. r4. v118 c v114 c+ r v118 <c+4 t151 <g+4 r4 t148
+A r4 v111 >e4 t145 v117 e2& q1 e4
+B C192 l24 vm2 @13 v113 p1 MF0 D1 q1 o3 g+ v109 [ >c+ e <g+ ]3 >c+ e *1 [ >c+ e
+B <g+ ]3 >c+ e *2 >c+ e <a >c+ e *2 >d f+ <a >d f+ *1 >c f+ <g+ >c+ e <g+ >c+
+B d+ <f+ >c d+ *3 *6 [ v109 b >e *6 ]3 [ v109 b >e v113 <g ]5 v109 b [ >f v113
+B <g v109 b ]3 >f v113 <g v109 >c e v113 <g v109 b >e v113 <g [ *7 e v113 <f+
+B ]2 v109 b >d *8 b >d v113 <g v109 b >c+ *9 b >c+ *8 b >d <f+ b >d *8 a+ >c+
+B <f+ a+ >c+ *10 >d f+ <b >d f+ *10 >d+ f+ <b >d+ f+ [ *10 >e g ]4 [ *10 >d+ f+
+B ]4 [ *10 >e g ]4 [ *10 >d+ f+ ]2 [ *10 >d f ]2 [ *10 >c+ g+ ]2 [ *2 >c+ f+ ]2
+B [ v113 <g v109 b >d ]2 [ *8 a >d+ ]2 v113 <c+ [ *11 a v113 c+ ]2 *11 g+ *12 f
+B *13 f+ v109 a >c+ <a >c+ f+ c+ f+ a c+ f+ a [ *12 g+ b ]4 [ *12 f+ a ]2 v113
+B c *11 a *12 f+ a [ v113 d+ *11 g+ ]4 *14 *5 v113 <d+ *11 a *12 e a+ v113 >c
+B v109 <c d+ v113 g+ v109 c d+ v113 a v109 c d+ v113 f+ v109 c d+ r c d+ *1 >c
+B d+ *2 >c d+ *8 >c d+ *9 >e *13 >c+ v109 <e *13 >e v109 <e *13 >c+ v109 <e g+
+B r *5 <e g+ >e <e g+ >c+ <e *13 d+ v109 a f+ >c <a >d+ c f+ d+ a f+ >c v113 o3
+B e *7 <g+ >e c+ g+ e >c+ <g+ >e c+ <g+ *12 g e a+ g >c+ <a+ >e c+ g e a+ *8 >c
+B <a >d+ c f+ d+ a f+ >c <a >d+ v113 c v109 <f+ a d+ f+ c d+ <a >c <f+ a d+
+B v113 f+ v109 c d+ <a >c <f+ a d+ f+ *15 d+ f+ a *15 d f+ a *15 *12 e >c+ <c+
+B e >c+ v113 <d+ v109 a >c+ <d+ a >c+ v113 <d+ v109 g+ >c <d+ f+ >c *3 *1 b >e
+B [ *10 >e g+ ]3 *10 [ >f+ a <b ]3 >f+ a [ *10 >e g+ ]2 v113 c *11 g+ *12 e [
+B *13 d+ *11 ]2 g+ *14 *5 v113 <d *11 a v113 d *11 a v113 c *11 *13 c *11 [ g+
+B *12 e ]2 [ g+ *12 f ]2 g+ [ *12 f+ a ]4 *12 [ f g+ c+ ]3 f g+ [ *12 f+ a ]4
+B *12 f g+ c+ f g+ *12 f+ a c+ f+ a *10 >f+ a <b >f+ a <b >f+ a v113 <b >e g+
+B <a v109 >e *13 <a [ v109 >d+ f+ *6 ]2 *7 e [ *8 >c+ d+ ]2 *1 >c+ d+ *2 >c+ d+
+B *1 >c+ e <g+ >c+ e *8 >c *16 *1 >e c+ v113 g+ v109 e >c+ *1 >e c+ v113 g+
+B v109 *17 e >e c+ g+ e >c+ <g+ >e c+ g+ *17 *14 e c+ g+ r *14 <g+ e r *12 e g+
+B e c+ *1 >c+ <g+ e g+ e r4 v111 p3 o5 c+4 v117 c+2& q1 c+4
+C C192 l4 vm2 @13 v111 p3 MF0 D0 q1 o3 c+2 <b2 a f+ g+ g+ >c+2 c2 *18 v107 e8
+C g8 v111 f+ f+ b2& q1 b8 >e8 v115 *19 b v115 >c v111 <c+ c+ f+2 >f2 f+ v107
+C d+8 c+8 v111 c4. c8 v107 c+ v111 *20 >c+2 c2 c+ v107 <f+ v111 b v115 b v111
+C >e2 v115 d+2 e v111 d+8 c+8 c c+ v115 <f+ v111 g+ v115 >c+2& q1 c+8 f+8 v119
+C a8 v111 f+8 v115 c+2& q1 c+8 f+8 v119 a8 v111 f+8 v115 c+ <f+ v111 >d+4. v115
+C e8 v111 c+8 d+8 c8 c+8 v115 <a v111 g+8 f+8 v115 g+ g+ [ g+4. g+16. g+32 ]2
+C g+4. v119 g+16. g+32 g+4. v115 g+16. g+32 g+4. v111 g+16. g+32 g+4. v107
+C g+16. g+32 v115 g+ r r2 c+ v111 >g+ v117 g+2& q1 g+
+H C192 l4 vm2 @13 v111 p3 MF0 D-1 q1 o2 c+2 <b2 a f+ g+ g+ >g+2 g+2 *18 r >f+
+H <f+ b2& q1 b8 >e8 v115 *19 b v115 >c v111 c+ c+ c+2 >c+2 <f+ v107 d+8 c+8
+H v111 g+4. g+8 v107 g+ v111 *20 >g+2 g+2 c+ v107 <f+ v111 b v115 b v111 >e2
+H d+2 e v107 d+8 c+8 g+ g+ v111 <f+ v107 g+ v111 >c+2& q1 c+8 f+8 v115 a8 v107
+H f+8 v111 c+2& q1 c+8 f+8 v115 a8 v107 f+8 v111 c+ <f+ v107 >d+4. v111 e8 v107
+H c+8 d+8 c8 c+8 v111 <a v107 g+8 f+8 v111 g+ g+ >c+2 c2 c+2 <g+2 >c+2 <g+2
+H >c+2& q1 c+2 r o4 c+ v117 c+2& q1 c+
+I C192 l4 vm2 @13 v111 p3 MF0 D0 q1 o2 c+2 <b2 a f+ g+ g+ >c+2 c2 *18 r >f+ <f+
+I b2& q1 b8 >e8 v115 *19 b v115 >c v111 c+ c+ <f+2 >f2 f+ v107 d+8 c+8 v111 c4.
+I c8 v107 c+ v111 *20 >c+2 c2 c+ v107 <f+ v111 b v115 b v111 >e2 d+2 e v107 d+8
+I c+8 c c+ v111 <f+ v107 g+ v111 >c+2& q1 c+8 f+8 v115 a8 v107 f+8 v111 c+2& q1
+I c+8 f+8 v115 a8 v107 f+8 v111 c+ <f+ v107 >d+4. v111 e8 v107 c+8 d+8 c8 c+8
+I v111 <a v107 g+8 f+8 v111 g+ g+ >c+2 c2 c+2 <g+2 >c+2 <g+2 >c+2& q1 c+2 r g+
+I v117 g+2& q1 g+
+J C192 l24 vm2 @13 v113 p2 MF0 D-1 q1 o3 g+ v109 [ >c+ e <g+ ]3 >c+ e *1 [ >c+
+J e <g+ ]3 >c+ e *2 >c+ e <a >c+ e *2 >d f+ <a >d f+ *1 >c f+ <g+ >c+ e <g+ >c+
+J d+ <f+ >c d+ *3 *6 [ v109 b >e *6 ]3 [ v109 b >e v113 <g ]5 v109 b [ >f v113
+J <g v109 b ]3 >f v113 <g v109 >c e v113 <g v109 b >e v113 <g [ *7 e v113 <f+
+J ]2 v109 b >d *8 b >d v113 <g v109 b >c+ *9 b >c+ *8 b >d <f+ b >d *8 a+ >c+
+J <f+ a+ >c+ *10 >d f+ <b >d f+ *10 >d+ f+ <b >d+ f+ [ *10 >e g ]4 [ *10 >d+ f+
+J ]4 [ *10 >e g ]4 [ *10 >d+ f+ ]2 [ *10 >d f ]2 [ *10 >c+ g+ ]2 [ *2 >c+ f+ ]2
+J [ v113 <g v109 b >d ]2 [ *8 a >d+ ]2 v113 <c+ [ *11 a v113 c+ ]2 *11 g+ *12 f
+J *13 f+ v109 a >c+ <a >c+ f+ c+ f+ a c+ f+ a [ *12 g+ b ]4 [ *12 f+ a ]2 v113
+J c *11 a *12 f+ a [ v113 d+ *11 g+ ]4 *14 *5 v113 <d+ *11 a *12 e a+ v113 >c
+J v109 <c d+ v113 g+ v109 c d+ v113 a v109 c d+ v113 f+ v109 c d+ r c d+ *1 >c
+J d+ *2 >c d+ *8 >c d+ *9 >e *13 >c+ v109 <e *13 >e v109 <e *13 >c+ v109 <e g+
+J r *5 <e g+ >e <e g+ >c+ <e *13 d+ v109 a f+ >c <a >d+ c f+ d+ a f+ >c v113 o3
+J e *7 <g+ >e c+ g+ e >c+ <g+ >e c+ <g+ *12 g e a+ g >c+ <a+ >e c+ g e a+ *8 >c
+J <a >d+ c f+ d+ a f+ >c <a >d+ v113 c v109 <f+ a d+ f+ c d+ <a >c <f+ a d+
+J v113 f+ v109 c d+ <a >c <f+ a d+ f+ *15 d+ f+ a *15 d f+ a *15 *12 e >c+ <c+
+J e >c+ v113 <d+ v109 a >c+ <d+ a >c+ v113 <d+ v109 g+ >c <d+ f+ >c *3 *1 b >e
+J [ *10 >e g+ ]3 *10 [ >f+ a <b ]3 >f+ a [ *10 >e g+ ]2 v113 c *11 g+ *12 e [
+J *13 d+ *11 ]2 g+ *14 *5 v113 <d *11 a v113 d *11 a v113 c *11 *13 c *11 [ g+
+J *12 e ]2 [ g+ *12 f ]2 g+ [ *12 f+ a ]4 *12 [ f g+ c+ ]3 f g+ [ *12 f+ a ]4
+J *12 f g+ c+ f g+ *12 f+ a c+ f+ a *10 >f+ a <b >f+ a <b >f+ a v113 <b >e g+
+J <a v109 >e *13 <a [ v109 >d+ f+ *6 ]2 *7 e [ *8 >c+ d+ ]2 *1 >c+ d+ *2 >c+ d+
+J *1 >c+ e <g+ >c+ e *8 >c *16 *1 >e c+ v113 g+ v109 e >c+ *1 >e c+ v113 g+
+J v109 *17 e >e c+ g+ e >c+ <g+ >e c+ g+ *17 *14 e c+ g+ r *14 <g+ e r *12 e g+
+J e c+ *1 >c+ <g+ e g+ e r4 v111 p3 c+4 v117 c+2& q1 c+4

@@ -1,0 +1,43 @@
+#mucom88 1.7
+#title Boss 4
+#composer Mecano Associates (Masakuni Mitsuhashi, Masahiko Yoshimura)
+#author ToughkidCST
+#comment Fire Hawk: Thexder The Second Contact (PC-8801)
+#driver mucomDotNET
+#voice FHAWK.DAT
+#pcm FHAWK.BIN
+#CarrierCorrection Yes
+; A B C H I J = OPNA FM1-6, G = rhythm, K = ADPCM
+
+#*1{@49 y148,8 r *2 *3 q2 *4}
+#*2{v119 p3 MF0 D0 q2 o6 [ a+32 a+32 M15,1,2,3 q1 a+8 MF0 q4 a r%132 r q2 ]2}
+#*3{b32 b32 M15,1,2,3 q1 b8 MF0 q4 a+ r%132 r}
+#*4{*3 q1 <f *5 r f *5 >d+ <b v115 *6 >d <a+ v119 >d+ <b v115 *6 >d <a+}
+#*5{g+ >c <b g r M15,1,2,3 b8 MF0 >c <b g a+ g r8}
+#*6{>d+ <b v111 >d+ <b v107 >d+ <b v119 >d <a+ v115 >d <a+ v111 >d <a+ v107}
+#*7{vm2 @49 y149,8 r v117 p3 MF0 D0 *8 *9 q2 *9 p2 D4}
+#*8{q2 o6 [ f+32 f+32 M12,5,6,1 q1 f+8 MF0 q4 f r%132 r q2 ]2}
+#*9{g32 g32 M12,5,6,1 q1 g8 MF0 q4 f+ r%132 r}
+#*10{q1 <c *11 r c *11 *12 g v117 *12 g}
+#*11{f g+ g d r M12,5,6,1 g8 MF0 g+ g d g d r8}
+#*12{b g+ v113 b g+ v109 b g+ v105 b g+ v117 a+ g v113 a+ g v109 a+ g v105 a+}
+#*13{vm2 @49 y148,8 r v117 p2 MF0 D4 *8 *9 q2 *9 p1 D-4}
+#*14{vm2 @49 y149,8 r16 v117 p1 MF0 *15 q2 *17 <g+ v117 >d+ v109 <g v117 >d}
+#*15{D0 q2 o6 [ d+32 d+32 M12,5,5,1 q1 d8 MF0 q4 a16 r%132 r16 q2 ]2 *16 r16}
+#*16{e32 e32 M12,5,5,1 q1 e8 MF0 q4 d+16 r%132}
+#*17{*16 @51 y149,0 o4 c [ <b >c ]3 <b v109 >g+ v117 >d+ v109 <g v117 >d v109}
+#*18{vm2 @51 r4 v122 p3 MF0 D0 q1 o3 *19 [ r4 v122 *19 ]3 *20 *21}
+#*19{a a v118 a a v114 a a v110 a a}
+#*20{[ r4 v122 a+ a+ v118 a+ a+ v114 a+ a+ v110 a+ a+ ]4 v117 p2 [ g+4 g4 ]4}
+#*21{v109 >d+4 v117 b4 v109 d4 v117 a+4 v109 d+4 v117 b4 v109 d4 v117 a+4}
+#*22{v63,18,18,6,8,18,0 p48 p49 p34 p35 p36 @9 c @8 c @10 c @8 c @9 c c @10 c}
+#*23{@8 v91 p3 D-194 o1 c @1 D-406 f @8 D-194 c16 c16 @1 D-406 f}
+A C192 l16 vm2 t204 *1 L vm2 *1
+B C192 l16 *7 *10 L *7 *10
+C C192 l16 vm2 L vm2 @50 v117 p3 MF0 D0 q1 o3 d+ [ >d+ c+ d+ <d+ ]7 >d+ c+ d+ [
+C <e >e d e ]8 [ <f >c <b >c ]8 [ <g+ >d+ d d+ ]8
+H C192 l16 *13 *10 L *13 *10
+I C192 l4 *14 L *14
+J C192 l32 *18 L *18
+G C192 l16 *22 @8 c L *22 @8 c
+K C192 l8 *23 L *23

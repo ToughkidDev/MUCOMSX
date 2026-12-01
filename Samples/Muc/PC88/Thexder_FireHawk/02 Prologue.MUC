@@ -1,0 +1,62 @@
+#mucom88 1.7
+#title Prologue
+#composer Mecano Associates (Masakuni Mitsuhashi, Masahiko Yoshimura)
+#author ToughkidCST
+#comment Fire Hawk: Thexder The Second Contact (PC-8801)
+#driver mucomDotNET
+#voice FHAWK.DAT
+#pcm FHAWK.BIN
+#CarrierCorrection Yes
+; A B C H I J = OPNA FM1-6, K = ADPCM
+
+#*1{v111 p3 MF0}
+#*2{f8. e32 d32 <b2& b2& q1}
+#*3{e2& e2& e2& e2& e2& e2& e& e& e& q1 e @3}
+#*4{c%84 <g16 >c2& c2& c2& c2& c2& c2& c2& q1 c%84 <g16 >c2& c2& c2& q1}
+#*5{vm2 @1 v106}
+#*6{c%84 <g16 >c2& c2& c2& c2& c2& c2& q1 c2}
+#*7{p3 o6 b [ >c d e <b ]63 >c}
+#*8{g8& g8& g8& q1 g8 @2 v102 g4& g4& g4& g4& g8& q1 g4.}
+#*9{e64 f+64 g64 e64 e64 a+64 a+64 r4. r1}
+#*10{<f64 a64 b64 >c64}
+#*11{d64 d64}
+#*12{g8 a8 b8 >c8 d8. c <b}
+A C192 l8 vm2 t110 @1 *1 D0 q1 o4 b >c d e *2 b%42 >e32 [ f16. e32 ]3 d24 c24
+A <a24 b4. b24 b24 b24 a4. a24 a24 a24 b4& q1 b4 t187 @2 v117 p1 D-4 o1 *3 v119
+A o3 c2& c2& c2& q1 *4 *4 c2 t174 @4 v122 p3 <c+& d& d+& e& f& f+& g& g+& a16&
+A a+16& b& q1 >c
+B C192 l8 *5 p2 MF0 D2 o4 [ a& a& a& a& a4& a4& a4& a4& a& q1 a4. ]2 @2 v119 p3
+B o2 *3 p2 >c2& c2& c2& c2& q1 *6 c2& c2& c2& c2& q1 *6 c%84 <g16 >c2& c2& q1
+B c2 @5 v125 p3 <c& d& e& q1 g
+C C192 l16 *5 p1 MF0 D2 o4 [ g8& g8& g8& g8& g4& g4& g4& g4& g8& q1 g4. ]2 @6
+C v122 e64 e64 f+64 g64 a+64 a+64 e64 e64 r4. r1 @7 v117 *7 d e @2 v106 o2 e48&
+C f48& f+48& g192& g+192& a192& a+192& b192& >c192& c+96& d96& d+96& e96& f96&
+C f+96& g96& g+96& a96& b96& >c96& c+96& d96& d+96& e96& e48& f48& f+48& g96&
+C g+96& a96& a+96& b48& b96& >c96& c+96& d96& d+96& e96& e48& f48& f+48& g96&
+C g+96& a96& a+96& b48& b& >c96& c+96& d96& d+96& e48& e48& f48& f+48& g48&
+C g+48& a48& a96& a+96& b96& q1 >c16.
+H C192 l16 *5 p3 MF0 D4 o4 *8 @1 v106 *8 @6 v119 p2 <e64 *9 r24 @7 v111 *7 d24
+H e24 @8 v106 o4 e96& d+96& d96& c+96& c96& <b96& b48& a+48& a48& g+96& g96&
+H f+96& f96& e48& e96& d+96& d96& c+96& c96& <b96& b96& a+96& a96& g+32& g48&
+H f+48& f48& e48& d+48& q1 d12
+I C192 l96 vm2 @9 *1 D0 o7 a2& q1 a2 r2 @8 >e16& e& d+& d& c+& c& <b& b& b& a+&
+I a& g+& g& g& g& f+& f& f& e& e& d+& d& c+& c& <b& b& b& a+& a& g+& g& g& f+&
+I f& e& e& e& e& d+& d& d& d& q1 d v107 e& f+& a& b& >c+& d+& f& g& a& b& >c+&
+I d+& f& g& a& q1 a%66 @9 v111 *10 v107 *10 v103 *10 v99 *10 v95 *10 v91 *10
+I v87 *10 v83 *10 @10 v95 p2 M0,8,18,1 o2 *11 v99 d64 v103 d32 v107 d32 v111
+I *11 v115 *11 v119 d32 v123 d32 v119 [ d64 ]4 v115 d32 d32 d64 v111 *11 d64
+I v107 d32 d32 v103 d64 @8 *1 o6 e16& e& d+& d& c+& c& <b& b& b& a+& a& g+& g&
+I g& g& f+& f& f& e& e& d+& d& c+& c& <b& b& b& a+& a& g+& g& g& f+& f& e& e&
+I e& e& d+& d& d& d& q1 d @11 v127 M0,8,30,1 o2 c2 r1 r1 r1 @12 v114 MF0 o5 [
+I b8 >c8 d8 e8 *2 b4 b8 >c8 d8 e8 *2 b%42 >e32 [ f8. e16 ]3 d12 c12 <a12 b2& q1
+I b2 ]2 @9 v111 o7 a2& q1 a2 a2 @8 >e16& e& d+& d& c+& c& <b& b& b& a+& a& g+&
+I g& g& g& f+& f& f& e& e& d+& d& c+& c& <b& b& b& a+& a& g+& g& g& f+& f& e&
+I e& e& e& d+& d& d& d& q1 d @4 v125 o2 e6& d+6& d6& c6& <b6& a6& a8& a24&
+I g+24& g24& f+24& f24& q1 e6
+J C192 l32 vm2 @1 v109 p3 MF0 D0 q1 o4 *12 g2& g2& q1 g%42 >c [ d16. c ]3 <b24
+J a24 f24 g4. g24 g24 g24 f4. f24 f24 f24 @10 v101 p1 M0,8,18,1 D2 o2 *11 v105
+J d64 v109 d v113 d v117 *11 v121 *11 v125 d v127 d v123 [ d64 ]4 v119 d d d64
+J v115 *11 d64 v111 d d v107 d64 @5 v125 p3 MF0 e64 *9 r1 r1 @12 v114 o5 [ *12
+J g2& g2& q1 g4 *12 g2& g4& q1 g%90 >c [ d8. c16 ]3 <b12 a12 f12 g2& q1 g2 ]2
+J @2 v106 o2 [ e16 r8. ]3 e16 r8 [ e16 r16 ]4 e16 v114 [ e16 ]6 e e e e
+K C192 l1 [ r ]21 r2 @1 v251 p3 D-194 o4 c2& c2& c2& c2

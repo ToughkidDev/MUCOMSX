@@ -1,0 +1,122 @@
+#mucom88 1.7
+#title Giant Thexder (Mission 10)
+#composer Mecano Associates (Masakuni Mitsuhashi, Masahiko Yoshimura)
+#author ToughkidCST
+#comment Fire Hawk: Thexder The Second Contact (PC-8801)
+#driver mucomDotNET
+#voice FHAWK.DAT
+#pcm FHAWK.BIN
+#CarrierCorrection Yes
+; A B C H I J = OPNA FM1-6, G = rhythm, K = ADPCM
+
+#*1{v111 g8 v119 g v111 g16.}
+#*2{v111 g%30 [ v119 g v111 g8 v119 g v111 g16. ]2 v119 g v111 g%30}
+#*3{d%30 <g8 a+16. a%30 >f8 c16. d+%30 d8 c16.}
+#*4{[ d a+ ]5 d a v107 a8 v111 a v107 a16. v111 a v107 a16 v111 [ a+ d ]6}
+#*5{>c v107 c8 v111 c v107 c16. v111 c v107 c16 v111}
+#*6{[ d d+ ]4 d d96 e96 f96 g96 a96 b96 >c96 d48}
+#*7{*8 a+ g& e& c& g& e& c& g& e& c& g& a& q1}
+#*8{a+ g& d& <a+& >g& d& <a+& >g& d& <a+& >g& a& q1}
+#*9{a+ g& d+& <a+& >g& d+& <a+& >g& d+& <a+& >g& a& q1}
+#*10{a p1 a+ *11 >c <a+ p2 a f}
+#*11{>d p3 c <a+ p2 a a+ p3 >c <a+ p1 a f p3 g a p2 a+ >d p3 c <a+ p1 a a+ p3}
+#*12{d+ g p1 a+ *13 >g p2 a a+ p3}
+#*13{a p3 f c p2 g d+ p3 <a+ >g p1 a a+ p3 d+ g p2 a+ a p3 f c p1 g d+ p3 <a+}
+#*14{>d c p3 <a >c p1 <f+ a p3 >d c p2 <a >c p3}
+#*15{g a+ >d c <g16}
+#*16{g a+ >d c <d+16 [ d+ g a a+ d+16 ]3 d+ g a a+}
+#*17{d v111 d8 v119 d v111 d16.}
+#*18{d v111 d%30 [ v119 d v111 d8 v119 d v111 d16. ]2 v119 d v111 d%30}
+#*19{a+%30 d8 g16. f%30 f8 a16. >c%30 <a+8 a16.}
+#*20{f+96 g96 a96 b96 >c96 d96 e96 f+48}
+#*21{a4. a+%30 >c8 <a16. g4.}
+#*22{d+4. g8. a+8. g4. [ a+ a g ]4 d+4. g8. a+8. d4. [ >c <a f+ ]4 @31 v117}
+#*23{<g%30 a8 a+16. a%30 a+8 >c16. <a+%30 a8 f16.}
+#*24{[ g >c <e ]3 g >c *23 [ a+ g d ]4 v119 [ d%30 d+8 f+16. a%30 g8 f+16. ]2}
+#*25{v101 >g [ *26 v101 g ]7 *26 @77}
+#*26{g g v109 g g g v117 g g g v125 g g g}
+#*27{@19 c @2 c c @19 c16 @16 c @21 c @16 c @17 c @20 c @16 c c}
+#*28{@19 c @2 c c @19 c16 @16 c p20 c64 c64 c c p36 c64}
+#*29{p52 *27 @23 c @2 c c @19 c16 @20 c p20 @16 c64 c64 c c p36 @20 c64}
+#*30{@21 c @16 c @17 c @20 c @16 c c}
+#*31{g g g @2 D-194 c16 c @5 p1 c16. p2 c16. @1 p3}
+#*32{D-431 g g g @2 D-194 c16 c @3 p2 D-431 g64 g64 g g p1 D-194 c64 c64 c c}
+#*33{D-431 *31 *32 @1 p3 D-431 *31 *32}
+#*34{D-194 c16 c}
+A C192 l32 vm2 t174 @21 v117 p3 MF0 D0 q1 o5 a4. a+4. >c4. c+4. t186 v119 <g [
+A *1 v119 g ]2 *2 @31 v119 *3 d4. *3 a+& g& q1 d a& f& q1 c g& d& q1 <a+ >g& a&
+A q1 a+ <d+%30 d8 g16. >c%30 <a+8 a16. [ a+ a g ]4 d4. d+%30 d8 g16. >c%30 <a+8
+A a16. [ >c <a f+ ]4 >d4. @1 v111 >a+ *4 *5 <a+ *4 g v107 g8 v111 g v107 g16.
+A v111 g v107 g16 v111 *6 <a%30 g8 f+16. *6 <f+%30 g8 a16. @31 v119 <g& d& <a+&
+A >g& d& <a+& >g& d& <a+& >g& a& q1 *7 *9 *8 *7 *9 a+ @21 [ g *1 v119 ]2 g *2 L
+A vm2 @31 v119 p3 MF0 D0 q1 o5 *3 d4. *3 a+& g& q1 d a& f& q1 c g& d& q1 <a+
+A >g& a& q1 a+ <d+%30 d8 g16. >c%30 <a+8 a16. [ a+ a g ]4 d4. d+%30 d8 g16.
+A >c%30 <a+8 a16. [ >c <a f+ ]4 >d4. @1 v111 >a+ *4 *5 <a+ *4 g v107 g8 v111 g
+A v107 g16. v111 g v107 g16 v111 *6 <a%30 g8 f+16. *6 <f+%30 g8 a16. @31 v119
+A <g& d& <a+& >g& d& <a+& >g& d& <a+& >g& a& q1 *7 *9 *8 *7 *9 a+ @21 [ g *1
+A v119 ]2 g *2
+B C192 l32 vm2 @21 v117 p3 MF0 D0 q1 o5 d4. d+4. f4. g4. @75 v119 >g [ *10 p3 g
+B ]5 *10 p3 *12 g *10 p3 *12 d f+ p1 a d p3 f+ a p2 >c <a p3 f+ d p1 f+ a p3 d
+B f+ p2 a d p3 f+ a p1 d e p3 f+ g p2 a >d p3 <g [ *10 p3 g ]3 *10 p3 f+ a p1
+B *14 <f+ a p2 *14 <f+ a p1 *14 <f+ a p2 *14 <g [ *10 p3 g ]5 *10 L vm2 @75
+B v119 p3 MF0 D0 q1 o6 [ g *10 p3 ]4 *12 g *10 p3 *12 d f+ p1 a d p3 f+ a p2 >c
+B <a p3 f+ d p1 f+ a p3 d f+ p2 a d p3 f+ a p1 d e p3 f+ g p2 a >d p3 <g [ *10
+B p3 g ]3 *10 p3 f+ a p1 *14 <f+ a p2 *14 <f+ a p1 *14 <f+ a p2 *14 <g [ *10 p3
+B g ]5 *10
+C C192 l32 vm2 @76 v119 p3 MF0 D0 q1 o3 [ a16. ]16 @27 g16 [ *15 ]23 *16 g16 [
+C *15 ]3 *16 [ d16 d f+ a g ]4 g16 [ *15 ]15 g a+ >d c <d16 [ d f+ a g d16 ]7 d
+C f+ a g [ [ g ]12 [ f ]12 [ e ]12 [ d+ ]12 ]2 g16 [ *15 ]7 g a+ >d c L vm2 @27
+C v119 p3 MF0 D0 q1 o3 g16 [ *15 ]15 *16 g16 [ *15 ]3 *16 [ d16 d f+ a g ]4 g16
+C [ *15 ]15 g a+ >d c <d16 [ d f+ a g d16 ]7 d f+ a g [ [ g ]12 [ f ]12 [ e ]12
+C [ d+ ]12 ]2 g16 [ *15 ]7 g a+ >d c
+H C192 l32 vm2 @21 v117 p1 MF0 D2 q1 o5 e4. f4. g4. a4. v119 p2 [ *17 v119 ]2
+H *18 @31 v117 p3 *19 g4. *19 >d <a+ g >c <a f a+ g d g a a+ c%30 <a+8 >d16.
+H d+%30 d8 c16. g [ d <a+ >g ]3 d <a+ g4. >c%30 <a+8 >d16. d+%30 d8 c16. [ f+ d
+H c ]4 f+4. @1 v111 [ >g <a+ ]6 *5 g [ <a+ >g ]5 <a+ >e v107 e8 v111 e v107
+H e16. v111 e v107 e16 v111 g [ <a+ >g ]5 <a+ *5 g [ <a+ >g ]5 <a+ >d v107 d8
+H v111 d v107 d16. v111 d v107 d16 v111 <f+ [ a f+ ]4 *20 <f+%30 d+8 d16. [ f+
+H a ]4 f+ *20 <d%30 d+8 f+16. @31 v117 [ [ d& <a+& g& >d& <a+& g& >d& <a+& g&
+H >d& f& q1 g ]2 c& <g& e& >c& <g& e& >c& <g& e& >c& f& q1 g d+& <a+& g& >d+&
+H <a+& g& >d+& <a+& g& >d+& f& q1 g ]2 @21 v119 p2 [ *17 v119 ]2 *18 L vm2 @31
+H v117 p3 MF0 D2 q1 o5 *19 g4. *19 >d <a+ g >c <a f a+ g d g a a+ c%30 <a+8
+H >d16. d+%30 d8 c16. g [ d <a+ >g ]3 d <a+ g4. >c%30 <a+8 >d16. d+%30 d8 c16.
+H [ f+ d c ]4 f+4. @1 v111 [ >g <a+ ]6 *5 g [ <a+ >g ]5 <a+ >e v107 e8 v111 e
+H v107 e16. v111 e v107 e16 v111 g [ <a+ >g ]5 <a+ *5 g [ <a+ >g ]5 <a+ >d v107
+H d8 v111 d v107 d16. v111 d v107 d16 v111 <f+ [ a f+ ]4 *20 <f+%30 d+8 d16. [
+H f+ a ]4 f+ *20 <d%30 d+8 f+16. @31 v117 [ [ d& <a+& g& >d& <a+& g& >d& <a+&
+H g& >d& f& q1 g ]2 c& <g& e& >c& <g& e& >c& <g& e& >c& f& q1 g d+& <a+& g&
+H >d+& <a+& g& >d+& <a+& g& >d+& f& q1 g ]2 @21 v119 p2 [ *17 v119 ]2 *18
+I C192 l32 vm2 [ r4. ]4 @77 v114 p2 MF0 D-2 o6 g4.& f+64& f64& e64& d+64& d64&
+I c+64& c64& <b64& a+64& a64& g+64& g64& g8.& g4.& g+64& a64& a+64& b64& >c64&
+I c+64& d64& d+64& e64& f64& f+64& g64& q1 g8. @78 v106 <g4. *21 g4. *21 *22
+I *23 e *24 @71 y145,8 y149,14 y153,7 *25 y145,0 y149,0 y153,0 v114 >g4.& f+64&
+I f64& e64& d+64& d64& c+64& c64& <b64& a+64& a64& g+64& g64& g8.& g4.& g+64&
+I a64& a+64& b64& >c64& c+64& d64& d+64& e64& f64& f+64& g64& q1 g8. L vm2 @78
+I v106 p2 MF0 D-2 q1 o5 [ g4. *21 ]2 *22 *23 e *24 @71 y145,8 y149,14 y153,7
+I *25 y145,0 y149,0 y153,0 v114 >g4.& f+64& f64& e64& d+64& d64& c+64& c64&
+I <b64& a+64& a64& g+64& g64& g8.& g4.& g+64& a64& a+64& b64& >c64& c+64& d64&
+I d+64& e64& f64& f+64& g64& q1 g8.
+J C192 l32 vm2 [ r4. ]4 @77 r64 v111 p3 MF0 D2 o6 g4.& f+64& f64& e64& d+64&
+J d64& c+64& c64& <b64& a+64& a64& g+64& g64& g8.& g4.& g+64& a64& a+64& b64&
+J >c64& c+64& d64& d+64& e64& f64& f+64& g64& q1 g%33 @78 v106 p1 <g4. *21 g4.
+J *21 *22 *23 e *24 @71 y146,8 y150,14 y154,7 *25 y146,0 y150,0 y154,0 r64 v111
+J p3 >g4.& f+64& f64& e64& d+64& d64& c+64& c64& <b64& a+64& a64& g+64& g64&
+J g8.& g4.& g+64& a64& a+64& b64& >c64& c+64& d64& d+64& e64& f64& f+64& g64&
+J q1 g%33 L vm2 @78 v106 p1 MF0 D2 q1 o5 [ g4. *21 ]2 *22 *23 e *24 @71 y146,8
+J y150,14 y154,7 *25 y146,0 y150,0 y154,0 r64 v111 p3 >g4.& f+64& f64& e64&
+J d+64& d64& c+64& c64& <b64& a+64& a64& g+64& g64& g8.& g4.& g+64& a64& a+64&
+J b64& >c64& c+64& d64& d+64& e64& f64& f+64& g64& q1 g%33
+G C192 l32 v63,24,24,28,9,18,0 p48 p49 p50 p35 [ @6 c8. @2 [ c64 ]12 ]3 p20 @22
+G c24 @16 c24 c24 p52 c24 c24 c24 p36 c24 c24 c24 [ p52 *27 *28 c64 c c ]10 *29
+G [ @16 c64 c c *29 ]3 @16 [ c64 c c p52 *27 *28 ]2 c64 c c p52 [ [ @19 c @2 c
+G c c c c ]3 *30 ]4 *27 *28 c64 c c p52 *27 *28 c64 c c L v63,24,24,28,9,18,0
+G p48 p49 p50 p35 [ p52 *27 *28 c64 c c ]8 *29 [ @16 c64 c c *29 ]3 @16 [ c64 c
+G c p52 *27 *28 ]2 c64 c c p52 [ [ @19 c @2 c c c c c ]3 *30 ]4 *27 *28 c64 c c
+G p52 *27 *28 c64 c c
+K C192 l32 @5 v123 p1 D-194 o1 c8. @7 p2 D-459 >a8. @5 p1 D-194 <c8. @7 p2
+K D-475 >a+8. @5 p1 D-194 <c8. @7 p2 c8. @3 v139 D-490 [ b48 ]6 p3 D-431 [ g48
+K ]6 p1 D-394 [ e48 ]6 @1 v91 [ p3 D-431 *31 *32 @1 ]10 *32 @5 c%30 p2 c8 p3 [
+K c16. @1 *32 @5 c%30 p2 c8 p3 ]3 c16. @1 *33 @1 v123 p3 [ D-431 [ g ]9 @10 p1
+K *34 @1 p3 D-431 [ g ]9 @5 *34 @1 ]4 v91 *33 L @1 v91 p3 D-431 o1 [ *31 *32 @1
+K p3 D-431 ]7 *31 *32 [ @1 *32 @5 c%30 p2 c8 p3 c16. ]4 @1 *33 @1 v123 p3 [
+K D-431 [ g ]9 @10 p1 *34 @1 p3 D-431 [ g ]9 @5 *34 @1 ]4 v91 *33
