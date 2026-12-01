@@ -1,0 +1,81 @@
+#mucom88 1.7
+#title Akumajou Dracula GAME OVER
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Akumajou Dracula (X68000)
+#voice AKUMAJOU.DAT
+#pcm DRAC13.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; YM2151 FM -> SCC wave+envelope: SCCA=ch3
+; K = MSM6258 ADPCM -> ADPCM-B (DRAC13.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -1,106,110,100,84,27,-4,16,32,66,127,84,-28,-67,-76,-67,0,68,76,67,28,-82,-127,-66,-32,-16,3,-27,-84,-101,-110,-107 }
+  @W1:{ 0,64,-117,-127,-62,105,87,-42,-106,-122,-121,-108,-71,7,102,119,0,-119,-102,-7,71,108,121,122,106,42,-87,-105,62,127,117,-64 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={1,1,29,7,227,226,66,52}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5d q2 d+8 q1 d}
+#*2{p3 q0}
+#*3{p2 q1}
+#*4{p1 q8 o5g p2 q0 g%7 p1}
+#*5{o1c%14 r240 @2}
+#*6{o1c80 r20}
+
+A C240 l16 vm2 r240 @46 v112 p3 q1 o4c%105 c c2 <g+8. g8. f4
+A g%88& {g%30f+}& f+120
+
+B C240 l16 vm2 r240 @70 v116 p3 q1 o5g d+ c <g+ g g+ >c d+ f d <a+ g f g a+ >d
+B c <g >c d <g *1 c q8 <b2
+
+C C240 l16 vm2 r15 @71 v103 p3 o2{a%1>a}& a240 q1 >{c+%1d}& d120 q0 d+120 q1
+C {e%1f}& f120 q0 {g+%1a+}& a+240 q1 {b%1>c}& c120 q0 {c+%1d}& d240 q1 d+80 p2
+C q0 {e%1f}& f240 q1 {g+%1a+}& a+120 q0 {b%1>c}& c240 q1 {c+%1d}& d120 q0 d+120
+C q1 {e%1f}& f120 q0 {g+%1a+}& a+240 q1 {b%1>c}& c120 p1 q0 {c+%1d}& d240 q1
+C d+80 q0 {e%1f}& f240 q1 {g+%1a+}& a+120 q0 {b%1>c}& c240 q1
+C <{g+%1f+}& {f+%5f}& f120 q0 {e%1d+}& d+40 q1 d30 *2 {c+%1c}& c40 q1
+C <{b%1a+}& a+%7 q0 {g%1f}& f40 q1 {e%1d+}& d+%7 q0 d%7 q1 {c+%1c}& c%7 @39
+C v110 p2 q0 <{e%1<b}& {b%5a+}& a+240 p1 q1 >{c%1d}& d%7 *2 {e%1f}& f40 *3
+C {d+%1d}& d%7 p1 q0 {e%1f}& f40 p3 q1 {g+%1a+}& a+%7 p2 q0 >{c%1d}& d40 p1 q1
+C {e%1f}& f%7 *2 {g+%1a+}& a+40 *3 {g%1f}& f%7 p1 q0 {d+%1d}& d40 p3 q1
+C {e%1f}& f%7 p2 q0 {d+%1d}& d40 p1 q1 {c%1<a+}& a+%7 *2 {g%1f}& f40 *3
+C {d+%1d}& d%7 p1 q8 {f%1g}& g%14 p2 q0 g%7 p1 q1 {f+%1f}& f%7 *2 {f+%1g}& g40
+C *3 g+30 *4 q1 {f+%1f}& f%7 *2 {f+%1g}& g40 *3 g+30 *4 q8 {a+%1>c}& c%14 *3
+C c30 p1 q0 <{a%1g}& g40 p3 q1 {f+%1f}& f%7 p2 q8 {g+%1a+}& {a+%3b}& b%116
+
+F C240 l16 t199 r48 [ t198 r80 t199 r60 ]74 t198 r80
+
+H C240 l16 vm2 r%96 r%25 @39 v118 p2 o4a+%7 p1 q1 >d30 *2 f%7 *3 d30 p1 q0 f%7
+H p3 q1 a+30 p2 q0 >d%7 p1 q1 f30 *2 a+%7 *3 f30 p1 q0 d%7 p3 q1 f30 p2 q0 d%7
+H p1 q1 <a+30 *2 f%7 *3 d30 [ *4 q1 f30 *2 g%7 *3 g+30 ]2 *4 q8 >c *3 c30 p1 q0
+H <g%7 p3 q1 f30 p2 q0 g%7 p1 q1 f30 p3 q8 g2
+
+I C240 l16 vm2 r240 @72 v101 p3 D8 q1 o5g D6 d+ D5 c D8 <g+ g g+ D5 >c D6 d+ D7
+I f D6 d D9 <a+ D8 g D7 f D8 g D9 a+ D6 >d D5 c D8 <g D5 >c D6 d D8 <g D6 *1 D5
+I c D10 q8 <b2
+
+J C240 l16 vm2 r%96 r%96 r%49 @39 v115 [ p2 q8 o5d *2 d%7 *3 c30 p1 q0 d%7 p3
+J q1 d+30 ]2 p2 q8 d *2 d%7 p2 q8 g p3 q1 g30 p2 q0 d%7 p1 q1 c30 *2 d%7 *3 c30
+J p1 q8 d2
+
+K C240 l16 r240 @1 D31695 p3 v240 *5 [ *6 ]3 @3 *5 *6 *6 @1 c%14 r240 *5 [ *6
+K ]3 @3 *5 *6 c120 r%13 @1 c%14 r240 @4 c%13 r120 @2 *6 *6 @5 *5 *6 *6 @1 *5 [
+K *6 ]3 @3 c%39 r%81
+
+SCCA C240 l16 r240 @0 E0,49,1,0,0,1 v10 D-8 o3c120 q1 d80 D-7 q0 d+120 D-1 q1
+SCCA f80 D-6 q0 a+120 D-8 q1 >c80 q0 d120 D-7 q1 d+80 D-5 q0 f120 D-2 q1 a+80
+SCCA D-8 q0 >c120 D0 q1 d80 D-7 q0 d+120 D-5 q1 f80 D-2 q0 a+120 D-24 q1 >c80
+SCCA D0 q0 d120 D-23 q1 d+80 D0 q0 f120 D-2 q1 a+80 D0 q0 >c120 q1 <f30 D-23 q0
+SCCA d+%7 D0 q1 d30 D-24 q0 c%7 D-2 q1 <a+30 D-5 q0 f%7 D-7 q1 d+30 D0 q0 d%7
+SCCA D-8 q1 c30 D-2 q8 <a+2 @1 E255,255,0,255,0,2 v4 D-5 q1 <g D-8 d D-5 g D-6
+SCCA a+ D-1 f D-6 a+ D-8 q2 >c8 D-6 q1 <a+ D-4 g+ D-5 q8 g2
+
+MSXA C240 l16 r15 ?IU0 v12 D3 q1 o5g D4 d+ D3 c D2 <g+ D3 g D2 g+ D3 >c D4 d+
+MSXA D5 f D4 d D3 <a+ g D5 f D3 g a+ D4 >d D3 c <g >c D4 d D3 <g D4 *1 D3 c D4
+MSXA q8 <b2

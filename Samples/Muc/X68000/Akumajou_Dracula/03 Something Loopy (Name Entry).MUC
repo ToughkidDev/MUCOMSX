@@ -1,0 +1,50 @@
+#mucom88 1.7
+#title Akumajou Dracula Something Loopy
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Akumajou Dracula (X68000)
+#voice AKUMAJOU.DAT
+#pcm DRAC00.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch3 C=ch5 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch2
+; YM2151 FM -> SCC wave+envelope: SCCA=ch4
+; K = MSM6258 ADPCM -> ADPCM-B (DRAC00.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -3,123,7,17,87,-78,-126,29,-3,-33,126,81,-82,-13,-7,-127,-3,123,7,17,87,-78,-126,29,-3,-33,126,81,-82,-13,-7,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={54,52,63,0,226,228,242,242}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{q2 o4d q4 d7. q2 d+ q4 d+7. q2 f+ q4 f+7.}
+#*2{*1 q2 o4d+ q4 d+7. q2 d}
+#*3{*2 q76 o4d2 q2 >d q76 d2}
+#*4{q1 o3g28 v90 g28 v105 q0 g%96& g%96& g%61 r%17}
+
+A C252 l14 vm2 r252 L @1 v105 p3 D-2 *3
+
+B C252 l14 vm2 r252 L @1 v103 p3 D-2 q2 o3g q4 g7. q2 g+ q4 g+7. D-3 q2 b q4
+B b7. D-2 q2 g+ q4 g+7. q2 g q76 g2 q2 >g q76 g2
+
+C C252 l14 vm2 r252 L @2 v113 p3 D-2 q1 o3g28 v98 g28 v113 q0 g%96& g%96& g%61
+C r%17
+
+F C252 l14 t199 r252 [ t187 r252 t186 r36 ]72 L t187 r252 t186 r36
+
+H C252 l14 vm2 r126 L @2 v105 p2 D0 *4
+
+I C252 l14 vm2 r63 L @2 v105 p1 D2 *4
+
+J C252 l14 vm2 r%10 L @1 v95 p1 D-4 *2 q67 d%117 q2 o6d q85 d%49& q85 d%86
+
+K C252 l14 r252 L @1 D31695 p3 v240 o1c21 r42 c%11 r36 @2 c126 r%25 @3 c%8 r252
+K @1 c28 c%8 r252 @4 [ c%17 r252 ]3
+
+SCCA C252 l14 r%10 L @0 E255,255,2,0,0,1 v3 D-3 q2 o2g q4 g7. D-4 q2 g+ q4 g+7.
+SCCA q2 b q4 b7. q2 g+ q4 g+7. D-3 q2 g q76 g2 D-5 q2 >g q76 g2
+
+MSXA C252 l14 r%10 L ?IU0 v10 D0 *3

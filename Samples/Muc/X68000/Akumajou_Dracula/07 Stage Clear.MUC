@@ -1,0 +1,62 @@
+#mucom88 1.7
+#title Akumajou Dracula BGM 18
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Akumajou Dracula (X68000)
+#voice AKUMAJOU.DAT
+#pcm DRAC18.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch5 I=ch6 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch7
+; YM2151 FM -> SCC wave+envelope: SCCA=ch4
+; K = MSM6258 ADPCM -> ADPCM-B (DRAC18.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -1,116,127,122,117,96,83,77,0,-76,-82,-96,-117,-122,-127,-117,-1,116,127,122,117,96,83,77,0,-76,-82,-96,-117,-122,-127,-117 }
+  @W1:{ 0,75,122,127,99,61,37,38,58,76,71,36,-17,-62,-77,-52,0,52,77,62,17,-36,-71,-76,-58,-38,-37,-61,-99,-127,-122,-75 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={46,33,63,0,16,224,6,6}
+?IU1={34,34,39,7,144,96,2,8}
+?IU2={33,33,51,0,240,96,6,38}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{q0 o5d q1}
+
+A C240 l60 vm2 r240 @62 v112 p3 q1 o3d10. c%27 >c40. q0 <a+%13 q1 f%14 d40.
+A c10. d%108
+
+B C240 l60 vm2 r24 MF0 @35 v115 p3 q1 o4{d+%1g+}& {g+%6a}& a120 >{c+%1d}& d30
+B e40. f40. e40. f40. {g+%1a}& a30 M11,1,14,4 >c%27 q0 <a+ q1 a48 g40. f40.
+B e40. g40. q0 f+ q1 g48 q0 f+ q1 e48 M21,1,20,4 f+4.
+
+C C240 l60 vm2 r24 @41 v116 p3 q1 o4f40. a40. >c40. d40. <a40. >d40. f40. f%27
+C f40. e40. d40. c40. e40. *1 e48 *1 d48 d4.
+
+F C240 l60 t199 [ r240 t181 r240 t180 ]49 r240 t181 r240 t178 r40. [ t161 r120
+F t160 r240 ]48
+
+H C240 l60 vm2 r240 @94 v116 p2 [ o5d q1 <a48 p3 *1 f48 q0 e q1 c48 p1 q0 <a q1
+H >c48 p2 q0 ]2 d q1 <f48 p3 q0 a+ q1 >c48 *1 f48 p1 q0 a+ q1 >d48 p2 q0 c q1
+H <g48 p3 q0 f q1 e48 *1 c48 p1 q0 <g q1 o6c5.
+
+I C240 l60 vm2 r%28 @35 v108 p1 D5 q1 o4a40. D4 >d40. p3 e40. p2 D5 f40. p1 D4
+I e40. D5 f40. a40. p3 D4 >c%27 p2 D6 q0 <a+ p1 D5 q1 a48 g40. f40. p3 D4 e40.
+I p2 D5 g40. p1 q0 f+ q1 g48 q0 f+ p3 D4 q1 e48 p2 D5 f+5.
+
+J C240 l60 vm2 r240 @31 v126 p2 o4b p1 b48 @15 [ p2 a40. p1 a40. ]3 @31 [ p2 b
+J p1 b48 ]2 @15 [ p2 a40. p1 a40. ]3 p2 a40.
+
+K C240 l60 r240 @1 D31695 p3 v240 o1c%13 r48 @2 c%13 r48 @1 c20 r40 @3 c30 r240
+K c30 r240 @4 c20 r240 @3 c%13 r240 @2 c30 r240 @5 c16 r%21 @6 c%22 r%32
+
+SCCA C240 l60 r%96 r%76 @0 E0,9,0,255,0,51 v14 o6d D-3 q1 <a48 D-6 q0 f+ D-11
+SCCA q1 e48 D0 q0 d @1 E0,5,0,255,1,19 v15 D-3 q1 o3a48 D-8 q0 d D-3 q1 <a48
+SCCA D-2 d8.
+
+MSXA C240 l60 r%19 ?IU0 v13 [ o6d q1 <a48 q0 >d D1 q1 f48 D-1 q0 e D0 q1 c48 q0
+MSXA <a q1 >c48 q0 ]2 d D1 q1 <f48 D0 q0 a+ q1 >c48 q0 d D1 q1 f48 D0 q0 a+ q1
+MSXA >d48 q0 c D1 q1 <g48 q0 f D-1 q1 e48 D0 q0 d c r%28 ?IU1 v15 >d q1 <a48 q0
+MSXA f+ D-1 q1 e48 ?IU2 v13 D0 q0 <a q1 d48 q0 <a a10.

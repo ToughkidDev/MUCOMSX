@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title Akumajou Dracula BGM 19
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Akumajou Dracula (X68000)
+#voice AKUMAJOU.DAT
+#pcm DRAC19.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; YM2151 FM -> SCC wave+envelope: SCCA=ch8
+; K = MSM6258 ADPCM -> ADPCM-B (DRAC19.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,40,-7,-16,-127,10,2,5,37,-23,-48,-3,126,13,-5,33,0,-33,5,-13,-126,3,48,23,-37,-5,-2,-10,127,16,7,-40 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,33,51,0,240,96,6,38}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5a >a p3 <a p2 >a p1 <a >a}
+#*2{q5 o5b >c q9 d12 q5 g}
+
+A C240 l24 vm2 r%31 @62 v115 p3 q1 o2a8 g8 f+4 f4 g4 a2 a2
+
+B C240 l24 vm2 r240 @50 v113 p3 q1 o6e12 e a8 b e b >c <e >c d <a >d q11 e6 q1
+B g c <b8 g8 q2 a%96& a%96& q2 a5
+
+C C240 l24 vm2 r240 @49 v109 p2 q1 o6c12 c e8 g8 a8 a a a q11 >c6 q1 <b a g8 d8
+C q2 e%96& e%96& q2 e5
+
+F C240 l24 t199 r240 [ t187 r240 t186 r48 ]85
+
+H C240 l24 vm2 r240 @49 v109 p1 q1 o5a12 a >c8 e8 e8 e e e q8 g4 q1 d8 <b8 >d2
+H c+2
+
+I C240 l24 vm2 r%31 @50 v115 p2 q5 o5a p1 >a *1 <a p3 >a p2 <a p1 q15 >a12 @58
+I v113 p2 q5 <a b q24 >c6 p1 *2 a e d <b >d e a e <b a b >e q1 a2
+
+J C240 l24 vm2 r%61 @94 v117 p1 D5 q5 *1 D0 <a p3 >a p2 <a p1 >a <a q15 >a12
+J @58 v105 q5 <a b q24 >c6 p2 *2 d <b a e a b >d <b a q1 >c+2
+
+K C240 l24 r%31 @1 D31695 p3 v240 o1c%19 r%11 @2 c40 r10 c40 r10 @3 c40. r240
+K c40. r240 c @1 c%19 r%11 @4 c%13 r%17 @5 c%17 r80 c40. r240 @3 c @6 c40. r240
+K @7 c40. r240 @1 c12 r%96 r60 @8 c8 r4.
+
+SCCA C240 l24 r%31 @0 E0,49,0,255,68,255 v8 D-5 [ o4f ]36
+
+MSXA C240 l24 r15 ?IU0 v12 D5 q1 o6e12 e D4 a8 D6 b8 D5 >c8 D6 d D5 c D6 d D5
+MSXA q11 e6 D6 q1 d D5 c D6 <b8 D4 g8 q2 a%96& a%96& q2 a%33
