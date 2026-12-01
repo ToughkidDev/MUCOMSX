@@ -6,60 +6,60 @@
 #voice GRADIUS2.DAT
 #pcm GRADIUS2.BIN
 #CarrierCorrection Yes
-; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
-; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch6 J=ch7
-; YM2151 FM -> SCC wave+envelope: SCCA=ch5
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts, msPb0100).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch3
 ; K = MSM6258 ADPCM -> ADPCM-B (GRADIUS2.BIN)
 ; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
 
-; SCC waves: steady-state shape of the YM2151 voices
-  @W0:{ 0,78,125,127,92,38,-14,-55,-82,-96,-102,-101,-94,-80,-59,-31,0,31,59,80,94,101,102,96,82,55,14,-38,-92,-127,-125,-78 }
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={32,34,5,0,228,149,84,20}
 
 ; macros (#*n{...} is pasted where *n stands)
 #*1{v123 q7}
-#*2{q4 o6f28 q3}
-#*3{q4 o7d28 q3 <a+ *2 >c q4 <g+28 q3 d+ q4 >c28}
-#*4{*3 q3 o6g+ q4 d+28 q3 >c}
-#*5{o6g28 q3 d q4 b28 q3 g q4 d28 q3 a *2}
-#*6{o7c q4 *5 c q4 a28 q3 f q4 c28 q3 a}
-#*7{D-4 q3 o4g+ D0 q4}
-#*8{D-8 q4 o4d28}
-#*9{D-5 q3 o4f D0 q4 c28}
-#*10{D-1 q3 o3g D-5 q4 >g28 D-8 q3 d D-1 q4 <g28 *9}
-#*11{*10 D-1 q3 o3f D-5 q4 >f28 D0 q3 c D-1 q4 <f28}
-#*12{D-13 q3 o5g}
-#*13{D-5 q3 o4g D-13 q4 >g28 D0 q3 d D-5 q4 <g28 q3}
-#*14{D-8 q4 o5c28 D-5 q3 <f q4 >f28 D-8 q3 c D-5 q4}
-#*15{*13 o5f *14 <f28 q3 >f D-8 q4 c28}
+#*2{D1 q3 o5g+ D0 q4}
+#*3{D1 q3 o4g q4 >g28 D0 q3 d D1 q4 <g28 D0 q3 >f}
+#*4{*3 q4 o5c28 q3 <f q4 >f28 q3 c q4 <f28 q3}
+#*5{q4 o6g28 D0 q3 d D1 q4}
+#*6{D1 q3 o5g *5 <g28 D0 q3 >f q4 c28 q3 <f q4}
+#*7{*6 o6f28 q3 c q4 <f28 q3 >f q4 c28}
+#*8{D1 q4 o6f28 D0 q3}
+#*9{q4 o7d28 q3 <a+ *8 >c q4 <g+28 q3 d+ q4 >c28}
+#*10{*9 q3 o6g+ q4 d+28 q3 >c}
+#*11{q4 o6a28 D1 q3 f D0 q4 c28 q3 a D1 q4 f28 q3}
+#*12{*5 o6b28 q3 g D0 q4 d28 q3 a *8 c *11}
 
-A C140 l35 vm2 r140 L MF0 @5 v126 p3 D9 q3 o3g+%72 q9 >g+%72 q3 <g%72 q9 >g%72
+A C140 l35 vm2 r140 L @5 v126 p3 D9 q3 o3g+%54& g+%18 q9 >g+%72 q3 <g%54& g%18
+A q9 >g%72
 
-B C140 l35 vm2 r140 L r MF0 @19 v123 p3 D-3 q7 o4g+10 v114 g+%13 v111 g+10 v108
+B C140 l35 vm2 r140 L r @19 v123 p3 D-3 q7 o4g+10 v114 g+%13 v111 g+10 v108
 B g+%13 v105 g+10 q2 g+ *1 >g+10 v114 g+%13 v111 g+10 v108 g+%13 v105 g+10 q2
 B g+ *1 <g10 v114 g%13 v111 g10 v108 g%13 v105 g10 q2 g *1 >g10 v114 g%13 v111
 B g10 v108 g%13 v105 g10
 
-C C140 l35 vm2 r140 L MF0 @31 v117 p3 q3 o7d+ q4 c28 q3 <d+ *4 q4 <d+28 q3 >d
-C *2 >d+ q4 <g+28 q3 f *4 *2 >d q4 <g+28 q3 *6 *2 b q4 g28 q3 *6 *2 b q4 d28
+C C140 l35 vm2 r140 L @31 v113 p3 D2 [ q0 o4g+ q1 >d+28 ]16 [ q0 <g D1 q1 >d28
+C D2 ]15 q0 <g D1 q1 >d28
 
-F C140 l35 t199 r140 L t187 r140
+F C140 l35 t199 r140 t187 r%96 r%96 r%96 L t187 r140
 
-H C140 l35 vm2 r140 L MF0 @32 v113 p3 D2 [ q0 o4g+ q1 >d+28 ]16 [ q0 <g D1 q1
-H >d28 D2 ]15 q0 <g D1 q1 >d28
+H C140 l35 vm2 r140 L @19 v117 p2 [ *2 d+28 q3 c q4 a+28 q3 f q4 d28 *2 d+28 q3
+H c D1 q4 g+28 D0 q3 d+ q4 c28 *2 c28 q3 a+ q4 d28 ]2 D1 q3 g D0 q4 d28 *4 >f
+H q4 c28 [ D1 q3 g D0 q4 d28 ]2 *4 >f q4 c28 D1 q3 g q4 <b28 [ q3 o6g D0 q4
+H d+28 q3 c q4 f28 q3 d q4 <a+28 q3 >d+ q4 c28 *2 >d+28 q3 c D1 q4 <g+28 D0 q3
+H >d+ q4 c28 q3 f q4 d28 D1 ]2 q3 g D0 q4 d28 *7 [ D1 q3 g D0 q4 d28 ]2 *7 D1
+H q3 g q4 <b28
 
-I C140 l35 vm2 r140 L MF0 @5 v112 p1 D-4 q2 o3g+%72 q5 >g+%72 q2 <g%72 q5 >g%72
+I C140 l35 vm2 r140 L @5 v112 p1 D-4 q2 o3g+%54& g+%18 q5 >g+%72 q2 <g%54& g%18
+I q5 >g%72
 
-J C140 l35 vm2 r140 L MF0 @19 v123 p3 q7 o5g+%13 v114 q8 g+10 v115 q7 g+%13
-J v108 q8 g+10 v105 q7 g+%13 q3 g+28 *1 >g+%13 v114 q8 g+10 v115 q7 g+%13 v108
-J q8 g+10 v105 q7 g+%13 q3 g+28 *1 <g%13 v114 q8 g10 v115 q7 g%13 v108 q8 g10
-J v105 q7 g%13 q3 g28 *1 >g%13 v114 q8 g10 v115 q7 g%13 v108 q8 g10 v105 q7
-J g%13 q3 g28
+J C140 l35 vm2 r140 L @19 v123 p3 D0 q7 o5g+%13 v114 q8 g+10 v115 q7 g+%13 v108
+J q8 g+10 v105 q7 g+%13 q3 g+28 *1 >g+%13 v114 q8 g+10 v115 q7 g+%13 v108 q8
+J g+10 v105 q7 g+%13 q3 g+28 *1 <g%13 v114 q8 g10 v115 q7 g%13 v108 q8 g10 v105
+J q7 g%13 q3 g28 *1 >g%13 v114 q8 g10 v115 q7 g%13 v108 q8 g10 v105 q7 g%13 q3
+J g28
 
-K C140 l35 L r140 @11 D31695 p3 v240 [ o1c%43 r%29 ]3 c%43 r5
+K C140 l35 r140 L @11 D31695 p3 v240 [ o1c%43 r%29 ]4
 
-SCCA C140 l35 r140 L MF0 @0 E255,255,0,255,0,2 v11 [ *7 d+28 q3 c D-2 q4 a+28
-SCCA D-5 q3 f *8 *7 d+28 q3 c D-4 q4 g+28 D0 q3 d+ q4 c28 *7 c28 D-2 q3 a+ *8
-SCCA ]2 D-5 q3 g *8 *11 *9 [ D-5 q3 g *8 ]2 *11 *9 D-5 q3 g D-2 q4 <b28 [ *12
-SCCA D-7 q4 d+28 D-8 q3 c D-5 q4 f28 D0 q3 d D-2 q4 <a+28 D-7 q3 >d+ D-8 q4 c28
-SCCA D-4 q3 <g+ D-7 q4 >d+28 D-8 q3 c D-4 q4 <g+28 D-7 q3 >d+ D-8 q4 c28 D-5 q3
-SCCA f D0 q4 d28 ]2 *12 D0 q4 d28 *15 [ *12 D0 q4 d28 ]2 *15 *12 D-2 q4 <b28
+MSXA C140 l35 r140 L ?IU0 v14 D0 q3 o7d+ q4 c28 q3 <d+ *10 q4 <d+28 q3 >d *8
+MSXA >d+ q4 <g+28 D1 q3 f D0 *10 *8 >d q4 <g+28 q3 >c D1 *12 b q4 g28 D0 q3 >c
+MSXA D1 *12 b D0 q4 d28

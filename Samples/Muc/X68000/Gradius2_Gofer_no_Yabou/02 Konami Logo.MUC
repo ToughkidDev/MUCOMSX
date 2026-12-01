@@ -5,31 +5,42 @@
 #comment Gradius II -Gofer no Yabou- (X68000)
 #voice GRADIUS2.DAT
 #CarrierCorrection Yes
-; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
 ; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5 J=ch6
-; YM2151 FM -> SCC wave+envelope: SCCA=ch7 SCCB=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch8
+; YM2151 FM -> SCC wave+envelope: SCCA=ch7
 ; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
 
 ; SCC waves: steady-state shape of the YM2151 voices
   @W0:{ 0,44,83,111,126,127,114,90,59,26,-4,-28,-42,-45,-37,-21,0,21,37,45,42,28,4,-26,-59,-90,-114,-127,-126,-111,-83,-44 }
 
-A C140 l28 vm2 r140 @63 v116 p3 D-3 q7 o5b%13 D-2 >g10 >e%13 <g10 D-3 q0 <b%72
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,33,51,0,240,128,6,38}
 
-B C140 l28 vm2 r @63 v116 p3 D-1 q7 o6c10 D-3 b%13 D-1 >c10 D-2 q0 <e%72
+; macros (#*n{...} is pasted where *n stands)
+#*1{MF0 @64 v116 p3}
 
-C C140 l28 vm2 r14 @63 v116 p3 D-2 q7 o6e%13 D-1 >c10 D-3 <b%13 D-1 q0 c%72
+A C140 l28 vm2 r140 *1 D-3 q7 o5b%13 D-2 >g10 >e%13 <g10 M80,1,10,5 D-3 q72
+A <b%71& q72 b%73
 
-F C140 l28 [ t200 r35 t199 r140 ]29
+B C140 l28 vm2 r *1 D-1 q7 o6c10 D-3 b%13 D-1 >c10 M80,1,7,5 D-2 q72 <e%71& q72
+B e%73
 
-H C140 l28 vm2 r%19 @63 v107 p2 D1 q2 o5b35 D0 q3 >c q2 e35 D1 q3 g q2 b35 D0
-H q3 >c q2 e35 q3 c D1 q2 <b35 q3 g D0 q2 e35 q3 c D1 q0 <b%72
+C C140 l28 vm2 r14 *1 D-2 q7 o6e%13 D-1 >c10 D-3 <b%13 M80,1,6,5 D-1 q72
+C c%71& q72 c%73
 
-I C140 l28 vm2 r5 @64 v103 p1 D6 q1 o5b35 D4 q2 >c q1 e35 D5 q2 g D6 q1 b35 D4
-I q2 >c q1 e35 q2 c D6 q1 <b35 D5 q2 g D4 q1 e35 q2 c D6 q0 <b%49
+F C140 l28 [ t200 r t199 r140 ]36 t200 r140
 
-J C140 l28 vm2 r%13 @64 v105 p3 q6 o5b%13 q7 >g10 q6 >e%13 q7 <g10 q0 <b%38
+H C140 l28 vm2 r%19 MF0 @64 v107 p2 D1 q2 o5b35 D0 q3 >c q2 e35 D1 q3 g q2 b35
+H D0 q3 >c q2 e35 q3 c D1 q2 <b35 q3 g D0 q2 e35 q3 c M80,1,10,5 D1 q72
+H <b%71& q72 b%73
 
-SCCA C140 l28 r%17 @0 E0,24,0,255,0,13 v10 q7 o5c10 q6 b%13 D-24 q7 >c10 D0 q0
-SCCA <e%38
+I C140 l28 vm2 r5 @33 v103 p1 D6 q1 o5b35 D4 q2 >c q1 e35 D5 q2 g D6 q1 b35 D4
+I q2 >c q1 e35 q2 c D6 q1 <b35 D5 q2 g D4 q1 e35 q2 c D6 q23 <b%72
 
-SCCB C140 l28 r%26 @0 E0,24,0,255,0,13 v6 q8 o5e10 D-24 >c%13 D0 <b10 q0 c%29
+J C140 l28 vm2 r%13 @33 v105 p3 q6 o5b%13 q7 >g10 q6 >e%13 q7 <g10 q34 <b%72
+
+SCCA C140 l28 r%17 @0 E0,24,0,255,0,13 v10 q7 o5c10 q6 b%13 D-24 q7 >c10 D0 q34
+SCCA <e%72
+
+MSXA C140 l28 r%26 ?IU0 v11 D2 q8 o6e10 >c%13 D3 <b10 D2 q43 c%72

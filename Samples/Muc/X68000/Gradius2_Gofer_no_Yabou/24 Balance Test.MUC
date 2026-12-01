@@ -8,13 +8,13 @@
 ; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3
 ; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
 
-A C56 l56 vm2 r L MF0 @70 v112 p3 q3 [ o7e14. <b14. >e14. q5 f+7. b7. f+7. e7.
+A C56 l56 vm2 r L @68 v112 p3 D0 q3 [ o7e14. <b14. >e14. q5 f+7. b7. f+7. e7.
 A q3 <b14. >e14. <b14. >e14. f+14. ]2
 
-B C56 l56 vm2 r L MF0 @70 v111 p3 q24 o5b1. q8 b7. q24 a1. q8 a7. q24 g1. q8
-B g7. q27 a%96
+B C56 l56 vm2 r L @68 v111 p3 D0 q24 o5b1. q8 b7. q24 a1. q8 a7. q24 g1. q8 g7.
+B q27 a%96
 
-C C56 l56 vm2 r L MF0 @70 v111 p3 q24 o5e1. q8 e7. q24 d1. q8 d7. q24 c1. q8
-C c7. q27 d%96
+C C56 l56 vm2 r L @68 v111 p3 D0 q24 o5e1. q8 e7. q24 d1. q8 d7. q24 c1. q8 c7.
+C q27 d%96
 
-F C56 l56 t199 r L t185 r t184 r28.
+F C56 l56 t199 r [ t185 r t184 r28. ]48 L t185 r t184 r28.
