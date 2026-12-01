@@ -6,80 +6,71 @@
 #voice DETANATB.DAT
 #pcm DETANATB.BIN
 #CarrierCorrection Yes
-; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
 ; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch7 J=ch8
-; YM2151 FM -> SCC wave+envelope: SCCA=ch3 SCCB=ch6
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; YM2151 FM -> SCC wave+envelope: SCCA=ch3
 ; K = MSM6258 ADPCM -> ADPCM-B (DETANATB.BIN)
 ; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
 
 ; SCC waves: steady-state shape of the YM2151 voices
   @W0:{ 0,25,49,71,90,106,117,125,127,125,117,106,90,71,49,25,0,-25,-49,-71,-90,-106,-117,-125,-127,-125,-117,-106,-90,-71,-49,-25 }
-  @W1:{ -2,126,117,108,102,93,94,127,105,105,114,122,100,113,116,56,2,-54,-116,-113,-101,-122,-115,-106,-106,-127,-94,-93,-101,-108,-117,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={18,33,36,3,132,131,18,6}
 
 ; macros (#*n{...} is pasted where *n stands)
-#*1{M44,1,13,5q6}
-#*2{D-13o7a240&D-33a120& D-13a240&D6a240&D26 a240&D40}
-#*3{D20o7a240&D0a240&*2 a240&D20a240&D6}
-#*4{o5a4MF0a}
-#*5{o1c%11r240}
-#*6{o1c*5}
-#*7{@3*5 @10o1c%23r240 @9}
-#*8{D-10o5b}
-#*9{D-24o6d}
-#*10{D-22o6f+}
-#*11{D-11o6e}
-#*12{o5dD-11eD-22f+D-19a}
+#*1{o1c%11 r240}
+#*2{o1c *1}
+#*3{@3 *1 @10 o1c%23 r240 @9}
+#*4{o6d D-4 e f+ D-2 a}
+#*5{D-4 o7e D-2}
 
-A C240l20vm2r240 LM44,1,13,5 @76v126p3q6o4d%84MF0q1 d*1c%84MF0q1
-A c*1d%84MF0q1d M44,1,13,5q3c5d5q6g%84 MF0q1g*1f+%84MF0q1f+*1
-A e%84MF0q1eM43,1,20,5q6 <a%96
+A C240 l20 vm2 r240 L M44,1,14,5 @77 v126 p3 D0 q6 o4d%84 q1 d q6 c%84 q1 c q6
+A d%84 q1 d q3 c5 d5 M44,1,18,5 q6 g%84 q1 g q6 f+%84 q1 f+ q6 e%84 q1 e q6
+A <a%96
 
-B C240l20vm2r240 LM30,1,15,5 @26v112p3q8o6a4MF0q2ab >cM30,1,15,5
-B q8d4MF0q2cq1<b40>c40 <b40g40M30,1,15,5q8a4 MF0q2a>df+
-B M30,1,15,5q5g10.MF0q2 f+ef+gaq1f+30g30f+30 M30,1,15,5q6d5MF0
-B q2<b>dq1e30f+30e30 M30,1,15,5q6c+5MF0q2<b >c+q1d30e30d30<b30
-B >c+30d30g30f+30g30v104 >d30c30<a+30q2a%29&D13 a240&D33a120&*3
-B a240&D-13a240&D-26 a240&D-39a240&D-20 a240&D-7a240&D20a240& D33
-B a240&D26a240&D13a240& D-7a240&D-20a240&D-39 a240&D-26a240&D-7
-B a240&D13a240&D26a240& D33a240&*3a240&D-7 a240&v100D0a10
+B C240 l20 vm2 r240 L M29,1,16,5 @25 v112 p3 D0 q8 o6a4 q2 a b >c M29,1,10,5 q8
+B d4 q2 c q1 <b40 >c40 <b40 g40 M29,1,16,5 q8 a4 q2 a >d f+ q5 g10. q2 f+ e f+
+B g a q1 f+30 g30 f+30 M29,1,10,5 q6 d5 q2 <b >d q1 e30 f+30 e30 q6 c+5 q2 <b
+B >c+ q1 d30 e30 d30 <b30 >c+30 d30 g30 f+30 g30 v104 >d30 c30 <a+30 M29,1,16,5
+B q2 a5.& v100 a10
 
-C C240l20vm2r240 Lr80M44,1,13,5 @27v118p3q1*4b>c M44,1,13,5d4MF0c
-C <b40>c40<b40g40 M44,1,13,5*4>df+g10.f+ ef+gaf+30g30f+30d5<b
-C >de30f+30e30c+5<b>c+ d30e30d30<b30>c+30d30 g30f+30g30>d30c30
-C <a+30M44,1,13,5q4a%93
+C C240 l20 vm2 r240 L r80 M53,1,11,5 @26 v118 p3 D0 q1 o5a4 a b >c M53,1,8,5 d4
+C c <b40 >c40 <b40 g40 M53,1,11,5 a4 a >d f+ g10. f+ e f+ g a f+30 g30 f+30 d5
+C <b >d e30 f+30 e30 c+5 <b >c+ d30 e30 d30 <b30 >c+30 d30 g30 f+30 g30 >d30
+C c30 <a+30 q4 a%93
 
-F C240l20t199r240 Lt187r240t186r%7
+F C240 l20 t199 r240 [ t187 r240 t186 r%7 ]96 L t187 r240 t186 r%7
 
-H C240l20vm2r240 LMF0 @55v121p1q6 [o6def+a ]2 [cdeg ]2def+a
-H >def+agec<gec<geo7f+d <bf+d<bf+do7ec+<af+ec+ <af+
-H o7bgd<bgd<a+go7aed<a>a ec+<a
+H C240 l20 vm2 r240 L @56 v121 p1 D0 q6 [ o6d e f+ a ]2 [ c d e g ]2 d e f+ a
+H >d e f+ a g e c <g e c <g e o7f+ d <b f+ d <b f+ d o7e c+ <a f+ e c+ <a f+
+H o7b g d <b g d <a+ g o7a e d <a >a e c+ <a
 
-I C240l20vm2r240 LMF0 @33v118p2 [q3o4d5 @51v116q1o7f+v110f+ v102
-I f+v95f+ @33v118q3o4c5 @51v116q1o7ev110ev102e v95e @33v118 ]2q3
-I o4g5 @51v116q1o7bv110bv102b v95b @33v118q3o4f+5 @51v113q1o7a
-I v110av102av95av118q3 o5g5g5a5a5
+I C240 l20 vm2 r240 L @33 v118 p2 D0 [ q3 o4d5 @51 v116 q1 o7f+ v110 f+ v102 f+
+I v95 f+ @33 v118 q3 o4c5 @51 v116 q1 o7e v110 e v102 e v95 e @33 v118 ]2 q3
+I o4g5 @51 v116 q1 o7b v110 b v102 b v95 b @33 v118 q3 o4f+5 @51 v113 q1 o7a
+I v110 a v102 a v95 a v118 q3 o5g5 g5 a5 a5
 
-J C240l20vm2r240 Lr20.MF0 @33v107p3D-2 [q3o4d5 @51v103q1o7f+v97
-J f+v91f+v84f+ @33v107D-1q3o4c5 @51v103D-2q1o7ev97ev91 ev84e
-J @33v107 ]2q3o4g5 @51v97D-3q1o7bv91bv84b v81b @33v107D-2q3
-J o4f+5 @51v97D-3q1o7av91av84 a40 @6v117D-2q3o5e5g5d5D-3 <a5
+J C240 l20 vm2 r240 L r20. @33 v107 p3 D-2 [ q3 o4d5 @51 v103 q1 o7f+ v97 f+
+J v91 f+ v84 f+ @33 v107 D-1 q3 o4c5 @51 v103 D-2 q1 o7e v97 e v91 e v84 e @33
+J v107 ]2 q3 o4g5 @51 v97 D-3 q1 o7b v91 b v84 b v81 b @33 v107 D-2 q3 o4f+5
+J @51 v97 D-3 q1 o7a v91 a v84 a40 @6 v117 D-2 q3 o5e5 g5 d5 D-3 <a5
 
-K C240l20 Lr240 @3D31695p3v240*5 @9*5*5 @3*5 @10c10 @9*5c @3*5 @9
-K *6*7*5*5 @3*5 @9*5c*7*6*5 @3c%23r240*5 @2 [*5 ]3c @3*5 @9*6
-K @3c @10c%23r240 @9 [*5 ]5*7*6 @7*6 @8c%23r240 @7*5*5 @8c%23r240
-K @5*5 @3c%23r240c @2*5*6c%11
+K C240 l20 r240 L @3 D31695 p3 v240 *1 @9 *1 *1 @3 *1 @10 c10 @9 *1 c @3 *1 @9
+K *2 *3 *1 *1 @3 *1 @9 *1 c *3 *2 *1 @3 c%23 r240 *1 @2 [ *1 ]3 c @3 *1 @9 *2
+K @3 c @10 c%23 r240 @9 [ *1 ]5 *3 *2 @7 *2 @8 c%23 r240 @7 *1 *1 @8 c%23 r240
+K @5 *1 @3 c%23 r240 c @2 *1 *2 *1
 
-SCCA C240l20r240 Lr20.M29,1,32,5 @0E0,49,0,255,0,4v11 D-19q1*4*8D-24
-SCCA >cM29,1,32,5d4MF0cD-10 <b40D-24>c40D-10<b40 D-13g40M29,1,32,5
-SCCA D-19*4*9*10M29,1,32,5 D-13g10.MF0*10*11*10 D-13gD-3aD-22f+30
-SCCA D-13g30D-22f+30 M29,1,32,5D-24d5MF0*8 *9D-11e30D-22f+30D-11
-SCCA e30M29,1,32,5D-14c+5 MF0*8D-14>c+D-24d30 D-11e30D-24d30D-10
-SCCA <b30D-14>c+30D-24d30 D-13g30D-22f+30D-13g30 D-56>d30D-24c30
-SCCA D-2<a+30M29,1,32,5D-3 a%78
+SCCA C240 l20 r240 L r20. M29,1,25,5 @0 E0,49,0,255,0,4 v11 D-19 q1 o5a4 a D-10
+SCCA b D-24 >c M29,1,34,5 d4 c D-10 <b40 D-24 >c40 D-10 <b40 D-13 g40
+SCCA M29,1,25,5 D-19 a4 a D-24 >d D-22 f+ M29,1,34,5 D-13 g10. D-22 f+ D-11 e
+SCCA D-22 f+ D-13 g D-3 a D-22 f+30 D-13 g30 D-22 f+30 D-24 d5 D-10 <b D-24 >d
+SCCA D-11 e30 D-22 f+30 D-11 e30 D-14 c+5 D-10 <b D-14 >c+ D-24 d30 D-11 e30
+SCCA D-24 d30 D-10 <b30 D-14 >c+30 D-24 d30 D-13 g30 D-22 f+30 D-13 g30 D-56
+SCCA >d30 D-24 c30 D-2 <a+30 D-3 a%78
 
-SCCB C240l20r240 Lr20.MF0 @1E0,24,0,255,1,13v8 D-8q6*12D-8*12 [D-24
-SCCB cD-8dD-11eD-13g ]2D-8*12*9*11*10D-3a D-13g*11D-24cD-13
-SCCB <gD-11eD-24cD-13<gD-19 e*10*9*8D-22f+D-8dD-10 <bD-14f+
-SCCB D-16d*11D-14c+D-19<a D-22f+D-11eD-30c+D-11 <aD-14f+D-26o6b
-SCCB D-13g*9*8D-13gD-8dD-10 <a+D-13gD-3o6a*11*9 D-19<aD-3>a
-SCCB *11D-14q3c+40
+MSXA C240 l20 r240 L r20. ?IU0 v13 D-2 q6 [ *4 ]2 [ c d D-4 e D-1 g D-2 ]2 *4
+MSXA >d D-4 e f+ D-2 a D-1 g *5 c D-1 <g D-4 e D-2 c D-1 <g D-4 e o7f+ D-2 d
+MSXA D-1 <b D-4 f+ D-2 d D-1 <b D-4 f+ D-2 d *5 c+ <a D-4 f+ e D-2 c+ <a D-4 f+
+MSXA D-1 o7b g D-2 d D-1 <b g D-2 d <a+ D-1 g D-2 o7a *5 d <a >a *5 q3 c+40
