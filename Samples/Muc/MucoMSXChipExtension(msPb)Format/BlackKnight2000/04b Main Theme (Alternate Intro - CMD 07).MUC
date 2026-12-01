@@ -1,0 +1,86 @@
+#mucom88 1.7
+#title Black Knight 2000
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#pcm BK2K_04.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch3 B=ch4 C=ch5 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch1
+; YM2151 FM -> SCC wave+envelope: SCCA=ch2
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; K = CVSD vocals (vgmrips pack samples+timing) -> ADPCM-B (BK2K_04.BIN)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,49,90,117,127,117,90,49,0,-49,-90,-117,-127,-117,-90,-49,0,49,90,117,127,117,90,49,0,-49,-90,-117,-127,-117,-90,-49 }
+  @W1:{ 13,112,-24,-47,-119,113,-96,-13,122,-1,-80,-83,-38,46,115,106,13,-90,-119,-58,31,83,86,15,-120,1,94,-113,116,43,19,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={0,33,4,5,130,78,129,4}
+?IU1={36,21,0,3,202,232,77,99}
+
+; driver subroutines (13/14 call) -> macros
+#*1{[e]5gab4bbbbgba[g]5b>cd4d<ba>d<bag}
+#*2{[e]5gab4bbb>d<b>f+<bgggg>c24d12g<b>d4f+24g12f+dgf+d<b}
+#*3{[e]5gab4bbb>d<b>f+<bgggg>c24d12g<bga4.aaaf+a4[a]7b4.bbbrbrbaf+bbdb}
+#*4{e4r<ee4r>ered<b>eed<b>c4r<ccgb>crc<bg>ccgc<b4rbb4rbrbaaggf+f+eef+egebe>d}
+#*5{<e>e<e>g<e>b<b}
+#*6{[a4.aaa[ra]3af+gg+]2}
+#*7{r%96r%96}
+#*8{e2.e<f+%54>d2.rd1r}
+#*9{b2.b8b%54g2.r8a1r8}
+#*10{[r%96]4}
+#*11{e2.e8<b%54g2.r8>d1r8}
+
+A C48l8t162@8v15D0o5b16&D-17{b%45<b}L@2v11D0o3[*1*2]3*1*3[>*4*5]2[*6]2
+
+B C48l8@8v15D0o4e16&D11{e%45>e}L*7*7@14v12D0o5[*8e8.r16e8.r8.e8.r16<f+1r>d8.r16
+B d8.r8.d8.r16d4gf+dgf+d<b>]2*8e8.r16e8.r8.e8.r16<f+1r>d8.r16d8.r8.d8.r16d%102
+B e%96@11v13[e%96e%96e%72d+2<eef+egebe>d<e>e<e>g<e>a+16&b16g]2<[a%84ag%102]2
+
+C C48l8.@23v15D0o2e2e2L*7*7@11v13D0o4[*9br16brbr16b1r8gr16grgr16a%54]2*9br16brb
+C r16b1r8gr16grgr16a%102b%96[b%96>c%96<b%96b%96]2[e%84e8d%102]2
+
+H C48l16@8v15D0o5e&D-22{e%45<<e}L[*7]4@7v14D-16o6{c%9e}&D0e%15d8<b8
+H D-14>{d+%3e}&D0e&d+2.e8f+8a8D17{f+%3g}&D0g%21D-22{a+%3b}&D0ba8g8f+4e8d8
+H D17{f+%3g}&D0g8.f+8d8<g8b8>d8e8<b8>d8e8<b8D14>{d+%3f+}&D0f+8.a8b8f+8a8
+H D-22{a+%3b}&D0b<b>def+[D17{f+%3g}&D0g]5d8g8f+4d8<a8>a4&D4{g+%18<e}
+H D-6>{c%6e}&D0e4{f%3g}&g8.e8g8&a8D19{g+%3b}&D0ba8&g8D-19{g+%6b}&D0b4&{a+%12<b}
+H D19>{g+%3b}&D0bD19{g+%3b}&D0br8D19{g+%3b}&D0bD19{g+%3b}&D0b&a8&g8
+H D-16{f%3f+}&D0f+8.&g8f+8&d8&e8&{d%6<e}b8>e8[b&g+&e]5b[o6f+&d+&<b]5>f+
+H [o6d&<b&g]5>dD-19<{g+%3a}&D0a&D-23{b%3>d}&D0d8.D13{d%6e}&D0e4{f%3g}&g&e8
+H D17{f+%3b}&D0b&a8&g8e%30&D2{d+%24<<e}r%72*10*10*7*7
+
+I C48l8.@8v15D0o5b16&D-17{b%45<b}L*7*7@11v13D0o4[*11er16erer16<b1r8gr16grgr16
+I >d%54]2*11er16erer16<b1r8gr16grgr16>e%102f+%96[g%96g%96g2f+%72<e8e8f+8e8g8e8
+I b8e8>d8<e8>e8<e8>g8<e8>a+16&b16g8]2<[a%84a8a%102]2
+
+J C48l8@8v15D0o4e16&D11{e%45>e}L@9v12D0o2[*1*2]3*1*3[>*4*5]2[*6]2
+
+MSXA C48l8?IU0v15D-1o2e2e2L?IU1v11D-8o4[f]8
+
+SCCA C48l16@0E255,255,0,255,1,255v15D-3o4e&o2e%45L[*7]4
+SCCA @1E0,20,1,0,0,255v15D0o4e2d8<b8>e8&D-179e2.D0e8D-6f+8D-3a8D-5g2D-2b8D-3a8
+SCCA D-5g8D-6f+4D0e8d8D-5g4D-6f+8D0d8<g8b8>d8e8<b8>d8e8<b8D-6>f+4D-3a8D-2b8
+SCCA D-6f+8D-3a8D-2b8D0<b>deD-6f+D-5g8g8g8g8g8D0d8D-5g8D-6f+4D0d8<a8
+SCCA D-3>a4&D0<e4.>e4.D-5g4D0e8D-5g8&D268g8D-2b8D-3a8&D-283a8D-2b4.&D0<b4D-2>b8
+SCCA b8r8b8b8&D-250b8&D-5g8D-6f+4&D142f+8D-6f+8&D0d8&D-326f+8&D0<e8b8>e8
+SCCA [D-2b&D-386b&D0e]5D-2b[D-6o4f+&D0d+&<b]5D-6>f+D0[o4d&<b&g]5>d<a8&>d4e4.
+SCCA D-5g8&D0e8D-2b8&D-250b8&D-5g8D0e%30&D4o2e2r%72*10*10*7*7
+
+G C48l8v63,31,31,31,31,31,31@1[c4]4L@1v63,24,31,31,31,31,31@1c4
+G v63,24,24,31,31,31,31@2c4@1cc@2c@1c4c@2c4@1cc@2c4v63,24,24,31,31,31,31@1c4
+G @2c4@1cc@2c@1c4c@2c4@1cc@2c4[@1v63,24,24,31,31,31,31[@1c4@2c4@1cc@2c@1c4c@2c4
+G @1cc@2c4]2]6@1c4@2c4@1cc@2c@1c4c[@2c4@1cc@2c4@1c4]2@2c4@1cc@2c@1c4c@2c4@1cc
+G @2c4@1c4@2c4@1cc@2c@1c4c@2ccv63,24,24,31,31,24,31@16[c16]8[[@1c4@2c4@1cc@2c
+G @1c4c@2c4@1cc@2c4]3[@2c@1c]6@16[c16]4@2[c16]4]2[[@1c4@2c4@1cc@2c@1c4c@2c4@1cc
+G @2c16c16c]2]2
+
+K C48l8.p3v240o1r%59Lp3v240o1r%96r%96r%96r%86@1D8161c+%96&c+%96c+%96&c+%101
+K [r%96]9r%43@2c+%47@3c+%49@4c+%38r@5c+%40r%1@6c+%55@7c+%47r24@8c+%41r8@3c+%49
+K @9c+%88r%7c+%88rc+%47@10c+%49@9c+%88[r%96]21r%56@2c+%47@3c+%49@4c+%38r@5c+%40
+K r%1@6c+%55@7c+%47r24@8c+%41r8@3c+%49@9c+%88r%7c+%88rc+%47@10c+%49@9c+%88
+K [r%96]4r4.
+

@@ -1,0 +1,83 @@
+#mucom88 1.7
+#title Black Knight 2000 The King's Ransom
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#pcm BK2K_0F.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch1
+; YM2151 FM -> SCC wave+envelope: SCCA=ch6
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; K = CVSD vocals (vgmrips pack samples+timing) -> ADPCM-B (BK2K_0F.BIN)
+; F = tempo only: Timer-B values alternate (driver tempo 18)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,58,103,126,127,113,92,68,47,30,17,8,2,-1,-1,-1,0,1,2,1,-2,-8,-17,-30,-47,-68,-92,-113,-127,-126,-103,-59 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={36,21,0,3,202,232,77,99}
+
+; driver subroutines (13/14 call) -> macros
+#*1{e<b>dgrarde<b>dgrdr<b}
+
+A C48l16[r%96]4r%1@26v15[D9o6a&D6>c
+A D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>
+A d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6>d&D11<b&D6
+A >d&D11<b&D6>d]2D7<e4D11<bD6>dD7eD6dD8g8f+8D6d8D8g4.D6dD7eD8gD7eD11b8D9a8D8g8
+A D11b4.D7eD8f+gD7eD11b8D9a8D8g8D6>d8[D6o7dD8<gD11b]4D6o7dD8<gD11bD-14o7d+
+A D-19<g+D-12>cD7o7d+D9<g+D6>cD-15o7eD-20<aD-13>c+D7o7eD9<aD6>c+D-16o7fD-22<a+
+A D-14>dD7o7fD10<a+D6>dD-17o7f+D-23<bD-14>d+D8o7f+D11<bD7>d+D-18o7gD-12cD-15e
+A D8o7gD6cD7eD-19o7g+D-13c+D-16fD9o7g+D6c+D7fD-20o7aD-14dD-17f+D9o7aD6dD8f+
+A D-22o7a+D-14d+D-18gD10o7a+D7d+D8gD-23o7bD-15eD-19g+D11o7bD7eD9g+D-12o8cD-16<f
+A D-20aD6o8cD7<fD9aD-13o8c+D-17<f+D-22a+D6o8c+D8<f+D10a+D-14o8dD-18<gD-23bD6>d
+A D8<gD11bL@26v15D6o8dD8<gD11b
+
+B C48l16[r%96]4r%1@26v15[D5o5a&D3>c
+B D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b
+B &D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d&D5<b&D3>d
+B ]2D4<e4D5<bD3>dD4eD3dD4g8f+8D3d8D4g4.D3dD4egeD5b8a8D4g8D5b4.D4ef+geD5b8a8D4g8
+B D3>d8[D3o6dD4<gD5b]4D3o6dD4<gD5bD-18o6d+D-24<g+D-15>cD3o6d+D4<g+D3>cD-19o6e
+B D-25<aD-16>c+D4o6eD5<aD3>c+D-20o6fD-27<a+D-17>dD4o6fD5<a+D3>dD-21o6f+D-28<b
+B D-18>d+D4o6f+D5<bD3>d+D-22o6gD-15cD-19eD4o6gD3cD4eD-24o6g+D-16c+D-20fD4o6g+
+B D3c+D4fD-25o6aD-17dD-21f+D5o6aD3dD4f+D-27o6a+D-18d+D-22gD5o6a+D3d+D4gD-28o6b
+B D-19eD-24g+D5o6bD4eg+D-15o7cD-20<fD-25aD3o7cD4<fD5aD-16o7c+D-21<f+D-27a+
+B D3o7c+D4<f+D5a+D-17o7dD-22<gD-28bD3>dD4<gD5bL@26v15D3o7dD4<gD5b
+
+C C48l16[r%96]4r%1@26v15D0[o5a&>c
+C <b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>
+C d&<b&>d&<b&>d]2<e4<b>dedg8f+8d8g4.degeb8a8g8b4.ef+geb8a8g8>d8[o6d<gb]4D0o6d<g
+C bD-21o6d+D-28<g+D-18>cD0o6d+<g+>cD-22o6eD-30<aD-19>c+D0o6e<a>c+D-23o6fD-31<a+
+C D-20>dD0o6f<a+>dD-25o6f+D-33<bD-21>d+D0o6f+<b>d+D-26o6gD-18cD-22eD0o6gce
+C D-28o6g+D-19c+D-23fD0o6g+c+fD-30o6aD-20dD-25f+D0o6adf+D-31o6a+D-21d+D-26g
+C D0o6a+d+gD-33o6bD-22eD-28g+D0o6beg+D-18o7cD-23<fD-30aD0o7c<faD-19o7c+D-25<f+
+C D-31a+D0o7c+<f+a+D-20o7dD-26<gD-33bD0>d<gbL@26v15D0o7d<gb
+
+H C48l16[r%96]4@26v15D0[o5a&>c
+H <b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>d&<b&>
+H d&<b&>d&<b&>d]2<e4<b>dedg8f+8d8g4.degeb8a8g8b4.ef+geb8a8g8>d8[o6d<gb]4D0o6d<g
+H bD-21o6d+D-28<g+D-18>cD0o6d+<g+>cD-22o6eD-30<aD-19>c+D0o6e<a>c+D-23o6fD-31<a+
+H D-20>dD0o6f<a+>dD-25o6f+D-33<bD-21>d+D0o6f+<b>d+D-26o6gD-18cD-22eD0o6gce
+H D-28o6g+D-19c+D-23fD0o6g+c+fD-30o6aD-20dD-25f+D0o6adf+D-31o6a+D-21d+D-26g
+H D0o6a+d+gD-33o6bD-22eD-28g+D0o6beg+D-18o7cD-23<fD-30aD0o7c<faD-19o7c+D-25<f+
+H D-31a+D0o7c+<f+a+D-20o7dD-26<gD-33bD0>d<gbL@26v15D0o7d<gb
+
+I C48l8L@2v15D0o3*1
+
+J C48l8L@9v15D0o3*1
+
+F Lt166r%2t167r%6
+
+MSXA C48l16?IU0v14D-8o4fL?IU0v12D-8o4fffv14f
+
+SCCA C48l8L@0E255,255,0,255,0,21v15D-2o1eD-229cD-2dgrD-1arD-2deD-229cD-2dgrdr
+SCCA D-229c
+
+G C48l4v63,31,31,31,31,31,31@1[c]8[c@2c8@1c8]2Lv63,31,31,31,31,31,31@1[c@2c8
+G @1c8]2
+
+K C48l2p3v240o1r%96r%96@1D17022[c+%71r24[@2c+@1c+%71r%1]2@2c+@1]2c+%71r%1
+K @2c+%25@1c+%71r%1@2c+@1c+%11Lp3v240o1r%61@2D17022c+@1c+%11
+

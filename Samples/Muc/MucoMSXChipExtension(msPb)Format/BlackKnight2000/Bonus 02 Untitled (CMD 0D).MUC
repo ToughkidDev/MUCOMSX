@@ -1,0 +1,55 @@
+#mucom88 1.7
+#title Black Knight 2000
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch4
+; YM2151 FM -> SCC wave+envelope: SCCA=ch5
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,-109,-108,71,63,-98,58,102,3,14,120,13,-60,30,74,-127,0,127,-74,-30,60,-13,-120,-14,-3,-102,-58,98,-63,-71,108,109 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={32,33,0,0,192,209,2,2}
+
+A C48l2t162@23v15D0o2e%96@28v5D-13>{f%18>f}&D13{e%18<e}
+A v6D-12{f%17>f}&v7D11{e%16<e}v8D-7{f%15>f}&D6{e%15<e}v9D-4{f%14>f}&D4{e%13<e}
+A v10{f%12>f}&D-4{e%12<e}v11D8{f%11>f}&D-8{e%10<e}v12D-17{f+%9>g}&D17{f%9<e}
+A D7{f+%8>g}&D-7{f%7<e}v13D8{g%6>b}&D-9{g+%6<e}D8{g%6>b}&v14D-9{g+%6<e}
+A [D8{g%6>b}&D-9{g+%6<e}]2v15[D8{g%6>b}&D-9{g+%6<e}]2L
+A @28v15D8o3{g%6>b}&D-9{g+%6<e}
+
+B C48l8@3v7D0o1eeeee24&v8e12eeeeeev9eeeeeee12&v10e24eeeev11eeeeeee12&v12e24eeee
+B eee%1&v13e%5eeee12&v14e24eeeeeee%1&v15e%5eeeeeeL@3v15D0o1e
+
+C C48l8@6v7D0o1a+a+a+a+v8[a+]6v9[a+]6v10a+a+a+a+v11[a+]6v12[a+]6v13a+a+a+a+
+C v14[a+]6v15[a+]6L@6v15D0o1a+
+
+H C48l24@3v9D0o2d%27&v10d%27&v11d%40&v12dd%38&v13d%27&v14d%31d8.&v15d%87L
+H @3v15D0o2d%96
+
+I C48l2@2v15D0o3e%96@3v5D8<{e%18>e}&D-11{e%18<d+}v6D10{e%17>e}&v7D-13{e%16<d+}
+I v8D15{e%15>e}&D-17{e%15<d+}v9D18{e%14>e}&D-20{e%13<d+}
+I v10D-21{f%12>e}&D17{d+%12<d+}v11D-17{f%11>e}&D13{d+%10<d+}
+I v12D6{f%9>f+}&D-9{f%9<d+}D-19{f+%8>f+}&D15{e%7<d+}v13D-20{g%6>a+}&D17{g%6<d+}
+I D-20{g%6>a+}&v14D17{g%6<d+}[D-20{g%6>a+}&D17{g%6<d+}]2
+I v15[D-20{g%6>a+}&D17{g%6<d+}]2L@3v15D-20o2{g%6>a+}&D17{g%6<d+}
+
+J C48l2@9v15D0o2e%96@29v5D-13>{f%18>f}&D13{e%18<e}v6D-12{f%17>f}&v7D11{e%16<e}
+J v8D-7{f%15>f}&D6{e%15<e}v9D-4{f%14>f}&D4{e%13<e}v10{f%12>f}&D-4{e%12<e}
+J v11D8{f%11>f}&D-8{e%10<e}v12D-17{f+%9>g}&D17{f%9<e}D7{f+%8>g}&D-7{f%7<e}
+J v13D8{g%6>b}&D-9{g+%6<e}D8{g%6>b}&v14D-9{g+%6<e}[D8{g%6>b}&D-9{g+%6<e}]2
+J v15[D8{g%6>b}&D-9{g+%6<e}]2L@29v15D8o3{g%6>b}&D-9{g+%6<e}
+
+MSXA C48l8?IU0v14D-99o2cccccccc%1&v15c%5[c]36L?IU0v15D-99o2c
+
+SCCA C48l8@0E255,255,0,255,0,1v15D-4272o1[c]43L@0E255,255,0,255,0,1v15D-4272o1c
+
+G C48l16v63,31,31,31,31,31,31@4c8.c8c4v63,14,31,31,31,31,31@1cL
+G v63,14,31,31,31,31,31@1c
+

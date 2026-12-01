@@ -1,0 +1,53 @@
+#mucom88 1.7
+#title Black Knight 2000 Double Knight's Challenge
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#pcm BK2K_02.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch3 C=ch4 H=ch5 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch2
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; K = CVSD vocals (vgmrips pack samples+timing) -> ADPCM-B (BK2K_02.BIN)
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={42,34,18,7,238,238,6,6}
+
+; driver subroutines (13/14 call) -> macros
+#*1{e<ef+ege>ed4<ef+ege>dc+4<ef+ege>c+c4<gf+dgf+db}
+#*2{e<ef+ege>ed4<ef+ege>dc+4<ef+ege>c+c4gf+dedbd}
+#*3{f+f+>f+<f+>ef+<f+f+4f+>f+<f+>ef+<f+g+aa>a<aa>a<ab4b>d<b>f+af+<e}
+#*4{f+f+>f+<f+>ef+<ef+4f+>f+<f+>ef+<f+g+aagea>e<ab4bagagbe}
+#*5{r1r1r1r1}
+#*6{[f+32&g16.f+8d8]2<b8}
+#*7{o5e<ef+ege>ed4<ef+ege>dc+4<ef+ege>c+c4gf+dedbd}
+#*8{[f+8.r16]2rf+8.r16f+%30r16f+8.r8.f+8.r16a%30r16a8.r8.a8.r16b%30r16bbf+a}
+#*9{[f+8.r16]2rf+8.r16f+%30r16f+8.r8.f+8.r16a%30r16a8.r8.a8.r16b8.r16[b]7}
+#*10{[@1c4@2c@1cc4@2c@1c4c@2c@1cc4@2c4]2}
+
+A C96l8t209L@10v13D-9o4[f]8
+
+B C96l8@2v12D0o4*1L@2v12D0o4*2*1>*2<[*3]3*4>*1
+
+C C96l8.L*5*5@11v13D0o6d16&D13{d%12e}&D0e%42<e8>d32&e16.d2.<e8>c32&d16.c+2.<e8
+C >c+8c4*6>d16&D13{d%12e}&D0e%42<e8>d32&e16.d2.<e8>c32&d16.c+2.<e8>c+8c4*6<[[c+
+C r16]2r8c+r16c+%30r16c+rc+r16e%30r16erer16f+%30r16<b8b8f+8a8f+8e8>]3[c+r16]2r8
+C c+r16c+%30r16c+rc+r16e%30r16erer16f+r16<b8a8g8a8g8>g8f+8
+
+H C96l8r%1*5L@11v13D0*7>*1o6e<ef+ege>ed4<ef+ege>dc+4<ef+ege>c+c4gf+dedbdo4[*8f+
+H e]3*9*5
+
+I C96l8L*5@12v12D0o4e<ef+ege>ed4<ef+ege>dc+4<ef+ege>c+c4gf+dedbd>*1*7o3[*8f+e]3
+I *9
+
+J C96l8L@9v13D0o3[*1>*2]2<[*3]3*4
+
+MSXA C96l16?IU0v13D0o5aD1bD0>dL?IU0v13D0o5aD1bD0>d
+
+G C96l8Lv63,31,31,31,31,31,31[@1*10]4[@1*10]3@1*10
+
+K C96l1p3v240o1rrrrr%2@1D17022c+&c+%78rrr8.@2c+%49r8.Lp3v240o1[r]27r%29
+K @2D17022c+%49rrrrr8.
+

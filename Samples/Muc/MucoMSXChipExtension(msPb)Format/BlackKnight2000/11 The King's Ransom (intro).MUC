@@ -1,0 +1,59 @@
+#mucom88 1.7
+#title Black Knight 2000 The King's Ransom (intro)
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch5 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; YM2151 FM -> SCC wave+envelope: SCCA=ch4
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; F = tempo only: Timer-B values alternate (driver tempo 18)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,-109,-108,71,63,-98,58,102,3,14,120,13,-60,30,74,-127,0,127,-74,-30,60,-13,-120,-14,-3,-102,-58,98,-63,-71,108,109 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,33,33,5,238,226,2,6}
+
+A C48l16@27D0v9o5ab>dv9o5abv10>dv10o5ab>dv10o5av11[b>dv11o5a]2b>d24&v12d%1
+A [v12o5ab>d]2v12o5ab%1&v13b24>dv13o5ab>dv13o5a%1&v14a24[b>dv14o5a]2b24&v15b%1
+A >d[v15o5ab>d]3[<ab>d]5<a@10v15D-9<fL@10v13D-9o4fffv15f
+
+B C48l24@27v8D0[o5ab16>do5ab>d16o5ab>do5a16b>d]2o5ab16>do5ab>d16v9<ab>dv9<a16
+B b%1&v10b%1>dv10<ab&v11b%1>dv11<ab>d16v12<ab>dv12<a16b%1&v13b%1>dv13<ab&v14b%1
+B >dv14<ab>d16v14<a%1&v15a%1b>dv15<a16b>dv15[<ab16>d<ab>d16<ab>d<a16b>d]2<ab16
+B >d<ab>d16r%96r2Lr%96r2
+
+C C48l2@8v15D11o2{e%48>e}&D21{e%48>>e}v12D0[o5{c+%12<<<e}]4v12o4{a+%6<<e}
+C [v13o4{a+%6<<e}]2[v14o4{a+%6<<e}]2[v15o4{a+%6<<e}]3r%96rLr%96r
+
+H C48l8@5v15D-9o2{e%6>>c}D8o2{f+%6>>d}D29o2{g+%6>>e}D-11o2{b%6>>g}D7o3{c+%6>a}
+H D-21o3{e%6>>c}D-6o3{f+%6>>d}D12o3{g+%6>>e}D-29o3{b%6>>g}D-4o4{c+%6>a}
+H D11o4{d+%6>b}D-20o4{f+%6>>d}D-4o4{g+%6>>e}D18o4{a+%6>>f+}D-14o5{c+%6>a}
+H D-1o5{d+%6>b}D15o5{f%6>>c+}D-19o5{g+%6>>e}D0o5{a+%6>>f+}D12o6{c%6>g+}
+H D-13o6{d+%6>b}D1o6{f%6>>c+}D20o6{g%6>>d+}D-18o6{a+%6>>f+}D3o6[g+]8r%96r2L
+H r%96r2
+
+I C48l4@6v15D0o4a+1v14D-29{a+%48<<a+}D0[o4{g+%12<<a+}]4v11>{g+%6<a+}
+I v12>{g+%6<a+}v13>{g+%6<a+}[v15>{g+%6<a+}]5L@2v15D0o3[e]7e8d8
+
+J C48l8@8v15D-10o5{e%48<e}&D-21{e%48<<e}D15o5{d+%36<<e}&D0{d+%12<e}
+J [D-14o5{d+%18<<e}&D0{d%6<e}]2L@9v15D0o2[e]15d
+
+F Lt166r%2t167r%6
+
+MSXA C48l16?IU0v15D-35o2[c]48[c]16r%96r2Lr%96r2
+
+SCCA C48l8@0E255,255,0,255,0,2v15D-3o2e1D-2244<c1c4c4c4c4D-2[e]8r%96r2Lr%96r2
+
+G C48l16v63,31,31,31,31,31,31@4c8c8.v63,26,31,31,31,31,31@1[c]43
+G @2v63,26,17,31,31,31,31cv63,26,18,31,31,31,31cv63,26,19,31,31,31,31c
+G v63,26,20,31,31,31,31cv63,26,21,31,31,31,31cv63,26,22,31,31,31,31c
+G v63,26,24,31,31,31,31cv63,26,25,31,31,31,31cv63,26,26,31,31,31,31c
+G v63,26,27,31,31,31,31cv63,26,28,31,31,31,31c[v63,26,29,31,31,31,31c]2
+G [v63,26,30,31,31,31,31c]2v63,26,31,31,31,31,31cv63,30,31,31,31,31,31@1c8
+G v63,22,31,31,31,31,31c8Lv63,30,31,31,31,31,31@1c8v63,22,31,31,31,31,31c8
+

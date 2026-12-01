@@ -1,0 +1,41 @@
+#mucom88 1.7
+#title Black Knight 2000 Pre-Jackpot
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch8
+; YM2151 FM -> SCC wave+envelope: SCCA=ch1
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,-55,-25,-20,32,7,1,-30,127,-19,14,42,32,-3,-16,-57,0,55,25,20,-32,-7,-1,30,-127,19,-14,-42,-32,3,16,57 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,33,33,5,238,226,2,6}
+
+A C48l16t162r%1@7v15D-5o4e4.D-6f+4.D-4dD-7<bD-5>eD-6f+g4.D-7a4.D-6gD-5eD-6g8
+A D-7b4.D-4>c+%30d4.D-6f+4g8f+8D-4d8D-5e4.D-6f+4D-4dD-7<bD-4>dD-7<bD-6>gf+g4.
+A D-7a4<bD-4>dD-5eD-6f+gD-7a[D-7bD-6gD-5e]2[D-4>c+D-6<gD-5e]3D-4>c+dD-6<gD-5eL
+A @7v15D-4o6dD-6<gD-5e
+
+B C48l8L@2v13D0o3[e]5>d<e>e
+
+C C48l8@13v13D0o5er2dre[r%30dre]3L@13v13D0o5[e]5dre
+
+H C48l8@13v13D0o4er2dre[r%30dre]3L@13v13D0o4[e]5dre
+
+I C48l8@13v13D0o4br2arb[r%30arb]3L@13v13D0o4[b]5arb
+
+J C48l16@7v15D0o4e4.f+4.d<b>ef+g4.a4.geg8b4.>c+%30d4.f+4g8f+8d8e4.f+4d<b>d<b>g
+J f+g4.a4<b>def+gabgebge[>c+<ge]3>c+d<geL@7v15D0o6d<ge
+
+MSXA C48l8L?IU0v15D-1o2[e]5D0>dD-1<e>e
+
+SCCA C48l16L@0E255,255,51,32,1,1v15D-37o3[f]16
+
+G C48l8v63,31,31,31,31,31,31@1cc@2c@1cLv63,31,31,31,31,31,31[@1c@2c]2@1cc@2c@1c
+

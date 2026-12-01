@@ -1,0 +1,10 @@
+#mucom88 1.7
+#title Black Knight 2000
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+
+G C96l4v63,31,31,31,31,31,31@1cLv63,31,31,31,31,31,31@1c
+

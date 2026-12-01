@@ -1,0 +1,28 @@
+#mucom88 1.7
+#title Black Knight 2000 Game Start
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch3 C=ch4 H=ch5 I=ch7 J=ch8
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+
+; driver subroutines (13/14 call) -> macros
+#*1{[a4.aaa[ra]3af+gg+]2}
+
+A C96l8t209L@10v12D-9o4[f]8
+
+B C96l8L@2v10D0o3*1
+
+C C96l2.L@11v12D0o4a1&aa8g1&g%108
+
+H C96l2.L@11v11D0o4e1&ee8d1&d%108
+
+I C96l2.L@11v11D0o3a1&aa8a1&a%108
+
+J C96l8L@9v11D0o2*1
+
+G C96l8Lv63,31,31,31,31,31,31[@1c4@2c4@1cc@2c@1c4c@2c4@1cc@2c16c16c]2
+

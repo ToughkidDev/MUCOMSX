@@ -1,0 +1,68 @@
+#mucom88 1.7
+#title Black Knight 2000 Jackpot
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch1
+; YM2151 FM -> SCC wave+envelope: SCCA=ch8
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; F = tempo only: Timer-B values alternate (driver tempo 18)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,62,108,127,122,102,76,51,29,13,1,-5,-9,-9,-7,-4,0,4,7,9,9,6,-1,-13,-29,-51,-76,-102,-122,-127,-108,-63 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={36,21,0,3,202,232,77,99}
+
+; driver subroutines (13/14 call) -> macros
+#*1{eD9g+D7eD11bD7>d+D11<bD7>e%60<eD9g+D7eD9ag+D7ed+%60D8<gD11bD8gD6>dD8f+}
+#*2{D6dD9a%60D8<gD11bD8gD9aD6>c+D9<aD11b%60}
+#*3{eb>e%60<bbb1b8a8g>d<a%60[g8]3[a8]3b%60}
+#*4{e<b>e%60<bab%60g>d<a%60gab%60}
+#*5{bf+b%60f+ef+%60dae%60def+%60}
+#*6{eg+eb>d+<b>e%60<eg+eag+ed+%60<gbg>df+da%60<gbga>c+<ab%60}
+#*7{ebD-3>e%60D-2<bbb1b8D-1a8D-2g>dD-1<a%60D-2[g8]3D-1[a8]3D-2b%60}
+
+A C48l8r%1r%96r%96r%96[r%96]4L@7v15D7o5*1*2D7>*1*2
+
+B C48l4.@2v14D0o4aegde8r8<a8bv12b%10&v13b24v13b4v13b%5&v14b%7[v14b4]4[b8]14r4*3
+B L@2v14D0o3[*3]2
+
+C C48l4.r%1@4v14D0o6aegde8r8<a8bv12[b4]7[b8]14r4>*4L@4v12D0o6*4>*4
+
+H C48l4.r%1@4v14D0o5ebdab8r8e8f+v13f+4v13f+%7&v14f+%5[v14f+4]5[f+8]14r4*5L
+H @4v14D0o5[*5]2
+
+I C48l4.@4v14D0o5aegde8r8<a8bv13b4v13b%7&v14b%5[v14b4]5[b8]14r4>*4L@4v14D0o5*4
+I >*4
+
+J C48l8r%96r%96r%96[r%96]4L@7v15D0o5*6>*6
+
+F Lt166r%2t167r%6
+
+MSXA C48l8?IU0v12D-8o4fL?IU0v12D-8o4f
+
+SCCA C48l4.@0E255,255,0,255,0,25v15D-3o2aegD-2dD-3e8r8D-1<a8D-2b[b4]7[b8]14r4*7
+SCCA L@0E255,255,0,255,0,25v15D-2o1[*7]2
+
+G C48l8v63,31,28,31,31,31,31@2v63,31,28,31,31,31,31@2cv63,28,28,31,31,31,31@1cc
+G [v63,28,28,31,31,31,31@2c@1cc]3c4@2c@1c4.[c4]3[@2c@1cc]2
+G v63,28,31,31,31,31,31@2c16c16cc16@16c16c@2c@16c16c16v63,31,31,31,31,31,31@1cc
+G @16[c16]4@2v63,31,19,31,31,31,31c16v63,31,16,31,31,31,31c16
+G v63,31,17,31,31,31,31c16v63,31,18,31,31,31,31c16v63,31,21,31,31,31,31c16
+G v63,31,19,31,31,31,31c16c16v63,31,21,31,31,31,31c16v63,31,26,31,31,31,31c16
+G v63,31,21,31,31,31,31c16v63,31,23,31,31,31,31c16v63,31,24,31,31,31,31c16
+G v63,31,28,31,31,31,31c16v63,31,26,31,31,31,31c16v63,31,27,31,31,31,31c16
+G v63,31,28,31,31,31,31c16v63,31,23,31,31,31,31v63,31,23,31,31,31,31@2c
+G v63,23,23,31,31,31,31@1ccv63,23,23,31,31,31,31@2c@1cc@2c4.@1c@2c4@1cc@2c4
+G [v63,23,23,31,31,31,31[@2c@1cc]2@2c4.@1c@2c4@1cc@2c4]3L
+G v63,23,31,31,31,31,31@1v63,23,31,31,31,31,31@1c4v63,23,23,31,31,31,31@2c@1c4c
+G @2c4@1cc@2c4@1cc@2c4[v63,23,23,31,31,31,31@1c4@2c@1c4c@2c4@1cc@2c4@1cc@2c4]3
+G [@1c4@2c@1c4c@2c4@1cc@2c4@1cc@2c4]3@1c4@2c@1c4c@2c4v63,23,28,31,31,31,31@2c
+G v63,29,28,31,31,31,31@1ccv63,29,28,31,31,31,31@2c@1cc
+G v63,29,28,31,31,29,31@16[c16]4
+

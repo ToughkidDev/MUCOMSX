@@ -1,0 +1,107 @@
+#mucom88 1.7
+#title Black Knight 2000
+#composer Brian Schmidt, Dan Forden, Steve Ritchie
+#author ToughkidCST
+#comment Black Knight 2000 (Williams 1989, pinball)
+#voice BK2K.DAT
+#pcm BK2K_04.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch3 B=ch4 C=ch5 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch1
+; YM2151 FM -> SCC wave+envelope: SCCA=ch2
+; G = 8-bit DAC drums -> OPNA rhythm (BD SD TOM CYM)
+; K = CVSD vocals (vgmrips pack samples+timing) -> ADPCM-B (BK2K_04.BIN)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 1,74,15,-122,-3,23,11,-106,53,-124,62,117,81,72,106,112,-14,-121,-94,-59,-71,-113,-71,127,-58,106,-11,-23,3,122,-19,-74 }
+  @W1:{ 13,112,-24,-47,-119,113,-96,-13,122,-1,-80,-83,-38,46,115,106,13,-90,-119,-58,31,83,86,15,-120,1,94,-113,116,43,19,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,33,33,5,238,226,2,6}
+?IU1={36,21,0,3,202,232,77,99}
+
+; driver subroutines (13/14 call) -> macros
+#*1{[e]5gab4bbbbgba[g]5b>cd4d<ba>d<bag}
+#*2{e4r<ee4r>ered<b>eed<b>c4r<ccgb>crc<bg>ccgc<b4rbb4rbrbaaggf+f+eef+egebe>d}
+#*3{<e>e<e>g<e>b<b}
+#*4{[a4.aaa[ra]3af+gg+]2}
+#*5{r%96r%96}
+#*6{e2.e<f+%54>d2.rd1r}
+#*7{b2.b8b%54g2.r8a1r8}
+#*8{[r%96]4}
+#*9{e2.e8<b%54g2.r8>d1r8}
+
+A C48l8t162r%1@13v15D0o4b4.>d%30f4.g%30v14<a8.r16v15a8.r16a8.r16aa16r%51L
+A @2v11D0o3[*1[e]5gab4bbb>d<b>f+<bgggg>c%1d%5g<b>d4f+%1g%5f+dgf+d<b]3*1[e]5gab4
+A bbb>d<b>f+<bgggg>c%1d%5g<bga4.aaaf+a4[a]7b4.bbbrbrbaf+bbdb[>*2*3]2[*4]2
+
+B C48l8r%1@13v15D0o5e4.g%30a+4.>c%30v14<d8.r16v15d8.r16d8.r16dd16r%51*5*5L
+B @14v12D0o5[*6e8.r16e8.r8.e8.r16<f+1r>d8.r16d8.r8.d8.r16d4gf+dgf+d<b>]2*6e8.
+B r16e8.r8.e8.r16<f+1r>d8.r16d8.r8.d8.r16d%102e%96@11v13[e%96e%96e%72d+2<eef+eg
+B ebe>d<e>e<e>g<e>a+16&b16g]2<[a%84ag%102]2*5*5
+
+C C48l8.@15v15D0o3e4.g%30a+4.>c%30v14<dr16v15dr16dr16d8d16r%51*5*5L
+C @11v13D0o4[*7br16brbr16b1r8gr16grgr16a%54]2*7br16brbr16b1r8gr16grgr16a%102
+C b%96[b%96>c%96<b%96b%96]2[e%84e8d%102]2*5*5
+
+H C48l16@7v15D0o4e8gg+b>c+d4.<b>cdef8edefg4dega>cd
+H f&D7{f%6f+}&D0f+%15&D-8{f+%24d}r1[*5]4L@7v14D-16o6{c%9e}&D0e%15d8<b8
+H D-14>{d+%3e}&D0e&d+2.e8f+8a8D17{f+%3g}&D0g%21D-22{a+%3b}&D0ba8g8f+4e8d8
+H D17{f+%3g}&D0g8.f+8d8<g8b8>d8e8<b8>d8e8<b8D14>{d+%3f+}&D0f+8.a8b8f+8a8
+H D-22{a+%3b}&D0b<b>def+[D17{f+%3g}&D0g]5d8g8f+4d8<a8>a4&D4{g+%18<e}
+H D-6>{c%6e}&D0e4{f%3g}&g8.e8g8&a8D19{g+%3b}&D0ba8&g8D-19{g+%6b}&D0b4&{a+%12<b}
+H D19>{g+%3b}&D0bD19{g+%3b}&D0br8D19{g+%3b}&D0bD19{g+%3b}&D0b&a8&g8
+H D-16{f%3f+}&D0f+8.&g8f+8&d8&e8&{d%6<e}b8>e8[b&g+&e]5b[o6f+&d+&<b]5>f+
+H [o6d&<b&g]5>dD-19<{g+%3a}&D0a&D-23{b%3>d}&D0d8.D13{d%6e}&D0e4{f%3g}&g&e8
+H D17{f+%3b}&D0b&a8&g8e%30&D2{d+%24<<e}r%72*8*8[*5]6
+
+I C48l16@7v15D0o4e8gg+b>c+d4.<b>cdef8edefg4dega>cd
+I f&D7{f%6f+}&D0f+%15&D-8{f+%24d}r1*5*5L@11v13D0o4[*9e8.re8.r8.e8.r<b1r8g8.rg8.
+I r8.g8.r>d%54]2*9e8.re8.r8.e8.r<b1r8g8.rg8.r8.g8.r>e%102f+%96[g%96g%96g2f+%72
+I <e8e8f+8e8g8e8b8e8>d8<e8>e8<e8>g8<e8>a+&bg8]2<[a%84a8a%102]2*5*5
+
+J C48l8@16D0o6[v15e24g+%1]3v15e24v14g+%1[v14e24g+%1]2v14g24b%1[v13g24b%1]2
+J [v12g24b%1]3[v11g24b%1]3v10g24b%1v10o6a+24>d%1v10o6a+%1&v9a+%1>d%1[v9o6a+24
+J >d%1]2v9o6a+24v8>d%1v8o6a+24>d%1[v8c24e%1]2[v7c24e%1]2[v6c24e%1]3[v5c24e%1]3
+J [d24f+%1]8v5d24f+%1[v4d24f+%1]2@17v3d24f+%1[v3d24f+%1]2@18v2d24f+%1[v2d24
+J f+%1]2[v1d24f+%1]2@19v0d24f+%1[v0d24f+%1]2@20v7d24f+%1[v6d24f+%1]3v5d24f+%1
+J @21[v5d24f+%1]2v4d24f+%1@22v4d24f+%1v3d24f+%1L@9v12D0o2[*1[e]5gab4bbb>d<b>f+
+J <bgggg>c24d12g<b>d4f+24g12f+dgf+d<b]3*1[e]5gab4bbb>d<b>f+<bgggg>c24d12g<bga4.
+J aaaf+a4[a]7b4.bbbrbrbaf+bbdb[>*2*3]2[*4]2
+
+MSXA C48l8?IU0v15D-1o2e4.D1g%30D0a+4.>c%30<[d8.r16]3dd16r%51L?IU1v11D-8o4[f]8
+
+SCCA C48l16@0E255,255,5,128,0,49v15D-3o2e4.g%30D-4a+4.D-8>c%30D-2<d8.rd8.rd8.r
+SCCA d8dr%51[*5]4L@1E0,20,1,0,0,255v15D0o4e2d8<b8>e8&D-179e2.D0e8D-6f+8D-3a8
+SCCA D-5g2D-2b8D-3a8D-5g8D-6f+4D0e8d8D-5g4D-6f+8D0d8<g8b8>d8e8<b8>d8e8<b8
+SCCA D-6>f+4D-3a8D-2b8D-6f+8D-3a8D-2b8D0<b>deD-6f+D-5g8g8g8g8g8D0d8D-5g8D-6f+4
+SCCA D0d8<a8D-3>a4&D0<e4.>e4.D-5g4D0e8D-5g8&D268g8D-2b8D-3a8&D-283a8
+SCCA D-2b4.&D0<b4D-2>b8b8r8b8b8&D-250b8&D-5g8D-6f+4&D142f+8
+SCCA D-6f+8&D0d8&D-326f+8&D0<e8b8>e8[D-2b&D-386b&D0e]5D-2b[D-6o4f+&D0d+&<b]5
+SCCA D-6>f+D0[o4d&<b&g]5>d<a8&>d4e4.D-5g8&D0e8D-2b8&D-250b8&D-5g8D0e%30&D4o2e2
+SCCA r%72*8*8[*5]6
+
+G C48l8v63,26,31,31,31,31,31@1c@2v63,26,21,31,31,31,31c16
+G [v63,26,23,31,31,31,31c16]2v63,26,25,31,31,31,31c16@1c4c
+G @16v63,26,25,31,31,21,31c16[v63,26,25,31,31,23,31c16]2
+G v63,26,25,31,31,25,31c16@1c@2v63,26,21,31,31,25,31c16
+G [v63,26,23,31,31,25,31c16]2v63,26,25,31,31,25,31c16@1c4
+G @16[v63,26,25,31,31,20,31c16]2v63,26,25,31,31,21,31c16
+G [v63,26,25,31,31,23,31c16]2v63,26,25,31,31,25,31c16@1cc
+G v63,26,26,31,31,25,31@2c@1cv63,26,26,31,31,26,31@16c@1cv63,31,26,31,31,26,31c
+G c4v63,26,26,31,31,26,31c@2c@1c@2c@1c@2c16v63,26,27,31,31,26,31c16
+G v63,26,27,31,31,29,31@16c16v63,26,27,31,31,30,31c16L
+G @1v63,21,31,31,31,31,31@1c4v63,21,21,31,31,31,31@2c4@1cc@2c@1c4c@2c4@1cc@2c4
+G v63,21,21,31,31,31,31@1c4@2c4@1cc@2c@1c4c@2c4@1cc@2c4
+G [@1v63,21,21,31,31,31,31[@1c4@2c4@1cc@2c@1c4c@2c4@1cc@2c4]2]6@1c4@2c4@1cc@2c
+G @1c4c[@2c4@1cc@2c4@1c4]2@2c4@1cc@2c@1c4c@2c4@1cc@2c4@1c4@2c4@1cc@2c@1c4c@2cc
+G v63,21,21,31,31,21,31@16[c16]8[[@1c4@2c4@1cc@2c@1c4c@2c4@1cc@2c4]3[@2c@1c]6
+G @16[c16]4@2[c16]4]2[[@1c4@2c4@1cc@2c@1c4c@2c4@1cc@2c16c16c]2]2
+
+K C48l8.p3v240o1r%96r%96r%11Lp3v240o1r%96r%96r%96r%86@1D8161c+%96&c+%96
+K c+%96&c+%101[r%96]9r%43@2c+%47@3c+%49@4c+%38r@5c+%40r%1@6c+%55@7c+%47r24
+K @8c+%41r8@3c+%49@9c+%88r%7c+%88rc+%47@10c+%49@9c+%88[r%96]21r%56@2c+%47
+K @3c+%49@4c+%38r@5c+%40r%1@6c+%55@7c+%47r24@8c+%41r8@3c+%49@9c+%88r%7c+%88r
+K c+%47@10c+%49@9c+%88[r%96]4r4.
+
