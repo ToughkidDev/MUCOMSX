@@ -327,10 +327,10 @@ Use `Shift+Tab` or `C` to cycle the chip pages in channel or spectrum view. Only
 
 #### Display changes from the 2026-11-26 build
 
-These changes are not in the v1.5-Stable package (2026-11-22).
+These changes are in the packages from v1.5.1-Stable (2026-12-01) on. The v1.5-Stable package (2026-11-22) does not have them.
 
 - **Octave of the note names:** every row shows the pitch that sounds (C4 = 261.6 Hz). FM `o4 c` is 130.8 Hz and reads `C3`; an SSG, PSG, SCC or MSX-MUSIC note at the same pitch reads the same. Earlier builds showed PSG rows a semitone high and SCC, MSX-MUSIC and SSG rows an octave low (SCC a semitone high as well), so SSG rows now read an octave higher than before.
-- **Combinations shown on one page:** the three below need no chip page change. Other combinations change pages with `Shift+Tab` or `C` as before, and so do extension-format songs in which the kind of the OPNA parts cannot be told.
+- **Combinations shown on one page:** the three below need no chip page change.
 
 | Song uses | Rows on the page |
 | --- | --- |
@@ -338,8 +338,13 @@ These changes are not in the v1.5-Stable package (2026-11-22).
 | MSX-MUSIC with the OPNA SSG | `SSGA`-`SSGC`, `OPL1`-`OPL6` |
 | SCC with the OPNA SSG | `SCC1`-`SCC5`, `SSGA`-`SSGC` |
 
+- **Page of the channels in use:** a song that is none of the three and would take two or more chip pages is shown on one page that holds only the channels it uses. The rows run FM, SSG, ADPCM, PSG, MSX-MUSIC and carry the names of those channels: a song with five MSX-MUSIC channels, one OPNA FM channel and three SSG channels shows the nine rows `FM5`, `SSGA`-`SSGC`, `OPL1`-`OPL4`, `OPL6`. The page has 3, 6, 9 or 10 rows, the smallest that holds the channels, and a row left over has no name and stays empty. A song with SCC keeps `SCC1`-`SCC5` and the waveforms, and shows the other channels on the three rows below. Rhythm parts take no row; they are on the rhythm monitor below. This page has no other page to change to with `Shift+Tab` or `C`.
+- **Songs that keep their pages:** a song with more than ten channels in use (with SCC: more than three channels besides SCC), raw register playback, SSG extension played through SCC, and an extension-format song in which the kind of the OPNA parts cannot be told change chip pages with `Shift+Tab` or `C` as before.
 - **Corrected:** the first note of a song showing as `C0` on FM rows; missing key-ons and key-offs on FM rows in songs that mix OPNA parts with MSX chip parts; PSG rows without note or level in PN6 chip-extension songs such as the sample "F-1 Spirit 3D Special FMPSG Combo".
 - **MSX-MUSIC ties and vibrato:** in songs written with chip extension commands, a tie (`&`) or an `M` vibrato that crosses the block boundary (between f+ and g) no longer sounds an octave off. It is the same correction as in MUBPLAY and MUCPLAY.
+- **Note names of the FM and SSG rows (2026-11-27):** the FM and SSG rows now name the pitch that sounds, worked out from the F-number and tone period written to the chip. Earlier builds showed the note written in the score, so parts with detune, FM3 effect mode, LFO or portamento were named 2 to 6 semitones off. The name is worked out when the row is drawn, so it changes when the row is drawn again.
+- **Short sounds on the PSG rows (2026-11-27):** so that short PSG sounds, such as a volume of 2 to 4 frames or a one-frame noise burst, can be seen, a turbo R or MSX2+ now keeps the loudest level of each PSG channel for 8 frames (about 0.13 s) and shows it on the row, the level meter, the key highlight and the spectrum alike. An MSX2+ draws each row once every few frames, so earlier builds often left the PSG rows and meters dark while such sounds played.
+- **Keys in the skin picker (2026-11-27):** `Esc`, `RETURN` and the arrow keys no longer go unanswered now and then in the skin picker during playback. While the player fills its playback buffer, as when a song starts again in LOOP mode, the BIOS key scan stops, so `Ctrl+L` and `[` / `]` pressed at that moment can be missed. Press them again.
 
 When a new song is loaded, the player automatically selects its primary chip page from the used parts. Ordinary parts are compared by channel count, excluding rhythm, ADPCM-B and tempo-only parts. For raw streams that multiplex several channels, the detected chip capacities provide an estimate. SCC(+)+PSG counts as one combined page and wins a tie. A manual chip-page choice is retained through stop/replay and menu returns for the same song. Loading another song selects again; if an info or mixer panel is open, the new page appears after closing it.
 

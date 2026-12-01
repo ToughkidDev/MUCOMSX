@@ -2,16 +2,22 @@
 
 2026-10-13 업데이트 안내(기록): [한국어](RELEASE_UPDATE_261013.md) · [English](RELEASE_UPDATE_261013.en.md) · [日本語](RELEASE_UPDATE_261013.ja.md)
 
+**MucoMSX v1.5.1-Stable (2026-12-01)**: 아래 "MucoMSX v1.5.1-Stable" 절이 v1.5-Stable 이후의 변경입니다. 바뀐 프로그램은 MUBPLAY·MUCPLAY·MUC2MUB·MUBScope·MUCScope이고, MUCEDIT·MUCVIEW는 그대로입니다. 이전 판에서 컴파일되던 곡의 MUB 파일도 그대로입니다.
+
+**MucoMSX v1.5.1-Stable (2026-12-01)**: the section "MucoMSX v1.5.1-Stable" below lists the changes since v1.5-Stable. MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed; MUCEDIT and MUCVIEW are the same, and so is the MUB file of every song that compiled before.
+
+**MucoMSX v1.5.1-Stable（2026-12-01）**：下の「MucoMSX v1.5.1-Stable」節がv1.5-Stable以降の変更です。変わったプログラムはMUBPLAY・MUCPLAY・MUC2MUB・MUBScope・MUCScopeで、MUCEDIT・MUCVIEWはそのままです。以前の版でコンパイルできた曲のMUBファイルも変わりません。
+
 **MucoMSX v1.5-Stable은 2026-11-22에 게시되었습니다.** 아래 "MucoMSX v1.5-Stable" 절부터 "2026-11-22 업데이트" 절까지의 내용이 모두 v1.5-Stable에 들어 있습니다. 절 제목의 날짜는 그 내용이 만들어진 날입니다. [v1.5-Stable 업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
 
 **MucoMSX v1.5-Stable was published on 2026-11-22.** It contains everything from the section "MucoMSX v1.5-Stable" up to "2026-11-22 업데이트" below. The dates in the section titles are the dates of the work. [v1.5-Stable update guide](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
 
 **MucoMSX v1.5-Stableは2026-11-22に公開されました。**下の「MucoMSX v1.5-Stable」節から「2026-11-22 업데이트」節までの内容がすべてv1.5-Stableに入っています。節の見出しの日付は作業日です。[v1.5-Stable更新案内](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
 
-## 2026-11-26 업데이트 — MSX-MUSIC 줄의 타이·비브라토 음높이, MUBScope·MUCScope의 채널 표시 (v1.5-Stable 이후)
+## MucoMSX v1.5.1-Stable — v1.5-Stable(2026-11-22 게시) 이후 변경 (2026-12-01): MSX-MUSIC 줄의 타이·비브라토 음높이, PSG 음량, MUBScope·MUCScope의 채널 표시와 드럼 표시, 매크로를 먼저 부르는 MSX 칩·SCC 줄의 컴파일 오류
 
-v1.5-Stable(2026-11-22 게시) 뒤의 변경이며, 게시된 ZIP에는 들어 있지 않습니다. 바뀐 프로그램은
-MUBPLAY, MUCPLAY, MUBScope, MUCScope입니다. MUC2MUB과 MUCEDIT은 그대로이고 MUB 파일도 바뀌지 않습니다.
+v1.5-Stable(2026-11-22 게시) 뒤의 변경으로, v1.5.1-Stable(2026-12-01)에 들어 있습니다. 바뀐 프로그램은
+MUBPLAY, MUCPLAY, MUC2MUB, MUBScope, MUCScope입니다. MUCEDIT과 MUCVIEW는 그대로이고, 이전 판에서 컴파일되던 곡의 MUB 파일도 바뀌지 않습니다.
 
 칩 확장 명령(`?IU` 등)을 쓰는 곡의 MSX-MUSIC 줄에서, 타이(`&`)로 다른 블록의 음에 잇거나
 (`c& g`: 블록은 f+와 g 사이에서 바뀝니다) `M` 비브라토가 그 경계를 넘으면 옥타브가 어긋난 음이
@@ -20,17 +26,29 @@ MUBPLAY, MUCPLAY, MUBScope, MUCScope입니다. MUC2MUB과 MUCEDIT은 그대로�
 F-number가 100H 아래로 내려가는 틱마다 거의 한 옥타브 위로 튀었습니다. 이제 블록이 바뀌면 키를
 누른 채로 함께 씁니다. 확장 명령이 없는 곡은 이전에도 맞게 연주되었고 바뀌지 않습니다.
 
-MUBScope와 MUCScope에도 같은 수정이 들어갔고, 채널 표시가 다음과 같이 바뀌었습니다. 음 이름은 모든
+MSX PSG를 쓰고 MSX-MUSIC은 쓰지 않는 곡을 멈춘 뒤 다음 곡을 연주하면, 다음 곡이 쓰지 않는 PSG 채널에서 앞 곡의 마지막 음이 곡 내내 울리던 문제를 고쳤습니다. 이전 판은 이런 곡을 멈출 때 PSG 믹서만 닫고 음량 레지스터는 그대로 두었고, 다음 곡이 믹서를 열면 남은 음량이 그대로 소리가 났습니다. 이제 곡을 멈출 때와 시작하기 전에 세 채널의 음량을 0으로 씁니다. 다른 프로그램이 남긴 PSG 음량도 함께 지워집니다.
+(2026-11-27; MUBPLAY, MUCPLAY, MUBScope, MUCScope)
+
+MUBScope와 MUCScope에도 위의 MSX-MUSIC 수정이 들어갔고, 채널 표시가 다음과 같이 바뀌었습니다. 음 이름은 모든
 행에서 실제로 울리는 음높이(C4 = 261.6Hz)로 표시합니다. 이전 빌드는 PSG 행을 반음 높게, SCC·MSX-MUSIC·
 SSG 행을 한 옥타브 낮게 표시했습니다(SSG 행은 이전보다 한 옥타브 높은 이름으로 보입니다). OPNA FM과
 MSX PSG, MSX-MUSIC과 OPNA SSG, SCC와 OPNA SSG를 쓰는 곡은 칩 페이지를 바꾸지 않아도 한 화면에
-나옵니다. 곡의 첫 음이 FM 행에 `C0`로 나오던 것, OPNA 파트와 MSX 칩 파트를 함께 쓰는 곡에서 FM 행의
-키온·키오프가 빠지던 것, PN6 칩 확장 형식 곡에서 PSG 행이 비어 있던 것도 고쳤습니다. 일반 Z80(3.58MHz)은
+나옵니다. 그 밖에 칩 페이지가 둘 이상으로 나뉘던 곡은 곡이 쓰는 채널만 모은 한 화면으로 표시합니다
+(쓰는 채널이 10개를 넘는 곡 등은 이전처럼 페이지를 나눕니다). 곡의 첫 음이 FM 행에 `C0`로 나오던 것,
+OPNA 파트와 MSX 칩 파트를 함께 쓰는 곡에서 FM 행의
+키온·키오프가 빠지던 것, PN6 칩 확장 형식 곡에서 PSG 행이 비어 있던 것도 고쳤습니다.
+MUBScope에서 확장 형식 곡과 원시 레지스터 재생 곡의 SCC 행이 비어 있던 것도 고쳤습니다(2026-11-27).
+LOOP 모드에서 곡이 끝나 처음부터 다시 시작할 때, 소리가 멎은 뒤에도 채널 행의 레벨·음 이름과 스펙트럼
+막대가 다음 연주가 시작될 때까지(MSX2+에서는 2초 남짓) 남아 있던 것을 두 스코프에서 고쳤습니다(2026-11-27). FM·SSG 행의 음 이름도 칩에 쓴 F-number와 톤 주기로 계산하므로, 디튠·FM3 효과음 모드·LFO·포르타멘토를 쓰는 파트에서 2~6반음 다르게 나오던 이름이 맞게 나옵니다. MSX2+에서 2~4프레임짜리 PSG 소리가 나는 동안 PSG 행과 미터가 꺼져 있던 것은, PSG 채널마다 가장 큰 레벨을 8프레임 동안 유지해 보여 주도록 고쳤습니다. 연주 중 스킨 선택 화면에서 `Esc`·`RETURN`·방향키가 가끔 듣지 않던 것도 고쳤습니다(2026-11-27). 일반 Z80(3.58MHz)은
 연주 중 채널 화면을 그리지 않으므로 표시 변경은 해당이 없습니다. 자세한 내용은 두 스코프의 사용
 설명서 "채널뷰와 스펙트럼"에 있습니다.
 
-These changes come after v1.5-Stable (published 2026-11-22) and are not in the published ZIPs.
-MUBPLAY, MUCPLAY, MUBScope and MUCScope changed; MUC2MUB and MUCEDIT are the same, and so are MUB files.
+브라우저 위의 고정 드럼 표시(OPNA 줄 BD·SD·CY·HH·TM·RM, MSX-MUSIC 줄 BD·SD·TM·CY·HH)에서 불이 다음 글자 바로 앞에 켜져, 예를 들어 SD 불이 CY의 불처럼 보이던 것을 고쳤습니다. 이제 불은 자기 글자 바로 뒤에 켜집니다. (2026-11-30; MUBScope, MUCScope)
+
+MUC2MUB과 MUCPLAY에서, 칩 확장 명령을 쓰는 곡의 MSX 칩 줄·SCC 줄을 위에서부터 읽을 때 첫 확장 명령(`?`나 `@` 뒤에 영문자가 오는 명령)보다 앞에 매크로 호출(`*n`)이 나오면 "Syntax error / missing number"가 나고 컴파일되지 않던 문제를 고쳤습니다. 예를 들어 매크로만 부르는 SCC 줄이 확장 명령을 쓰는 MSX 칩 줄보다 위에 있는 곡입니다. 컴파일러는 이런 줄을 만나면 불린 매크로 안에 확장 명령이 있는지 곡 소스를 다시 읽어 확인하는데, 이때 소스가 아닌 다른 메모리를 읽어 언제나 "확장 명령 없음"으로 판정했습니다. v1.5-Stable에도 있던 문제입니다. MUCEDIT와 MUCVIEW는 MUCPLAY로 컴파일하므로 함께 고쳐지고, MUCScope의 컴파일러도 같은 수정을 받았습니다. 이전 판에서 컴파일되던 곡의 MUB는 바뀌지 않습니다(샘플 1,128곡을 두 판으로 컴파일해 모두 같은 것을 확인). 이전 판에서는 확장 명령이 먼저 나오는 줄을 그 줄들 앞에 두면 피할 수 있었습니다. (2026-12-01; MUC2MUB, MUCPLAY, MUCScope. MUBScope는 같은 소스로 모듈을 다시 만들었고 동작은 같습니다)
+
+These changes come after v1.5-Stable (published 2026-11-22) and are included in v1.5.1-Stable (2026-12-01).
+MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed; MUCEDIT and MUCVIEW are the same, and so is the MUB file of every song that compiled before.
 
 In a song that uses chip extension commands (`?IU` and the like), an MSX-MUSIC row that ties
 (`&`) into a note of another block (`c& g`: the block changes between f+ and g), or whose `M`
@@ -40,18 +58,30 @@ a g one octave low until the key-off, and even a shallow vibrato on g jumped alm
 every tick where the F-number went below 100H. The block is now sent whenever it changes, with the
 key held. Songs without extension commands already played correctly and are unchanged.
 
-MUBScope and MUCScope carry the same correction, and their channel display changed. Note names
+A song that uses the MSX PSG but not MSX-MUSIC left its last PSG notes on the chip when it was stopped: the player closed the PSG mixer only and kept the volume registers. The next song opens the mixer, so a PSG channel that song does not use kept sounding the last note of the song before, for the whole song. The volumes of all three channels are now written as 0 when a song stops and before a song starts, which also clears volumes left by another program.
+(2026-11-27; MUBPLAY, MUCPLAY, MUBScope and MUCScope)
+
+MUBScope and MUCScope carry the MSX-MUSIC correction above, and their channel display changed. Note names
 show the pitch that sounds on every row (C4 = 261.6 Hz); earlier builds showed PSG rows a semitone
 high and SCC, MSX-MUSIC and SSG rows an octave low, so SSG rows now read an octave higher than
 before. Songs that use OPNA FM with the MSX PSG, MSX-MUSIC with the OPNA SSG, or SCC with the OPNA
-SSG are shown on one page without changing chip pages. Also corrected: the first note of a song
+SSG are shown on one page without changing chip pages. Other songs that would take two or more
+chip pages are shown on one page of the channels they use (songs with more than ten channels in
+use, among others, keep their pages). Also corrected: the first note of a song
 showing as `C0` on FM rows, missing key-ons and key-offs on FM rows in songs that mix OPNA parts
-with MSX chip parts, and empty PSG rows in PN6 chip-extension songs. An ordinary Z80 (3.58 MHz)
+with MSX chip parts, and empty PSG rows in PN6 chip-extension songs. MUBScope no longer leaves the SCC
+rows empty in extension-format songs and raw register playback (2026-11-27). In LOOP mode, when a song
+ends and starts again, both scopes now clear the channel rows and the spectrum with the sound; they used to keep
+the last levels and note names until the next pass began (about two seconds on an MSX2+) (2026-11-27). The FM and SSG rows now name their notes from the F-number and tone period written to the chip, so parts with detune, FM3 effect mode, LFO or portamento are no longer named 2 to 6 semitones off; PSG sounds of 2 to 4 frames, which left the PSG rows and meters dark on an MSX2+, are shown by keeping the loudest level of each PSG channel for 8 frames; and `Esc`, `RETURN` and the arrow keys no longer go unanswered now and then in the skin picker during playback (2026-11-27). An ordinary Z80 (3.58 MHz)
 draws no channel view during playback, so the display changes do not apply there. The user guides
 of both scopes describe this under "Channel view and spectrum".
 
-v1.5-Stable（2026-11-22公開）より後の変更で、公開済みのZIPには入っていません。変わったプログラムは
-MUBPLAY、MUCPLAY、MUBScope、MUCScopeです。MUC2MUBとMUCEDITはそのままで、MUBファイルも変わりません。
+In the fixed drum monitor above the browser (OPNA row BD SD CY HH TM RM, MSX-MUSIC row BD SD TM CY HH), each lamp lit just in front of the next label, so the SD lamp, for example, read as the CY lamp. Each lamp now lights right after its own label. (2026-11-30; MUBScope and MUCScope)
+
+MUC2MUB and MUCPLAY reported "Syntax error / missing number" and did not compile a song with chip extension commands when, reading its MSX chip rows and SCC rows from the top, a macro call (`*n`) came before the first extension command (`?` or `@` followed by a letter): for example, a song whose SCC rows only call macros and stand above the MSX chip rows that use extension commands. For such a row the compiler reads the song source again to see whether the called macro contains extension commands; it read other memory instead of the source and always decided that there were none. v1.5-Stable has the same problem. MUCEDIT and MUCVIEW compile through MUCPLAY and are corrected with it, and the compiler of MUCScope has the same correction. The MUB of a song that compiled before is unchanged (1,128 sample songs compiled with both versions give identical files). With earlier versions, putting a row that begins with an extension command before those rows avoids the error. (2026-12-01; MUC2MUB, MUCPLAY and MUCScope. The modules of MUBScope were rebuilt from the same source and behave as before)
+
+v1.5-Stable（2026-11-22公開）より後の変更で、v1.5.1-Stable（2026-12-01）に入っています。変わったプログラムは
+MUBPLAY、MUCPLAY、MUC2MUB、MUBScope、MUCScopeです。MUCEDITとMUCVIEWはそのままで、以前の版でコンパイルできた曲のMUBファイルも変わりません。
 
 チップ拡張コマンド（`?IU`など）を使う曲のMSX-MUSIC行で、タイ（`&`）で別のブロックの音につなぐ
 （`c& g`：ブロックはf+とgの間で変わります）か、`M`ビブラートがその境界を越えると、オクターブの
@@ -61,14 +91,26 @@ gにかけた浅いビブラートも、F-numberが100Hより下がるティッ�
 今はブロックが変わると、キーを押したまま一緒に書きます。拡張コマンドのない曲は以前から正しく
 演奏されており、変わりません。
 
-MUBScopeとMUCScopeにも同じ修正が入り、チャンネル表示が次のように変わりました。音名は、すべての行で
+MSX PSGを使いMSX-MUSICを使わない曲を止めたあと次の曲を演奏すると、次の曲が使わないPSGチャンネルで前の曲の最後の音が曲の間ずっと鳴り続ける問題を直しました。以前の版はこのような曲を止めるときにPSGのミキサーだけを閉じ、音量レジスターをそのままにしていました。次の曲がミキサーを開くと、残った音量でそのまま音が出ました。今は曲を止めるときと始める前に3チャンネルの音量を0にします。他のプログラムが残したPSG音量も一緒に消えます。
+（2026-11-27、MUBPLAY・MUCPLAY・MUBScope・MUCScope）
+
+MUBScopeとMUCScopeにも上のMSX-MUSICの修正が入り、チャンネル表示が次のように変わりました。音名は、すべての行で
 実際に鳴っている音の高さ（C4 = 261.6Hz）で表示します。以前のビルドは、PSG行を半音高く、SCC・MSX-MUSIC・
 SSG行を1オクターブ低く表示していました（SSG行は以前より1オクターブ高い名前で表示されます）。OPNA FMと
 MSX PSG、MSX-MUSICとOPNA SSG、SCCとOPNA SSGを使う曲は、音源ページを切り替えなくても1画面に表示されます。
+そのほか、音源ページが2つ以上に分かれていた曲は、曲が使うチャンネルだけを集めた1画面で表示します
+（使うチャンネルが10を超える曲などは、これまでどおりページが分かれます）。
 曲の最初の音がFM行に`C0`と出ていたこと、OPNAパートとMSXチップのパートを併用する曲でFM行のキーオン・
-キーオフが抜けていたこと、PN6チップ拡張形式の曲でPSG行が空だったことも直しました。通常Z80（3.58MHz）は
+キーオフが抜けていたこと、PN6チップ拡張形式の曲でPSG行が空だったことも直しました。
+MUBScopeで拡張形式の曲と生レジスター再生の曲のSCC行が空だったことも直しました（2026-11-27）。
+LOOPモードで曲が終わって最初から始め直すとき、音が止まった後もチャンネル行のレベル・音名とスペクトラムの
+バーが次の演奏が始まるまで（MSX2+では2秒あまり）残っていたことを、両方のスコープで直しました（2026-11-27）。FM・SSG行の音名もチップに書いたF-numberとトーン周期から求めるので、デチューン・FM3効果音モード・LFO・ポルタメントを使うパートで2〜6半音ずれていた名前が正しく出ます。MSX2+で2〜4フレームのPSGの音が鳴っている間PSG行とメーターが消えていたことは、PSGチャンネルごとに一番大きいレベルを8フレーム保って表示するよう直しました。演奏中のスキン選択画面で`Esc`・`RETURN`・方向キーがときどき効かなかったことも直しました（2026-11-27）。通常Z80（3.58MHz）は
 演奏中にチャンネル画面を描かないため、表示の変更は当てはまりません。詳しくは両スコープのユーザーガイドの
 チャンネル表示の節にあります。
+
+ブラウザーの上の固定ドラム表示（OPNA行 BD・SD・CY・HH・TM・RM、MSX-MUSIC行 BD・SD・TM・CY・HH）で、ランプが次の文字のすぐ前に点き、たとえばSDのランプがCYのランプのように見えていたのを直しました。今はランプが自分の文字のすぐ後ろに点きます。（2026-11-30、MUBScope・MUCScope）
+
+MUC2MUBとMUCPLAYで、チップ拡張コマンドを使う曲のMSXチップ行・SCC行を上から読んだとき、最初の拡張コマンド（`?`か`@`の後に英字が続くコマンド）より前にマクロ呼び出し（`*n`）があると「Syntax error / missing number」になりコンパイルできない問題を直しました。たとえば、マクロだけを呼ぶSCC行が、拡張コマンドを使うMSXチップ行より上にある曲です。コンパイラーはこのような行で、呼ばれたマクロの中に拡張コマンドがあるかを曲のソースを読み直して確かめますが、ソースではない別のメモリーを読み、いつも「拡張コマンドなし」と判定していました。v1.5-Stableにもあった問題です。MUCEDITとMUCVIEWはMUCPLAYでコンパイルするので一緒に直り、MUCScopeのコンパイラーにも同じ修正が入りました。以前の版でコンパイルできた曲のMUBは変わりません（サンプル1,128曲を両方の版でコンパイルし、すべて同じであることを確認）。以前の版では、拡張コマンドで始まる行をそれらの行の前に置くと回避できます。（2026-12-01、MUC2MUB・MUCPLAY・MUCScope。MUBScopeは同じソースからモジュールを作り直しましたが、動作は同じです）
 
 ## 2026-11-22 업데이트 — MUBPLAY의 CPU 가속 시점, 툴체인 ZIP에 샘플 폴더
 
