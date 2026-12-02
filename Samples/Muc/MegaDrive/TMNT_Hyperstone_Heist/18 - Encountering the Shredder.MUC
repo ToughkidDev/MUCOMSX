@@ -13,13 +13,13 @@
 #*1{P1 E255,255,0,255,0,255 v8}
 
 A C96 l32 vm2 r96 @25 p3 v64 D0 MF0 o2a16& v70 a16& v76 a16& v82 a16& v88
-A a16& v94 a16& v100 a16 L @25 p3 v106 D0 MF0 a2
+A a16& v94 a16& v100 a16& L p3 v106 MF0 a2&
 
 B C96 l32 vm2 r48 L @30 p3 v90 D-7 MF0 o5a96 r48 D-3 d+96 r48 e96 r48 g96 r48
 B D-7 >a96 r48 D-3 d+96 r48 e96 r48 g96 r48
 
 C C96 l32 vm2 r96 @13 p3 v75 D0 MF0 o2a16& v81 a16& v87 a16& v93 a16& v99
-C a16& v105 a16& v111 a16 L @13 p3 v117 D0 MF0 a2
+C a16& v105 a16& v111 a16& L p3 v117 MF0 a2&
 
 D C96 l32 @0 r%5 L *1 D2 MF0 o5a D-4 d+ D-6 e g D-16 >a D-4 d+ D-6 e D12 g
 
@@ -33,6 +33,6 @@ G C96 l32 t140 r96 t147 r2 L t147 r2
 H C96 l32 vm2 r24 L @50 p3 v93 D0 MF0 o5d+ r g r >d+ r g r
 
 I C96 l32 vm2 r%7 @13 p3 v74 D-16 MF0 o2a16& v80 a16& v86 a16& v92 a16& v98
-I a16& v104 a16& v110 a16 L @13 p3 v116 D-16 MF0 a2
+I a16& v104 a16& v110 a16& L p3 v116 MF0 a2&
 
 J C96 l32 vm2 r96 L @50 p3 v93 D0 MF0 o5a r e r >a r e r
