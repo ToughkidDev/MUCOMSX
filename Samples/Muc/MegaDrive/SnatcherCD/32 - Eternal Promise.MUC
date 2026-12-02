@@ -1,0 +1,68 @@
+#mucom88 1.7
+#title Eternal Promise
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{r%13 v91 o6e48 r v101}
+#*2{o6d%7 r%13 v91 d48 r v101 e r8 v91 e32 r%7 v101}
+#*3{o5a r%13 v91 a48 r v101 b%7 r%13 v91 b32 r%7 v101}
+#*4{r%7 v101}
+#*5{r v101}
+#*6{r%13 v91}
+#*7{*4 o6e *1}
+#*8{r8 v91}
+#*9{o5b32 *5 *2 b *6 b48 *5 e%7 *6 e32}
+#*10{*7 o5a%7 *6 a32 *4 b *8 *9 *4 d}
+#*11{o6d32 *7 b%7 *6 b32 *4 e *8 e32 *5}
+#*12{r%5 M62,1,2,13}
+#*13{o5c+%10 r%5 d%10 r%5}
+#*14{*6 o6d48 *5}
+#*15{r%5 o4g%15& M0,1,114,255 g96& MF0}
+#*16{r%5 M31,1,1,11}
+#*17{o6e%7 *1 b *8 b32 *7}
+#*18{o6e%7 *1 <a *8 a32 *4}
+
+A C96 l12 vm2 r48 @26 v108 p3 D0 MF0 o5d6 r%5 c+%15 *16 <f+%91 r%66 MF0 >d%10
+A r%5 c+%11 r%5 <f+%10 *16 a%139 r%104 M32,1,1,11 e%89 r48 MF0 f+%11 *15 g96
+A r32 b%30 r%10 M32,1,1,11 a4. r%10 MF0 e%23 r%7 M32,1,1,11 f+%140 r%104 MF0
+A >d%15 r%5 c+%15 r%5 M32,1,1,11 <f+%89 r%53 MF0 >d%10 r16 *13 e%13 r48 e32 r48
+A M32,1,1,11 f+%84 r48 MF0 e%13 r32 d8 r32 M31,1,1,11 c+%58 r32 <a%58 r48
+A M32,1,1,11 b%89 r32 MF0 *13 M32,1,1,11 c+%89 r48 MF0 <b%11 r%5 a%10 *16 b%238
+A r16
+
+B C96 l12 vm2 r48 @27 v104 p3 D0 M62,1,3,13 o4b%239 *12 f%121& M0,1,608,255
+B f96& M61,1,2,13 f%116 *12 >c%117 r%5 d%116 r%5 <g%180 r32 MF0 c%58 r32
+B M62,1,3,13 <b%238 *12 f+%122& M0,1,391,255 f+96& M61,1,1,13 f+%115 *12 g%117
+B r%5 a%117 r%5 M62,1,3,13 b%238 r16
+
+C C96 l12 vm2 r48 @26 v101 p2 D0 MF0 o5b *6 b48 *5 >d *8 *11 *2 *3 >d *14 *17 d
+C *8 d32 *10 *14 *18 *3 >d *14 a%7 *6 a32 *4 f+ *8 f+32 *5 d%7 *14 f+ *8 f+32
+C *4 *3 >d *8 d32 *5 *17 d%7 *6 d32 *10 *8 d32 *5 *18 b *6 b48 *5 >d%7 *6 *11
+C *2 <a *6 a48 r%130
+
+G C96 l12 t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198 r%255 r%115 [
+G t199 r%65 t198 r%255 r%120 ]2 t199 r6
+
+H C96 l12 vm2 r48 @19 v97 p1 D0 MF0 o5e%117 r%5 d%117 r%5 c%116 r%5 <b%59 r48
+H g%28 r32 a%28 r48 b%117 r%5 >c%116 r%5 <b%180 r32 >d%58 r32 c+%116 r%5 <f+%59
+H r48 b%59 r48 a%89 r48 g%11 r%5 f+%10 r%5 e%58 r32 c+%58 r48 d%89 r32 e%10 r%5
+H f+%10 r%5 e%58 r32 a%58 r32 b%238 r16
+
+I C96 l12 vm2 r%33 @19 v82 p2 D5 MF0 o5e%117 r%5 D3 d%116 r%5 D4 c%117 r%5 D7
+I <b%58 r32 g%28 r48 a%28 r32 b%116 r%5 D4 >c%117 r%5 D7 <b%180 r48 D3 >d%59
+I r48 c+%117 r%5 D6 <f+%58 r32 b%58 r32 a%88 r32 g%10 r%5 f+%10 r%5 D5 e%59 r48
+I D4 c+%58 r32 d%89 r48 e%10 r%5 D6 f+%10 r16 D5 e%58 r48 a%59 r48 b%211 r32
+
+J C96 l12 vm2 r%23 @26 v98 p3 D3 MF0 o5d%15 r%5 c+%15 r%5 D6 <f+%92 r%65 D3
+J >d%11 r%5 c+%10 r%5 D6 <f+%10 r%5 a%140 r%103 D4 e%89 r32 D6 f+%10 *15 g48
+J r48 b%31 r%10 a%35 r%10 D4 e%23 r D6 f+%139 r%104 D3 >d%15 r%5 c+6 r%5 D6
+J <f+%88 r%54 D3 >d%10 r%5 *13 e%13 r48 e32 r48 D6 f+%84 r32 D4 e8 r32 d%13 r48
+J D3 c+%58 r32 D6 <a%58 r32 b%88 r32 D3 *13 c+%89 r32 D6 <b%10 r%5 a%10 r%5
+J b%221 r32

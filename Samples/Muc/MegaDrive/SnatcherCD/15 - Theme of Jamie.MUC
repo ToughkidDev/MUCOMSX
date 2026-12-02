@@ -1,0 +1,60 @@
+#mucom88 1.7
+#title Theme of Jamie
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#pcm SNATCHER.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v14 o1b48 r8. v29 b48}
+#*2{v14 o1b48 r%17 v29 b48 r8.}
+#*3{*1 r8. @29 v47 o1b%19 @13 v57 b%20 @3 *1}
+#*4{@29 v47 o1b%20 @13 v57}
+#*5{*1 r8. *2 *4 o1b%19 @3 *1 r8.}
+#*6{*1 r%17 *4 o1b%20 @3}
+
+A C96 l32 vm2 r L @26 v101 p3 D0 MF0 o5g1 r <b6 r24 >c%13 r v86 c v101 g%171
+A r%7 b4. r >c6 r24 <g%55 r24 a%190 r%7 v94 >g%255&g%53 r%7 v101 o4b%56 r >c%56
+A r <a%190 r%7 >g%95 r >d%17 r c6 r24 <g%19& M0,1,176,255 g96& MF0 g%114 r
+A g+%37 r g%75 r24 c%55 r24 <g6 r a%233 r24 b6 r a%17 r b%17 r >c6 r
+
+B C96 l32 vm2 r L @26 v101 p2 D0 MF0 o5d1 r e6 r24 d6 r e4. r24 d4. r e%17 r
+B c%56 r d6 r24 e4. r e6 r24 d%55 r24 e%39& e%56 r f%17 r c%75 r24
+B >c%255&c%60& M0,1,-196,255 c96& MF0 c%55 r <g%56 r g%190 r%7 d%151 r16 d+%151
+B r%7 d%75 r24 <b%75 r >g%151 r%7 c%151 r16
+
+C C96 l32 vm2 r L @26 v101 p1 D0 MF0 o5c%151 r%7 c%151 r%7 d4. r d6 r24 <b%55
+C r24 >d%56 r e16 r24 f16 r e%17 r c%17 r d%75 r24 b%151 r%26 <b6 r24 >c6 r
+C g%17 r f6 r24 e6 r d%17 r c6 r24 d%56 r f%56 r c%197& c%151 r16 c%151 r%7
+C <a%75 r24 e%75 r e%151 r%7 >f%75 r24 a%75 r
+
+G C96 l32 t198 r48 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198
+G r%255 r%115 [ t199 r%65 t198 r%255 r%120 ]2 t199 r%65 t198 r%50
+
+H C96 l32 vm2 r L @26 v101 p2 D0 MF0 o4e%151 r%7 f%151 r%7 a4. r a6 r24 a%55
+H r24 f%134 r24 e6 r d%17 r g6 r24 a%255&a%60& M0,1,-113,255 a96& MF0 a%55 r
+H a%56 r d%190 r%7 a+%151 r16 >f%56 r c%17 r <f%76 r e%75 r24 <a%75 r f%151 r%7
+H g%151 r16
+
+I C96 l32 vm2 r L r%20 @26 v91 p2 D3 MF0 o5d%95 r24 e6 r d%17 r e4. r d%37 r e6
+I r c%56 r24 d6 r p1 d4. r24 d6 r D6 <b%56 r D3 >d%56 r e%7 r f%7 r e%17 r c6
+I r24 d%75 r p2 D6 <a%158 r%20 p1 b6 r D3 >c%17 r D6 g6 r24 D4 f6 r e%17 r d6
+I r24 @38 v97 p2 b%26 r v82 b%27 r v97 p3 >c%26 r v82 c%27 r v97 p1 D6 <a%26 r
+I a%161 r%26 @26 v91 p3 <a+%151 r%7 D4 >f%56 r c%17 r <f%75 r24 p1 D6 a%75 r D4
+I e%76 r p2 >g%151 r%7 f%75 r D6 a%56 r
+
+J C96 l32 vm2 r L r%20 @26 v91 p3 D6 MF0 o5g%95 r24 <b%13 r v76 b v91 D3 >c%13
+J r24 v76 c v91 D6 g%171 r16 b4. r24 D3 >c6 r D6 <g%56 r a%191 r16 >g%255&g%54
+J r16 @38 v87 p2 D-5 <b%27 r v72 b%26 r v87 p3 >c%27 r v72 c%26 r24 v87 p1
+J <a%26 r a%161 r16 @26 v91 p3 D6 g1 r D3 >d6 r24 c6 r D6 <g%20& M0,1,175,255
+J g96& MF0 g%114 r g+4. r24 g%75 r D3 c%56 r D6 <g%17 r a%233 r b%17 r a%17 r
+J b6 r
+
+K C96 l32 p3 r48 L @3 v29 D2633 o1b48 r8. *3 r%17 *5 *1 r%17 *3 r%17 *1 r8. *2
+K *4 b%20 @3 *2 *1 r%17 *3 r%17 *1 r8. *6 *2 *1 r%17 *3 r8. *2 *6 *2 *1 r%17 *1
+K r8. *4 b%19 @3 *1 r8. *2 *6 *2 *5 *2 *6 *1 r%17 *5 *2 *3 r%17 v14 b48 r8.

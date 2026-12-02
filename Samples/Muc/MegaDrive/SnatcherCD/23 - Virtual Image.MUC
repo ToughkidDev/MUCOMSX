@@ -1,0 +1,66 @@
+#mucom88 1.7
+#title Virtual Image
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{M1,1,25,255 o3c%10& M0,1,33,255 c%7}
+#*2{M1,1,1,16 o4d24 r MF0 >d M1,1,1,16 o3d24 r}
+#*3{o3d+24 r >d+ d+24 r >d+ o3d+24 r}
+#*4{r o5d+24 o3d+ r >d+24 d+ r >d+24}
+#*5{M1,2,1,8 o4c24}
+#*6{r24 M1,1,25,255 o3c%10& M0,1,32,255 c16}
+#*7{o3c+ r >c+24 c+}
+#*8{MF0 o4c r M1,2,1,8 >c24 MF0}
+#*9{o4c r24 >c}
+#*10{o4d r24 >d o3d r24}
+#*11{*1 r *1 r *1}
+#*12{o3c+ r24 >c+ c+ r24}
+#*13{MF0 o5c M1,2,1,8 c24 r}
+#*14{o4d24 r >d24 *7 r >c+24 *7 r24 >c+ *12}
+#*15{o4d+ r24 >d+}
+#*16{*9 o3c r24 >c}
+#*17{o6c *5 r}
+#*18{o6c+ o4c+24 r}
+#*19{o4d24 r >d}
+
+A C96 l32 vm2 r48 L @17 v103 p2 D0 MF0 o3c%155 r%7 d+%155 r%7 d%155 r%7 c+%154
+A r%7
+
+B C96 l32 vm2 r48 L @17 v103 p1 D3 MF0 o3c%155 r%7 D4 d+%155 r%7 d%155 r%7 D3
+B c+%154 r%7
+
+C C96 l32 vm2 r48 L @4 v95 p2 D0 M1,2,1,8 o3c24 r >c24 *8 o3c r *5 MF0 [ *16 ]2
+C *5 r MF0 >c M1,2,1,8 o3c24 r MF0 >c *5 r >c24 MF0 o3c r *5 *8 o3c r *5 MF0
+C *16 *9 M1,1,1,16 *3 >d+ d+24 *4 [ o3d+ r24 >d+ *15 ]2 *3 >d+24 d+ *4 MF0 o3d
+C r24 >d *10 [ >d *19 o3d24 r ]2 >d24 d r >d24 o3d r >d24 [ *10 >d ]2 *19 o3d24
+C r >d *14 [ >c+ o3c+24 r >c+ c+24 r ]2 >c+24 *7 r >c+24 [ *12 >c+ ]2
+
+G C96 l32 t198 r6 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%27
+
+H C96 l32 vm2 r6 L @14 v78 p1 D0 MF0 *9 c r24 *17 p3 *13 MF0 *17 *13 p2 >c24 *8
+H c r M1,2,1,8 >c24 MF0 o4c r24 p1 >c c r24 >c *9 c r24 p3 *17 *13 MF0 *17 p2
+H >c24 MF0 c r M1,2,1,8 >c24 M1,1,1,16 o4d+ r >d+24 d+ r p1 >d+24 *15 d+ r24
+H >d+ o4d+ r24 p3 >d+ d+24 r >d+ o4d+24 r >d+ d+24 r p2 >d+ o4d+24 r >d+24 d+ r
+H >d+24 o4d+ r p1 >d+24 d+ r24 >d+ *15 d+ r24 p3 >d+ *15 d+24 r >d+ MF0 o4d24 r
+H p2 >d d24 r >d24 o4d r >d24 d r p1 >d24 o4d r >d24 d r24 >d o4d r24 p3 >d d
+H r24 >d *19 d24 r p2 >d *19 d24 r >d24 o4d r p1 >d24 d r >d24 o4d r24 >d d r24
+H p3 >d o4c+ r24 >c+ c+ r24 *18 p2 >c+ c+24 r *18 >c+24 c+ r p1 >c+24 o4c+ r
+H >c+24 c+ r >c+24 o4c+ r24 p3 >c+ c+ r24 >c+ o4c+ r24 >c+ c+24 r p2 *18 >c+
+H c+24 r *18 p1 >c+24 c+ r >c+24
+
+I C96 l32 vm2 r48 L @4 v76 p3 D0 *1 [ r24 *11 r *1 *6 ]3 [ r24 *11 r *1 ]2 *6
+I r24 [ *1 r ]3 *1 *6 r24 [ *1 r ]2
+
+J C96 l32 vm2 r48 L @18 v95 p1 D5 M1,1,1,16 o3c24 r >c24 c r >c24 o3c r >c24 [
+J *16 ]2 c24 r >c o3c24 r >c c24 [ r >c24 o3c r >c24 c ]2 r24 >c o3c r24 >c *9
+J D7 M1,2,1,8 *3 >d+ d+24 *4 [ o3d+ r24 >d+ *15 ]2 *3 >d+24 d+ *4 D5 MF0 o3d
+J r24 >d *10 >d *2 MF0 >d *2 >d24 MF0 d r M1,1,1,16 >d24 MF0 o3d r M1,1,1,16
+J >d24 MF0 [ *10 >d ]2 *2 MF0 >d M1,1,1,16 *14 [ >c+ o3c+24 r >c+ c+24 r ]2
+J >c+24 *7 r >c+24 [ *12 >c+ ]2

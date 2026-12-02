@@ -1,0 +1,71 @@
+#mucom88 1.7
+#title Peace of Mind
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v95 o5e r32 v90 e r32 v85 e}
+#*2{v105 o5e r32 v100 e}
+#*3{o4a r32}
+#*4{o5f r32}
+#*5{v105 o5g r32 v100 g r32 v95 g}
+#*6{o5e r32}
+#*7{r32 v90 o5g r%42 v105 *4 v100 *4 v95}
+#*8{v105 *3 v100 *3 v95}
+#*9{v90 *4 v85 *4 v80 *4 v105 o5g}
+#*10{v90 *3 v85 *3 v80}
+#*11{*2 r32 v95 *6 v90 o5e r24 v85}
+#*12{*2 r32 v95 o5e r24 v90 *6 v85}
+#*13{v100 *4 v95 *4 v90}
+#*14{o5e r24 v100 *6 *1}
+#*15{r24 v85 *4 v80 *4 *5 r24 v90 o5g r%41 v105 *4 v100}
+#*16{r24 v100 *3 v95 *3 *10 o4a r24 *8 *3 v90 *3 v85}
+#*17{r24 v80 *3 *8 *3 v90 o4a r24 v85 *3 v80 *3 *8}
+#*18{*6 v80 *6 *12 o5e r%22 *2 r24 *1 r32 v80 *6 v105}
+#*19{*1 r24 v80 *6 *11 o5e r%22 *12 *6 v80 *6 *2 r24}
+#*20{v90 o5g r%41 v105 f r24 *13 *4 v85 *4 v80 f}
+#*21{*4 *5 *7 o5f r24 *9 r32 v100 g r24 v95 g}
+#*22{*15 o5f r24 v95 *4 *9 r24 v100 g r32 v95 g}
+#*23{*14 r32 v80 o5e r24 *2 r32 *1 r%23 *11 *18 *14}
+#*24{*4 v85 o5f r24 v80 *21 r32 *20 r24 *5}
+#*25{*3 v100 o4a r24 v95 *3 *10 *3}
+#*26{o4a *16 a *17 a r24 *10 *3}
+#*27{@34 v105}
+#*28{p3 D0 MF0}
+#*29{r32 M33,1,1,13 o5e%93 r%255 r%65 MF0}
+
+A C96 l6 vm2 r48 *27 *28 *26 L *27 *28 [ *25 v105 *26 v105 ]3 *25
+
+B C96 l6 vm2 r%22 *27 p2 D0 MF0 *6 v100 *6 *19 *1 r32 L r%19 *27 p2 D0 MF0 *23
+B r%23 *2 r32 *19 *1 r%22 v105 *23 r24
+
+C C96 l6 vm2 r%41 *27 p1 D0 MF0 *4 *13 f *22 r32 v90 g r32 L @35 v105 *28 >c%7
+C r32 <b16 *29 >c%7 r32 <b16 r32 e%7 r32 M33,1,1,13 g%227 r%234 MF0 >c16 r32
+C <b%7 *29 >c16 r32 <b%7 r32 e16 r24 M33,1,1,13 g%227 r%233
+
+G C96 l6 t198 r%187 t199 r%64 t198 r%231 L t198 r%187 t199 r%64 t198
+G r%255 r%114 t199 r%64 t198 r%255 r%115 t199 r%65 t198 r%255 r%120 t199 r%65
+G t198 r%255 r%30
+
+H C96 l6 vm2 r48 @19 v110 *28 o2a%228 r32 a%227 r32 L @19 v110 *28 a%227 r24
+H a%227 r32 a%227 r32 a%228 r32 a%227 r32 a%227 r24 a%227 r32 a%227 r32
+
+I C96 l6 vm2 r%34 @34 v95 p2 D4 MF0 o5e r24 v90 *6 v85 *6 v80 *6 v75 *6 v70 e
+I r24 *1 r32 v80 *6 v75 e r%23 *1 r32 v80 e r24 v75 *6 v70 *6 *1 r24 v80 *6 v75
+I e32 r32 L r%39 *27 p1 D4 MF0 *4 *13 *24 *7 *4 v90 f *22 *7 *4 v90 *24 r32 v90
+I g r24
+
+J C96 l6 vm2 r%15 @34 v95 p2 D6 MF0 *3 v90 a24& p1 a8 r24 v85 a16& p2 a%10 r32
+J v80 a16.& p1 a%7 r32 v75 a%13& p2 a32 r32 v70 *3 v95 p1 a r24 v90 a32& p2
+J a%13 r32 v85 a16& p1 a%10 r32 v80 a%10& p2 a16 r32 v75 a%13& p1 a32 r32 v70 a
+J r24 v95 p2 *3 v90 a32& p1 a%13 r32 v85 a16& p2 a%10 r32 v80 a%10& p1 a16 r32
+J v75 a%13& p2 a32 r24 v70 *3 v95 p1 *3 v90 a32& p2 a%13 r32 v85 a%7& p1 a16.
+J r32 v80 a%10& p2 a16 r24 v75 a8& p1 a24 r32 v70 a32 r%22 L @35 v95 p3 D3 MF0
+J o6c%7 r32 D6 <b16 r24 D4 e%92 r%255 r%65 >c%7 r32 <b16 r24 e16 r32 g%227
+J r%234 >c16 r24 <b16 r32 e%93 r%255 r%65 >c16 r24 <b16 r32 e%7 r32 g%227 r%234

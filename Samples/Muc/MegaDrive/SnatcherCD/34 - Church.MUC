@@ -1,0 +1,51 @@
+#mucom88 1.7
+#title Church
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o2g+%85& M0,1,-70,255 g+96& M0,1,-102,255 g+24& M0,1,-82,255}
+#*2{o1d24& M0,1,104,255 d32& M0,1,73,255 d32& M0,1,100,255}
+#*3{r24 M82,1,-88,255 *1 o2g+& MF0 g+16}
+#*4{o1a+16 r%11 >f%19}
+#*5{M1,1,80,255 *2 o1d24& M0,1,74,255}
+#*6{D0 MF0}
+#*7{o6g r g}
+#*8{o1a+%11 r%15 >f%28 r%40}
+
+A C96 l48 vm2 r L @9 v110 p3 *6 o3c%99 *3 r%55 v105 *5 d32& M0,1,98,255 d32 r
+A D3 M1,1,44,255 o4d r D11 M1,1,57,255 f%7& M0,1,65,255 f96& M0,1,41,255
+A f%5& M0,1,57,255 f16 r D3 M1,1,24,255 o6c+32 r%53 v95 *6 o8b%19 r16 b%20 r16
+A @60 v100 p1 o6d r d <b32 r b a+ r a+ >g r32 g <d+ r d+ >g+ r g+ <a32 r a *7
+A g+ r32 g+ a r a f r f <e32 r e *7 o4g+ r32 g+ r%217
+
+B C96 l48 vm2 r L r%103 @22 v110 p2 *6 o4d%255&d%255&d%100 r%107
+B d%255&d%255&d%100 r24
+
+C C96 l48 vm2 r L r%205 @22 v110 p1 *6 o4e%255&e%253 r%209 e%255&e%253 r24
+
+G C96 l48 t198 r L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198
+G r%255 r%115 t199 r%65 t198 r%255 r%60
+
+H C96 l48 vm2 r L @8 v114 p2 *6 *8 p3 *8 p1 *8 v119 p2 <a+%11 r%15 >f%27 r%41
+H v124 p3 <a+%11 r8 >f%26 r%38 v126 p1 <a+%11 r%13 >f%25 r%39 p2 <a+12 r%13 >f4
+H r4. v124 p3 <a+12 r%13 >f4 r4. v119 p1 <a+16. r%10 >f%22 r%29 v114 p2 <a+16.
+H r%11 >f%21 r%30 v109 p3 *4 r%28 p1 *4 r4 v114 p2 <a+16 r12 >f8. r%19 v119 p3
+H <a+16 r16. >f%17 r%21 v121 p1 *4 r%13 p2 <a+%7 r%10 >f%19 r16. v123 p3 *4 r
+H v124 p1 <a+%7 r%10 >f%20 r v125 p2 *4 r v126 p3 <a+%7 r%10 >f%15 r v127 <a+%7
+H r%10 >f%15 r <a+%7 r%10 >f%15 r32 <a+16 r%11 >f%15 r12
+
+I C96 l48 vm2 r L r%255 r%53 @22 v110 p3 *6 o4c%255&c%150 r%255 r%56
+I c%255&c%151 r24
+
+J C96 l48 vm2 r%22 L @9 v100 p3 *6 o3c%98 *3 r%56 v80 *5 d32& M0,1,92,255 d r
+J D14 M1,1,40,255 o4c r D-17 M1,1,53,255 e16& M0,1,60,255 e24& M0,1,45,255
+J e%5& M0,1,57,255 e24 r32 D4 M1,1,24,255 o6c+ r%53 D15 M5,1,1,255 o8a+%19 r%7
+J D-31 M8,1,1,255 b%19 r16 @60 v90 p2 *6 o6d r32 d <b r b a+ r a+ >g32 r g <d+
+J r d+ >g+ r32 g+ <a r a *7 g+32 r g+ a r a f r32 f <e r e *7 o4g+32 r g+ r%217

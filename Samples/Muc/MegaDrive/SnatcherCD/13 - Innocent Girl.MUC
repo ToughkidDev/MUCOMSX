@@ -1,0 +1,104 @@
+#mucom88 1.7
+#title Innocent Girl
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{r%7 o6d%7 r%7}
+#*2{r%7 o6e%7 r%7}
+#*3{o5a%7 r%7}
+#*4{o6c%7 r%7}
+#*5{r%7 o6g%7 r%7}
+#*6{r%7 D6 *3}
+#*7{r24 M15,1,1,11}
+#*8{M15,1,1,11 o4f%21 r%7 M14,2,3,5 a%20 r%7 M15,1,1,11 g%53}
+#*9{o6f%7 r%7}
+#*10{r%5 M15,1,1,11}
+#*11{*4 o5g%7}
+#*12{*2 *11 r *4 o5b%7 *5 f r%7 g%7 *2 g%7}
+#*13{*5 o6a+%7 r%7 g *12 r d%7 r%7 c%7 *1 f}
+#*14{o6c%7 r e%7 *13 r%7 a+%7 r%7 *9 d%7 r <a+%7}
+#*15{r%7 o5d%7 r%7}
+#*16{D3 o6c+%7 *6}
+#*17{r%7 *3}
+#*18{r%7 *11 r%7}
+#*19{r%7 o5c%7 r%7}
+#*20{MF0 o4g16. r%5 f16. *7 e%53 r48}
+#*21{r%7 o6f%7 *1}
+#*22{o4a%80 r48 d%53 r48 g%80 r48 d%80}
+
+A C96 l16 vm2 r32 L @14 v102 p3 D-3 MF0 o4d%10 r24 e16. r%5 f16. r%5 g16. *7
+A a%39 r48 MF0 d%10 *7 a%66 r32 MF0 g16. r24 f%10 r24 e16. *10 c+%52 r32
+A M14,1,1,11 d%25 r48 M15,1,1,11 a+%30 r%25 a%53 r48 *20 f%21 r%7 M14,1,1,11
+A g%29 r%25 M15,1,1,11 >c%53 r48 M15,1,2,11 <g%21 r%7 D-6 MF0 a16. r24 a+%10 *7
+A a%53 r48 D-3 *20 c%53 r48 MF0 d16. r%5 e16. r%5 f16. r24 g16. *10 a%39 r48
+A MF0 d16. *10 a%66 r48 MF0 g%10 r24 f16. r%5 e16. r%5 M14,1,1,11 c+%52 r48
+A M15,1,1,11 d%26 r48 a+%30 r%25 M14,1,1,11 a%52 r32 MF0 g16. r24 f16. *10 e%53
+A r48 f%20 r%7 g%30 r%25 >c%53 r48 <g%21 r D-6 MF0 a%10 r24 a+16. *10 a%52 r32
+A D-3 MF0 g16. r24 f%10 *7 e%53 r48 c%53 r48 M15,2,2,5 d%20 r%7 *8 r48 e%53 r48
+A g%20 r%7 g%53 r48 g%21 r%7 M14,1,1,11 f%132 r%5 M14,2,2,5 d%20 r%7 *8 r48
+A e%52 r32 M14,1,1,11 g%20 r%7 M15,1,1,11 b%53 r48 b%21 r a+%133 r%5
+
+B C96 l16 vm2 r32 L @19 v95 p2 D0 MF0 o6d%7 *17 *4 d *21 <a%7 r >g%7 *1 *3 >f
+B *1 *3 >e%7 r d%7 *17 >c+%7 r%7 <a r%7 >c+%7 *2 f%7 r c+%7 *17 >g%7 r%7 c+ *17
+B *9 c+%7 r <a%7 *2 c+%7 r%7 <a *18 >c%7 r d%7 *2 *4 <g r%7 *9 *11 r >e%7 *18
+B >d *18 >d%7 r e%7 *1 *4 <a+ *17 g%7 r%7 f%7 r e%7 *15 c%7 r%7 <a+ *19 <g%7
+B r%7 >c%7 r e%7 *1 *3 >c *1 *9 d%7 r *3 >g%7 *1 <a *21 <a%7 r >e%7 *1 *3 >c+
+B *17 >c+%7 r%7 e%7 r *9 c+%7 *17 >g r%7 c+%7 *17 >f%7 r c+%7 r%7 <a%7 *2 c+
+B *17 *11 r >c%7 *1 e%7 r%7 c r%7 <g%7 r%7 *9 c%7 r <g%7 *2 *4 <g *1 *11 r >d%7
+B r%7 e%7 *1 c r%7 <a+%7 *17 g%7 r f%7 r%7 e%7 *15 c r%7 <a+%7 *19 <g%7 r >c%7
+B r%7 e%7 *1 a *5 a%7 r%7 f%7 r a%7 *2 *4 e *5 a+%7 r%7 g%7 r e%7 *18 >c r%7
+B <b%7 *5 f%7 r g%7 *2 g%7 r%7 d r%7 c%7 *1 f%7 r a+%7 *21 <a+ r%7 f%7 *15 >d%7
+B r a%7 *5 a%7 r%7 f r%7 a%7 *2 *14 r%7 f%7 *15
+
+C C96 l16 vm2 r32 L @14 v105 p3 D0 MF0 o2d%215 r%5 c+%215 r24 c%215 r%5 <a+%105
+C r24 >c%106 r24 d%215 r%5 c+%214 r%5 c%215 r24 <a+%106 r24 >c%105 r%5 d%80 r48
+C e%133 r24 <b%80 r32 a+%132 r%5 >d%80 r48 e%133 r24 <g%80 r48 a+%133 r%5
+
+G C96 l16 t198 r32 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198
+G r%255 r%115 [ t199 r%65 t198 r%255 r%120 ]3 t199 r%65 t198 r%195
+
+H C96 l16 vm2 r32 L @14 v105 p3 D0 MF0 o3a%215 r%5 a%215 r24 g%215 r%5 f%105
+H r24 g%106 r24 a%215 r%5 a%214 r%5 g%215 r24 f%106 r24 g%105 r%5 v100 *22 r32
+H c%132 r%5 *22 r48 d%133 r%5
+
+I C96 l16 vm2 r32 L r%7 @19 v90 p1 D3 MF0 o6d%7 *6 D3 >c%7 r d%7 *21 D6 <a *5
+I D3 d%7 r%7 D6 <a%7 r D4 >f%7 *1 D6 *3 D4 >e *1 D6 *3 D3 >c+%7 r D6 *3 D3
+I >c+%7 *2 f r%7 c+%7 *6 >g%7 r *16 D4 *9 D3 c+ *6 D4 >e%7 r%7 D3 c+%7 r D6 *3
+I D3 *4 D6 <g%7 r%7 D3 >c *1 e%7 r%7 c%7 r D6 <g%7 r%7 D4 *9 *4 <g *2 *11 r
+I >d%7 *18 >d r%7 e%7 *1 c%7 r <a+%7 *6 g%7 r%7 D4 f r%7 e%7 *15 c%7 r <a+%7
+I *19 <g%7 r%7 >c r%7 e%7 *1 D6 <a%7 r D3 >c%7 *1 *9 d *6 >g%7 r%7 D3 d%7 r D6
+I *3 D4 >f%7 *1 D6 <a r%7 D4 >e%7 *1 D6 <a%7 r *16 D3 >c+%7 r%7 e r%7 *9 c+%7
+I r%7 D6 <a%7 r >g%7 r%7 *16 D4 >f r%7 *16 D4 >e%7 r *16 D3 *4 D6 <g r%7 D3
+I >c%7 *1 e%7 r *4 D6 <g%7 r%7 D4 *9 c r%7 <g%7 *2 c%7 r <g%7 *1 *4 <g *1 e%7
+I r%7 d%7 r *4 <a+%7 *6 g r%7 D4 f%7 r%7 e%7 r%7 d%7 r c%7 r%7 <a+%7 *19 <g *19
+I e%7 r%7 >d%7 r D6 a%7 *5 a%7 r%7 D4 f r%7 D6 a%7 r%7 D4 e%7 r%7 *14 r%7 f%7
+I *15 >d r%7 D6 a%7 *5 a%7 r D4 *9 D6 a%7 r%7 D4 e%7 r%7 c *2 g%7 r%7 a+%7 r
+I g%7 *2 *4 <g r%7 *4 <b%7 r%7 >g%7 r *9 g%7 *2 g *1 *4 d%7 r *9 a+%7 r%7 *9 d
+I r%7 <a+%7 r%7 f%7 r%7 d48 r%5
+
+J C96 l16 vm2 r32 L r8 @14 v87 p2 D3 MF0 o4d16. r%5 e16. r24 f%5& p1 f24 r%5 D6
+J g16. r%5 a16.& p2 a%27& p1 a32 r48 D3 d16. r%5 D6 a%13& p2 a%28& p1 a%25 r48
+J g48& p2 g%7 r%5 D4 f16. r%5 e& p1 e32 r24 D3 c+%23& p2 c+%28& p1 c+48 r48
+J d%25 r32 p2 D5 a+%29 r%25 p1 a%5& p2 a%27& p1 a%21 r48 g%7& p2 g48 r%5 f16.
+J r%5 e%11& p1 e%28& p2 e%13 r32 f%13& p1 f%7 r%7 g6& p2 g%14 r%25 p1 D3
+J >c%20& p2 c%28& p1 c24 r32 D6 <g%20 r%7 p2 a16. r%5 a+16. r%5 a48& p1
+J a%27& p2 a%23 r48 g%5& p1 g%5 r24 D4 f16. r%5 e16.& p2 e%27& p1 e6 r32
+J c%11& p2 c%28& p1 c%13 r32 d16. r24 e32& p2 e r%5 f16. r%5 g%7& p1 g48 r24 D6
+J a%23& p2 a6 r32 D3 d16. r24 p1 D6 a%28& p2 a%27& p1 a8 r48 g16. r%5 D4
+J f24& p2 f%5 r24 e16. r%5 D3 c+16.& p1 c+%28& p2 c+6 r48 d%11& p1 d%14 r48 D5
+J a+%14& p2 a+6 r%25 p1 a8.& p2 a%28& p1 a%7 r48 g16. r%5 f16. r24 p2 e%26& p1
+J e%27 r48 p2 f%21 r%7 g48& p1 g%27 r%26 p2 D3 >c& p1 c%28& p2 c8. r48 D6
+J <g%10& p1 g%11 r%7 a16. r%5 p2 a+16. r24 a6& p1 a%28& p2 a16. r48 g16. r%5 D4
+J f%7& p1 f48 r%5 e%22& p2 e%28& p1 e48 r48 c%26& p2 c%27 r48 p1 d%21 r%7
+J f48& p2 f8. r%7 D6 a%5& p1 a6 r%7 g& p2 g%23 r%25 p1 D4 e8& p2 e%27& p1 e%14
+J r48 g%14& p2 g%7 r%7 g6& p1 g%27& p2 g16. r32 g8.& p1 g48 r%7 f%21& p2
+J f%29& p1 f%28& p2 f%27& p1 f%28 r24 p2 d%21 r%7 p1 f%20 r%7 D6 a48& p2 a%19 r
+J g%5& p1 g%30& p2 g6 r24 D4 e16.& p1 e%28& p2 e6 r48 g8& p1 g16. r%7 b%13& p2
+J b%28& p1 b%11 r48 b6& p2 b%5 r%7 a+8.& p1 a+%7 r%101

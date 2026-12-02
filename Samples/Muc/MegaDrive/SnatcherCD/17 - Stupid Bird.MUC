@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title Stupid Bird
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#pcm SNATCHER.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{MF0 o5g16.& M0,1,55,255 g96& MF0}
+#*2{@6 v42 D13450 o1b%11}
+#*3{D0 *1 o5g12& M0,1,59,255 g96& MF0}
+#*4{@1 v44 D21863}
+
+A C96 l16 vm2 r96 @13 v110 p3 *3 g12& M0,1,196,255 g96& MF0 g%5 r%13 g%7 r%13 b
+A r%13 f+%7 r%13 a+ r%13 f%7 r%13 a%17 r48 e8. r48 d+%15 r%5
+
+B C96 l16 vm2 r%28 @24 v100 p3 D0 MF0 o4a r%13 e%7 r%13 g+ r%13 d+%7 r%13 g
+B r%13 d%7 r%13 f+%17 r48 c+8. r48 c%15 r%5
+
+C C96 l16 vm2 r96 @25 v105 p1 *3 g12& M0,1,271,255 g96& MF0 g%5 r%13 a%7 r%13
+C >c+ r%13 <g+%7 r%13 >c r%13 <g%7 r%13 b%17 r48 f+8. r48 f%15 r%5
+
+G C96 l16 t198 r%187 t199 r%26
+
+H C96 l16 vm2 r96 @13 v105 p2 D0 MF0 o5d%7 r48 d+%7 r48 e r32 g r%13 d%7 r%13
+H f+ r%13 c+%7 r%13 f r%13 c%7 r%13 e%17 r48 <b8. r48 a+%15 r%5
+
+I C96 l16 vm2 r%10 @13 v95 p3 D7 *1 g12& M0,1,60,255 g96& MF0 g%7& M0,1,192,255
+I g96& MF0 g r%13 g r%13 b%7 r%13 f+ r%13 a+%7 r%13 f r%13 a8. r48 D6 e%17 r48
+I d+6 r%5
+
+J C96 l16 vm2 r @13 v90 p3 D5 MF0 o5d r32 D7 d+ r48 e%7 r48 g r%13 D5 d%7 r%13
+J D9 f+ r%13 D6 c+%7 r%13 D8 f r%13 D5 c%7 r%13 D7 e%17 r32 D10 <b%17 r48 a+%15
+J r
+
+K C96 l16 p3 @6 v14 D13450 o1b16. v23 b16. v39 b16. *4 b%10 r16. b%10 r%10 *2
+K r12 b16. b%11 *4 b%10 r16. *2 r16. *4 b12 b%10 r96 *2 r16. b96

@@ -1,0 +1,59 @@
+#mucom88 1.7
+#title Chernolton Research
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#pcm SNATCHER.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o1b%10 r%14 @6 v44 D13450 b%11 r96 b%11 r96 @1 v46 D21863}
+#*2{@6 v44 D13450 o1b%11}
+#*3{@32 v51 o1b%14 r%10 *2 r96 @1 v46 D21863 b%10 r48 @22 v39}
+#*4{o3d r v95 >d r D6 a r g+%108 r}
+#*5{@1 v46 D21863 o1b%10 r48 *2 r96 b%11 r%13 @32 v51 D21863}
+#*6{o5d r f r e%108 r}
+#*7{MF0 o3d4 r4 v109 >a r v96 M25,1,2,11 e%108 r}
+#*8{o1b%10 r%14 @32 v51 b%14 r%10 @1 v46 b%10 r%14 *3 b6}
+#*9{*1 o1b%10 r%14 *2 r%13 *5 b b b%14 r%10}
+#*10{o3d4 r4 d4 r4 d4 r4 d24 r12 f24 r12 <a6}
+#*11{r o5f r D5 g+ r}
+#*12{o5a r D3 *6}
+#*13{v108 o3d24 r12 f24 r12 g+6 r12 v104}
+#*14{MF0 o4d4 r4 M25,1,3,11 g+%108 r4.}
+#*15{@1 v46}
+
+A C96 l8 vm2 r32 L @14 v104 p2 D0 [ *7 v104 ]4 [ MF0 <f4 r4 v109 o5c r v96
+A M25,1,3,11 <g%108 r v104 ]4 [ *7 v104 ]3 *7 MF0 <g+4 r4 v100 >d4 r4 v104 <b4
+A r4 >f4 r4 v100 M1,2,1,4 b%176 r6
+
+B C96 l8 vm2 r32 L r4 @14 v109 p1 D0 [ *14 ]4 [ MF0 f4 r4 M25,1,3,11 b%108 r4.
+B ]4 [ *14 ]4 v96 MF0 <b4 r4 v100 >f4 r4 v104 d4 r4 g+ r v87 M25,1,2,11 d%88
+B r12 v79 M25,1,3,11 f4. r M25,1,2,11 d4. r
+
+C C96 l8 vm2 r32 L @23 v104 p3 D0 MF0 [ *10 r12 ]3 [ >d4 r4 ]3 *13 [ f4 r4 f4
+C r4 f4 r4 f24 r12 g+24 r12 c6 r12 ]3 [ f4 r4 ]3 v108 f24 r12 g+24 r12 b6 r12
+C v104 [ *10 r12 ]3 [ >d4 r4 ]3 *13 g+4. r g+4. r b4. r b4. r >d4. r <b4. r
+C g+4. r f4. r
+
+G C96 l8 t198 r32 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198
+G r%255 r%115 [ t199 r%65 t198 r%255 r%120 ]3 t199 r%65 t198 r%249
+
+H C96 l8 vm2 r32 L @17 v93 p3 D0 MF0 [ o5a r *6 ]4 [ >c r <f r g+ r g%108 r ]4
+H [ a r *6 ]4 v89 <g+ [ r b r >d r f ]2 r g+ r v85 b%160 r3
+
+I C96 l8 vm2 r32 L r6 @14 v90 p3 D3 MF0 [ *4 v90 D3 ]3 *4 v90 D4 [ <f r v95 >f
+I r >c r <b%108 r v90 ]4 [ *4 v90 D3 ]3 *4 v76 <g+ r b r v81 D3 >d r f r v85 D6
+I <b r D3 >d r f r D5 g+ r v81 b%160 r6
+
+J C96 l8 vm2 r32 L r @17 v83 p3 D6 MF0 [ *12 D6 ]3 *12 [ >c *11 g%108 r D3 ]3
+J >c *11 g%108 r [ *12 D6 ]3 *12 D5 <g+ r b r D3 >d r f r D6 <b r D3 >d *11 v79
+J b%152 r%28
+
+K C96 l8 p3 r48 L *15 D21863 [ *1 *8 r12 *15 ]3 *9 [ *15 *1 *8 r12 ]3 *15 *9 [
+K *15 *1 *8 r12 ]3 *15 *9 *15 [ b%10 r%14 *2 r%13 *15 D21863 ]6 b%10 r%14 b%10
+K r48 @32 v51 b v54 b v57 b *15 b%10 r%14

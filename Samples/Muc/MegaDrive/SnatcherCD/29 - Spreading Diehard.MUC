@@ -1,0 +1,61 @@
+#mucom88 1.7
+#title Spreading Diehard
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o6e r%7 f+ r%7 p3 g32 r%7 a r%7}
+#*2{o6e32 r%7 f+ r%7 p3 g r%7 a32 r%7}
+#*3{o6e r%7 f+32 r%7 p3 g r%7 a r%7}
+#*4{o6e r%7 p3 f+ r%7 g32 r%7}
+#*5{o6e32 r%7 p3 f+ r%7 g r%7}
+#*6{o6e r%7 p3 f+32 r%7 g r%7}
+#*7{r%7 v100}
+#*8{r%7 v93}
+#*9{r%7 v88}
+#*10{r%14 v73}
+#*11{r8. v85 o6f+32 *7 g r%14 v85 g v100 a32 r%15 v85}
+#*12{r%17 v78 o6g *8 f+ r%17 v78 f+ *8 g r%14 v78}
+#*13{r8. v85 o6b32 *7 e r8. v85 e32 *7 g r8. v85}
+#*14{o7g32 *9 f+12 *10 f+32 *9 g12 r%10 v73 g v88}
+#*15{v78 o6e *8 g *12 g32 v93 a r%14 v78 a}
+#*16{*9 o7e12 *10 e32 *9 g12 *10 *14 a%7 r%11 v73}
+#*17{o7g *9 f+%7 *10 f+ *9 g%7 r%11 v73 g32 v88}
+#*18{*2 p1 *1 p2 *3 p1 *2 p2 *1 p1 *3 p2}
+#*19{D8 o5b r%7 D6}
+#*20{*10 o7b *9 e%7 *10 e *9 g%7 *10 *17}
+#*21{p2 *19 *5 p1 D8 o5b32 r%7 D6 *4}
+#*22{o6b *13 g32 *7 f+ *11 a32}
+#*23{r8. v78}
+#*24{o5b32 r%7 *4 p1 <b r%7 *6}
+#*25{v85 o6g32 v100 a r%14 v85}
+
+A C96 l24 vm2 r96 L @21 v95 p2 D0 MF0 *1 p1 *3 p2 *18 *24 p2 <b r%7 *5 p1 <b32
+A r%7 *4 p2 <b r%7 *6 p1 <b r%7 *5 p2 *24
+
+B C96 l24 vm2 r96 L @62 v100 p3 D0 MF0 *22 v100 b r%17 v85 b *7 e r%17 v85 e *7
+B g r%17 v85 g *7 f+ r%17 v85 f+ *7 g r%14 *25 a v100 b32 r8. v85 b *7 e32 r8.
+B v85 e *7 g32 r8. v85 g *7 f+32 r8. v85 f+ *7 g32 r%15 *25 a32 v100 *22
+
+C C96 l24 vm2 r%23 L @21 v85 p2 D6 MF0 *18 *2 p1 *1 *21 p2 *19 *6 p1 *19 *5 p2
+C D8 <b32 r%7 D6 *4 p1 *19 *6 *21
+
+G C96 l24 t198 r%44 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%63
+
+H C96 l24 vm2 r%23 L @62 v98 p1 D5 MF0 o6b32 r8. v83 b r%7 v98 D3 e32 r8. v83 e
+H r%7 v98 g32 r8. v83 g r%7 v98 D5 f+32 r8. v83 f+ r%7 v98 g32 r%15 v83 g32 v98
+H a r%14 v83 a32
+
+I C96 l24 vm2 r%44 L @62 v93 p2 D-5 MF0 o6b r%17 v78 b *8 D-3 e r%17 *15 v93
+I b32 *23 b *8 e32 *23 e *8 g32 *23 g *8 f+32 *23 f+ *8 g32 r%15 v78 g32 v93 a
+I r%14 v78 a32 v93 b *23 b32 *8 e *23 e32 *8 g *23 g32 *8 f+ *23 f+32 *8 g r%14
+I v78 g v93 a32 r%15 v78 a32 v93 b r%17 v78 b *8 e r%17 *15
+
+J C96 l24 vm2 r96 L @62 v88 p3 D4 MF0 o7b12 *10 b32 *16 a32 v88 b%7 *20 a12
+J r%10 v73 a v88 b%7 *20 a%7 r%11 v73 a32 v88 b12 *10 b32 *16 a32

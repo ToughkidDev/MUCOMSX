@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Follow Up the Scent
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment Snatcher (Sega CD, U)
+#driver mucomDotNET
+#voice SNATCHER.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, K = RF5C164 PCM drums (two channels)
+; G = tempo only (one clock = one driver frame)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{M0,1,-127,255 o6a& MF0 a48& M0,1,62,255 a& MF0}
+#*2{M0,1,1,255 o2e%22& M0,1,-1,255 e%22& M0,1,1,255}
+#*3{*1 o6a%5& M0,1,65,255 a& MF0}
+#*4{p1 o6a8.& p2}
+#*5{MF0 o3e%68& M0,1,1,255 e& M0,1,156,255 e& M0,1,186,255}
+#*6{*2 o2e%22& M0,1,-1,255}
+#*7{MF0 o3e%68& M1,1,-114,255 e48& M0,1,-153,255 e32& *5}
+#*8{M1,1,148,255 o3e48& M0,1,173,255 e48& M0,1,124,255}
+#*9{*6 o2e%22& *6 e%22& M0,1,1,255 e%10 r16. MF0}
+#*10{*8 o3e& *7 e& M0,1,138,255 e48& MF0}
+#*11{M0,1,65,255 o6a& MF0}
+#*12{o6a%255&a%28 r16. a%255&a%29 r16.}
+#*13{*4 o6a8.& p1}
+#*14{p2 o6a8.& p1 a%19& p2 a8.& p1}
+
+A C96 l96 vm2 r48 L @15 v106 p3 D-37 M1,1,309,255 o1c+48& M0,1,384,255
+A c+& M0,1,352,255 c+48& MF0 c+%66 r32 D0 *10 e%65 r32 M1,1,-141,255
+A >f48& M0,1,-181,255 f48& M0,1,-161,255 f& MF0 f%65 r32 *10 e%66 r32
+
+B C96 l96 vm2 r48 L r%150 @21 v106 p3 D0 MF0 o5a8 r32 v90 a32 v106 >e8 r32 v90
+B e32 v106 a%13 r32 v90 a32 v106 >e8 r32 v90 e32 v106 d%52 r32 c%15 r32 d%140
+B r16 e%138 r8. *12 a%255&a%28 r%10 a%255&a6 r16.
+
+C C96 l96 vm2 r48 @30 v98 p2 D0 MF0 o6a24& M0,1,62,255 a& MF0 a%5& *11
+C a%14& *13 a%19& *1 a48& p2 a32& *11 a%17& *4 a%19& p1 a%15& *3 a48& *14
+C a8& *3 a%5& p2 a%19& *13 a16.& L v98 p1 M0,1,-127,255 a& MF0 a48& M0,1,62,255
+C a& MF0 a16& *11 a12& p2 a8.& *4 a%19& p1 a16& *3 a%11& *14 a32& *3 a%14& p2
+C a%19& *4 a8.& *4 a%13& *3 a%5& *13 a%19& p2 a16.& *3 a12& *4 a%19& *4 a16& *3
+C a%11& p1 a%19& p2 a8.& *4 a32& *3 a%15& *13 a%19&
+
+G C96 l96 t198 r%21 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198
+G r%255 r%115 t199 r%65 t198 r%255 r%120 t199 r%65 t198 r%200
+
+H C96 l96 vm2 r48 L r24 @27 v110 p2 D-5 MF0 [ *12 ]2 @31 v103 M7,1,9,255
+H o2e%50& M0,1,12,255 e12& M0,1,7,255 e%21& M0,1,-1,255 e8.& *9 >e%255&e%29
+H r16.
+
+I C96 l96 vm2 r%21 L r32 @27 v98 p1 D6 MF0 *12 a%255&a%28 r%10 a%255&a%28 r16.
+I @31 v96 D4 M7,1,9,255 o2e%40& M0,1,12,255 e%15& M1,1,7,255 e%22& M0,1,-1,255
+I e%21& *9 >e%255&e%28 r%10
+
+J C96 l96 vm2 r%21 L r%149 @21 v96 p3 D6 MF0 o5a8 r32 v80 a32 v96 D4 >e%13 r32
+J v80 e32 v96 D6 a8 r32 v80 a32 v96 D4 >e8 r32 v80 e32 v96 d%52 r32 c%15 r32
+J d%141 r16 e%137 r8. D6 <a%255&a%29 r16. *12 a%255&a6 r16.
