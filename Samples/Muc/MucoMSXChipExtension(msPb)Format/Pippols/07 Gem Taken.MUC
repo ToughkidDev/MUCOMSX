@@ -1,0 +1,18 @@
+#mucom88 1.7
+#title Pippols - BGM 21h
+#author ToughkidCST
+#comment Pippols (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 [ o5 ?XU9 v12 ?EP7,3,4 a%4 f+%1 g%1 a%7 a%1 a%1 a%1 b%1 o6
+MSXD c%1 o5 b%3 b%1 a%1 g%1 a%4 f+%1 a%1 f+%2 e%2 f+%2 d%3 o4 b%1 o5 c+%1 d%1
+MSXD e%1 f+%1 e%1 g%1 f+%1 e%1 d%12 ]2 !
+MSXE ?XU1 ?XT1 ?KT0 [ o5 ?XU9 v12 ?EP7,3,4 f+%4 d%1 e%1 f+%7 f+%1 f+%1 f+%1 g%1
+MSXE a%1 g%3 g%1 f+%1 e%1 f+%4 d%1 f+%1 c+%6 o4 b%3 b%3 b%3 o5 c+%3 o4 b%3 b%1
+MSXE a%1 g%1 a%2 g%1 f+%3 ]2 !
+MSXF ?XU1 ?XT1 ?KT0 [ o6 ?XU9 v11 ?EP7,4,5 d%1 f+%1 a%1 a%1 f+%1 d%1 c+%1 d%1
+MSXF f+%1 a%1 f+%1 d%1 c%1 d%1 f+%1 a%1 f+%1 d%1 o5 b%1 o6 d%1 g%1 b%1 g%1 d%1
+MSXF d%1 f+%1 a%1 a%1 f+%1 d%1 o5 a%1 o6 c+%1 f+%1 a%1 f+%1 c+%1 o5 b%1 o6 d%1
+MSXF f+%1 o5 a%1 o6 d%1 f+%1 o5 g+%1 o6 e%1 g+%1 o5 a%1 o6 g%1 a%1 o5 g%1 o6
+MSXF d%1 g%1 g%1 f+%1 e%1 f+%1 o5 a%1 o6 e%1 d%3 ]2 !

@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Pippols - Jingle 0Fh
+#author ToughkidCST
+#comment Pippols (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU6 ?XT1 ?KT0 o5 v12 ?EP7,4,4 d%2 g%2 g%2 d%2 c%2 a%1 g+%1 a%1 g%1 f+%1
+MSXD e%1 d%1 e%1 d%1 c%1 o4 b%2 g%2 a%2 a%2 a%4 g%2 b%2 a%1 b%1 o5 c%1 o4 a%1
+MSXD b%1 o5 c%1 d%2 c%1 d%1 e%1 c%1 d%1 e%1 f+%1 g%1 a%1 g%1 f+%2 g%2 b%2 g%4 !
+MSXE ?XU1 ?XT1 ?KT0 o4 [ ?XU6 r%2 v11 ?EP7,4,4 d%2 ]9 r%2 e%2 r%2 f+%2 r%2 g%2
+MSXE r%2 a%2 r%2 o5 c%2 d%2 d%2 o4 b%4 !
+MSXF ?XU1 ?XT1 ?KT0 [ o3 ?XU6 v11 ?EP7,4,4 g%2 b%2 d%2 b%2 f+%2 o4 c%2 o3 d%2
+MSXF o4 c%2 ]2 o3 g%2 b%2 a%2 o4 c%2 o3 b%2 o4 d%2 c%2 e%2 d%2 f+%2 d%2 a%2 g%2
+MSXF g%2 g%4 !
