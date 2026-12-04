@@ -1,0 +1,10 @@
+#mucom88 1.7
+#title Boss BGM 2
+#author ToughkidCST
+#comment Majou Densetsu (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU8 ?XT1 ?KT0 r%2 L [ o3 v12 ?EP7,2,2 g%1 e%1 c+%1 o2 a+%1 ]4 [ f+%1 d+%1
+MSXD c%1 a%1 ]4 [ o2 a+%1 o3 c+%1 e%1 g%1 e%1 g%1 a+%1 g%1 d+%1 f+%1 a%1 o4 c%1
+MSXD o3 a%1 o4 c%1 d+%1 c%1 ]2 !

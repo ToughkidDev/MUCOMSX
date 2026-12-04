@@ -1,0 +1,11 @@
+#mucom88 1.7
+#title Majou Densetsu - Sound Effect 2Eh
+#author ToughkidCST
+#comment Majou Densetsu (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU3 ?XT1 ?KT0 o4 v11 ?EP7,2,2 g%2 b%2 f%2 a%2 e%2 g%2 d%2 c%2 o3 v10
+MSXD ?EP7,1,2 g%1 v9 f%1 v8 e%1 d%1 c%2 !
+MSXF ?XU3 ?XT1 ?KT0 o3 v11 ?EP7,2,2 g%2 b%2 f%2 a%2 e%2 g%2 d%2 c%2 o4 v10
+MSXF ?EP7,1,2 g%1 v9 f%1 v8 e%1 d%1 c%1 !
