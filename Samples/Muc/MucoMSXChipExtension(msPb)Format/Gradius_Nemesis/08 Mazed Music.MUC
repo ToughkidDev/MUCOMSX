@@ -1,0 +1,23 @@
+#mucom88 1.7
+#title Mazed Music (Stage 6 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o4 ?XU5 v15 ?EP7,5,6 d+%2 a+%2 d+%2 a+%2 r%2 d+%2 o5 v14
+MSXD ?EP7,3,2 a+%2 o6 d+%2 o5 a+%2 o6 d+%2 r%2 o5 a+%2 o4 v15 ?EP7,5,6 d%2 a%2
+MSXD d%2 a%2 r%2 d%2 o5 v14 ?EP7,3,2 a%2 o6 d%2 o5 a%2 o6 d%2 r%2 o5 a%2 o4 v15
+MSXD ?EP7,5,6 d+%2 a+%2 d+%2 a+%2 r%2 d+%2 o5 v14 ?EP7,3,2 a+%2 o6 d+%2 o5 a+%2
+MSXD o6 d+%2 r%2 o5 a+%2 o4 v15 ?EP7,5,6 f+%2 o5 c+%2 o4 f+%2 o5 f%4 d+%4 c+%4
+MSXD c%2 c+%2 c+%2 o4 d+%2 a+%2 d+%2 a+%2 d+%2 a+%2 o6 v14 ?EP7,3,2 d+%2 a+%2
+MSXD d+%2 a+%2 d+%2 a+%2 o4 v15 ?EP7,5,6 d%2 a%2 d%2 a%2 d%2 a%2 o6 v14
+MSXD ?EP7,3,2 d%2 a%2 d%2 a%2 d%2 a%2 o4 v15 ?EP7,5,6 c+%2 g+%2 c+%2 g+%2 r%2
+MSXD o5 c+%2 o4 c%2 f+%2 c%2 f+%2 r%2 o5 c%2 r%2 o4 b%2 b%2 b%2 b%2 r%2 a+%2
+MSXD r%2 b%2 r%4 o5 c%6 d+%2 g%4 f+%14 !
+MSXE ?XU1 ?XT1 ?KT0 L o3 [ ?XU5 v14 ?EP7,3,4 c%2 f+%2 a+%2 c%2 f+%2 a+%2 ]2 [
+MSXE o2 b%2 o3 f%2 a%2 o2 b%2 o3 f%2 a%2 ]2 [ c%2 f+%2 a+%2 c%2 f+%2 a+%2 ]2
+MSXE d+%2 a+%2 [ o4 c+%2 o3 d+%2 a+%2 ]3 o4 c+%2 [ o3 c%2 f+%2 a+%2 c%2 f+%2
+MSXE a+%2 ]2 [ o2 b%2 o3 f%2 a%2 o2 b%2 o3 f%2 a%2 ]2 o2 g+%2 o3 e%2 g+%2 o2
+MSXE g+%2 o3 e%2 g+%2 o2 g%2 o3 d+%2 g%2 o2 g%2 o3 d+%2 g%4 d%2 d%2 d%2 d%4
+MSXE c+%4 d%2 r%4 d+%12 d+%14 !

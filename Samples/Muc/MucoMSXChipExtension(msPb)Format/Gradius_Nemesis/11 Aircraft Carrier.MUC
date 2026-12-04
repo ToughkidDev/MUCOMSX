@@ -1,0 +1,18 @@
+#mucom88 1.7
+#title Aircraft Carrier (Boss BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU6 ?XT1 ?KT0 o3 v14 ?EP7,2,3 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1
+MSXD a+%1 b%1 o4 c%1 [ o4 v13 ?EP7,1,3 d+%1 o5 d+%1 o4 a+%1 o5 c%1 ]2 L o4 g%1
+MSXD o5 d+%1 o4 a+%1 o5 c%1 o4 f%1 o5 d+%1 o4 a+%1 o5 c%1 o4 d+%1 o5 d+%1 o4
+MSXD a+%1 o5 c%1 o4 f%1 o5 d+%1 o4 a+%1 o5 c%1 o4 g%1 o5 d+%1 o4 a+%1 o5 c%1 o4
+MSXD f%1 o5 d+%1 o4 a+%1 o5 c%1 ?EP7,0,3 g%1 g%1 f%1 [ g%1 g%1 g%1 f%1 ]3 g%1 [
+MSXD a+%1 a+%1 g+%1 a+%1 a+%1 a+%1 g+%1 a+%1 ]2 o4 d+%1 o5 d+%1 o4 a+%1 o5 c%1
+MSXD o4 f%1 o5 d+%1 o4 a+%1 o5 c%1 !
+MSXE ?XU6 ?XT1 ?KT0 o4 v12 ?EP7,0,1 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1
+MSXE a+%1 b%1 o5 c%1 L o3 [ v15 ?EP7,3,6 d+%2 d+%1 d+%1 ]16 !
+MSXF ?XU6 ?XT1 ?KT0 o5 v14 ?EP7,1,2 c%1 c+%1 d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1 a%1
+MSXF a+%1 b%1 o6 c%1 !

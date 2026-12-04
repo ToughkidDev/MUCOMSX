@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Gradius - Jingle 4Ah
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 [ o5 ?XU6 v15 ?EP7,1,4 f+%1 d+%1 o4 b%1 ]4 o5 [ b%1 f+%1
+MSXD d+%1 ]4 o6 d+%1 o5 b%1 f+%1 d+%1 f+%1 b%1 o6 f+%1 d+%1 o5 b%1 f+%1 b%1 o6
+MSXD d+%1 b%1 f+%1 d+%1 f+%1 d+%1 o5 b%1 o6 ?EP7,3,10 d+%4 !
+MSXE ?XU1 ?XT1 ?KT0 [ o4 ?XU6 v15 ?EP7,2,5 d+%1 o3 b%1 f+%1 ]4 [ o4 f+%1 d+%1
+MSXE o3 b%1 ]4 o4 b%1 f+%1 d+%1 o3 b%1 o4 d+%1 f+%1 o5 d+%1 o4 b%1 f+%1 d+%1
+MSXE f+%1 b%1 o5 f+%1 d+%1 o4 b%1 o5 d+%1 o4 b%1 f+%1 ?EP7,3,10 b%4 !
+MSXF ?XU6 ?XT1 ?KT0 o2 v15 ?EP7,2,5 b%4 b%1 b%1 b%3 f+%3 o3 d+%4 d+%1 d+%1 d+%3
+MSXF o2 b%3 o3 f+%4 f+%1 f+%1 f+%3 o2 b%3 o3 b%4 o2 b%1 b%1 b%4 !

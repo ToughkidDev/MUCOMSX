@@ -1,0 +1,28 @@
+#mucom88 1.7
+#title Challenger 1985 (Stage 1 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o4 ?XU6 v14 ?EP7,2,6 c+%4 c+%3 f+%1 b%2 a+%4 f+%2 o5 c+%3
+MSXD o4 e%1 e%6 c+%1 d%1 e%1 a%1 b%1 o5 c+%1 o4 f+%3 d+%3 f+%4 b%2 d+%1 f%1
+MSXD f+%1 g+%1 a%2 f+%1 d%2 a%2 f+%1 b%2 g+%1 e%2 g+%1 b%2 c+%4 c+%3 f+%1 b%2
+MSXD a+%4 f+%2 o5 c+%3 o4 e%1 e%6 c+%1 d%1 e%1 a%1 b%1 o5 c+%1 d+%2 o4 f+%1
+MSXD f+%3 b%2 o5 c+%2 d+%4 o4 b%2 g+%3 o5 c+%12 r%1 o4 ?EP7,2,5 a%3 f+%3 a%6
+MSXD f+%1 g+%1 a%2 g+%3 e%3 c+%10 ?EP7,3,7 d+%1 e%1 f+%1 b%3 f+%2 f%1 f+%1 g+%1
+MSXD o5 c+%3 o4 g+%2 f+%1 g+%1 a%1 o5 d%3 o4 a%2 g+%1 a%1 b%1 o5 v13 ?EP7,1,5
+MSXD e%3 ?XU12 v14 f+%9 !
+MSXE ?XU1 ?XT1 ?KT0 L o2 ?XU6 v14 ?EP7,2,7 f+%2 o3 f+%1 f+%1 [ o2 f+%2 o3 f+%1
+MSXE f+%1 ]3 [ o2 a%2 o3 a%1 a%1 ]4 [ o2 b%2 o3 b%1 b%1 ]4 d%2 o4 d%1 r%1 o3
+MSXE d%2 o4 d%1 d%1 o3 e%2 o4 e%1 r%1 o3 e%2 o4 e%1 e%1 [ o2 f+%2 o3 f+%1 f+%1
+MSXE ]4 [ o2 a%2 o3 a%1 a%1 ]4 [ o2 b%2 o3 b%1 b%1 ]4 [ o3 v13 c+%2 o4 c+%1
+MSXE c+%1 ]4 o3 v14 ?EP7,2,4 d%1 o4 d%1 o3 a%1 o4 d%1 [ o3 d%1 o4 d%1 o3 a%1 o4
+MSXE d%1 ]3 [ o2 a%1 o3 a%1 e%1 a%1 ]4 o2 b%1 o3 b%1 f+%1 b%1 o2 b%1 o3 b%1
+MSXE f+%1 b%1 [ o3 c+%1 o4 c+%1 o3 g+%1 o4 c+%1 ]2 [ o3 d%1 o4 d%1 o3 a%1 o4
+MSXE d%1 ]2 [ o3 e%1 o4 e%1 o3 b%1 o4 e%1 ]2 [ o3 f+%2 o4 f+%1 f+%1 ]4 !
+MSXF ?XU6 ?XT1 ?KT0 o6 v12 ?EP7,1,2 f+%1 f%1 d+%1 c+%1 o5 b%1 o6 c+%1 d+%1 f%1
+MSXF f+%1 f%1 d+%1 c+%1 o5 b%1 o6 c+%1 d+%1 f%1 [ f+%1 e%1 d%1 c+%1 o5 b%1 o6
+MSXF c+%1 d%1 e%1 ]2 [ f+%1 f%1 d+%1 c+%1 o5 b%1 o6 c+%1 d+%1 f%1 ]2 f+%1 e%1
+MSXF d%1 c+%1 o5 b%1 o6 c+%1 d%1 e%1 f+%1 g+%1 a%1 g+%1 f+%1 e%1 d%1 e%1 v11
+MSXF f+%1 f%1 v10 d+%1 c+%1 o5 v9 b%1 o6 c+%1 v8 d+%1 f%1 !

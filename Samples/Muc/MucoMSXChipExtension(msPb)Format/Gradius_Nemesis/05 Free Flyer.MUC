@@ -1,0 +1,22 @@
+#mucom88 1.7
+#title Free Flyer (Stage 4 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o5 ?XU6 v15 ?EP7,5,4 c%3 c%2 c%1 c%2 d%2 d%2 o3 g%2 g%2
+MSXD o5 d+%3 d+%3 f%2 f%2 o3 g%2 g%1 g%2 g%1 o5 ?EP7,3,10 g%8 f%1 e%1 c%1 o4
+MSXD g%5 f%1 e%1 c%1 o3 g%5 o4 e%3 g%3 o5 c%2 g%8 f%1 e%1 c%1 o4 g%5 f%1 e%1
+MSXD c%1 o3 g%5 o4 g%3 o5 c%3 e%2 g%8 f%1 e%1 c%1 o4 f%3 d%1 e%1 ?XU4 ?EP7,4,6
+MSXD f%4 e%4 f%4 g%4 f%4 g%4 ?XU6 ?EP7,6,4 g+%1 a+%1 o5 c%1 d%1 d+%1 d%1 c%1 o4
+MSXD a+%1 g+%1 a+%1 g+%1 g%1 f%1 g%1 f%1 d+%1 ?EP7,4,6 d%3 f%3 a+%3 o5 d+%3
+MSXD g+%4 ?EP7,3,10 g%8 f%1 e%1 c%1 o4 g%2 g%1 o5 c%2 d%1 d+%2 d+%5 d+%1 f%2
+MSXD f%5 f%1 g%2 g%2 f%1 g%10 !
+MSXE ?XU1 ?XT1 ?KT0 L o4 ?XU6 v15 ?EP7,2,9 a%3 a%2 a%1 a%2 b%2 b%2 o2 g%2 g%2
+MSXE o5 c%3 c%3 d%2 d%2 o2 g%2 g%1 g%2 g%1 [ o3 ?EP7,4,3 c%2 o4 c%2 o3 c%2 o4
+MSXE c%2 ]4 [ o2 a+%2 o3 a+%2 o2 a+%2 o3 a+%2 ]4 [ o2 a%2 o3 a%2 o2 a%2 o3 a%2
+MSXE ]2 o2 d%2 o3 d%2 o2 d%2 o3 d%2 o2 e%2 o3 e%2 o2 e%2 o3 e%2 [ o2 f%2 o3 f%2
+MSXE o2 f%2 o3 f%2 ]2 [ o2 g%2 o3 g%2 o2 g%2 o3 g%2 ]2 [ o2 c%2 o3 c%2 o2 c%2
+MSXE o3 c%2 ]2 o2 d+%2 o3 d+%2 o2 d+%2 o3 d+%1 d+%1 o2 f%2 o3 f%2 o2 f%2 o3 f%1
+MSXE f%1 c%1 c%2 c%2 c%2 c%9 !

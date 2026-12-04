@@ -1,0 +1,24 @@
+#mucom88 1.7
+#title Blank Mask (Stage 3 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o5 ?XU7 r%1 v14 ?EP7,3,8 d%1 d%2 r%1 c+%1 c+%2 r%1 d%1
+MSXD d%1 d%1 o4 a%2 o5 c+%2 r%1 d%1 d%2 r%1 c+%1 c+%2 r%1 d%1 d%1 d%1 o4 a%2 o5
+MSXD c+%2 r%1 d%1 d%2 r%1 c+%1 c+%2 r%1 d%1 d%1 d%1 o4 a%2 o5 c+%2 r%1 d%1 d%2
+MSXD r%1 c+%1 c+%2 r%1 d%1 d%1 d%1 o4 a%2 o5 c+%2 r%1 o4 f%1 f%2 a+%2 g+%1 a+%1
+MSXD r%1 o5 c+%2 c+%1 d+%2 r%1 o4 f%1 f%2 a+%2 g+%1 a+%1 r%1 o5 c+%2 c+%1 r%1
+MSXD o4 f%1 f%2 a+%2 g+%1 a+%1 r%1 o5 c+%2 c+%1 d+%2 r%1 o4 f%1 f%2 a+%2 g+%1
+MSXD a+%1 r%1 o5 c+%2 c+%1 r%1 d%1 d%2 r%1 c+%1 c+%2 r%1 d%1 d%1 d%1 o4 a%2 o5
+MSXD c+%2 r%1 d%1 d%2 r%1 c+%1 c+%2 r%1 d%1 d%1 d%1 o4 a%2 o5 c+%2 r%1 d%1 d%2
+MSXD r%1 c+%2 o4 a%1 o5 r%1 d%1 d%2 r%1 c+%2 o4 a%1 o5 ?XU5 ?EP7,2,4 d%2 c+%2
+MSXD d%2 c+%2 o4 a%2 o5 c+%2 d%2 c+%2 !
+MSXE ?XU1 ?XT1 ?KT0 L o2 ?XU7 v15 ?EP7,4,4 a%2 o3 c+%1 d%1 d%2 c+%2 f+%3 c+%1
+MSXE d%2 o2 b%2 a%2 o3 c+%1 d%1 d%2 c+%2 f+%3 c+%1 d%2 [ o2 b%2 a%2 o3 c+%1 d%1
+MSXE d%2 c+%2 f+%3 c+%1 d%2 ]2 o2 b%2 o3 c%2 f%1 d+%1 g+%2 e%2 f%2 d%2 c%2 c%2
+MSXE f%1 d+%1 g+%2 e%2 f%2 d%2 c%2 f%1 d+%1 g+%2 e%2 f%2 d%2 c%2 c%2 f%1 d+%1
+MSXE g+%2 e%2 f%2 d%2 o2 a%2 o3 c+%1 d%1 d%2 c+%2 f+%3 c+%1 d%2 o2 b%2 a%2 o3
+MSXE c+%1 d%1 d%2 c+%2 f+%3 c+%1 d%2 o2 b%2 a%2 o3 c+%1 d%1 d%2 c+%2 o2 a%2 o3
+MSXE c+%1 d%1 d%2 c+%2 o2 ?XU5 a%2 o3 c+%2 d%2 c+%2 d%2 c+%2 d%2 c+%2 !

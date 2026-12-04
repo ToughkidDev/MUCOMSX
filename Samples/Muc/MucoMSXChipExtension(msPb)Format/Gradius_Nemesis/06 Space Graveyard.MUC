@@ -1,0 +1,53 @@
+#mucom88 1.7
+#title Bone Stage (Stage 5 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU4 ?XT1 ?KT0 o5 v12 ?EP7,2,4 c%2 d+%2 o4 b%2 o5 d+%2 o4 v13 a+%2 o5 d+%2
+MSXD o4 a%2 o5 d+%2 v14 c%2 d+%2 o4 b%2 o5 d+%2 o4 v15 a+%2 o5 d+%2 o4 a%2 o5
+MSXD d+%2 v13 ?EP7,0,1 g%1 v14 g%1 v15 g%1 v14 g%1 o6 v15 ?EP7,2,4 d%2 o5 g%2
+MSXD o6 d%2 o5 g%2 o6 d%2 o5 ?EP7,3,4 f%2 f+%2 g%2 g+%2 ?EP7,4,3 g%4 o6
+MSXD ?EP7,2,4 d%2 o5 g%2 o6 d%2 o5 g%2 o6 d%2 o5 ?EP7,3,3 a%2 a%2 ?EP7,2,4 a%2
+MSXD r%2 L v12 ?EP7,0,1 c%1 c%1 v13 c%1 c%1 v14 c%1 c%1 v15 c%1 c%1 c%1 c%1 c%1
+MSXD c%1 v14 c%1 c%1 v13 c%1 c%1 v12 c%1 c%1 o4 v15 ?EP7,2,4 a+%2 g%2 d+%2 ?XU8
+MSXD v12 ?EP7,0,1 f%1 v13 f%1 f%1 v14 f%1 f%1 f%1 f%1 v13 f%1 v11 f%1 f%1 v10
+MSXD f%1 f%1 o5 ?XU4 v12 c%1 c%1 v13 c%1 c%1 v14 c%1 c%1 v15 c%1 c%1 c%1 c%1
+MSXD c%1 c%1 v14 c%1 c%1 v13 c%1 c%1 v12 c%1 c%1 o4 v15 ?EP7,2,4 a+%2 g%2 a+%2
+MSXD o5 ?XU8 v11 ?EP7,0,1 c%1 c%1 v12 c%1 c%1 v13 c%1 c%1 c%1 v12 c%1 v10 c%1
+MSXD c%1 v9 c%1 c%1 ?XU4 v13 d%1 v14 d%1 v15 d%1 v14 d%1 v15 ?EP7,2,4 g%2 d%2
+MSXD g%2 d%2 g%2 ?EP7,3,4 c%2 c%2 ?EP7,2,4 c%4 ?EP7,4,3 d%4 ?EP7,2,4 g%2 d%2
+MSXD g%2 d%2 g%2 ?EP7,2,3 a%4 a%4 v13 ?EP7,0,1 g%1 v14 g%1 v15 g%1 v14 g%1 o6
+MSXD v15 ?EP7,2,4 d%2 o5 g%2 o6 d%2 o5 g%2 o6 d%2 o5 ?EP7,3,4 f%2 f%2 ?EP7,2,4
+MSXD f%4 ?EP7,4,3 g%4 o6 ?EP7,2,4 d%2 o5 g%2 o6 d%2 o5 g%2 o6 d%2 o5 ?EP7,2,3
+MSXD a%4 a%4 v12 ?EP7,0,1 c%1 c%1 v13 c%1 c%1 v14 c%1 c%1 v15 c%1 c%1 c%1 c%1
+MSXD c%1 c%1 v14 c%1 c%1 v13 c%1 c%1 v12 c%1 c%1 o4 v15 ?EP7,2,4 a+%2 g%2 d+%2
+MSXD ?XU8 v12 ?EP7,0,1 f%1 v13 f%1 f%1 v14 f%1 f%1 f%1 f%1 v13 f%1 v11 f%1 f%1
+MSXD v10 f%1 f%1 o5 ?XU4 v12 c%1 c%1 v13 c%1 c%1 v14 c%1 c%1 v15 c%1 c%1 c%1
+MSXD c%1 c%1 c%1 v14 c%1 c%1 v13 c%1 c%1 v12 c%1 c%1 o4 v15 ?EP7,2,4 a+%2 g%2
+MSXD a+%2 o5 ?XU8 v11 ?EP7,0,1 c%1 c%1 v12 c%1 c%1 v13 c%1 c%1 c%1 v12 c%1 v10
+MSXD c%1 c%1 v9 c%1 c%1 o6 ?XU4 v15 ?EP7,3,4 d%4 d%4 d%4 ?EP7,3,5 c%2 c%2 c%2
+MSXD ?EP7,3,4 d%4 d%4 d%4 ?EP7,2,4 c%2 c%2 f%2 ?EP7,3,3 d%2 o5 ?EP7,4,5 g%2 d%2
+MSXD o6 ?EP7,3,3 c%2 o5 ?EP7,4,5 f%2 c%2 o6 ?EP7,3,3 d%2 o5 ?EP7,4,5 g%2 o6
+MSXD ?EP7,3,3 c%2 o5 ?EP7,4,5 f%2 ?EP7,3,3 d%2 o4 ?EP7,4,5 g%2 o5 ?EP7,3,3 c%2
+MSXD o4 ?EP7,4,5 f%2 o5 ?EP7,3,3 d%2 ?EP7,4,5 g%2 !
+MSXE ?XU4 ?XT1 ?KT0 o3 v12 ?EP7,3,4 c%2 c%2 c%2 c%2 v13 c%2 c%2 c%2 c%2 v14 c%2
+MSXE c%2 c%2 c%2 v15 c%2 c%2 c%2 c%2 d+%2 d+%2 a+%2 o4 d+%2 o3 d+%2 d+%2 a+%2
+MSXE c+%2 c+%2 c+%2 c+%2 d+%2 d+%2 a+%2 o4 d+%2 o3 d+%2 d+%2 a+%2 c+%2 c+%2
+MSXE c+%2 r%2 L ?EP7,3,4 c%2 c%2 d+%2 o4 c%2 o3 c%2 d+%2 c%2 c%2 d+%2 o4 c%2 o3
+MSXE c%2 d+%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2 f%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2
+MSXE f%2 c%2 c%2 d+%2 o4 c%2 o3 c%2 d+%2 c%2 c%2 d+%2 o4 c%2 o3 c%2 d+%2 c+%2
+MSXE c+%2 f%2 o4 c+%2 o3 c+%2 f%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2 f%2 d+%2 d+%2
+MSXE a+%2 o4 d+%2 o3 d+%2 d+%2 a+%2 c+%2 c+%2 ?EP7,3,3 c+%4 ?EP7,3,4 d+%2 d+%2
+MSXE a+%2 o4 d+%2 o3 d+%2 d+%2 a+%2 ?EP7,3,3 c+%4 c+%4 ?EP7,3,4 d+%2 d+%2 a+%2
+MSXE o4 d+%2 o3 d+%2 d+%2 a+%2 c+%2 c+%2 ?EP7,3,3 c+%4 ?EP7,3,4 d+%2 d+%2 a+%2
+MSXE o4 d+%2 o3 d+%2 d+%2 a+%2 ?EP7,3,3 c+%4 c+%4 ?EP7,3,4 c%2 c%2 d+%2 o4 c%2
+MSXE o3 c%2 d+%2 c%2 c%2 d+%2 o4 c%2 o3 c%2 d+%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2
+MSXE f%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2 f%2 c%2 c%2 d+%2 o4 c%2 o3 c%2 d+%2 c%2
+MSXE c%2 d+%2 o4 c%2 o3 c%2 d+%2 c+%2 c+%2 f%2 o4 c+%2 o3 c+%2 f%2 c+%2 c+%2
+MSXE f%2 o4 c+%2 o3 c+%2 f%2 d+%2 d+%2 a+%2 o4 d+%2 o3 d+%2 a+%2 c+%2 c+%2 g+%2
+MSXE d+%2 d+%2 a+%2 o4 d+%2 o3 d+%2 a+%2 c+%2 c+%2 g+%2 d+%2 ?EP7,4,5 a+%2 o4
+MSXE d+%2 o3 ?EP7,3,4 c+%2 ?EP7,4,5 g+%2 o4 c+%2 o3 ?EP7,3,4 d+%2 ?EP7,4,5 a+%2
+MSXE ?EP7,3,4 c+%2 ?EP7,4,5 g+%2 ?EP7,3,4 d+%2 ?EP7,4,5 a+%2 ?EP7,3,4 c+%2
+MSXE ?EP7,4,5 g+%2 ?EP7,3,4 d+%2 ?EP7,4,5 a+%2 !

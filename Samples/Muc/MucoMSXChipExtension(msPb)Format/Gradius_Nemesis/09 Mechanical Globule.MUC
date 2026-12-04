@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title Mechanical Globule (Stage 7 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o4 ?XU10 v15 ?EP7,4,4 e%1 a%1 e%1 a%2 e%1 e%2 e%1 f+%2
+MSXD g%1 g%8 e%1 f+%1 g%1 f+%1 e%1 a%1 e%1 a%2 e%3 a%1 b%2 o5 c%8 o4 b%1 o5 c%1
+MSXD o4 b%1 a%1 g%1 a%1 o5 d%1 o4 a%1 o5 d%2 o4 a%3 o5 d%1 c%1 o4 b%1 a%1 o5
+MSXD c%1 f%1 c%1 f%2 c%3 f%1 e%1 d%1 c%1 e%7 d%1 g%1 c%1 f%1 o4 b%1 o5 e%6 o3
+MSXD ?EP7,8,10 b%1 o4 e%1 o3 b%1 o4 d%1 o3 b%1 o4 e%1 o5 ?EP7,4,4 c%1 c%2 c%3
+MSXD r%1 d+%2 d+%2 d%1 o4 c%2 d%2 d+%2 d%2 c%2 d%2 r%1 b%2 b%2 o5 d%1 c+%2 d%1
+MSXD c+%1 o4 b%1 a%1 o3 b%2 o4 c+%2 d%2 c+%2 d%2 c+%2 r%1 o5 c%2 c%3 g%1 g%1
+MSXD g%1 g%1 f+%1 g%1 o4 c%2 d%2 d+%2 d%2 d+%1 d+%1 f%2 o5 a%5 a%1 f+%5 f+%1
+MSXD d+%4 d%1 c+%1 ?EP7,7,7 c%2 o4 b%2 a+%2 v14 ?EP7,3,4 a%12 !
+MSXE ?XU1 ?XT1 ?KT0 L o2 ?XU5 v15 ?EP7,3,3 a%2 o3 e%2 [ o2 a%2 o3 e%2 o2 a%2 o3
+MSXE e%2 ]2 o2 a%2 o3 e%2 c%2 g%2 c%2 g%2 c%2 g%2 c%2 g%2 c%2 o2 b%2 o3 f+%2 o2
+MSXE b%2 [ o2 a%2 o3 e%2 o2 a%2 o3 e%2 ]3 [ c%2 g%2 c%2 g%2 c%2 g%2 ]2 [ d%2
+MSXE a%2 d%2 a%2 d%2 a%2 ]2 [ o3 f%2 o4 c%2 o3 f%2 o4 c%2 ]3 [ o3 e%2 b%2 e%2
+MSXE b%2 e%2 b%2 ]2 o2 b%2 o3 e%2 o2 b%2 o3 d%2 o2 b%2 o3 e%2 o2 b%2 o3 e%2 o2
+MSXE b%2 o3 d%2 o2 b%2 o3 e%2 [ o2 f%2 o3 c%2 o2 f%2 o3 d+%2 o2 f%2 o3 f%2 ]2
+MSXE o2 f%2 o3 c%2 o2 g%2 o3 d%2 o2 g+%2 o3 d+%2 o2 g%2 o3 d%2 o2 g+%2 o3 d+%2
+MSXE o2 g%2 o3 d%2 [ o2 e%2 b%2 e%2 o3 d%2 o2 e%2 o3 e%2 ]2 o2 e%2 b%2 f+%2 o3
+MSXE c+%2 o2 g%2 o3 d%2 o2 f+%2 o3 c+%2 o2 g%2 o3 d%2 o2 f+%2 o3 c+%2 o2 f%2 [
+MSXE o3 c%2 o2 f%2 o3 d+%2 o2 f%2 o3 f%2 o2 f%2 ]2 o3 c%2 o2 g%2 o3 d%2 o2 g+%2
+MSXE o3 d+%2 o2 g%2 o3 d%2 o2 g+%2 o3 d+%2 o2 a+%2 o3 f%2 o2 a%2 o3 e%2 o2 a%2
+MSXE o3 g%2 o2 a%2 o3 a%2 o2 f+%2 o3 c+%2 o2 f+%2 o3 e%2 o2 f+%2 o3 f+%2 o2
+MSXE d+%2 a+%2 d+%2 o3 c+%2 o2 d+%2 o3 d+%2 o2 c%2 g%2 c%2 a+%2 c%2 o3 c%2 [ o2
+MSXE a%2 o3 e%2 o2 a%2 o3 g%2 o2 a%2 o3 a%2 ]2 !

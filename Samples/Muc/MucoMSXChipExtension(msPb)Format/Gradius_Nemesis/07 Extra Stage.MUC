@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Gradius - BGM 24h
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU3 ?XT1 ?KT0 o4 v8 ?EP7,0,5 c%2 o5 c%2 o4 v9 c%2 c%2 o5 v10 c%2 o4 c%2
+MSXD v11 c%2 o5 c%2 o4 v12 c%2 c%2 o5 v13 c%2 o4 c%2 o5 v14 c%2 o4 c%2 v15 c%2
+MSXD o5 c%2 o4 v8 g+%2 o5 g+%2 o4 v9 g+%2 g+%2 o5 v10 g+%2 o4 g+%2 v11 g+%2 o5
+MSXD g+%2 o4 v12 g+%2 g+%2 o5 v13 g+%2 o4 g+%2 o5 v14 g+%2 o4 g+%2 v15 g+%2 o5
+MSXD g+%2 o4 v8 ?EP7,0,4 f%2 o5 f%2 o4 v9 f%2 f%2 o5 v10 f%2 o4 f%2 v11 f%2 o5
+MSXD f%2 o4 v12 f%2 f%2 o5 v13 f%2 o4 f%2 o5 v14 ?EP7,0,5 f%2 o4 f%2 v15 f%2 o5
+MSXD f%2 o4 v8 ?EP7,0,4 g%2 o5 g%2 o4 v10 g%2 g%2 o5 v12 g%2 o4 g%2 v14
+MSXD ?EP7,0,5 g%2 o5 g%2 v13 ?EP7,0,4 g%2 o4 g%2 o3 g%2 o5 g%2 o4 g%2 o5 g%2
+MSXD g%2 o6 d%2 L [ o5 ?EP7,0,3 c%2 o6 c%2 o5 c%2 o6 c%2 o5 c%2 a+%2 c%2 g%2 ]2
+MSXD [ o4 g+%2 o6 c%2 o4 g+%2 o6 c%2 o4 g+%2 o5 a+%2 o4 g+%2 o5 g%2 ]2 o4 f%2
+MSXD o6 c%2 o4 f%2 o6 c%2 o4 f%2 o5 a+%2 o4 f%2 o5 g%2 o4 f%2 o5 f%2 o4 f%2 o5
+MSXD d+%2 o4 f%2 o5 d%2 o4 f%2 o5 d+%2 o4 g%2 o5 d%2 o4 g%2 o5 c%2 o4 g%2 b%2
+MSXD g%2 o5 c%2 o4 g%2 o5 d%2 o4 g%2 o5 d+%2 o4 g%2 o5 f%2 o4 g%2 b%2 [ o5 v15
+MSXD ?EP7,3,1 c%4 o4 g%2 o5 d%4 o4 g%2 o5 d+%4 o4 g%2 o5 f%4 o4 g%2 o5 ?EP7,3,3
+MSXD d+%4 c%3 r%1 ]3 ?EP7,2,3 c%6 o4 g%2 o5 d%4 o4 g%2 o5 d+%4 o4 g%2 o5 f%4
+MSXD d+%2 d%2 c%2 d%2 [ ?EP7,3,2 c%2 r%2 o6 c%2 r%2 o5 c%2 a+%2 c%2 g%2 ]2 [ o4
+MSXD g+%2 r%2 o6 c%2 r%2 o4 g+%2 o5 a+%2 o4 g+%2 o5 g%2 ]2 o4 f%2 r%2 o6 c%2
+MSXD r%2 o4 f%2 o5 a+%2 o4 f%2 o5 g%2 o4 f%2 r%2 o5 f%2 d+%2 o4 f%2 o5 d+%2 d%2
+MSXD d+%2 o4 g%2 r%2 o5 d%2 c%2 o4 g%2 o5 c%2 o4 b%2 o5 c%2 o4 g%2 o5 d%2 o4
+MSXD g%2 o5 d+%2 o4 g%2 o5 f%2 o4 g%2 b%2 [ ?EP7,0,16 c%2 r%2 o5 c%2 r%2 o4
+MSXD a+%2 r%2 g%2 f%2 r%2 d+%2 r%2 d%2 r%2 c%2 r%2 d%2 ]2 c%2 r%2 o5 c%2 r%2 o4
+MSXD a+%2 r%2 g%2 f%4 r%2 o5 f%2 r%2 d+%2 r%2 c%2 r%2 ?EP7,2,2 g%4 o4 g%2 o5
+MSXD f%4 o4 g%2 o5 d+%4 o4 g%2 o5 d%4 o4 g%2 o5 c%2 o4 g%2 o5 d%2 o4 g%2 [ o5
+MSXD ?EP7,3,1 c%4 o4 g%2 o5 d%4 o4 g%2 o5 d+%4 o4 g%2 o5 f%4 o4 g%2 o5 ?EP7,3,3
+MSXD d+%4 c%3 r%1 ]2 c%4 o4 g%2 o5 d%4 o4 g%2 o5 d+%4 o4 g%2 o5 f%4 o4 g%2 o5
+MSXD d+%2 o4 g%2 o5 f%2 o4 g%2 o5 g%4 o4 b%2 o5 f%4 o4 b%2 o5 d+%4 o4 g%2 o5
+MSXD d%4 o4 g%2 v13 ?EP7,0,3 a%2 o5 a%2 o4 b%2 o5 b%2 !
+MSXE ?XU1 ?XT1 ?KT0 L o2 ?XU3 v15 ?EP7,1,5 c%2 o3 v14 c%2 o2 v15 c%2 c%2 o3 v14
+MSXE c%2 o2 v15 c%2 c%2 o3 v14 c%2 o2 v15 c%2 c%2 o3 v14 c%2 o2 v15 c%2 o3 v14
+MSXE c%2 o2 v15 c%2 c%2 o3 v14 c%2 o2 v15 g+%2 o3 v14 ?EP7,0,16 g+%2 o2 v15
+MSXE ?EP7,1,5 g+%2 g+%2 o3 v14 ?EP7,0,16 g+%2 o2 v15 ?EP7,1,5 g+%2 g+%2 o3 v14
+MSXE ?EP7,0,16 g+%2 o2 v15 ?EP7,1,5 g+%2 g+%2 o3 v14 ?EP7,0,16 g+%2 o2 v15
+MSXE ?EP7,1,5 g+%2 o3 v14 ?EP7,0,16 g+%2 o2 v15 ?EP7,1,5 g+%2 g+%2 o3 v14
+MSXE ?EP7,0,16 g+%2 o2 v15 ?EP7,1,5 f%2 o3 v14 ?EP7,1,7 f%2 o2 v15 ?EP7,1,5 f%2
+MSXE f%2 o3 v14 ?EP7,1,7 f%2 o2 v15 ?EP7,1,5 f%2 f%2 o3 v14 ?EP7,1,7 f%2 o2 v15
+MSXE ?EP7,1,5 f%2 f%2 o3 v14 ?EP7,1,7 f%2 o2 v15 ?EP7,1,5 f%2 o3 v14 ?EP7,1,7
+MSXE f%2 o2 v15 ?EP7,1,5 f%2 f%2 o3 v14 ?EP7,1,7 f%2 o2 v15 ?EP7,1,5 g%2 o3 v14
+MSXE ?EP7,0,16 g%2 o2 v15 ?EP7,1,5 g%2 g%2 o3 v14 ?EP7,0,16 g%2 o2 v15 ?EP7,1,5
+MSXE g%2 g%2 o3 v14 ?EP7,0,16 g%2 o2 v15 ?EP7,1,5 g%2 g%2 o3 v14 ?EP7,0,16 g%2
+MSXE o2 v15 ?EP7,1,5 g%2 o3 v14 ?EP7,0,16 g%2 o2 v15 ?EP7,1,5 g%2 g%2 o3 v14
+MSXE ?EP7,0,16 g%2 !

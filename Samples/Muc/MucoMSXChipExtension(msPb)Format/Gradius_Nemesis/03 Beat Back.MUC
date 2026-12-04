@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title Beat Back (Stage 2 BGM)
+#author ToughkidCST
+#comment Gradius (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3424,3232,3040,2880,2720,2560,2432,2272,2144,2048,1920,1824}
+MSXD ?XU1 ?XT1 ?KT0 L o3 ?XU6 v14 ?EP7,5,4 d%2 d%2 o4 d%2 o3 d%1 d%2 d%2 d%1 o5
+MSXD c%2 c%2 o3 d%2 d%2 o4 d%2 o3 d%1 d%2 d%2 d%1 o5 v15 ?EP7,4,4 c%1 o4 b%1 o5
+MSXD c%2 c%1 o3 c%2 c%2 r%1 v14 ?EP7,5,4 d%1 d%2 d%2 d%1 o5 v15 ?EP7,4,4 c%1 o4
+MSXD b%1 o5 c%2 e%3 d+%3 d%3 d+%3 e%2 f%2 o3 v14 ?EP7,5,4 e%2 e%2 o5 ?EP7,9,1
+MSXD f+%2 o3 ?EP7,5,4 e%1 e%2 e%2 e%1 o5 v15 f+%1 f%1 f+%2 r%1 f+%3 f+%2 r%3
+MSXD f+%2 f+%1 a%2 a%2 r%1 f+%3 f+%2 r%3 f+%2 f+%1 a%2 a%1 r%1 o3 v14 ?EP7,4,6
+MSXD g+%1 o4 d+%1 f+%1 a+%1 o5 c%1 d+%1 f+%1 d+%1 c%1 o4 g%1 f+%1 d+%1 o3 ?XU4
+MSXD g+%1 o4 d+%1 f+%1 a+%1 o5 c%1 d+%1 o3 ?XU6 g%1 o4 d%1 f%1 a%1 b%1 o5 d%1
+MSXD f%1 d%1 o4 b%1 g%1 f%1 d%1 o3 ?XU4 e%1 o4 d%1 f%1 a%1 b%1 o5 d%1 o3 ?XU6
+MSXD d+%1 o4 c+%1 e%1 g+%1 a+%1 o5 c+%1 e%1 c+%1 o4 a+%1 f%1 e%1 c+%1 o3 d+%1
+MSXD a+%1 o4 c+%1 o3 d%1 o5 ?EP7,6,3 c%9 o3 ?EP7,7,5 c%2 ?EP7,6,5 c%1 ?EP7,7,5
+MSXD d+%2 d+%2 o5 ?EP7,6,3 c%9 o3 ?EP7,7,5 c%2 ?EP7,6,5 c%1 o4 ?EP7,7,5 f+%2
+MSXD f+%2 r%1 ?EP7,6,5 f+%1 ?EP7,7,5 f+%2 f+%2 ?EP7,6,5 f%1 ?EP7,7,5 f+%5
+MSXD ?EP7,6,5 f+%1 f%1 d+%1 ?EP7,6,7 c%13 ?EP7,7,5 d+%2 d+%2 !
+MSXE ?XU1 ?XT1 ?KT0 L o2 ?XU6 v14 ?EP7,5,4 d%2 d%2 o3 d%2 o2 d%1 d%2 d%2 d%1 o4
+MSXE d%2 d%2 o2 d%2 d%2 o3 d%2 o2 d%1 d%2 d%2 d%1 o4 d%2 d%2 o2 d%2 d%2 o4 d%2
+MSXE o2 d%1 d%2 d%2 d%1 o4 d%2 d%2 o3 v15 ?EP7,4,4 d%2 d%1 c+%2 c+%1 c%2 c%1
+MSXE c+%1 c+%2 d%1 d%1 d+%2 o2 v14 ?EP7,5,4 e%2 e%2 o4 e%2 o2 e%1 e%2 e%2 e%1
+MSXE o4 e%1 d+%1 e%2 o2 v15 ?EP7,6,4 e%2 e%2 o4 e%2 o2 e%1 e%2 e%2 e%1 g%2 g%2
+MSXE e%2 e%2 o4 e%2 o2 e%1 e%2 e%2 e%1 f%2 g%1 o5 v14 ?EP7,2,9 a+%13 a+%1 a+%2
+MSXE a%13 a%1 a%2 g+%13 f%1 f%3 o2 d%2 d%2 o3 d%2 o2 d%1 d%2 d%2 d%1 f%2 f%2
+MSXE d%2 d%2 o3 d%2 o2 d%1 d%2 d%2 d%1 v15 g+%2 g+%2 r%1 g+%1 g+%2 g+%2 g%1
+MSXE g+%5 g+%1 g%1 f+%1 d%3 g+%1 o3 c%2 d%2 c%2 d%2 c%1 d+%2 d+%2 !
