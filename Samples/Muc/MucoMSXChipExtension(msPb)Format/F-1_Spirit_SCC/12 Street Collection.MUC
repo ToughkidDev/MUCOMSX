@@ -1,0 +1,50 @@
+#mucom88 1.7
+#title F1 Spirit - BGM 40h
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment F1 Spirit (MSX)
+#sccvoice F1SPIRIT.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0109).
+
+?WS0,5,1
+?WS1,12,1
+?WS2,21,1
+?WS3,43,1
+MSXD ?XU12 v0 ?XT4 L c%1 c+%1 c+%1 c+%1 d%1 c+%1 c+%1 c%1 !
+MSXE ?XU12 ?XT1 o4 L v11 ?ET0 ?EP6,$21,$14 g%1 g%1 e%1 e%1 b%1 v10 b%1 v9 b%1
+MSXE v8 b%1 b%1 b%1 v11 e%1 e%1 g%1 g%1 b%1 b%1 a+%1 a+%1 f%1 f%1 d%1 v10 d%1
+MSXE v9 d%1 v8 d%1 d%1 d%1 v11 d%1 d%1 f%1 f%1 a+%1 a+%1 a%1 a%1 f%1 f%1 c%1
+MSXE v10 c%1 v9 c%1 v8 c%1 c%1 c%1 v11 c%1 c%1 f%1 f%1 a%1 a%1 g+%1 g+%1 f%1
+MSXE f%1 c%1 v10 c%1 v9 c%1 v8 c%1 c%1 c%1 c%1 c%1 v11 d%1 v10 d%1 v9 d%1 v8
+MSXE d%1 !
+MSXF ?XU12 ?XT1 ?DB2 o4 L v9 ?ET0 ?EP6,$21,$10 g%3 g%1 e%1 e%1 b%1 v8 b%1 v7
+MSXF b%1 v6 b%1 b%1 b%1 v9 e%1 e%1 g%1 g%1 b%1 b%1 a+%1 a+%1 f%1 f%1 d%1 v8 d%1
+MSXF v7 d%1 v6 d%1 d%1 d%1 v9 d%1 d%1 f%1 f%1 a+%1 a+%1 a%1 a%1 f%1 f%1 c%1 v8
+MSXF c%1 v7 c%1 v6 c%1 c%1 c%1 v9 c%1 c%1 f%1 f%1 a%1 a%1 g+%1 g+%1 f%1 f%1 c%1
+MSXF v8 c%1 v7 c%1 v6 c%1 c%1 c%1 c%1 c%1 v9 d%1 v8 d%1 !
+SCCA ?XU12 ?WP1 ?XT1 @3 v14 ?ET0 ?EP6,$51,$15 L o2 c%7 o1 g%1 o2 c%1 o1 g%1 o2
+SCCA c%6 o1 g%7 o2 d%1 o1 g%1 r%1 g%5 g%1 o2 d%7 o1 a%1 o2 d%1 o1 a%1 o2 d%6 o1
+SCCA f%7 o2 c%1 o1 f%1 r%1 f%5 f%1 !
+SCCB ?XU12 ?XT1 @2 v12 ?ET0 ?EP6,$11,$15 [ o4 b%7 ?FC1 f%2 ]2 L @1 [ o4 e%10
+SCCB ?FC2 d%4 ]2 @2 o4 b%7 ?FC1 f%2 o4 e%6 g%8 ?FC3 f%2 !
+SCCC ?XU12 ?XT1 @2 ?DB1 v8 ?ET0 ?EP6,$11,$10 [ o4 b%8 ?FC1 f%1 ]2 L @1 [ o4
+SCCC e%11 ?FC2 d%3 ]2 @2 o4 b%8 ?FC1 f%1 o4 e%15 ?FC3 f%1 !
+SCCD ?XU1 ?XT1 @2 [ ?XU12 v9 ?ET0 ?EP6,$11,$15 o4 g%7 ?FC4 d%2 ]2 L @0 [ v7
+SCCD ?ET0 o4 c%10 ?FC5 g+%4 ]2 @2 v9 o4 g%7 ?FC4 d%2 o4 c%3 ?FC6 d%2 !
+SCCE ?XU1 ?XT1 ?DB2 [ ?XU12 v5 ?ET0 ?EP6,$11,$10 o4 g%8 ?FC4 d%1 ]2 L [ v4 ?ET0
+SCCE o4 c%11 ?FC5 g+%3 ]2 v5 o4 g%7 ?FC4 d%2 o4 c%4 ?FC6 d%1 !
+SCCS ?FD1={ o5 c%1 o4 b%1 g%1 e%4 e%1 d+%1 d%4 a%4 g%3 a%3 g%2 f%6 c%1 o3 a%6
+SCCS a%1 o4 c%1 f%1 g+%10 g+%2 g%2 ?FR }
+SCCS ?FD2={ e%2 g%2 b%2 a+%4 o5 a%4 g%6 a%1 g%1 f%6 c%1 o4 a%9 o5 f%8 c%4 ?FR }
+SCCS ?FD3={ e%1 d+%1 d%4 a%4 g%3 a%3 g%2 f%6 c%1 o3 a%6 a%1 o4 c%1 f%1 g+%10
+SCCS g+%2 g%2 ?FR }
+SCCS ?FD4={ a%1 g%1 e%1 c%4 c%2 o3 a+%4 o4 f%4 e%3 f%3 e%2 d%6 o3 a%1 f%6 f%1
+SCCS a%1 o4 c%1 f%10 f%2 e%2 ?FR }
+SCCS ?FD5={ c%2 e%2 e%2 g%4 o5 f%4 d%6 f%1 d%1 d%6 o4 a%1 f%9 g+%8 g+%4 ?FR }
+SCCS ?FD6={ g%3 b%8 c%2 o3 a+%4 o4 f%4 e%3 f%3 e%2 d%6 o3 a%1 f%6 f%1 a%1 o4
+SCCS c%1 f%10 f%2 e%2 ?FR }
+PSGS ?XD0={ ?XM2,1 ?GS$09,1 ?GH$03 ?GL$00 ?XP976,9 ?XP1536,9 ?XP1792,9
+PSGS ?XP2048,9 ! }
+PSGS ?XD1={ ?XM1,1 ?NP0 ?XS$07 ! }
+PSGS ?XD2={ ?XM2,1 ?GS$0A,1 ?GH$00 ?GL$42 ?XP432,12 ?GS- ?XM1,1 ?NP8 ?XS$08
+PSGS ?XS$07 ?XS$06 ?XS$05 ?XS$04 ?XS$03 ?XS$02 ?XS$02 ?XS$01 ?XS$01 ?XS$00 ! }

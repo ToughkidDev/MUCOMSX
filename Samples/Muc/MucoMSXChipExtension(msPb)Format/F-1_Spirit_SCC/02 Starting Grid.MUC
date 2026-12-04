@@ -1,0 +1,32 @@
+#mucom88 1.7
+#title F1 Spirit - Jingle 34h
+#composer Konami Kukeiha Club
+#author ToughkidCST
+#comment F1 Spirit (MSX)
+#sccvoice F1SPIRIT.DAT
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG/SCC parts, msPb0107).
+
+?WS0,10,1
+?WS1,21,1
+?WS2,29,1
+MSXD ?XU3 ?XT1 v9 ?ET0 o6 ?EP6,$01,$31 c%2 c%2 v5 ?EP6,$00,$00 c%2 v9
+MSXD ?EP6,$01,$31 f%2 f%2 v5 ?EP6,$00,$00 f%2 v9 ?EP6,$01,$31 a+%2 f%2 c%2 c%2
+MSXD v5 ?EP6,$00,$00 c%2 v9 ?EP6,$01,$31 f%2 f%2 v5 ?EP6,$00,$00 f%2 v9
+MSXD ?EP6,$01,$31 a+%2 f%2 c%2 c%2 v5 ?EP6,$00,$00 c%2 v9 ?EP6,$01,$31 f%2 f%2
+MSXD v5 ?EP6,$00,$00 f%2 v8 ?EP6,$21,$31 ?XU6 g+%12 !
+MSXE ?XU3 ?XT1 v7 ?ET0 o6 ?EP6,$01,$31 ?DB1 r%1 c%2 c%2 v4 ?EP6,$00,$00 c%2 v7
+MSXE ?EP6,$01,$31 f%2 f%2 v4 ?EP6,$00,$00 f%2 v7 ?EP6,$01,$31 a+%2 f%2 c%2 c%2
+MSXE v4 ?EP6,$00,$00 c%2 v7 ?EP6,$01,$31 f%2 f%2 v4 ?EP6,$00,$00 f%2 v7
+MSXE ?EP6,$01,$31 a+%2 f%2 c%2 c%2 v4 ?EP6,$00,$00 c%2 v7 ?EP6,$01,$31 f%2 f%2
+MSXE v4 ?EP6,$00,$00 f%1 v8 ?EP6,$21,$31 ?DR ?XU6 d+%12 !
+MSXF ?XU13 ?XT1 v15 ?ET0 o2 ?EP6,$01,$31 c%15 !
+SCCA ?XU3 ?WP1 ?XT1 @0 v15 ?ET0 o4 ?EP6,$01,$41 ?MW10 ?MV0,$51 ?FC1 g+%12 !
+SCCB ?XU3 ?XT1 @0 v14 ?ET0 o4 ?EP6,$01,$41 ?MW10 ?MV0,$51 ?DB1 c%12 f%16 v7
+SCCB ?EP6,$00,$00 f%4 v14 ?EP6,$01,$41 f%6 a+%6 o5 ?XU6 d+%12 !
+SCCC ?XU3 ?XT1 @0 ?DB1 v10 ?ET0 o4 ?EP6,$01,$41 ?MW10 ?MV0,$51 r%1 ?FC1 g+%11 !
+SCCD ?XU3 ?XT1 @2 v10 ?ET0 o4 ?EP6,$01,$41 ?MW10 ?MV0,$51 c%12 c%2 c%2 c%16 f%6
+SCCD a+%6 o5 ?XU6 d+%12 !
+SCCE ?XU3 ?XT1 @2 v10 ?ET0 o4 ?EP6,$01,$41 ?MW10 ?MV0,$51 f%12 f%2 f%2 f%16 c%6
+SCCE f%6 ?XU6 a+%12 !
+SCCS ?FD1={ c%6 f%6 a+%16 v8 ?ET0 ?EP6,$00,$00 a+%4 @1 v15 ?EP6,$01,$41 a+%6 o5
+SCCS d+%6 ?XU6 ?FR }
