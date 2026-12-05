@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Game Over
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 1 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3
+; ch0: YM2151 LFO (saw 15.26 Hz, +-693 cents) -> M (triangle 14.91 Hz)
+
+A C160l8t227M0,1,181,4@4v15D-4o5[d+4>d+<]5d+4>d+r[d+]6>d+
+
+B C160l8@5v15D-4o4d+4d+f+4f+g4gg+4g+g4gf+4f+f2&f%70
+
+C C160l16@6v15D-4o6[d+8]9d+4[d+8]7[d]11d8.
+
+H C160l16@6v15D-4o6g8g8g8f+8f+8f+8g8g8g8g+4g+8g8g8g8f+8f+8f+8r32[f]10f%35
+

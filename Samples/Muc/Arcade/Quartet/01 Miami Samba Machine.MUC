@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title Miami Samba Machine
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#pcm QUARTET.BIN
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 1 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch6 J=ch7
+; K = FM drums of ch0 (YM2151 render) -> ADPCM-B
+
+A C192l16t227r2r2r2r2r@16v15D-4o3ggg>grfr<g8>gfdcfrg<frffr>frd+<a+ra+>crd+ef<ff
+A fr>frd+grgfdcdfg<ggr>grg8>c8c<a+gfga+>co3gr8.gr8grggr8g8gg8
+
+B C192l16r%1@13v15D-4o7[a+%1b%1a+%1a%1]3>[d+%1e%1d+%1d%1]3rd+%1e%1d+%1d%1d+%1
+B e%1r32[d+%1e%1d+%1d%1]4d+%1e%1r32<a+%1b%1a+%1a%1a+%1b%1r32>[d+%1e%1d+%1d%1]4
+B [d+%1e%1r32d+%1e%1d+%1d%1]3d+%1e%1r32<a+%1b%1a+%1a%1a+%1b%1r32>[d+%1e%1d+%1
+B d%1]6r<[a+%1b%1a+%1a%1]3>[[d+%1e%1d+%1d%1]4[d+%1e%1r32d+%1e%1d+%1d%1]2d+%1e%1
+B r32]2[d+%1e%1d+%1d%1]3r[d+%1e%1d+%1d%1]13d+%1e%1r%5@15v15o5d+8d+8fd+8d+rd+d+8
+B fd+d+d+d+8d+f8d+8d+d+8d+f8d+d+d+d+8d+8fd+8d+rd+d+8fd+d+d+a+a+a+ffffd+d+8d+8d+
+B a+8.a+4a+8.a+8a+a+r8>d+8d+d+8
+
+C C192l16r2r2@17v15D-4[o2bb>c8]16[o3e<bb]4b8bb8b4b8.b8bbr8>b8bb8
+
+H C192l16r2r2r2r2r8@18v15D-4o5g8<a+>d8grg8g8<a+>d8grf8<a>ccf8f8<a>cd+ffd+rd+8f
+H <a8>crfrfd+8<a>cf8g8<a+>dfgaa+>c8<a+aa+agffgr8.gr8grggr8g8gg8
+
+I C192l16r2r2r2r2r24@19v15D9o6g8D12<a+D9>d8grg8g8D12<a+D9>d8grf8D11<aD7>ccD9f8
+I f8D11<aD7>cD9d+ffd+rd+8fD11<a8D7>crD9frfd+8D11<aD7>cD9f8g8D12<a+D9>dfgD11a
+I D12a+D7>c8D12<a+D11aD12a+D11aD9gffgr8.gr8grggr8g8gg8
+
+J C192l16r2r2r2r2@19v15D-4o6g8<a+>d8grg8g8<a+>d8grf8<a>ccf8f8<a>cd+ffd+rd+8f<a8
+J >crfrfd+8<a>cf8g8<a+>dfgaa+>c8<a+aa+agffgr8.gr8grggr8g8gg8
+
+K C192l16p3o1D8447r2r2r2r2rv99@20c+%29r%7[c+v64@21c+8v99@20c+8c+%29r%7v64@21c+4
+K v99@20c+%29r%19]2c+v64@21c+8v99@20c+8c+%29r%7v64@21c+4v99@20c+v62@22c+c+c+
+K v60@23c+c+c+c+@24c+c+8c+8c+v64@21c+8.v99@20c+%29r%19v64@21c+8.v99@20c+8c+
+K v64@21c+8.c+8c+c+%62
+

@@ -1,0 +1,28 @@
+#mucom88 1.7
+#title FM Piano Test
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 7 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch5
+
+A C64l16.t53L@1v15D-4o5d+8r16d+16d+d+32>c16o4g+8f16r16>g+32g+g+16r32cd+8r16d+16
+A d+d+32>c16o4g+8.>f16g+32g+g+a+
+
+B C64l16.L@1v15D-4o5g+8r16g16gg32>c16<c+8r8>g+32g+c+16r32<gg+8r16g16gg32>c16
+B <c+8.>f16g+32g+c+<e
+
+C C64l16.L@1v15D-4o6c8r16<a+16a+a+32r16f8r8>g+32g+f16r32<a+>c8r16<a+16a+a+32r16
+C f8.>f16g+32g+fg
+
+H C64l16.L@1v15D-4o6c8r16<a+16a+a+32r16g+8r4>g+16r32<a+>c8r16<a+16a+a+32r16g+8.
+H r8.>g+a+
+
+I C64l16L@2v15D-4o4f8rcc8r<a+8.r32>f32r8d+r32e16.f8rcc8r<a+8.r8.>d+16.e16.
+
+J C64l16L@2v15D-4o3f8rcc8r<a+8.r32>f32r8d+r32e16.f8rcc8r<a+8.r8.>d+16.e16.
+

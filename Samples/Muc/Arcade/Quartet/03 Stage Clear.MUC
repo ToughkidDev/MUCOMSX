@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title Stage Clear
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#pcm QUARTET.BIN
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; 1 clock = 4 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch1
+; K = FM drums of ch0 (YM2151 render) -> ADPCM-B
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={14,33,63,0,114,158,82,8}
+
+A C48l6t140@11v15D-4o6d+2d+d+d+d1c4.o4c8o6d+d+d<a+2.
+
+B C48l6@11v15D-4o6c2ccc<a+1g+4.o3g+8o6cc<a+g2.
+
+C C48l6r8@12v15D-4o6g2gg+a+f1d+4.d+8g+gfd+2.
+
+H C48l6r8@12v15D-4o6d+2d+d+d+d1c4.o4c8o6d+d+d<a+2.
+
+I C48l6r8@12v15D-4o6c2ccc<a+1g+4.o3g+8o6cc<a+g2.
+
+J C48l16@2v15D-4o3g+4.g+g+g+6g+6g+6g4.ggg2f4.ffa+6a+6a+6d+2.
+
+MSXA C48l6?IU0v11D-1o6g2gD-3g+D-2a+D-3f1d+4.d+8g+D-1gD-3fd+2.
+
+K C48l12p3v64o1@21D8447c+6v99@20c+v64@21c+c+c+c+6c+6c+6v99@20c+6c+v64@21c+4
+K v99@20c+6c+v64@21c+c+c+c+v99@20c+c+v64@21c+v99@20c+v64@21c+v62@22c+6v60@23c+6
+K @24c+6v64@21c+%17
+

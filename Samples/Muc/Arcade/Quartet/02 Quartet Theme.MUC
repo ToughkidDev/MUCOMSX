@@ -1,0 +1,89 @@
+#mucom88 1.7
+#title Quartet Theme
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#pcm QUARTET.BIN
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; 1 clock = 6 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch4
+; YM2151 FM -> SCC wave+envelope: SCCA=ch0
+; K = FM drums of ch0 (YM2151 render) -> ADPCM-B
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -1,29,-76,61,-89,78,-76,119,-85,88,-92,79,-41,77,-13,15,-1,-67,44,-67,94,-80,100,-85,88,-127,80,-82,38,-38,30,-1 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,33,42,7,158,206,10,10}
+?IU1={1,1,25,7,228,164,52,82}
+
+; driver subroutines (E8 call) -> macros
+#*1{[a+8a+a+]4>[d8dd]4[d+8d+d+]6<d+>d+<d+>d<d+>c<d+g+}
+#*2{o6c<af>d<a+[f>c<a]3f>d<a+f>d+<a+f>d<a+f>c<af>d<a+f>d<a+>c<af>d<a+f>d+<a+}
+#*3{f>d<a+f>c<af>d<a+f>d+<a+f>f<a+f>d+<a+f>d<a+f>c<a}
+#*4{o7c<af>d<a+[f>c<a]3f>d<a+f>d+<a+f>d<a+f>c<af>d<a+f>d<a+>c<af>d<a+f>d+<a+}
+#*5{a32a+%7a8f8r8c4d2.d8f8a+8a4a+8>c8r8<g32a16.g8f%28d8d+8f4d+8a+8r8f4<a+%28}
+#*6{a+8>c8d+4.d4<a+4f%36}
+#*7{>a32a+%7a8f8r8c4d2.d8f8a+8a4a+8>c8r8<g32a16.g8f%28d8d+8g+4f+4f8f+8r8}
+#*8{>c+4.c4<a+8>c8r8<a+%68r8g8f8<a+8r8g8a8a+8r8>d8d+8f8d+8d8<a+8>c%20r1r%20}
+#*9{g8f8<a+8r8g8a8a+8r8>d8d+8f8f8a+8a8}
+#*10{a4.a+2g8g4g8a4.a+8a+8a+4a+8a+8r8a+4a+%28f8f8a+4a+8[a+8r8]3>c4.c8r8<a+8r8}
+#*11{a+%20a+8a+8a%36}
+#*12{f4.f2f8f4f8f4.f8f8f4f8g8r8g4g%28d8d8g4g8g8r8g8r8g8r8g4.g8r8g8r8g%20g8g8}
+
+A C32l16t82@22v15D-4o1{d+%64>>>a+}a+%64<a+%64g%64@2v15[[a+4]8g4g4g4g8ggg4g4gg8.
+A g4]2L@2v15D-4o3[a+4]6a+a+a+8a+8>a+<a+[g8gg]6g>g<g>g<g8g>g<*1>[c8cc]4d+8d+d+
+A d+8d+d+d+8>d+8<e8>e8o3f8fff8fff>f<f8f8f8f8fff8ff>f>f<d>d<d+>d+<e>eo3*1g+8>g+8
+A <f+8>f+8<c+8>c+8<d+8>c+4>c+8<c8>c8o3a+8>a+8c8<a+4a+a+a+8a+a+a+8a+a+a+>a+<a+
+A a+8.a+a+[a+8a+a+]3[o4d+8d+>d+]8[<d8d>d]6<ff<a+8>c8cd[o4d+8d+>d+]4<[f8f>f<f8f
+A >f<f>fr<dd+>d+r<f]2d+d+r8d+8d+d+d+d+dd<a+a+>cc<[a+8.a+8.<a+>a+a+>a+r<a+>cd<a+
+A a+a+8.a+8.<a+>a+a+>a+r<a+a+a+>aa+<g8.g8.g8g>g<gg>frfg<gr8gr8fg>f>f<ccdr>fo3g
+A >{c+%2d+}d+r>d+r8dd+<ga+r>d+rd+<d>d+<{c+%2d+}d+r>d+r8dd+<d+>d+rd+d+d+dd+<fr8
+A >fr8d+fd+f<d>d<d+>d+<e>f<{f%2g}grfr8ff<ff>d+fd+d<a+f]2[a+4]8[o3g4g4g8.g8.>f
+A g]2
+
+B C32l16@22v15D-4o1{d+%64>>>>d}d%64r@12v15[*2*3]2[*4*3]2Lr8.@18v15D-4o6*5*6*7*8
+B *9f%60@20v15<[*10*11]2r@12v15[*2*3]2
+
+C C32l16@22v15D-4o1{d+%64>>>>f}f%64[*2*3]2[*4*3]2L@20v15D-4o6*5*6*7*8*9f%68
+C <[*12f%36]2@22v15[*2*3]2
+
+H C32l1@22v15D-4o1{d+%64>>>>>f}f%64rrrrrrrrr32[r]32L@20v15D1o5[*10*11]2[r]32
+
+I C32l1@22v15D-4o1{e%64>>>>>b}a+%64rrrrrrrrr32[r]32L@20v15D1o5[*12f%36]2[r]32
+
+J C32l16@22v15D-4o1{e%64>>>>>>d+}d%64r32D1[*2*3]2[*4*3]2L@20v15D1o6*5*6*7*8*9
+J f%67D-4[c4.d2<a+8a+4a+8>c4.f8f8f4d+8d8r8d+4d%28<a+8a+8>f4d+8d+8r8d8r8d8r8c4.
+J c8r8<a+8r8>d%20d+8d8c%36]2r32@22v15D1[*2*3]2
+
+MSXA C32l32r%9?IU0v13D-3o2c&D34c&D-3d&d+16&D-4e&D-3f&D-4f+
+MSXA D-1g&D26g&D55g&D-2a+&b&D-3>c&D-2c+&D-3d&d+16&D-4e&D-3f&D-4f+
+MSXA D-1g&D26g&D55g&D-2a+&b&D-3>c&D-2c+&D-3d16&d+&D-4e&D-3f&D-4f+
+MSXA D-1g&D26g&D55g&D-2a+&b&D-3>c&D-2c+&D-3d16&d+&D-4e&D-3f&D-4f+
+MSXA D-1g&D26g&D55g&D-2a+&b&D-3>c&D-2c+&D-3dd%64[r1]8r[r1]32L?IU1v14D0o6[c4.
+MSXA D1d2<a+8a+4a+8D0>c4.D1f8f8f4d+8d8r8d+4d%28<a+8a+8>f4d+8d+8r8d8r8d8r8D0c4.
+MSXA c8r8D1<a+8r8>d%20d+8d8D0c%36]2[r1]32
+
+SCCA C32l1rrrrrrrr[r4]14r2[[r]7r]4rrrr[r]7rrrr16Lr16
+SCCA @0E255,255,255,64,22,255v12D-11o1b16b16rr2.[[r]7r]4rrrr[r]7rrrb16
+
+K C32l16p3o1D8447r1r1r1r1v99@20c+8.r2.c+c+8.r%26c+8.c+8.c+8.r4.c+c+8.r%10
+K v64@21c+v60@23c+@24c+v99@20c+v64@21c+c+c+c+v99@20[c+8.r]14v64@21c+c+c+c+c+8c+
+K c+[v99@20c+8.rv64@21c+4v99@20c+c+8c+v64@21c+4]7v99@20c+8.rv64@21c+4[v99@20c+
+K v64@21c+c+c+]2Lp3v99o1@20D8447[c+c+c+8v64@21c+4v99@20c+c+8.v64@21c+8.
+K v99@20c+]7v64@21[c+8]4v62@22c+v60[@23c+@24c+]2v62@22c+v60@23c+@24c+v99@20[c+
+K c+c+8v64@21c+4v99@20c+c+8.v64@21c+8.v99@20c+]7v64@21c+c+8.c+8c+c+c+c+v60@23c+
+K c+v99@20c+c+v60@24c+c+v99@20[c+8.c+v64@21c+8v99@20c+8v64@21c+8v99@20c+c+
+K v64@21c+8v99@20c+8]7c+v64@21c+c+c+v60@23c+c+c+c+v64@21c+c+v60@23c+@24c+
+K v99@20c+c+8c+[c+8.rv64@21c+8.v99@20c+c+c+8.v64@21c+4v99@20]3c+c+c+8v64@21c+4
+K v99@20c+c+8.v64@21c+8.v99@20c+[c+8.rv64@21c+8.v99@20c+c+c+8.v64@21c+4v99@20]7
+K c+c+c+8v64@21c+4v99@20c+c+8.v64@21c+8.v99@20c+c+8.rv64@21c+8.v99@20c+c+c+8.
+K v64@21c+4v99@20c+8.rv64@21c+8.v99@20c+c+c+8.v64@21c+4.r8c+c+c+c+v60@23c+c+c+
+K c+v99@20[c+]8v64@21c+c+v99@20c+v64@21c+v62@22[c+32]4c+c+v60@23c+c+c+c+
+K [v99@20c+8.rv64@21c+8.v99@20c+c+c+8.v64@21c+4]7c+c+8.c+8c+c+c+c+v60@23c+c+
+K v99@20c+c+v60@24c+c+
+

@@ -1,0 +1,57 @@
+#mucom88 1.7
+#title FM Funk
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#pcm QUARTET.BIN
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 7 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3
+; K = FM drums of ch0 (YM2151 render) -> ADPCM-B
+
+; driver subroutines (E8 call) -> macros
+#*1{a+16.>cr<ga+>c<a+ra+ra+>c<g16f16.frcd+fg>g<g>gga+16.}
+#*2{[o7c<cgc>c<cfc>c<da+d>d<d>fd+c<fa+g>d+<g>f<ggca+c>c<g>f<g]4}
+
+A C64l32t53@2v15D-4o3*1<a+16.>cr<ga+>c<a+ra+ra+>c<g16f16.frd+fa+>{c%2d}&d<a+g
+A a+16b16a+16.>cr<ga+>c{f%2g}&{g%2f}fd+cr16.{f%2g}&ga+{d+%2f}&fa+gd+fcd+fgcr16
+A <a+%1a+>c%1d+%1cd+%1c%1cd+%1f%1d+f%1d+%1d+f%1g%1fg%1a+%1a+>c%1d+%1cd+%1
+A {f+%1g+}&{g%2f}&f%1d+%1c<a+%1g%1a+>c%1d+%1fg%1o3a+16a+16a+b16.L@2v15D-4o3[*1
+A <a+16.>cr<ga+>c<a+ra+ra+>c<g16f16.frd+fa+>{c%2d}&d<a+ga+16b16]2>cc>c<cca+<a+
+A a+a+>fga+d+>d+<d>d<c>c<a+g<a+>cfg<cco5{c%2d}<a+gfd+c<fga+gfd+cd+a+>ca+>co3a+
+A o5fd+<c<{f%2g}g>a+>co3{d+%2f}f>g+a+<d+>ga+>co3f>gd+c[f16.frcd+fd+rd+rd+fc16
+A <a+16.a+rfg+a+>crcrcd+16.]3f16.frcd+fd+rd+rd+fc16c16c<a+rgrfg16fd+cg+rf>ca+>c
+A o3a+>g+a+<g>a+d>cc+d<f>f<d>d<ca+>co3a+>g+a+<g>a+<g>dgfa<d>f<da+>c>c<a+fgra+
+A >{c%2d}c<a+g<fg>a+g<a+>c>c<a+fgra+>g<ca+g+{f%2f+}f+dc<[*1<a+16.>cr<ga+>c<a+r
+A a+ra+>c<g16f16.frd+fa+>{c%2d}&d<a+ga+16b16]2
+
+B C64l32r1r1r1r1L@1v15D-4o7*2r1r1>*2[r1]6
+
+C C64l32r1r1@3v15D-4o4a+16.>cr<ga+>cfgfd+cr16.fga+d+fa+gd+fcd+fgcr16<a+%1a+>c%1
+C d+%1cd+%1c%1cd+%1f%1d+f%1d+%1d+f%1g%1fg%1a+%1a+>c%1d+%1cd+%1
+C {f+%1g+}&{g%2f}&f%1d+%1c<a+%1g%1a+>c%1d+%1fg%1o4a+16a+16a+b16.L
+C @3v15D-4[o6{c%2d}c<a+fa+gra+%10g16a+16{a+%2>c}&cr<d+%18c16d+16{a+%2>c}&cr
+C <d+%18f16f+16gggggggggrgrga+16.]2[r1]12
+
+K C64l32p3o1D8447r1r1v99@20[c+c+c+16v64@21c+16.v99@20c+16c+c+16c+16c+16]3
+K v62@22c+c+c+v64@21c+c+c+v60@23c+c+c+@24c+c+c+v64@21c+16c+c+L
+K p3v99o1@20D8447[c+c+c+16v64@21c+16.v99@20c+16c+c+16c+16c+16]3c+c+c+16c+
+K v64@21c+16v99@20c+c+16v64@21c+16v99@20c+16v64@21c+c+v99@20[c+c+c+16
+K v64@21c+16.v99@20c+16c+c+16c+16c+16]3v62@22c+c+c+v64@21c+c+c+v60@23c+c+c+
+K @24c+c+c+v64@21c+16c+c+v99@20[c+%5r%3v64@21c+16.v99@20c+c+c+%5r%1c+%5r%3]3c+
+K c+%5r%1c+c+v62@22c+%1v64@21c+%1v60@23c+%1@24c+%1v99@20c+v64@21c+c+c+c+c+16c+
+K v99@20[c+%5r%3v64@21c+16.v99@20c+c+c+%5r%1c+%5r%3]3c+%5r%1v64@21c+%10
+K [v99@20c+v60@24c+@23c+]2v64@21c+16v99@20[c+c+c+16v64@21c+16.v99@20c+16c+c+16
+K c+16c+16]3c+c+c+16c+v64@21c+16v99@20c+c+16v64@21c+16v99@20c+16v64@21c+c+
+K v99@20[c+c+c+16v64@21c+16.v99@20c+16c+c+16c+16c+16]3v62@22c+c+c+v64@21c+c+c+
+K v60@23c+c+c+@24c+c+c+v64@21c+16c+c+v99@20c+%5r%3v64@21c+16.v99@20c+c+c+%5r%1
+K c+%5r%3[c+]9v64@21c+16v99@20c+v64@21c+16c+c+v99@20c+%5r%3v64@21c+16.v99@20c+
+K c+c+%5r%1c+%5r%3[v64@21c+v99@20c+c+]2v64@21c+16.v99@20c+v60@24c+@23c+v64@21c+
+K c+c+c+v99@20c+c+v64@21c+16c+16v99@20c+c+16c+16c+16c+%1v60@24c+%1@23c+v64@21c+
+K v62@22c+c+c+c+v64@21c+c+c+c+v60@23c+c+c+c+@24c+c+c+c+@23c+c+c+v64@21c+c+c+
+K v60@23c+c+c+v64@21c+c+[c+v62@22c+v64@21c+v60@23]5c+@24c+v99@20c+c+v64@21c+
+K v99@20c+
+

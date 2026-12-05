@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title RAP Test
+#composer Katsuhiro Hayashi
+#author ToughkidCST
+#comment Quartet (Sega 1986, System 16A arcade)
+#voice QUARTET.DAT
+#pcm QUARTET.BIN
+#CarrierCorrection Yes
+
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 1 driver ticks (tick = YM2151 timer A, 8.384 ms)
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch6
+; K = FM drums of ch0 (YM2151 render) + N7751 samples -> ADPCM-B
+; G = drums that K cannot take -> YM2608 rhythm: kick=BD snare=SD toms=TOM
+
+A C192l16t227L[r2]12@2v15D-4o4[dddr>drc<grgg+8aa+>cc+<dddr>drc<grga>c<agfg]2
+A [r2]8
+
+B C192l32Lr2r2r2r2r%1@13v15D-4o7[a+%1b%1a+%1a%1]4[a+%1b%1ra+%1b%1a+%1a%1]2a+%1
+B b%1r>d+%1e%1d+%1d%1d+%1e%1r[d+%1e%1d+%1d%1]6<[[a+%1b%1a+%1a%1]4a+%1b%1r]2a+%1
+B b%1a+%1a%1a+%1b%1r>[d+%1e%1d+%1d%1]4d+%1e%1r[d+%1e%1d+%1d%1]4d+%1e%1r%5[r%1
+B v15D-4o7[a+%1b%1a+%1a%1]4[a+%1b%1ra+%1b%1a+%1a%1]2a+%1b%1r>d+%1e%1d+%1d%1d+%1
+B e%1r[d+%1e%1d+%1d%1]6<[[a+%1b%1a+%1a%1]4a+%1b%1r]2a+%1b%1a+%1a%1a+%1b%1r
+B >[d+%1e%1d+%1d%1]4d+%1e%1r[d+%1e%1d+%1d%1]4d+%1e%1r%5]2r%1<[a+%1b%1a+%1a%1]3
+B >[[d+%1e%1d+%1d%1]3r16[d+%1e%1d+%1d%1d+%1e%1r]2]2[d+%1e%1d+%1d%1]3r16d+%1e%1
+B d+%1d%1d+%1e%1r[d+%1e%1d+%1d%1]3r16[d+%1e%1d+%1d%1]3[r2]16r%11
+
+C C192l16@14v15D2o5[c+8c+8c+c+8c+]2@15v15D-4d+8d+d+d+d+8d+d+8d+8d+d+8d+[r2]8
+C [d+8d+d+a+a+8d+8d+8d+a+8a+8]3d+a+8a+a+a+8a+a+a+8a+a+8a+a+[r2]8L
+C @15v15D-4o5[d+8d+8d+d+8d+]2d+8d+d+d+d+8d+d+8d+8d+d+8d+[r2]8[d+8d+d+a+a+8d+8
+C d+8d+a+8a+8]3d+a+8a+a+a+8a+a+a+8a+a+8a+a+[r2]8
+
+G C192l16Lv63,22,19,31,31,19,31r2r2r2r2[@1cc4.c8cc8@2c4]3@1cc8.[@2c8.@1c8cc8
+G @2c4@1ccc8]6@2c8.@1c8cc8@2c2r2r2r2r4
+
+K C192l16Lp3v114o1@17D8447[c+12r%68c+@18c+@17c+c+c+c+12r6]2[c+12r24v99@20c+8
+K v64@21c+8.v114@17c+@18c+@17c+c+c+c+12r24v99@20c+8v114@17]3c+12r24v99@20c+
+K v114@17[c+12r%20]3[c+12r24v99@20c+8v114@17c+c+c+c+c+12r%20c+@18c+@17c+c+c+]4
+K c+12r24v99@20c+8v114@1c+4@2c+%40r24@3c+%35r%13@17c+12r24v99@20c+8v114@4c+4
+K @5c+%38r%10@6c+4@17c+12r24v99@20c+8v114[@17c+c+@2c+c+]2@3c+c+c+c+c+@18c+@3c+
+K @17c+@1[c+]8c+4@17c+12r6
+
