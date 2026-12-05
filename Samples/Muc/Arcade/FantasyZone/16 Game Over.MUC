@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Game Over
+#composer Unknown
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 2 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch5
+; ch0: E7 table 1 (0..46 cents, 20 ticks) -> M (triangle, 20 ticks)
+; ch1: E7 table 1 (0..46 cents, 20 ticks) -> M (triangle, 20 ticks)
+; ch2: E7 table 1 (0..46 cents, 20 ticks) -> M (triangle, 20 ticks)
+; ch3: E7 table 1 (0..46 cents, 20 ticks) -> M (triangle, 20 ticks)
+; ch4: E7 table 1 (0..46 cents, 20 ticks) -> M (triangle, 20 ticks)
+
+A C88l8t201M0,1,4,5@12v15D8o6d+4f+g+a%17a+%27a+%17>c+%16<a+%17>c+f%27f+%17d+%55
+A r%16e%17d+%16c+e%17c+%27d1
+
+B C88l8M0,1,4,5r%3@12v15D8o6d+4f+g+a%17a+%27a+%17>c+%16<a+%17>c+f%27f+%17d+%55
+B r%16e%17d+%16c+e%17c+%27d1
+
+C C88l4.M0,1,5,5r8@13v15D11o6a+r%17a+%27g+%17g+%16g+%55f+4f+f+%17f+%16r%17e%27
+C r%17e%27@12v15d1
+
+H C88l4.M0,1,4,5r8@13v15D8o6gr%17g%27f%17f%16f%55d+4d+d+%17d+%16[r%17c+%27]2
+H @12v15<a+1
+
+I C88l4.M0,1,6,5r8@13v15D14o6d+r%17d+%27c+%17c+%16c+%55<b4bb%17b%16r%17a%27r%17
+I a%27@12v15g1
+
+J C88l%24@14v15D-4o4d+%61d%27c+%61c%27<b%72a+%16a%61g+%27f+%6g%82
+

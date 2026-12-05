@@ -1,0 +1,63 @@
+#mucom88 1.7
+#title Ya-Da-Yo (Round 8 - Final Boss)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; 1 clock = 5 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; YM2151 FM -> SCC wave+envelope: SCCA=ch5
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -2,127,87,50,-37,-96,-115,-8,0,7,115,96,38,-50,-86,-127,-2,127,87,50,-37,-96,-115,-8,0,7,115,96,38,-50,-86,-127 }
+  @W1:{ -9,126,110,52,-14,-46,-43,-21,3,18,26,23,17,-5,-24,-59,-9,58,26,5,-14,-22,-24,-17,0,22,46,46,17,-52,-108,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,36,37,0,229,78,37,6}
+
+A C64l16t117@22v15D-4o3{c+%8>>c+}o3{f%8>>f}o3{g+%16>>g+}@8v15D-3o1g1&g%96L
+A @6v15D-3o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+>cr8c<a+>cr8.cc<a+>crcdd+d8cd
+A c8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8c8d8fg%68r1
+
+B C64l16r32@22v15D-4o3{c+%8>>c+}o3{f%8>>f}o3{g+%14>>g+}@8v15D0<g1&g%96L
+B @23v15D0o4[a+a+r4a+a+r4a+a+r8]2>[ddr4ddr4ddr8]2[ccr4ccr4ccr8]2<[a+a+r4a+a+r4
+B a+a+r8]2
+
+C C64l16r@22v15D-4o3{c+%8>>c+}o3{f%8>>f}o3{g+%12>>g+}@8v15D0d1&d%96L
+C @23v15D0o5[aar4aar4aar8]2>[ccr4ccr4ccr8]2<[aar4aar4aar8]4
+
+H C64l16r16.@22v15D-4o3{c+%8>>c+}o3{f%8>>f}o3{g+%10>>g+}@8v15D-3<a+1&a+%96L
+H @23v15D-3o5[ddr4ddr4ddr8]2[d+d+r4d+d+r4d+d+r8]2>[ddr4ddr4ddr8]2<[ddr4ddr4dd
+H r8]2
+
+I C64l16r8@22v15D-4o3{c+%8>>c+}o3{f%8>>f}o3{g+%8>>g+}@8v15D0<a1&a%96L
+I @9v15D0[o3g>g]14<gga+b[o4c>c]14<cc<gf+[o3f>f]14<f>f<f+>f+[<g>g]16
+
+J C64l16r%14@22v15D-4o3{c+%8>>c+}o3{f%8>>f}<{c+%2>>c+}@8v15D-3o2g1&g%96L
+J @11v15D0o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+>cr8c<a+>cr8.cc<a+>crcdd+d8cd
+J c8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8c8d8fg%68r1
+
+MSXA C64l1r8.?IU0v13D-3o3d%1&f%1g+%1&D-2b%1&D-3>d%1&f%1g+%1&D-2b%1D-4<f+%1
+MSXA D-2a%1&D-3>c%1&d+%1&D-4f+%1D-2a%1&D-3>c%1&d+%1D-2o3a+%1&D-4>e%1
+MSXA D-2a+%1&D-4>e%1rrr2L[r]7r[r]7r
+
+SCCA C64l1r%10
+SCCA @0E0,2,0,255,0,18v2D-18o2d%1&D-17f%1&D-12g+%1&b%1&D-20>d%1&D-21f%1&D-16
+SCCA g+%1&D-14b%1
+SCCA D-16<f+%1&D-13a%1&D-24>c%1&D-19d+%1&D-18f+%1&D-15a%1&D-24>c%1&D-23d+%1
+SCCA D-13o2a%1&D-18>c+%1&D-21f%1&D-15a%1&D-22>c+%1&D-21f%1
+SCCA @1E0,3,0,255,0,9v5D-3o2g%96&gL[r]7r[r]7r
+
+G C64l16r1r1r1Lv63,23,18,23,4,17,13[@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8ccc]7@4c
+G @8ccc@4c@8cccc@16cccc[ccc@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8]7ccc@16[c]11c8cc8
+
+K C64l16p3o1D8447r1r1r2[v52@2c+v96@1c+]2v52@2c+[c+32]6Lp3v96o1@1D8447[[c+c+
+K v52@2c+v96@1c+]3[c+v52@2c+v96@1]2]7[c+c+v52@2c+v96@1c+]2c+v52@2[c+]7[v96@1[c+
+K c+v52@2c+v96@1c+]3c+v52@2c+v96@1c+v52@2c+]7[c+]9[v96@1c+c+v52@2c+]2v96@1c+
+

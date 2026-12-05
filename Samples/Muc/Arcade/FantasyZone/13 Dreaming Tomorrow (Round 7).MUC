@@ -1,0 +1,66 @@
+#mucom88 1.7
+#title Dreaming Tomorrow (Round 7)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 3 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+A C64l16t173r1r1r1L@26v15D-3o6[g8a+>c8<ga+8>c<]2g8a+>c8d+f8rf8rf+8gr8a+r8d%28
+A r8.[<a+8>cd+8<a+>c8d+]2<a+>cd+fd+c<a+8rg8ra+8.b8>c<a+8gf+8f4r8.[g8a+>c8<ga+8
+A >c<]2g8a+>c8d+f8rf8rf+8gr8a+r8d%28r8.<a+8>cr8d+r8fr8f+r8gr8fd+8rc8d+%52r%60
+A f+%1g%7rc4.f+%1g%7f+%1g%3r8c%28c8d+f8f+r8fd+8rd8r<a+8rg4.r8.>f+%1g%7rc4.f+%1
+A g%7f+%1g%3r8c%28<b8>cr8<ga+8rf+8gr8f+f8d+4.r>c%36>c8.<a+%36g8g+a+%36gg+a+>c8
+A <a+r8g+r8gd+8c%40g8f%28ga+>cd+rd+%52r2.
+
+B C64l16r1r1r1L@11v15D-4o5[g8rg8rg%20gr8gr8gg8.g8.]2g+8rg+8rg+%20g+r8g+r8g+g+8.
+B g+8.a+8ra+8r8.a+r8a+r%20a+a+8.a+8.[g8rg8rg%20gr8gr8gg8.g8.]2g+8rg+8rg+%20a+r8
+B a+r8a+a+8.a+8.g8r8.gr8.g8r%52[g8r8.g4r8.]8g+8r8.g+4g+8[ra+8r8.a+4a+8]2r>c8r8.
+B c4c8r<g+8r8.g+4g+8ra+8r8.a+4a+8rg8r8.gr8.g8r%52
+
+C C64l16r1r1r1L@11v15D-4o6d+8rd+8rd+%20d+r8d+r8d+f8.d+8.d8rd8rd%20dr8dr8dc8.d8.
+C d+8rd+8rd+%20d+r8d+r8d+d8.d+8.f8rf8r8.fr8fr%20fg8.f8.d+8rd+8rd+%20d+r8d+r8d+
+C f8.d+8.d8rd8rd%20dr8dr8dc8.d8.d+8rd+8rd+%20fr8fr8fg8.f8.d+8r8.d+r8.d+8r%52
+C [[d+8r8.d+4r8.]2[d8r8.d4r8.]2]2d+8r8.d+4d+8rf8r8.f4f8rg8r8.g4g8ra+8r8.g+4g8r
+C d+8r8.d+4d+8rf8r8.f4f8rd+8r8.d+r8.d+8r%52
+
+H C64l16r1r1r1L@11v15D-4o5[a+8ra+8ra+%20a+r8a+r8a+a+8.a+8.]2>c8rc8rc%20cr8cr8c
+H c8.c8.d8rd8r8.dr8dr%20dd+8.d8.<[a+8ra+8ra+%20a+r8a+r8a+a+8.a+8.]2>c8rc8rc%20d
+H r8dr8dd+8.d8.<a+8r8.a+r8.a+8r%52[>[c8r8.c4r8.]2<[a+8r8.a+4r8.]2]2>c8r8.c4c8[r
+H d8r8.d4d8]2re8r8.e4e8rc8r8.c4c8rd8r8.d4d8r<a+8r8.a+r8.a+8r%52
+
+I C64l16r1r1r4.@9v15D-4o3a+4>c8rd8rL@9v15D-4o4d+8rd+8rd+%20d+r8d+r8d+d+8.g8.a+8
+I ra+8ra+%20a+r8a+r8a+a+8.a8.g+8rg+8rg+%20g+r8g+r8g+g+8.g8.f8rf8r8.fr8fr%20ff8.
+I f8.d+8rd+8rd+%20d+r8d+r8d+d+8.g8.a+8ra+8ra+%20a+r8a+r8a+a+8.a8.g+8rg+8rg+%20
+I a+r8a+r8a+a+8.a+8.d+8r8.>d+r8.<d+r4d+d+8rd8rc+8r[[c8r8.c4r8.]2[g8r8.g4r8.]2]2
+I g+%20>c4d+8.<a+%20>d4f8.<g%20a+4>d8.<e%20g4>c8.<g+%20>c4d+8.<a+%20>d4f8.<d+8
+I r8.>d+r8.<d+8r8.<a+4>c8rd8r
+
+J C64l16r1r1r1r32L@26v15D5o6[g8a+D3>c8D5<ga+8D3>cD5<]2g8a+D3>c8D5d+f8rf8rf+8gr8
+J a+r8d%28r8.[<a+8D3>cD5d+8<a+D3>c8D5d+]2<a+D3>cD5d+fd+D3cD5<a+8rg8ra+8.b8D3>c
+J D5<a+8gf+8f4r8.[g8a+D3>c8D5<ga+8D3>cD5<]2g8a+D3>c8D5d+f8rf8rf+8gr8a+r8d%28r8.
+J <a+8D3>cr8D5d+r8fr8f+r8gr8fd+8rD3c8D5d+%52r%60f+%1g%7rD3c4.D5f+%1g%7f+%1g%3r8
+J D3c%28c8D5d+f8f+r8fd+8rd8r<a+8rg4.r8.>f+%1g%7rD3c4.D5f+%1g%7f+%1g%3r8D3c%28
+J D5<b8D3>cr8D5<ga+8rf+8gr8f+f8d+4.rD3>c%36>c8.D5<a+%36g8g+a+%36gg+a+D3>c8D5<a+
+J r8g+r8gd+8D3c%40D5g8f%28ga+D3>cD5d+rd+%52r2.
+
+G C64l16v63,23,18,23,4,17,13[[@4c8@8c]3@16c8.]2@4c8@8c@4c8@8c@4c8.@16c8.@4c8@8c
+G @4c8@16ccc8c8.Lv63,23,18,23,4,17,13[[@4c8@8c]3@16c8.]14c8@8c@4c8.c8@8c@16c8.
+G @4c8@16cc8@8c@16cc8[c8.[@4c8@8c]3@16]14c8.c8@8c@4c8.c8@8c@16c8.@4c8@16cc8@8c
+G @16c32c32c8cc8
+
+K C64l16p3v96o1@1D8447c+%11r%1v52@2c+8.v96@1c+%11r%1v52@2c+8v96@1c+%11r%1c+
+K v52@2c+8v96@1c+[c+%11r%1v52@2c+8.v96@1]2c+8v60@3c+v52@2c+8v96@1c+%11r%1c+
+K v52@2c+8v96@1c+c+8v59@5c+v52@2c+8.Lp3v96o1@1D8447[c+%11r%1v52@2c+8.v96@1c+%11
+K r%1v52@2c+8v96@1c+%11r%1c+v52@2c+8v96@1c+c+%11r%1v52@2c+8.v96@1]7c+%11r%1
+K v52@2c+8v60@4c+v96@1c+%11r%1v52@2c+8v96@1c+%11r%1c+v52@2c+8v96@1c+c+8v60@4c+
+K [[v52@2c+8.v96@1c+%11r%1]2v52@2c+8v96@1c+%11r%1c+v52@2c+8v96@1c+c+%11r%1]7
+K v52@2c+8.v96@1c+%11r%1v52@2c+8v59@5c+v96@1c+%11r%1v52@2c+8v96@1c+%11r%1c+
+K v52@2c+8v96@1c+c+8v60@4c+v52@2c+8v59@5c+
+

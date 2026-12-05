@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Don't Stop (Round 6)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 4 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch5
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+A C48l8t145r1r1L@7v15D-2o6c<a+r2.>c%1c+%1d%10c4<a+4aa+a%30gfgr1>c<a+r2.>c%1c+%1
+A d%10c4<a+4aa+a2.>fgr1r4<d+2>d4c2<a4f4>d2.<f4g1r4d+2>d4c2<a4fg%54r1
+
+B C48l16r8@25v15D-4o6drdr8.d+8.d+r8ddr8v15D-4o6drdr8.d+8.d+r8ddLr8@25v15D-4o6dr
+B dr8.c8.cr8dd[r8v15D-4o6drdr8.c8.cr8dd]7r8d+rd+r8.d8.dr8d+d+r8crcr8.c8.cr8cc
+B [r8drdr8.c8.cr8dd]2r8d+rd+r8.d8.dr8d+d+r8crcr8.c8.cr8ccr8drdr8.d8.dr8dr8.>dr
+B d4r8crc4
+
+C C48l16r8@25[v15D-4o5a+ra+r8.a+8.a+r8a+rr8]2L@25v15D-4o5[a+ra+r8.a+8.a+r8a+a+
+C r8]9arar8.g8.gr8aa[r8a+ra+r8.a+8.a+r8a+a+]3r8arar8.g8.gr8aar8a+ra+r8.a8.ar8a+
+C r8.>a+ra+4r8ara4r8
+
+H C48l16r8@25v15D-4o5frfr8.f8.fr8ffr8v15D-4o5frfr8.f8.fr8ffLr8@25v15D-4o5frfr8.
+H f8.fr8ffr8v15D-4o5frfr8.f8.fr8ff[r8grgr8.g8.gr8gg]2[r8frfr8.f8.fr8ff]2[r8grg
+H r8.g8.gr8gg]2r8grgr8.g8.gr8gg[r8frfr8.f8.fr8ff]2[r8grgr8.g8.gr8gg]2r8frfr8.
+H f8.fr8ffr8grgr8.g8.gr8gr8.grg4r8frf4
+
+I C48l16r1r1L@9v15D-4o4[[a+8.a+r8f8]4[g8.gr8d8]4]2[d+8.d+r8<a+8>]2f8.fr8c8f8.f
+I r8c8[a+8.a+r8f8]2g8.gr8d8g8.gr8d8[d+8.d+r8<a+8>]2f8.fr8c8f8.fr8c8g8.gr8d8g8.g
+I r8d8r8grg4r8frf4
+
+J C48l4[r]7rL@6v15D2o6c8<a+8r2.>c%1c+%1d%10c<a+a8a+8a%30g8f8g8r1>c8<a+8r2.>c%1
+J c+%1d%10c<a+a8a+8a2.>f8g8r1r<d+2>dc2<af>d2.<fg1rd+2>dc2<af8g%54r1
+
+G C48l16v63,23,18,23,4,17,13@36c@8c@40c@8c@36c@8c@40cc%1@32c24@36c@40c[cc@36c
+G @8c@40]2c@8c@36c@8c@40cc%1@32c24@36c@40ccc@48c8@32ccL
+G v63,23,18,23,4,17,13@32[c8c8c8cc%1c24ccccc8cc]15@40c8@48c8c8@32cc%1c24@40c
+G @32c@48c@32c@48c8@32cc
+
+K C48l16p3v96o1@1D8447[c+8.c+c+8v52@2c+c+v96@1]3c+v52@2c+8c+8c+8c+L
+K p3v96o1@1D8447[c+8.c+c+8v52@2c+8v96@1c+8.c+c+8v52@2c+c+v96@1c+8.c+c+8v52@2c+8
+K v96@1c+v52@2c+v96@1c+c+v52@2c+8.v96@1c+]7c+8.rv52@2c+8.v96@1c+c+8c+8v52@2c+8
+K v96@1c+8.rv52@2c+8c+8.r8.c+8c+8.r
+

@@ -1,0 +1,68 @@
+#mucom88 1.7
+#title Keep on the Beat (Round 2)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 7 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+A C32l16t62@6v15D-3o6[d+rd+2.r8]3d+rd+4.d+r8.@30v15<gga+>cL@30v15D-3o6d+r8.c8.
+A d+r8<a+a+>cd+8.f8.gr8d+r8.c4r8[d+rcr]3fgrd+%18r4<gga+>cd+r8.c8.d+r8<a+a+>c
+A d+8.f8.gr8d+r8.c4r8[d+rcr]3f32f+32frd+%26e4e32f32rfrfrfrf4d+8f4grgr%22e32f32r
+A frfrfrf4d+8g4crc8r%20e32f32rfrfrfrf4d+8f4grgr%22e32f32rfrfrfrf4d+8f8.rgr8a+r8
+A >c8.ro5gga+>c
+
+B C32l16@6v15D5o5[a+ra+2.r8]3a+ra+4.>a+r%14L@30v15D5o6d+r8.D3c8.D5d+r8<a+a+D3>c
+B D5d+8.f8.gr8d+r8.D3c4r8[D5d+rD3cr]3D5fgrd+%18r4<gga+D3>cD5d+r8.D3c8.D5d+r8<a+
+B a+D3>cD5d+8.f8.gr8d+r8.D3c4r8[D5d+rD3cr]3D5f32f+32frd+%26e4e32f32rfrfrfrf4d+8
+B f4grgr%22e32f32rfrfrfrf4d+8g4D3crc8r%20D5e32f32rfrfrfrf4d+8f4grgr%22e32f32rfr
+B frfrf4d+8f8.rgr8a+r8D3>c8.rD5o5gga+D3>c
+
+C C32l16r8@25v15D-4o6[d+r8.]3d+r[r8v15D-4o6[d+r8.]3d+r]2r8d+r8.d+rd+r%14r8L
+C @25v15D-4o6[d+r8.]4[fr8.]4[g+r8.]4[d+r8.]3d+rr8[d+r8.]4[fr8.]4[g+r8.]4[d+
+C r8.]3d+r[r8fr8.fr8.fr8.ffr8[d+r8.]3d+d+]3r8fr8.fr8.fr8.ffr8d+r8.d+rd+d+r8d+
+C r8.r8
+
+H C32l16r8@25v15D-4o5[a+r8.]3a+r[r8v15D-4o5[a+r8.]3a+r]2r8a+r8.a+r>a+r%14r8L
+H @25v15D-4o5[a+r8.]4>[cr8.]4[d+r8.]4<[a+r8.]3a+rr8[a+r8.]4>[cr8.]4[d+r8.]4<[a+
+H r8.]3a+r[r8[g+r8.]3g+g+r8gr8.gr8.gr8.gg]3r8[g+r8.]3g+g+r8gr8.grggr8gr8.r8
+
+I C32l16@9v15o4[D5d+8.d+8D3cD5<a+D3>c]6D5d+8.d+8D3cD5<a+D3>cD5d+r%14[[D5d+8.d+8
+I D3cD5<a+D3>c]2D5[f8.f8dD3cD5d]2[g+8.g+8fd+f]2d+8.d+8D3cD5<a+D3>cD5d+8.d+8D3c
+I D5<a+D3>c]2L@9v15D5o4fr4.ffr%10gr8.D3cr8cr8cr%14D5fr4.ffr%10gr8.D3cr8cr8cr
+I D5>frd+4<fr4.ffr%10gr8.D3cr8cr8c>cD5<gg+fgd+gfr4.ffr%10grr8D3cr8cr8>c<crc>c
+I r8.<[[D5d+8.d+8D3cD5<a+D3>c]2D5[f8.f8dD3cD5d]2[g+8.g+8fd+f]2d+8.d+8D3cD5<a+
+I D3>cD5d+8.d+8D3cD5<a+D3>c]2
+
+G C32l16v63,23,18,23,4,17,13[@36c@40c@8c@40c@36c@8c@40cc@4[c32@8c32@40]2c@8c
+G @36c@8c@40c@8c]3@48c32@32c32c@48c@16c@32c32c32@48cc8c4.c8L
+G v63,23,18,23,4,17,13@36c@40c@8c@40c@36c@8c@40cc@4[c32@8c32@40]2c@8c@36c@8c
+G @40c32@32c32@40c@36c@40c@8c@40c@36c@8c@40cc@4[c32@8c32@40]2c@8c@36c@8c@40c@8c
+G @36c@40c32@32c32@40cc@36c@8c@40cc@4[c32@8c32@40]2c@8c@36c@8c@40c@8c@36c@40c
+G @8c@40c@36c@8c@40cc@4c32@8c32@48c@40c@16c@48c@8c@32c@16c@36c@40c@8c@40c@36c
+G @8c@40cc@4[c32@8c32@40]2c@8c@36c@8c@40c32@32c32@40c@36c@40c@8c@40c@36c@8c@40c
+G c@4[c32@8c32@40]2c@8c@36c@8c@40c@8c@36c@40c32@32c32@40cc@36c@8c@40cc@4[c32
+G @8c32@40]2c@8c@36c@8c@40c@8c@48c32@16c32@48c32@16c16.@48cc@16c@32c@48c@16c
+G @48c@32c@16c@48c@16c@32c@16c@40c@32c@4c@32cc8@40c@32c8c@40c8@32c8@40c32@32c32
+G c@36c@32c@8c@32c@40c8@32cc@8c@32c@36c32@8c32c32c32@48c8@40c@8c@40c@32c32c32
+G @36c@32cc8@40c@32c8c@40c8@32c8@40c8@36c@32c@8c@32c@40c8@32cc@8c@32c@36c32
+G @8c32c32c32@48c8@40c@8c@40c@32c@4c@32cc8@40c@32c8c@40c8@32c8@40c32@32c32c@36c
+G @32c@8c@32c@40c8@32cc@8c@32c@36c32@8c32c32c32@48c8@40c@8c@40c@32c32c32@36c
+G @32cc8@40c@32c8c@40c8@32c8@40c8@36c@32c@8c@32c@40c8@32cc@48cc8cc4
+
+K C32l16p3v96o1@1D8447[c+8.c+v52@2c+8.v96@1c+]6c+8v52@2c+v96@1c+8c+v52@2c+
+K v96@1c+v52@2c+8.r8.v96@1c+8Lp3v96o1@1D8447[c+8.c+v52@2c+8.v96@1c+]7c+8.c+
+K v52@2c+8v59@5c+[v96@1c+c+8.c+v52@2c+8.]6v96@1c+c+8v60@3c+v96@1c+v52@2c+8
+K v60@3c+v96@1c+c+8v60@4c+v96@1c+v52@2c+8v59@5c+v96@1c+c+8.rv52@2c+8.v96@1c+
+K c+8.rv52@2c+8v96@1c+c+8.c+8v52@2c+v96@1c+8.c+8.rv52@2c+8.rv96@1c+8.rv52@2c+8.
+K v96@1c+c+8.rv52@2c+8v96@1c+c+8.c+8v52@2c+v96@1c+8.c+8c+c+v52@2c+8.rv96@1c+8.r
+K v52@2c+8.v96@1c+c+8.rv52@2c+8v96@1c+c+8.c+8v52@2c+v96@1c+8.c+8.rv52@2c+8.r
+K v96@1c+8.rv52@2c+8.v96@1c+c+8.rv52@2c+8v96@1c+c+8.c+8v52@2c+v96@1c+8.v52@2c+
+K v96@1c+8c+v52@2c+8.r
+

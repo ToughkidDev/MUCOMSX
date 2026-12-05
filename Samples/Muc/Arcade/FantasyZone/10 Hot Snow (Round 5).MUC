@@ -1,0 +1,62 @@
+#mucom88 1.7
+#title Hot Snow (Round 5)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 5 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+A C48l16t117r1r1L@27v15D-3o6f4c+4d+4g+rg+r8.frc+c+rd+r8<g+8a+8>c+8d+rc+%30r4.
+A <a+g+a+g+a+g+a+>c+rc+r4f4c+4d+4g+rg+r8.frc+c+rd+r8<g+8a+8>c+8d+rc+%30r4d+rc+
+A r%45f+rf+4f8.c+r4.f+rf+4g+8.f8.c+r8.f+rf+4f4c+4d+2<g+a+>crc<a+g+r8.>f+rf+4f8.
+A c+r4.f+rf+4g+8.f8.c+r8.f+rf+4f4c+4d+2.[<g+a+>c+rc+2.<g+a+>c+rd+8.c+%27<g+a+
+A >c+rc+2f+8.f8.d+8c+2.]2r4
+
+B C48l16r1r1L@28v15D2o6f4c+4d+4g+rg+r8.frc+c+rd+r8<g+8a+8>c+8d+rc+%30r4.<a+g+a+
+B g+a+g+a+>c+rc+r4f4c+4d+4g+rg+r8.frc+c+rd+r8<g+8a+8>c+8d+rc+%30r4d+rc+r%45f+r
+B f+4f8.c+r4.f+rf+4g+8.f8.c+r8.f+rf+4f4c+4d+2<g+a+>crc<a+g+r8.>f+rf+4f8.c+r4.f+
+B rf+4g+8.f8.c+r8.f+rf+4f4c+4d+2.[<g+a+>c+rc+2.<g+a+>c+rd+8.c+%27<g+a+>c+rc+2
+B f+8.f8.d+8c+2.]2r4
+
+C C48l16r1r1L@29v15D-3o5[g+rg+rg+g+rg+rg+rg+g+8g+rf+rf+f+rf+rg+rg+rg+g+g+g+r]3
+C g+rg+rg+g+ra+ra+ra+a+8a+8g+rg+8r%42a+ra+4g+8.g+r4.a+ra+a+r8g+8.g+8.g+8r8a+r
+C a+4g+4g+4g+2g+8.g+%15r8a+ra+4g+8.g+r4.a+ra+a+r8g+8.g+8.g+8r8a+ra+4g+4g+4g+2r
+C g+rg+%15[f+rf+r8f+rf+rf+rf+f+f+f+rfrfr8frfrfrffffr]3f+rf+r8f+rf+rf+rf+g+g+g+r
+C f2.g+g+r8
+
+H C48l16r1r1L@29v15D-3o6[c+rfrg+c+rcrd+rcf8crc+r<a+>c+r<a+r>crd+rcffcr]3c+rc+rf
+H c+rc+rc+rc+f+8f+8frc+8r%42f+rf+4f8.c+r4.f+rf+f+r8f8.d+8.c+8r8f+rf+4f4c+4d+2
+H c+8.c%15r8f+rf+4f8.c+r4.f+rf+f+r8f8.d+8.c+8r8f+rf+4f4c+4d+2rg+rg+%15[<a+r>c+
+H r8<a+ra+r>c+r<a+>c+c+<a+rg+r>c+r8<g+rg+r>c+r<g+g+g+>c+r]3<a+r>c+r8<a+ra+r>c+r
+H <a+>ffd+rc+2.g+g+r8
+
+I C48l8.r1r1L@9v15D-4o4[c+<g+>c+16c4d+<g+8f+c+f+16g+4>cd+8]3c+16r16c+16r16f16
+I [c+16r16]3c+16f+8f+8c+16r16c+8r2.[<f+f+f+8c+c+>c+8]3<g+4g+g+8g+8g+16a+8g+8
+I [o3f+f+f+8c+c+>c+8]3<g+4g+g+8g+8g+16a+8g+8[f+a+>c+8d+8d+8c+8<a+8c+fg+8a+8a+8
+I g+8f8]3f+a+>c+8d+8d+8c+8<a+8>c+2.<g+16g+16r8
+
+G C48l16v63,21,16,21,2,15,11[@36c@8c@40c@8c@36c@8cc@40c@4c@40cc@8c@36c@8c@40c
+G c]2Lv63,21,16,21,2,15,11[@36c@8c@40c@8c@36c@8cc@40c@4c@40cc@8c@36c@8c@40cc]6
+G @36c@8c@40c@8c@36c@8cc@40c@4c@40cc@8c@48c8c@32c@48c8c4.@17c%1@16c24c8@1c
+G @18c%1@16c24c@1cc[@36c@8c@40c@8c@36c@40c@8c@40c@4c@40c@8c@40c@36c@8c@10c24
+G @32c%1@9c24@32c%1]3@36c@8c@40c@8c@36c@40c@8c@40c@4c@9c@40c@17c@10c@16c@1c8
+G [@36c@8c@40c@8c@36c@40c@8c@40c@4c@40c@8c@40c@36c@8c@10c24@32c%1@9c24@32c%1]3
+G @36c@8c@40c@8c@36c@40c@8c@40c@4c@9c@40c@9c@6c@16c@1c8[[@36c@8c@40cc]3@4c@40c
+G @16c@32c]7@36c@48c8@40c@4c@48c8@40c@36c@16c@32c@40c@48cc8.
+
+K C48l16p3v80o1@1D8447[c+%7r24c+v43@2c+8v80@1c+8c+%7r24c+v43@2c+8v80@1c+c+]2L
+K p3v80o1@1D8447[c+%7r24c+v43@2c+8v80@1c+8c+%7r24c+v43@2c+8v80@1c+c+]6c+%7r24c+
+K v43@2c+8v80@1c+c+c+%7r24c+v43@2c+8v80@1c+8c+8v43@2c+6r%10v10@7c+8.v50@4c+
+K v12@6c+8.v50@4c+[v80@1c+%7r24c+%7r24v43@2c+8v80@1c+%7r24c+%7r24v12@6c+24r%1
+K c+24r%1]3v80@1c+8v43@2c+8v80@1c+%7r24v43@2c+8v12@6c+rv10@7c+8.v50@4c+v49@5c+
+K [v80@1c+%7r24c+%7r24v43@2c+8v80@1c+%7r24c+%7r24v12@6c+24r%1c+24r%1]3v80@1c+8
+K v43@2c+8v80@1c+%7r24v43@2c+8v10@7c+rv12@6c+8.v50@4c+c+v80@1[c+%7r24c+v43@2c+8
+K v80@1c+8c+%7r24c+v43@2c+8v80@1c+c+]7[c+v43@2c+8v80@1c+]2c+v43@2c+c+v80@1c+
+K v43@2c+c+6r%1
+

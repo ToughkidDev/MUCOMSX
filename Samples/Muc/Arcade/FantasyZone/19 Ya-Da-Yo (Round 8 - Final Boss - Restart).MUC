@@ -1,0 +1,47 @@
+#mucom88 1.7
+#title Ya-Da-Yo (Round 8 - Final Boss - Restart)
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; 1 clock = 5 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch5
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,34,5,4,226,78,18,4}
+
+A C64l16t117@8v15D-4o1g1&g%96L@6v15D-3o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+
+A >cr8c<a+>cr8.cc<a+>crcdd+d8cdc8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8
+A c8d8fg%68r1
+
+B C64l16@8v15D-4o4g1&g%96L@23v15D-4o4[a+a+r4a+a+r4a+a+r8]2>[ddr4ddr4ddr8]2[ccr4
+B ccr4ccr8]2<[a+a+r4a+a+r4a+a+r8]2
+
+C C64l16@8v15D-4o5d1&d%96L@23v15D-4o5[aar4aar4aar8]2>[ccr4ccr4ccr8]2<[aar4aar4a
+C ar8]4
+
+H C64l16@8v15D-4o4a+1&a+%96L@23v15D-4o5[ddr4ddr4ddr8]2[d+d+r4d+d+r4d+d+r8]2>[dd
+H r4ddr4ddr8]2<[ddr4ddr4ddr8]2
+
+I C64l16@8v15D-4o4a1&a%96L@9v15D-4[o3g>g]14<gga+b[o4c>c]14<cc<gf+[o3f>f]14<f>f
+I <f+>f+[<g>g]16
+
+J C64l16@8v15D-4o2g1&g%96L@11v15D1o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+>cr8c
+J <a+>cr8.cc<a+>crcdd+d8cdc8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8c8d8f
+J g%68r1
+
+MSXA C64l1?IU0v11D-1o3g%96&gL[r]7r[r]7r
+
+G C64l16r1r1r2Lv63,23,18,23,4,17,13[@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8ccc]7@4c
+G @8ccc@4c@8cccc@16cccc[ccc@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8]7ccc@16[c]11c8cc8
+
+K C64l16p3o1D8447r1r1[v52@2c+v96@1c+]2v52@2c+[c+32]6Lp3v96o1@1D8447[[c+c+
+K v52@2c+v96@1c+]3[c+v52@2c+v96@1]2]7[c+c+v52@2c+v96@1c+]2c+v52@2[c+]7[v96@1[c+
+K c+v52@2c+v96@1c+]3c+v52@2c+v96@1c+v52@2c+]7[c+]9[v96@1c+c+v52@2c+]2v96@1c+
+

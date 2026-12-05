@@ -1,0 +1,34 @@
+#mucom88 1.7
+#title Boss
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment Fantasy Zone (Sega 1986, System 16A arcade)
+#voice FANTZONE.DAT
+#pcm FANTZONE.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 7 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; driver subroutines (E8 call) -> macros
+#*1{o3gg>g<g>f<gg>a+<gg>agg<gg>g<gg>f<gg>d+<gg>d<gg>c<faa+g}
+#*2{o4cc>c<ca+cc>d+<cc>dcc<cc>c<cca+ccg+ccgccf<a+>dd+c}
+#*3{o4ff>f<f>d+<ff>g+<ff>gff<ff>f<ff>d+<ff>c+<ff>c<ffa+d+gg+f}
+
+A C32l16t62L@9v15D-4o3[*1]2>[*2]2[*3]2<[*1]2
+
+B C32l16rL@10v15D-4o3[*1]2>[*2]2[*3]2<[*1]2
+
+C C32l16L@9v15D-4o3[*1]2>[*2]2[*3]2<[*1]2
+
+G C32l16Lv63,23,18,23,4,17,13[@36c8@40c@8c@36c@32c@8c@40c@4c@32c@40c@8c@36c8
+G @40c@8c]7@48c32@16c32c@32c@16c@48cc8[@32c@16c@48c]2@16c@32c8[@36c8@40c@8c@36c
+G @32c@8c@40c@4c@32c@40c@8c@36c8@40c@8c]7@40c@16c@32c@16c@40c@48c@8c@32c@16c32
+G c32@48c@32c@16c@48c32@16c32c@32c8
+
+K C32l16Lp3v96o1@1D8447[c+8.c+v52@2c+8.rv96@1]14c+8v60@3c+v96@1c+v52@2c+8
+K v60@3c+c+v96@1c+8v60@4c+v96@1c+v52@2c+8v59@5c+c+[v96@1c+8.c+v52@2c+8.r]14
+K v96@1c+8.c+v52@2c+8.v60@3c+v96@1c+8v60@4c+v96@1c+v52@2c+8v60@4c+v59@5c+
+
