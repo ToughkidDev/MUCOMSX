@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title The Maze of Galious - BGM 86h
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU1 ?XT1 ?KT0 v12 ?EP7,1,3 L ?IM- ?XC ?MV1,$31 ?MW10 ?XU7 v12 ?EP7,1,3
+MSXD ?FC1 g+%2 e%2 !
+MSXE ?XU1 ?XT1 ?KT0 v13 ?EP7,1,5 L ?IM- ?XC ?DB1 ?XU7 v13 ?EP7,1,5 o2 a%2 b%2
+MSXE o3 c%2 v11 ?EP7,1,5 c%2 v13 ?EP7,1,5 o2 a%2 v11 ?EP7,1,5 a%2 v13 ?EP7,1,5
+MSXE e%2 v11 ?EP7,1,5 e%2 v13 ?EP7,1,5 f+%2 v11 ?EP7,1,5 f+%2 v13 ?EP7,1,5 g+%2
+MSXE v11 ?EP7,1,5 g+%2 v13 ?EP7,1,5 a%2 v11 ?EP7,1,5 a%2 v13 ?EP7,1,5 b%2 v11
+MSXE ?EP7,1,5 b%2 v13 ?EP7,1,5 o3 c%2 v11 ?EP7,1,5 c%2 v13 ?EP7,1,5 c+%2 d%2
+MSXE e%2 v11 ?EP7,1,5 e%2 v13 ?EP7,1,5 o2 a%2 v11 ?EP7,1,5 a%2 v13 ?EP7,1,5 o3
+MSXE d%2 e%2 f%2 v11 ?EP7,1,5 f%2 v13 ?EP7,1,5 d%2 v11 ?EP7,1,5 d%2 v13
+MSXE ?EP7,1,5 o2 g%2 a%2 b%2 v11 ?EP7,1,5 b%2 v13 ?EP7,1,5 o2 g%2 v11 ?EP7,1,5
+MSXE g%2 v13 ?EP7,1,5 o3 c%2 d%2 e%2 v11 ?EP7,1,5 e%2 v13 ?EP7,1,5 c%2 v11
+MSXE ?EP7,1,5 c%2 v13 ?EP7,1,5 o2 b%2 a%2 g+%2 v11 ?EP7,1,5 g+%2 v13 ?EP7,1,5
+MSXE e%2 v11 ?EP7,1,5 e%2 !
+MSXF ?XU7 ?XT1 ?KT0 ?DB1 ?MV1,$31 ?MW10 v10 ?EP7,1,1 o4 r%4 ?FC1 L g+%2 e%2
+MSXF ?FC1 !
+PSGS ?FD1={ o4 e%4 a%2 g+%2 ?MV1,$00 ?MW10 a%4 ?MV1,$31 ?MW10 g+%2 a%2 b%2 e%2
+PSGS f+%2 g+%2 a%2 o5 e%2 a%8 o4 a%2 o5 e%2 a%2 g%2 f%2 e%2 f%4 f%2 d%2 o4 a%2
+PSGS o5 d%2 g%4 g%2 f%2 e%2 d%2 e%4 e%2 c%2 f%2 e%2 d%2 c%2 o4 b%2 a%2 ?FR }

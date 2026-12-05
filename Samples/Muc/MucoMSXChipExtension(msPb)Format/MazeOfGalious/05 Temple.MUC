@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title The Maze of Galious - BGM 8Dh
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+?IM0={100,100,100,100,101,100,100,100,102,100,100,103}
+?IM1={104,104,104,104,104,104,104,104,105,104,104,106}
+MSXD ?XU6 ?XT1 ?KT0 v12 ?EP7,1,2 ?IM0 b%2 g+%2 e%2 d%2 ?IM1 b%2 g+%2 e%2 ?IM-
+MSXD ?XC o6 d%2 o5 b%2 g+%2 e%2 d%2 v10 ?EP7,1,2 b%2 g+%2 e%2 d%2 L ?IM- ?XC
+MSXD ?MV1,$42 ?MW10 ?XU6 v11 ?EP7,0,3 o5 c%4 d%4 e%4 g%4 b%4 a%4 d%16 e%8 c%4
+MSXD d%4 e%4 g%4 b%4 a%4 f+%16 a%8 c%4 d%4 e%4 g%4 b%4 a%4 d%16 e%8 e%4 d%4 c%4
+MSXD d%4 e%4 g%4 d%16 e%8 !
+MSXE ?XU6 ?XT1 ?KT0 ?DB1 v11 ?EP7,1,2 o4 r%1 ?IM0 b%2 g+%2 e%2 d%2 b%2 g+%2 e%1
+MSXE ?IM- ?XC d%2 o3 b%2 g+%2 e%2 d%2 v10 ?EP7,0,2 o2 b%2 g+%2 e%2 d%2 L ?IM-
+MSXE ?XC ?XU6 ?FC1 ?FC2 ?FC3 ?FC2 ?FC1 ?FC2 v11 ?EP7,0,1 d%2 v12 ?EP7,0,1 d%2
+MSXE v13 ?EP7,0,4 d%4 ?FC2 v11 ?EP7,0,1 f+%2 v12 ?EP7,0,1 f+%2 v13 ?EP7,0,4
+MSXE f+%4 ?FC1 ?FC2 ?FC3 ?XU4 e%4 g%4 b%4 ?XU6 ?FC1 ?FC2 ?FC3 f+%2 a%2 g%2 b%2
+MSXE !
+MSXF ?XU6 ?XT1 ?KT0 v9 ?EP7,1,2 ?IM0 b%3 b%2 g+%2 e%2 d%2 ?IM1 b%2 g+%2 e%2
+MSXF ?IM- ?XC o6 d%2 o5 b%2 g+%2 e%2 d%2 v8 ?EP7,1,2 b%2 g+%2 e%1 L ?IM- ?XC
+MSXF ?DB1 ?MV1,$42 ?MW10 ?XU6 v10 ?EP7,1,1 o5 r%3 c%4 d%4 e%4 g%4 b%4 a%2 d%16
+MSXF e%10 c%4 d%4 e%4 g%4 b%4 a%2 f+%16 a%10 c%4 d%4 e%4 g%4 b%4 a%2 d%16 e%10
+MSXF e%4 d%4 c%4 d%4 e%4 g%1 v11 ?EP7,0,3 o4 f+%8 e%8 d%8 !
+PSGS ?FD1={ v11 ?EP7,0,1 o2 a%2 v12 ?EP7,0,1 a%2 v13 ?EP7,0,4 a%12 ?FR }
+PSGS ?FD2={ v11 ?EP7,0,1 e%2 v12 ?EP7,0,1 e%2 v13 ?EP7,0,4 e%4 ?FR }
+PSGS ?FD3={ v11 ?EP7,0,1 d%2 v12 ?EP7,0,1 d%2 v13 ?EP7,0,4 d%12 ?FR }
+PSGS ?FD100={ ?XI1 ?EN2 ?XM2,4 ?XP47,11 ?FC200 ?FR }
+PSGS ?FD101={ ?XI1 ?EN2 ?XM2,4 ?XP42,11 ?FC200 ?FR }
+PSGS ?FD102={ ?XI1 ?EN2 ?XM2,4 ?XP34,11 ?FC200 ?FR }
+PSGS ?FD103={ ?XI1 ?EN2 ?XM2,4 ?XP28,11 ?FC200 ?FR }
+PSGS ?FD104={ ?XI1 ?EN2 ?XM2,4 ?XP85,11 ?FC200 ?FR }
+PSGS ?FD105={ ?XI1 ?EN2 ?XM2,4 ?XP67,11 ?FC200 ?FR }
+PSGS ?FD106={ ?XI1 ?EN2 ?XM2,4 ?XP57,11 ?FC200 ?FR }
+PSGS ?FD200={ ?XI2 ?XS$A0 ?XS$90 ?XS$80 ?XS$70 ?XS$60 ?XS$50 ?XS$40 ?XI1 ?FR }

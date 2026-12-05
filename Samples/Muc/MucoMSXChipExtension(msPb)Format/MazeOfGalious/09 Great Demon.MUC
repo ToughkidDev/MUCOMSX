@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title The Maze of Galious - BGM 90h
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU3 ?XT1 ?KT0 ?MV1,$42 ?MW10 v13 ?EP7,1,3 o5 ?FC1 a+%2 o5 c+%2 e%2 o4
+MSXD c+%2 e%2 g%2 e%2 g%2 a+%2 ?XU6 o5 c+%12 ?MV1,$00 ?MW10 L v13 ?EP7,1,3 ?FC2
+MSXD ?FC2 ?FC3 !
+MSXE ?XU6 ?XT1 ?KT0 v14 ?EP7,2,4 o2 g%2 e%1 a+%1 o3 c+%1 g%1 e%2 c+%2 o2 g%2
+MSXE a+%2 g%2 e%2 c+%1 e%1 g%1 c+%1 e%1 a+%1 ?MV1,$5F ?MW10 e%12 L ?FC4 ?FC4 [
+MSXE f%1 ]14 v14 ?EP7,1,3 f%1 f%1 [ v13 ?EP7,0,1 f+%1 ]14 v14 ?EP7,1,3 f+%1
+MSXE f+%1 [ v13 ?EP7,0,1 f%1 ]8 [ g+%1 ]8 a%1 a%1 a%1 a%1 v14 ?EP7,1,3 e%1 e%1
+MSXE g%1 g+%1 [ v13 ?EP7,0,1 a%1 ]8 !
+MSXF ?XU3 ?XT1 ?KT0 ?DB1 ?MV1,$44 ?MW10 v10 ?EP7,0,1 o5 r%3 ?FC1 a+%1 o5 c+%2
+MSXF v12 ?EP7,2,3 o3 a+%2 o4 c+%2 e%2 c+%2 e%2 g%2 ?XU6 a+%12 ?MV1,$00 ?MW10
+MSXF ?DB1 v11 ?EP7,1,1 r%3 L ?FC2 ?FC2 ?FC3 !
+PSGS ?FD1={ g%4 c+%2 e%2 g%2 a+%2 e%4 o4 a+%2 o5 c+%2 e%2 g%2 o4 a+%4 g%2 ?FR }
+PSGS ?FD2={ [ o5 d%1 d%1 c+%1 c+%1 d%1 d%1 f%1 f%1 ]2 [ d%1 d%1 c+%1 c+%1 d%1
+PSGS d%1 g%1 g%1 ]2 [ d%1 d%1 c+%1 c+%1 d%1 d%1 f%1 f%1 ]2 d%1 d%1 c+%1 c+%1
+PSGS d%1 d%1 a%1 a%1 g%1 g%1 f%1 f%1 e%1 e%1 c+%1 c+%1 ?FR }
+PSGS ?FD3={ [ f%1 f%1 e%1 e%1 f%1 f%1 g+%1 g+%1 ]2 [ e%1 e%1 d+%1 d+%1 e%1 e%1
+PSGS a%1 a%1 ]2 [ f%1 f%1 e%1 e%1 f%1 f%1 g+%1 g+%1 ]2 a+%1 a+%1 g%1 g%1 e%1
+PSGS e%1 c+%1 c+%1 e%1 e%1 g%1 g%1 a+%1 a+%1 o6 c+%1 c+%1 ?FR }
+PSGS ?FD4={ [ ?IM- ?XC v13 ?EP7,0,1 o2 d%1 ]14 v14 ?EP7,1,3 d%1 d+%1 [ v13
+PSGS ?EP7,0,1 e%1 ]14 v14 ?EP7,1,3 e%1 e%1 [ v13 ?EP7,0,1 f%1 ]14 v14 ?EP7,1,3
+PSGS f%1 f%1 [ v13 ?EP7,0,1 g%1 ]6 v14 ?EP7,1,3 g%1 g+%1 [ v13 ?EP7,0,1 a%1
+PSGS ]8 ?FR }

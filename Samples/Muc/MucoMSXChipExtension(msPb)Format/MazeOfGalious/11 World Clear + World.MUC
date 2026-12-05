@@ -1,0 +1,79 @@
+#mucom88 1.7
+#title The Maze of Galious - BGM 8Bh
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+?IM0={100,100,100,100,100,100,100,101,100,100,100,100}
+?IM1={102,102,102,102,102,102,102,102,102,102,102,102}
+?IM2={103,104,103,103,103,103,103,103,103,103,103,103}
+MSXD ?XU1 ?XT1 ?KT0 v13 ?EP7,3,1 ?FC1 ?IM- ?XC ?XU6 r%4 L ?FC2 ?FC3 !
+MSXE ?XU1 ?XT1 ?KT0 v13 ?EP7,1,4 ?FC4 ?IM- ?XC ?XU6 r%4 L ?FC5 ?FC6 !
+MSXF ?XU1 ?XT1 ?KT0 v13 ?EP7,3,1 ?FC7 ?IM- ?XC ?XU6 r%4 L ?FC8 ?FC9 !
+PSGS ?FD1={ ?IM- ?XC ?XU8 v13 ?EP7,3,1 o5 c%3 g%3 f%3 d%1 e%1 f%1 e%3 c%3 d+%1
+PSGS d%1 ?XU9 c%1 d%1 f%1 a+%1 o6 c%7 ?IM0 e%12 ?FR }
+PSGS ?FD2={ [ ?IM- ?XC ?XU6 v13 ?EP7,4,1 o5 c%2 o4 c%2 v11 ?EP7,2,5 o2 c%2 v13
+PSGS ?EP7,4,1 o4 d+%2 v11 ?EP7,2,5 o2 d+%2 v13 ?EP7,4,1 o4 d+%2 f%4 v11
+PSGS ?EP7,2,5 o2 f%2 f%1 f%1 f%2 f%1 f%1 v13 ?EP7,2,4 o4 g%2 g%1 g+%1 g%1 f%1
+PSGS d+%1 d%1 ]2 ?FR }
+PSGS ?FD3={ ?IM- ?XC ?XU6 [ v13 ?EP7,4,1 o4 c%4 d+%3 g%1 o5 c%6 d%1 d+%1 d%1
+PSGS r%1 o4 a+%1 r%1 f%1 r%1 a+%1 r%1 g%2 d+%2 v11 ?EP7,2,5 o2 d+%1 d+%1 d+%1
+PSGS d+%1 v13 ?EP7,4,1 o4 f%1 g%1 g+%1 g%1 f%1 v11 ?EP7,4,1 g%1 g+%1 f%1 v13
+PSGS ?EP7,4,1 d+%1 f%1 g%1 f%1 d+%1 v11 ?EP7,4,1 f%1 g%1 d+%1 v13 ?EP7,4,1 d%1
+PSGS r%1 d%1 e%1 f%1 r%1 f+%1 a%1 g%2 v11 ?EP7,2,5 o2 f%1 f%1 d+%1 d+%1 d%1 d%1
+PSGS ]2 [ v13 ?EP7,4,1 o5 c%2 c%1 c%1 c%2 g%2 f%2 o4 a+%2 o3 g%1 g+%1 a+%1 g%1
+PSGS o5 c%2 c%1 c%1 c%2 d+%2 d%2 g%2 o3 g%1 a%1 a+%1 b%1 ]2 o5 c%2 c%1 c%1 c%2
+PSGS d+%2 d%3 d+%3 f%2 d+%1 d%1 c%1 v11 ?EP7,4,1 d+%1 d%1 c%1 v13 ?EP7,4,1 o4
+PSGS d+%1 d%1 c%1 v11 ?EP7,4,1 d+%1 d%1 c%1 v11 ?EP7,2,5 o2 c%1 c%1 c%1 c%1 v13
+PSGS ?EP7,4,1 o5 c%2 c%1 c%1 c%2 g%2 f%3 d%3 o4 a+%2 v13 ?EP7,3,3 g%2 v10
+PSGS ?EP7,1,3 g%1 g%1 v13 ?EP7,3,3 b%2 v10 ?EP7,1,3 b%1 b%1 v13 ?EP7,3,3 o5 c%2
+PSGS v10 ?EP7,1,3 c%1 c%1 v13 ?EP7,3,3 d%2 v10 ?EP7,1,3 d%1 d%1 ?FR }
+PSGS ?FD4={ ?IM- ?XC ?DB1 ?XU1 v13 ?EP7,1,4 o3 c%12 g%5 o4 c%7 o3 c%8 c%8 c%8
+PSGS o2 a+%8 o3 f%8 a+%8 o2 a+%8 a+%8 a+%8 a%8 o3 e%8 a%8 o2 a%8 a%8 a%8 g+%8
+PSGS o3 d+%8 ?XU9 g+%1 o2 a+%1 o3 f%1 a+%1 v13 ?EP7,1,5 c%7 ?XU4 r%2 ?XU10 ?IM1
+PSGS c%10 ?FR }
+PSGS ?FD5={ [ ?IM- ?XC ?XU6 v13 ?EP7,2,5 o3 c%2 c%1 c%1 c%2 d+%1 d+%1 d+%2 d+%1
+PSGS d+%1 f%2 f%1 f%1 f%2 f%1 f%1 f%2 f%1 f%1 g%2 g%1 g+%1 g%1 f%1 d+%1 d%1
+PSGS ]2 ?FR }
+PSGS ?FD6={ ?IM- ?XC ?XU6 v13 ?EP7,2,5 o3 [ c%2 c%1 c%1 o2 a+%2 a+%1 a+%1 g+%2
+PSGS g+%1 g+%1 g%2 g%1 g%1 a+%2 a+%1 a+%1 o3 d%2 d%1 d%1 d+%2 d+%1 d+%1 d+%1
+PSGS d+%1 d+%1 d+%1 f%2 f%1 f%1 f%2 f%1 f%1 c%2 c%1 c%1 c%2 c%1 c%1 d%2 d%1 d%1
+PSGS d%2 d%1 d%1 g%2 f%1 f%1 d+%1 d+%1 d%1 d%1 ]2 [ o3 c%2 c%1 c%1 c%2 c%1 c%1
+PSGS o2 g%2 g%1 g%1 g%2 g%1 g%1 g+%2 g+%1 g+%1 g+%2 g+%1 g+%1 a+%2 a+%1 a+%1
+PSGS g%2 g%1 g%1 ]2 g+%2 g+%1 g+%1 g+%2 g+%1 g+%1 a+%2 a+%1 a+%1 a+%2 a+%1 a+%1
+PSGS o3 c%2 c%1 c%1 c%2 c%1 c%1 c%2 c%1 c%1 c%1 c%1 c%1 c%1 o2 g+%2 g+%1 g+%1
+PSGS g+%2 g+%1 g+%1 a+%2 a+%1 a+%1 a+%2 a+%1 a+%1 v14 ?EP7,2,5 o2 g%2 g%1 g%1
+PSGS f%2 f%1 f%1 d+%2 d+%1 d+%1 d%2 d%1 d%1 ?FR }
+PSGS ?FD7={ ?IM- ?XC ?XU8 v13 ?EP7,3,1 o4 g%3 o5 c%3 o4 a+%3 a+%1 a+%1 a+%1 a%3
+PSGS a%3 o5 c%1 o4 a+%1 ?XU9 g+%1 a+%1 o5 d%1 f%1 e%7 ?XU4 r%1 ?XU13 ?IM0
+PSGS g%8 ?FR }
+PSGS ?FD8={ [ ?IM- ?XC ?XU6 v12 ?EP7,4,1 o4 g%2 o3 g%2 ?IM2 c%1 c%1 ?IM- ?XC
+PSGS a+%2 ?IM2 c%1 c%1 ?IM- ?XC a+%2 o4 c%4 ?IM2 c+%1 c%1 c%1 c%1 c+%1 c%1 c%1
+PSGS c%1 ?IM- ?XC v12 ?EP7,2,4 d%2 d%1 d+%1 ?IM2 c+%1 c%1 c%1 c%1 ]2 ?FR }
+PSGS ?FD9={ ?XU6 [ ?IM- ?XC v11 ?EP7,2,5 o3 g%2 ?IM2 c%1 c%1 ?IM- ?XC f%2 ?IM2
+PSGS c%1 c%1 ?IM- ?XC d+%2 ?IM2 c%1 c%1 ?IM- ?XC d%2 ?IM2 c%1 c%1 ?IM- ?XC f%2
+PSGS ?IM2 c%1 c%1 ?IM- ?XC a+%2 ?IM2 c%1 c%1 ?IM- ?XC a+%2 ?IM2 c%1 c%1 c+%1
+PSGS c%1 c%1 c%1 ?IM- ?XC o2 f%2 f%1 f%1 ?IM2 c%1 c%1 c%1 c%1 ?IM- ?XC c%2 c%1
+PSGS c%1 ?IM2 c%1 c%1 c%1 c%1 ?IM- ?XC v12 ?EP7,4,1 o4 f+%2 ?IM2 c%1 c%1 ?IM-
+PSGS ?XC a%2 ?IM2 c%1 c%1 ?IM- ?XC b%2 ?IM2 c%1 c%1 c+%1 c%1 c%1 c%1 ]2 [ ?IM-
+PSGS ?XC d+%2 d+%1 d+%1 d+%2 o5 c%2 o4 a+%2 ?IM2 c%1 c%1 c%1 c%1 c%1 c%1 ?IM-
+PSGS ?XC d+%2 d+%1 d+%1 d+%2 o5 c%2 o4 a+%2 ?IM2 c%1 c%1 c+%1 c%1 c%1 c%1 ]2
+PSGS ?IM- ?XC d+%2 ?IM2 c%1 c%1 ?IM- ?XC d+%2 g%2 f%3 g%3 a+%2 g%1 f%1 d+%1
+PSGS ?IM2 c%1 c+%1 c%1 ?IM- ?XC o3 g%1 f%1 d+%1 ?IM2 c%1 c+%1 c%1 c%1 c%1 c%1
+PSGS c%1 ?IM- ?XC o4 d+%2 ?IM2 c%1 c%1 ?IM- ?XC d+%2 o5 c%2 o4 a+%3 f%3 d%2 v12
+PSGS ?EP7,3,3 d%2 ?IM2 c%1 c%1 ?IM- ?XC d%2 ?IM2 c%1 c%1 ?IM- ?XC g%2 ?IM2 c%1
+PSGS c%1 ?IM- ?XC b%2 ?IM2 c%1 c%1 ?FR }
+PSGS ?FD100={ ?XI1 ?EN2 ?XM2,1 ?XP85,12 ?XP85,13 ?XP85,13 ?FC200 ?FR }
+PSGS ?FD101={ ?XI1 ?EN2 ?XM2,1 ?XP71,12 ?XP71,13 ?XP71,13 ?FC200 ?FR }
+PSGS ?FD102={ ?XI1 ?EN2 ?XM2,1 ?XP54,12 ?XP54,13 ?XP54,13 ?FC200 ?FR }
+PSGS ?FD103={ ?XI1 ?EN2 ?XM1,1 ?NP0 ?XP0,13,1 ?FR }
+PSGS ?FD104={ ?XI1 ?EN2 ?XM1,2 ?NP0 ?XP0,13,1 ?XM1,16 ?NP0 ?XP0,11,1 ?XM1,16
+PSGS ?NP0 ?XP0,9,1 ?FR }
+PSGS ?FD200={ ?XI2 ?XS$B0 ?XS$A0 ?XS$80 ?XS$70 ?XS$80 ?XS$90 ?XS$A0 ?XS$A0
+PSGS ?XS$B0 ?XS$C0 ?XS$B0 ?XS$A0 ?XS$90 ?XS$80 ?XS$70 ?XS$60 ?XS$70 ?XS$80
+PSGS ?XS$80 ?XS$90 ?XS$A0 ?XS$B0 ?XS$A0 ?XS$80 ?XS$70 ?XS$60 ?XS$50 ?XS$40
+PSGS ?XS$50 ?XS$60 ?XS$70 ?XS$80 ?XS$90 ?XS$A0 ?XS$90 ?XS$80 ?XS$60 ?XS$50
+PSGS ?XS$40 ?XS$30 ?XS$40 ?XS$50 ?XS$60 ?XS$70 ?XS$80 ?XS$90 ?XS$80 ?XS$70
+PSGS ?XS$50 ?XS$40 ?XI1 ?FR }

@@ -1,0 +1,24 @@
+#mucom88 1.7
+#title The Maze of Galious - Jingle 92h
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU3 ?XT1 ?KT0 ?MV1,$41 ?MW10 v12 ?EP7,0,3 o4 ?FC1 v12 ?EP7,1,1 o5 ?FC2
+MSXD v12 ?EP7,0,3 e%2 d%2 e%16 ?FC3 v12 ?EP7,1,1 ?FC4 v13 ?EP7,1,4 f+%4 ?XU6
+MSXD d%12 !
+MSXE ?XU3 ?XT1 ?KT0 v12 ?EP7,0,1 o3 d%16 o2 g%16 o3 e%8 d%8 c+%8 o2 a%8 o3 d%16
+MSXE o2 b%16 o3 e%8 o2 b%8 a%8 o3 c+%8 d%16 o2 g%16 o3 e%8 d%8 c+%8 o2 a%8 o3
+MSXE d%8 o2 g%8 a%12 ?XU6 o3 c+%2 d%12 !
+MSXF ?XU3 ?XT1 ?KT0 ?DB1 ?MV1,$41 ?MW10 v10 ?EP7,0,3 o4 r%3 ?FC1 v10 ?EP7,1,1
+MSXF o5 ?FC2 v10 ?EP7,0,3 e%2 d%2 e%16 ?FC3 v10 ?EP7,1,1 ?FC4 v11 ?EP7,1,4 f+%4
+MSXF ?XU6 d%10 !
+PSGS ?FD1={ a%4 o5 d%2 c+%2 d%6 c+%2 o4 b%2 o5 c+%2 d%10 f+%2 g%8 g%2 f+%2 e%2
+PSGS g%2 c+%2 e%2 a%10 g%2 f+%4 o6 d%2 c+%2 d%6 c+%2 o5 b%4 o6 d%4 o5 a%4 o6
+PSGS d%4 ?FR }
+PSGS ?FD2={ [ f+%1 g%1 ]6 ?FR }
+PSGS ?FD3={ o4 a%4 o5 d%2 c+%2 d%6 c+%2 o4 b%2 o5 c+%2 d%10 f+%2 g%8 g%2 f+%2
+PSGS e%2 g%2 c+%2 e%2 a%10 g%2 f+%4 d%2 f+%2 g%4 e%2 f+%2 ?FR }
+PSGS ?FD4={ [ e%1 f+%1 ]6 ?FR }

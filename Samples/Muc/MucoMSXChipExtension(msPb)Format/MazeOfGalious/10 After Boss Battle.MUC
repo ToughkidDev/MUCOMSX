@@ -1,0 +1,14 @@
+#mucom88 1.7
+#title The Maze of Galious - Sound Effect 91h
+#composer Kazuhiko Uehara
+#author ToughkidCST
+#comment The Maze of Galious (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0109).
+
+?KT0={3420,3228,3048,2876,2714,2562,2418,2282,2154,2034,1920,1812}
+MSXD ?XU6 ?XT1 ?KT0 v0 ?EP7,0,1 r%16 L ?FC1 !
+MSXE ?XU6 ?XT1 ?KT0 v0 ?EP7,0,1 r%16 ?DB1 L ?FC1 !
+MSXF ?XU6 ?XT1 ?KT0 v0 ?EP7,0,1 r%16 L ?DB1 ?XU4 v9 ?EP7,1,2 o6 c%3 c%2 o5 f+%2
+MSXF o4 b%2 f+%2 o5 f+%2 o4 b%2 f+%2 c%2 v7 ?EP7,1,2 b%2 f+%2 c%1 !
+PSGS ?FD1={ ?XU4 v11 ?EP7,1,3 o6 c%2 o5 f+%2 o4 b%2 f+%2 v10 ?EP7,1,3 o5 f+%2
+PSGS o4 b%2 f+%2 c%2 v9 ?EP7,1,3 b%2 f+%2 c%2 o3 b%2 ?FR }
