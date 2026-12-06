@@ -1,0 +1,148 @@
+#mucom88 1.7
+#title Dragon's Castle
+#composer Shinichi Sakamoto
+#author ToughkidCST
+#comment Wonder Boy III - Monster Lair (Sega System 16B arcade, Westone 1988)
+#voice WB3.DAT
+#pcm WB3.BIN
+#CarrierCorrection Yes
+; 1 clock = 4 driver ticks = 16.768 ms (timer A), C48 = whole note
+
+#*1{@31o1l8g@25ggg@20g4@25ggg@31g4.@21g2}
+#*2{@31o1l8g@25ggg@20g4@25ggl4g@15ggg}
+#*3{@32o1l4gg@20g@31l8ggg@25ggg@21g2}
+#*4{@19o1g8g4g8g4l8gggg@4gg@2gg@19gg}
+#*5{@31o1l8g@25ggg@20g4@25gg@31g@25ggg@20g4g4}
+#*6{@31o1l8g@25ggg@20g4@32g4g2@20g4g2.g4g2.@19gg4g}
+
+; A - FM 1
+A   t197 C48 vm2 L @16 D-4 v109 o3 l8 *9 *17
+A   f *31 l4 r q1 >d d d q0 o3 l8 *9
+A   *17
+A   f *31 q1 d+2 f4 v113 q2 a+2. v109 q1 a+4 q0 >d d q1 < l4 g a a+ v113 q2 d+2.
+A   v109 q1 d+ r2 f g v113 q2 g+2. v109 q1 g+ q0 >c8 c8 q1 <f g g+ v113 q2 >d2. v109 q1 d r r c <a+ a q0 l8 *9
+A   *17
+A   >d v113 d r >d d r c c r <c c r q1 <a+4 a4 v109 q0 o3 *9
+A   *17 f *31 l4 r
+A   q1 >d d d q0 < l8 *9 <f *31 r
+A   a+ a+ r q1 >f4 q0 <a+ r v113 >c c r >c c r <a+ a+ r <a+ a+ r q1 g+4 g4 [ v109 g4. q0 g8 q1 >g4 <g4 q0 g8 g8 l4 r
+A   q1 >g <g f4. q0 f8 q1 >f <f q0 f8 r8 r q1 a+ q2 >c2. q1 <a+ q2 >c2. q1 c2 v113 q0 l8 d d r >d d r c c r <c c r
+A   v109 q1 <a+4 a4 ]2 D0 q0
+
+; B - FM 2
+B   C48 vm2 L @20 K12 M36,4,8,2 D-5 v103 o4 l8 *27 *7
+B   *14
+B   *7
+B   *20
+B   *10
+B   *16 *8
+B   *18
+B   *8 *29 v107 *21
+B   d+2 d1.^2
+B   @1 v101 < l8 *27 *7
+B   *14
+B   *7
+B   *20
+B   *10 *16
+B   *8
+B   *18 *8
+B   *29 v105 *21
+B   d+2 d1.^2 K0 MF0 D0
+
+; C - FM 3
+C   C48 vm2 L @20 K12 M0,3,14,2 D12 v103 o4 l8 *27 *7
+C   *14
+C   *7
+C   *20
+C   *10
+C   *16 *8
+C   *18
+C   *8 *29
+C   *34 *13 *23
+C   g16&a16&a+&a4 *13
+C   a+ g+ g f f4 e4 d1.^2 @1 M0,3,14,2 D12 v100 *27 *7
+C   *14
+C   *7
+C   *20
+C   *10
+C   *16 *8
+C   *18
+C   *8 *29
+C   *34 *13 *23
+C   g16&a16&a+&a4 *13
+C   a+ g+ g f f4 e4 d1.^2 K0 MF0 D0
+
+; H - FM 4
+H   C48 vm2 @8 D-5 v101 o4 g1.^2 *33 *11
+H   *24
+H   *22
+H   *25
+H   *11
+H   *28
+H   *19 *35 *15
+H   *32 *19
+H   v101 {d12<f}&f2^6 *12
+H   *30
+H   L v101 {a12g}&g%92 *33
+H   *11
+H   *24
+H   *22
+H   *25
+H   *11
+H   *28
+H   *19 *35
+H   *15
+H   *32
+H   *19 v101 {d12<f}&f2^6 *12
+H   *30
+
+; I - FM 5
+I   C48 vm2 L @8 D-4 v101 o4 d1.^2 {d12a}&a%92 {a12d+}&d+%92 {d+12>c}&c6&c1 *26
+I   {f12a+}&a+%92
+I   {a+12f}&f2.^6 v107 {f12g}&g4.^24 {g12f}&f6 {f12a+}&a+%92 v101 {a+12d+}&d+%92
+I   {d+12g+}&g+%92 {g+12>d}&d%92&d4 {d12<g}&g%92 {g12a}&a%92 {a12g}&g%92 {g12a}&a%92
+I   {a12d}&d%92 {d12a}&a%92 {a12d+}&d+%92 {d+12>c}&c2.^6&c4 *26
+I   {f12g+}&g+2.^6 {g+12f}&f2.^6
+I   {f12>c}&c%92 v107 {c12<g}&g2.^6&g4 v101 {g12>d}&d24 r8 *19
+I   {d12<f}&f2^6 *12
+I   v107 {d+12<a}&a%92 {a12>d}&d2.^6&d4 *19
+I   {d12<g}&g24 r8 v101 {g12>c}&c2^6 *15
+I   {g12>d}&d2.^6&d4 v107 {d12<d}&d24 r8 {d12a}&a24 r8 {a12d}&d24 r8 D0
+
+; K - ADPCM-B
+K   C48 p3 D82 L @31 v245 o1 l8 g @25 g g g @20 g4 @25 g g g @31 g4. @21 g2 *1 *1 *2 *1 *1 *1 @31 l8 g @25 g g g
+K   @21 g2 @15 g2 g4 g4 *3 *3 *3 *4 *5 *5 *5 *4 *1 *1 *1 *2 *1 *1 *1 *4 *2 *6 *1 *2 *6 *2
+
+; F - SSG 3 / Tempo
+F   C48 L t197 r8 t198 r2. r16
+
+; Shared phrases
+#*7{>c < l8 a+ a g r a+ a g2 f16&{f48f+}&f+24&{f+48g}&g12^48 f16&{f48f+}&f+24&{f+48g}&g12^48&f4 d+ f f+ g g+}
+#*8{[ l8 a+ a g ]4 >c4 d4 < l8 a+ a g a+ a g a+ a g4 r2. > l4 d+ d+ d c < l8 a+}
+#*9{g g g r q1 >g4 q0 <g g r g g r q1 >g4 q0 <g r f f f r q1 >f4 q0 <f f r2 >c d c d}
+#*10{< l4 a+ a f g2. g d+ g r >d c1. d+16&e16&f4. d&d1 d c <a+ a a+8 a+ g8 g a+8 a+4. a g f d l8 f d f d4. f4}
+#*11{v107 {f12a}&a24 r8 {a12d}&d24 r8 {d12a}&a24 r8 v101 {a12d}&d%92 {d12a}&a%92}
+#*12{{f12>c}&c6 {c12<f}&f4.^24 v107 {f12a+}&a+6 {a+12g}&g2^6 {g12a+}&a+6 {a+12g}&g2^6 v101 {g12>d+}&d+4.^24}
+#*13{[ l8 a+ a g ]4 >c4 d4 < l8 a+ a g a+ a g a+ a f1 > l4 d+ d+ d c < l8}
+#*14{a a+ >c [ c+16&d16&d4. ]2 c4&c1 <a+2 a4 l8 a+ a g r a+ a g2 l4 a+ a+}
+#*15{{c12<f}&f6 {f12>c}&c4.^24 v107 {c12<f}&f6 {f12>c}&c2^6 {c12<f}&f6 {f12>c}&c2^6 v101 {c12<g}&g4.^24}
+#*16{a f a f4. a+ a+4 g g4 a+ a+4. l4 a+ a g l16 a&b&>c+&d&d2.&<a1}
+#*17{<d+ d+ d+ r q1 >d+4 q0 <d+ d+ r d+ d+ r q1 >d+4 q0 <d+ r}
+#*18{a g f4 e d4 d f d f c+ e c d+ g r4. g16&a16&a+ a4}
+#*19{{d12<g}&g24 r8 {g12>d}&d24 r8}
+#*20{a a+ >c [ c+16&d16&d4. ]2 c1 <a+2 >c4 d4&d1}
+#*21{f f f+ g1&g g a a+ >d2. c8 <a+8 a2 >d c2. d c2. <a2 >d1.^2 <g1&g g a a+ >d2. c8 <a+8 a2 >d c2. <a+ >c2.}
+#*22{{a+12>c}&c%92 {c12<a}&a%92&a4 {a12d}&d2^6 {d12>d}&d2.^6&d4 {d12<f}&f2^6 {f12>d}&d2.^6&d4 {d12<d+}&d+2^6}
+#*23{a+&a g&f4 d+&d4 g+16&{g+24a}&a8^48 g+16&{g+24a}&a8^48 g+16&{g+24a}&a8^48 >c+16&{c+24d}&d8^48 <d e f+ g}
+#*24{{a12d+}&d+%92 {d+12>c}&c2.^6 v107 {c12<d+}&d+4.^24 {d+12a}&a6 {a12f}&f%92 v101 {f12a+}&a+%92}
+#*25{{d+12>d}&d2.^6&d4 d1.^2 {d12<g}&g%92 {g12f}&f%92 {f12a+}&a+%92 {a+12f}&f2.^6&f4}
+#*26{v107 {c12<d}&d24 r8 {d12a}&a24 r8 {a12d}&d24 r8 v101 {d12g}&g%92 {g12f}&f%92}
+#*27{a+ a g r a+ a g2 l4 a+ a+}
+#*28{{a12f}&f2.^6 {f12a+}&a+2.^6 {a+12e}&e%92 v107 {e12>d}&d2.^6&d4 v101}
+#*29{g+ g f f4 f+4 g1&l4 g}
+#*30{{d+12<a}&a2.^6&a4 v107 a8 r8 {a12d}&d24 r8 {d12a}&a24 r8}
+#*31{f f r q1 >f4 q0 <f f}
+#*32{v107 {g12>d}&d%92 {d12<g}&g2.^6&g4 {g12>d}&d24 r8}
+#*33{{g12f}&f%92 {f12a+}&a+%92 {a+12f}&f6&f1}
+#*34{@11 M22,2,9,2 D-2 v106 f f f+}
+#*35{{d12<g}&g24 r8 {g12>c}&c2^6}

@@ -1,0 +1,198 @@
+#mucom88 1.7
+#title Big House
+#composer Shinichi Sakamoto
+#author ToughkidCST
+#comment Wonder Boy III - Monster Lair (Sega System 16B arcade, Westone 1988)
+#voice WB3.DAT
+#pcm WB3.BIN
+#CarrierCorrection Yes
+; 1 clock = 2 driver ticks = 9.664 ms (timer A), C96 = whole note
+
+; *1..*3: volume table 731E (after 0.27 s the level falls 2 TL every 31 ms)
+#*1{&(2x32&(2x32&(2x32&(2x24&(2x32&(2x32&(2x32&(2x32&(2}
+#*2{&(2x32&(2x32&(2x32&(2}
+#*3{&(2}
+#*4{[q3o3a4.q1a8r4>g8v112q3a4.v110q2l4ged]2q3<a4.q1a8r4>g8v112q3a4.v110q2g4}
+#*5{e4c4q4<l2ab>cq2d4<g4q3a4.q1a8r4>g8v112q3a4.v110q2g4e4v112q4dv110q1>d8}
+#*6{d8r4q2<d4q3e4.d4.q2c4q3<a4.q1a8r4>g8v112q3a4.v110q2l4ged<gq1a8a8q2>c}
+#*7{d4q3e4.e4.q2c4q3d4.q1d8r4<a8r8q2>l4edc<bq4a2b2q2>cdecq3d4.q1d8r}
+#*8{<a8r8q3g4.a4.q2b4q1>g8q3a4.q4g2q1e8r8q4d2q2c4q3d4.q1d8r4<a8a8q2>l4edc}
+#*9{<b4a4q1>l8ar<aaq2b4>c4q1arq2c4q1arq3f4.e4.q2d4q3c4.<b4.q2a4}
+#*10{@30o1g4.g8@9g4@30g4g2@11g2}
+#*11{@30o1l4g@9gg@30g@8g8gg8@30g@9g}
+#*12{@30o1g4.g8@9g4@30g4g2@9g4g2@8g8g8@9g4@30g4g2@11g2}
+
+; A - FM 1
+A   t222 C96 vm2 @16 K-12 M40,4,6,2 D-3 v110 q3 o3 a4. q1 a8 r4 *48 l4 g e d [ *23
+A   d ]3 L *52 [ *23
+A   d ]2 *23 *55 *52
+A   q3 <a4. *38
+A   l2 c d e d c <b q3 a4. *38
+A   c2 d2 [ *23 d ]3 *23
+A   *55 q3 a4. q1 a8 r4 *48 g4 e4 v112 q4 d
+A   v110 q1 >d8 d8 r4 q2 <d4 q3 e4. d4. q2 c4 *23 d q3 <a4. q1 a8 r
+A   *48 g e c
+
+; B - FM 2
+B   C96 vm2 l1 r r r r r r r r L l4 r @4 K12 M59,7,3,2 D-4 v109 *42
+B   *34
+B   >c4. q1 c8 r q3 *33
+B   *40
+B   d2 l1 r r r r r r r r l4 r *42
+B   *34 >c4.
+B   q1 c8 r q3 *33
+B   *40 q3 d q5 c2 q3 <b >c
+B   q8 d2. q5 c2 q3 <g f r q5 e2 q3 f g q5 b2 q3 a b >c d q5 <g2 >e2 q1 l8 f r f r f r q3 l4 f e r q5 d2 q3 c d c d c r q5 <g2
+B   q3 e g b q5 > l2 c d e d c <b q20 a1&a1 [ l1 r r r r ]4 K0 MF0 D0 q0
+
+; C - FM 3
+C   C96 vm2 r2. @18 K-22 D4 v99 q1 o4 [ d16 r8. q27 e4^24 *1 x%91 r4 v99 q1 ]3 d16 r8. q9 e4^24 *2 x16.^48
+C   v99 q2 > l8 e d g d L r4 q1 c16 r8. < l16 b *15 q1 e r e [ r16
+C   d16 ]3 r16 r4 q4 c4 q1 l16 c r d r r4. r4 <g r8. a r8. >c r8. <b *15
+C   q1 e r e r r4 <a r8. b r8. r4 >c r r4 q7 d4^24 *3 x12 v99 q1 d r8.
+C   r4 c r8. <b *15 *30
+C   *25
+C   *47 *16
+C   *32
+C   *50 *16
+C   d r
+C   q7 *36
+C   r8 d16 r8. q4 d4 r4 q1 c16 r8. < l16 b *15 q1 e r e
+C   [ r16 d16 ]3 r16 r4 q4 c4 q1 l16 c r d r r4. r4 <g r8. a r8. >c r8. <b *15
+C   q1 e r e r r4 <a r8. b r8. r4 >c r r4 q7 d4^24 *3 x12 v99 q1 d r8.
+C   r4 c r8. <b *15 q1 e r e [ r16 d16 ]3 r16 r4 q4 c4 q1 l16 c r d r
+C   r4. r4 <g r8. a r8. >c r8. <b *15 q1 e r e r r4 <a r8. b r8. r4
+C   >c r r4 q7 d4^24 *3 x12 v99 q1 d r8. r4 c r8. <b *15
+C   *30 *25
+C   *47
+C   *16
+C   *32 *50
+C   *16
+C   d r q7 *36
+C   l16 r r d r r r q4 d4 q1 *37
+C   <b r8. > *37 <b4&[ *45 < ]2 l16 b r b
+C   r b4&[ *45 < ]2 b16 r8. b16 r8. > *37
+C   c4&[ c16 r16 q2 c8 r8 q1 l16 c r d r8. ]2 l16 c r c r <b4&[ *45 < ]2 l16 b r b r
+C   >c r8. q2 a8 r8 q1 c r c r <b r q2 >c8 r4 c8&{c32d}&d8.^32&{d32c}&c16. c8 r4. r4 q1 c r8. <b *15
+C   q1 e r e [ r16 d16 ]3 r16 r4 q4 c4 q1 l16 c r d r r4. r4 <g r8. a r8.
+C   >c r8. <b *15 q1 e r e r r4 <a r8. b r8. r4 >c r r4
+C   q7 d4^24 *3 x12 v99 q1 d r8. r4 c r8. <b *15
+C   *30 *25
+C   q18 d4^24 *1 x%43 r4
+C   v99 q2
+
+; H - FM 4
+H   C96 vm2 r2. @18 K-22 D7 v98 q1 o3 [ b16 r8. q27 >c4^24 *1 x%91 r4 v98 q1 < ]3 b16 r8.
+H   q9 >c4^24 *2 x16.^48 v98 q2 l8 b b b b L r4 q1 a16 r8. l16 *13
+H   q1 >c r c r < [ a16 r16 ]3 r4 q4 a4 q1 l16 a r b r r4. r4 d r8. e r8. a
+H   r8. *13 q1 >c r c r r4 <e r8. f+ r8. r4 g r r4 q7 a4^24 *3 x12
+H   v98 q1 a r8. r4 a r8. *13 *26
+H   *17
+H   *39 *14
+H   r >c q1 l16 *24
+H   *49 *14
+H   r
+H   q7 >c4^24 *3 x12 v98 q1 c16 r16 r2 q7 c4^24 *3 x12 v98 q1 <a16 r16 r2 q18 b4^24 *51 [ b16
+H   r16 ]3 r8 b16 r8. q4 b4 r4 q1 a16 r8. l16 *13 q1 >c r c r
+H   < [ a16 r16 ]3 r4 q4 a4 q1 l16 a r b r r4. r4 d r8. e r8. a r8. *13
+H   q1 >c r c r r4 <e r8. f+ r8. r4 g r r4 q7 a4^24 *3 x12 v98 q1 a r8.
+H   r4 a r8. *13 q1 >c r c r < [ a16 r16 ]3 r4 q4 a4 q1 l16 a r b r
+H   r4. r4 d r8. e r8. a r8. *13 q1 >c r c r r4 <e r8. f+ r8. r4 g r
+H   r4 q7 a4^24 *3 x12 v98 q1 a r8. r4 a r8. *13
+H   *26 *17
+H   *39
+H   *14
+H   r >c q1 l16 *24
+H   *49 *14
+H   r q7 >c4^24 *3 x12 v98 q1 c16 r16 r2 q7 c4^24 *3 x12 v98 q1 <a16 r16 r2 q18 b4^24 *51
+H   [ b16 r16 ]3 l16 r r b r r r q4 b4 q1 [ *41 r8. ]2 l16 a r >c r <g [ r8. *41
+H   ]2 r8. *46 ]2 l16 g r g r g+4&[ g+16 r16
+H   q2 g+8 r8 q1 l16 g+ r g+ r8. ]2 g+16 r8. g+16 [ r8. *41 ]2 r8. l16 a r a r a4&[ *41
+H   r8. ]2 *46 ]2 l16 g r g r a r8. q2 >e8 r8
+H   q1 <a r a r g r q2 a8 r4 a8&{a32b}&b8.^32&{b32a}&a16. a8 r4. r4 q1 a r8. *13
+H   q1 >c r c r < [ a16 r16 ]3 r4 q4 a4 q1 l16 a r b r r4. r4 d r8. e r8. a
+H   r8. *13 q1 >c r c r r4 <e r8. f+ r8. r4 g r r4 q7 a4^24 *3 x12
+H   v98 q1 a r8. r4 a r8. *13 *26
+H   *17
+H   r16 r4 q18 <b4^24 *1 x%43 r4 v98 q2
+
+; I - FM 5
+I   C96 vm2 r2. @18 K-22 D7 v98 q1 o3 [ a16 r8. q27 b4^24 *1 x%91 r4 v98 q1 ]3 a16 r8. q9 b4^24 *2 x16.^48
+I   v98 q2 > l8 e e e e L r4 q1 a16 r8. l16 *13 q1 >c r c r < [ a16
+I   r16 ]3 r4 q4 a4 q1 l16 a r b r r4. r4 d r8. e r8. a r8. *13
+I   q1 >c r c r r4 <e r8. f+ r8. r4 g r r4 q7 a4^24 *3 x12 v98 q1 a r8. r4 a r8. *13
+I   *26
+I   *17
+I   *39 *14
+I   r >c q1 l16 *24
+I   *49 *14
+I   r q7 >c4^24 *3 x12 v98 q1 c16 r16
+I   r2 q7 c4^24 *3 x12 v98 q1 <a16 r16 r2 q18 g4^24 *51 [ g+16 r16 ]3 r8 g+16 r8. q4 g+4 r4
+I   q1 g16 r8. l16 *20 *27
+I   *20 *29
+I   *20 *27
+I   *20
+I   *29
+I   *20 *44
+I   q7 g4^24 *3 x12 v98 q1 g16 r16 r4 q18 g4^24 *1 x%43 r4
+I   v98 q7 g4^24 *3 x12 v98 q1 g16 r16 r4 q18 g4^24 *1 x%43 r4 r4 v98 q1 *35
+I   r q4 g r a q1 l16 a r a r8. [ a16
+I   r16 ]3 q4 g4 q1 l16 g r g r8. [ g16 r16 ]3 [ q4 >e4 q1 <a16 r16 ]3 q4 >e4 r8 q1 e16 r8. d16 r8. r4 < *35
+I   r
+I   q4 g r q7 a4^24 *3 x12 v98 q1 a16 r16 r2 q7 a4^24 *3 x12 v98 q1 g16 r16 r2 q18 g4^24 *51
+I   [ g+16 r16 ]3 l16 r r g+ r r r q4 g+4 q1 [ e16 r16 q2 e8 r8 q1 l16 e r e r8. ]2 l16 e r >c r <e [ r8. *53
+I   ]2 r8. l16 f r f *43 ]2 l16 d r d *43
+I   ]2 d16 r8. [ e16 r8. e16 r16 q2 e8 r8 q1 e16 r16 ]2 e16 r8. l16 e r e r f4&[ *53
+I   r8. ]2 l16 f r f *43 ]2 l16 d r d r d r8. q2 >c8 r8 q1 <g
+I   r g r f r q2 g8 r4 g8&{g32a}&a8.^32&{a32g}&g16. g8 r4. r4 q1 g r8. *20
+I   *27
+I   *20 *29
+I   *20
+I   *44 [ q7 g4^24 *3 x12 v98 q1 g16 r16
+I   r4 q18 g4^24 *1 x%43 r4 v98 ]2 q2
+
+; K - ADPCM-B
+K   C96 p3 D82 @30 v245 o1 g4. g8 @9 g4 @30 g4 g2 @11 g2 [ *10 ]3 L *54 [ *10 ]3 *11
+K   *54 [ *10 ]7 *11 [ *10 ]3 *11 *12 *10 *10
+
+; F - SSG 3 / Tempo
+F   C96 L t222 r16. r96 t223 r16. r96
+
+; Shared phrases
+#*13{g r a r r4 a8&{a32b}&b3^96&q4 {b32a}&a8.^32}
+#*14{f r g r g r q4 a4 q1 g r g r a r a r q4 b4 q1 g r8. g8&q4 {g32a}&a8.^32 q1 a r r4 a r8. a r8. l4 r q4 b}
+#*15{r >c r r4 c8&{c32d}&d3^96&q4 {d32c}&c8.^32}
+#*16{b r b r q4 >c4 q1 <b r b r >c r c r q4 d4 q1 <b r8. a+8&q4 {a+32>c}&c8.^32 q1 c r r4 c r8. c r8. l4 r q4}
+#*17{q2 l8 g r g r g r q7 a4^24 *3 x12 v98 q1 a16 r16 r4 q18 a4^24 *1 x%43 r4 v98 q7 >c4^24 *3 x12 v98 q1 c16}
+#*20{f r g r r4 g8&{g32a}&a3^96&q4 {a32g}&g8.^32}
+#*23{q3 <a4. q1 a8 r4 >g8 v112 q3 a4. v110 q2 l4 g e}
+#*24{c r c r8. c r <b r >c r q4 <b4 q1 b r b r8. b r a r b r q4 >a4 q1 c r q4 g4 q1 c r q4 f4 q1 c r q4 g4 r8}
+#*25{r c r <b r q7 >c4^24 *3 x12 v99 q1 c16 r16 r4 q18 c4^24 *1 x%43 r4 v99 q7 e4^24 *3 x12 v99 q1 e16 r16 r4}
+#*26{q9 >c4^24 *2 x16.^48 r8 v98 q4 c4 q2 <a8 q9 a4^24 *2 x16.^48 v98}
+#*27{q1 g r g [ r16 e16 ]3 r16 r4 q4 f4 q1 l16 f r g r r4. r4 <b r8. >c r8. g r8.}
+#*29{q1 g r g r r4 c r8. d r8. r4 e r r4 q7 f4^24 *3 x12 v98 q1 f r8. r4 g r8.}
+#*30{q9 e4^24 *2 x16.^48 v99 q4 d4 <b4 q9 >d4^24 *2 x16.^48 v99 q2 l8 d}
+#*32{d r e q1 l16 e r e r8. e r d r e r q4 d4 q1 d r d r8. d r c r d r q4 >c4 q1 <e r q4 b4 q1 e r q4 a4 q1 e}
+#*33{<e >d c <b e q8 b2. q3 >c q8 c2. q3 <a a g a >c q4 <b4. a4. q3 g q10 e1 r2 q5 g2 q4 f4. q1 f8 r d8 c8 q5}
+#*34{q3 e g q5 a2 e2 q3 d q1 c8 r4. q10 g1 q1 g8 g8 q3 g f e d e q1 c8 q15 c2&c1 r8 q3 a q1 g8 g1&g8 q5 b2 q4}
+#*35{[ c16 r16 ]4 q4 d4 q1 [ d16 r16 ]4 q4 e4 q1 e16 r8. f8&q4 {f32g}&g8.^32 q1 g16 r16 r4 g16 r8. g16 r8. l4}
+#*36{e4^24 *3 x12 v99 q1 d16 r16 r2 q7 d4^24 *3 x12 v99 q1 c16 r16 r2 q18 d4^24 *1 x%43 v99 q1 [ e16 r16 ]3}
+#*37{[ c16 r16 q2 c8 r8 q1 l16 c r d r8. ]2 l16 c r c r}
+#*38{q1 > l8 a g f q2 e4 q4 d2 q2 c4 <g4 q3 f4. q1 >f e d q2 c4 q4 <a2 f2 q3 g4. q1 >g f e q2 d4 q4}
+#*39{r16 r4 q18 <b4^24 *1 x%43 r4 r4 v98 q1 l16 f r}
+#*40{<b2 q3 >g a q8 g2. q1 e8 g8 q5 >c2 <b2 q4 a4. >c4. q3 d q4 d4. e4. q3 c q10 d1 q5 e2}
+#*41{a16 r16 q2 a8 r8 q1 l16 a r a}
+#*42{q3 o3 a g a q4 >c4. d4. q3 <a q5 >e2 d2 q3 c q8 g2. q4 g4. q1 d8 q15 e2&e1 r1 r2}
+#*43{r d4&[ d16 r16 q2 d8 r8 q1 l16 d r d r8.}
+#*44{q9 f4^24 *2 x16.^48 r8 r4 r8 v98 g4^24 *2 x16.^48 v98 q2 l8 e r e r e r}
+#*45{b16 r16 q2 b8 r8 q1 l16 b r >d r8.}
+#*46{l16 a r a r g4&[ g16 r16 q2 g8 r8 q1 l16 g r g r8.}
+#*47{q18 d4^24 *1 x%43 r4 r4 v99 q1 < l16 a r a r}
+#*48{>g8 v112 q3 a4. v110 q2}
+#*49{q1 a r8. f r8. r4 <f r}
+#*50{r q4 b4 r8 q1 >c r8. <a r8. r4 <a r a r}
+#*51{*1 x%43 v98 q1}
+#*52{*4 *5 *6 *7 *8 *9 q9 g1 q4 >e2 e2}
+#*53{f16 r16 q2 f8 r8 q1 l16 f r f}
+#*54{[ *10 ]3 *11 *12 [ *10 ]9 *11}
+#*55{c q4 < l2 a b >c q2 d4 <g4}

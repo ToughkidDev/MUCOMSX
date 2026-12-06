@@ -1,0 +1,116 @@
+#mucom88 1.7
+#title Boss
+#composer Shinichi Sakamoto
+#author ToughkidCST
+#comment Wonder Boy III - Monster Lair (Sega System 16B arcade, Westone 1988)
+#voice WB3.DAT
+#pcm WB3.BIN
+#CarrierCorrection Yes
+; 1 clock = 4 driver ticks = 20.352 ms (timer A), C48 = whole note
+
+; A - FM 1
+A   t185 C48 vm2 @8 K-12 M29,3,5,2 D-3 v105 o4
+A   [ a4 *15 < ]2 a4 *15 d2 {d%5e}&e4.^48 *1
+A   L
+A   v104
+A   *1 *1
+A   *1 v108 <a4 *15
+A   d4. c4. d4 K0 v102 < l12 a g a >c <a >c d c d e d e a g a g e
+A   d l16 d e c <a >c d <g8 > *16 *4
+A   d8. c4 @12 M0,1,15,2 D12 [ v95 q0 >c4. *7
+A   ]2 K12 M29,3,5,2 D-3 v99 c24 q0 d48 q1 e24 q0 f48 a8 g4
+A   l8 *14 *5
+A   e4 q0 <a *3
+A   a6 >c6 d r l6 *2
+A   *17 @8 K-12 v105
+
+; B - FM 2
+B   C48 vm2
+B   r1. r2 r1. r2 r1. r2 r1. r2
+B   L
+B   @12 K12 M0,2,10,2 D7 v93 o5
+B   e4. *13 q1 c1 <f+2 g+2 [ q0 >e4. *13
+B   q1 c1 <f+2 g+2 ]2 v97 q0 >e4. *13 r1. r2 @8 K0
+B   M0,1,16,2 D13 v102 *16 *4
+B   d8. c4 @12 v95 *10
+B   v90 *10 K12 v94 q1
+B   c24 q0 d48 q1 e24 q0 f48 a g4 *14 *5
+B   e4 q0 <a *3
+B   a6
+B   >c6 d r l6 *2
+B   *17
+B   K0 MF0 D0
+
+; C - FM 3
+C   C48 vm2
+C   r1. r2 r1. r2 r1. r2 r1. r2
+C   L
+C   @12 K12 M0,2,13,2 D8 v93 o6
+C   c4. *7 [ q0 >c4. *7
+C   ]2 q0 >c4. c4. c4 <b4. b4. >c8 <b8 q2 a1.^2 @8 K-12
+C   M29,3,7,2 D-4 v103 q0 *8
+C   [ v105 l1 e g a d2 e2 ]2 [ v103 *8
+C   ]2 K0 MF0 D0
+
+; H - FM 4
+H   C48 vm2
+H   r1. r2 r1. r2 r1. r2 r1. r2
+H   L
+H   @12 K12 M0,2,8,2 D6 v93 o5
+H   a4. *11 [ <a4. *11
+H   ]2 <a4. a4. <a4 >g4. g4. a8
+H   g8 q2 f1.^2 @8 K-12 M29,3,4,2 D-3 v103 q0 [ <a4 a4 >c2 ]3 *12
+H   [ v105 o4 l1 a >c d < l8 f+ a >c d <g+
+H   b >d e ]2 [ v103 o4 a4 a4 >c2 <a4 a4 >c2 <a4 a4 >c2 *12
+H   ]2 K0 MF0 D0
+
+; I - FM 5
+I   C48 vm2
+I   [ r8 r8 r4 ]14 r1
+I   L
+I   @13 K-12 M29,3,8,2 D-5 v113 q2 o4
+I   *6
+I   [ *6
+I   ]2 a4 q1 g8 q2 e4 q1
+I   g8 q2 a4 >g4 q1 l8 e d e d c <g a a v111 q2 >a4 v113 q1 <a r v111 q2 >a4
+I   [ q1 <a8 a8 *9 >a4 ]4 v113 c4 c4 v115 q1 l8 d
+I   c <b g [ v113 [ a8 a8 v111 *9 >a4 v113 q1 <
+I   ]2 a8 a8 v111 *9 > l4 a v113 c c v115 q1 l8 d
+I   c <b g ]7 K0 MF0 D0 q0
+
+; K - ADPCM-B
+K   C48 p3 D82 @31 v245 o1
+K   g4 @25 g4 [ @31 g4 @25 g4 ]5 @22 l8 g g @25 g g @10 v121 g v172 g v206 g
+K   v245 g
+K   L
+K   [ @31 g8 @25 g8 @10 l4 g @31 g @10 g @31 g @10 g8 @31 g g8 @10 g ]3 [
+K   @31 g4 @10 g4 ]2 v84 l8 g g v121 g g @18 v172 g g @15 v245 g g @10
+
+; G - Rhythm
+G   C48 v63,0,0,15,8,0,0 @8
+G   [ c8 c8 c4 ]14 @4 c1
+
+; F - SSG 3 / Tempo
+F   C48
+F   L
+F   t185
+F   r8. r24 t186 r8.
+
+; Shared phrases
+#*1{[ <a4 g8 a4 > l8 c d c ]3 d2 {d%5e}&e4.^48}
+#*2{d e g [ f+12 a12 ]3 l6 g e d < l12 a g a >c <a >c d+ e e f+ g g a a a a g e d c <a g a >c d e d d e d l6}
+#*3{>d q1 d4 q0 <a >c4 <a4 g e d e l12 r >d c <a >c d e4 d4 [ l12 e g a ]4 > l12 c <a g a g e d c <a >c <a g}
+#*4{d c <a >c < l8 g a >c <a >c16 d8. c4 [ l12 e g a g e d ]4 l12 e g a g a >c <b4 e e g < l8 g a >c <a >c16}
+#*5{<b24 q0 >c48 d c4 < l12 a g a >c <a >c d c d e d e a4 a4 l8 g e c <a >c q1 c4 q0 <a >d q1 d4 q0 <a >e q1}
+#*6{a4 q1 g8 q2 e4 q1 g8 q2 a4 q3 >c4. q4 <a2 r8 q2 a4 q1 g8 q2 e4 q1 g8 q2 l4 a >d d v115 e v113 <g}
+#*7{c4. c4 <b4. b4. >c8 <b8 q1 a1 d2 e2}
+#*8{[ e4 e4 g2 ]3 a4. g4. a8 a8 [ e4 e4 g2 ]3 l8 e d c <a >d4 c4}
+#*9{q2 >a4 v113 q1 <a8 r8 v111 q2}
+#*10{a4. a4. a4 g4. g4. a g q1 f+1 q0 <a a >c d <b b >d e}
+#*11{a4. a4 g4. g4. a8 g8 q1 f1 q0 l8 a a >c d <b b >d e}
+#*12{d4. c4. d8 d8 [ <a4 a4 >c2 ]3 l8 r r r r <a4 g4}
+#*13{e4. e4 d4. d4. e8 d8}
+#*14{e d c <a g a >c <a q1 g24 q0 >a48 q1}
+#*15{g8 a4 > l8 c d c}
+#*16{[ l12 e g a g e d ]5 e6 l12}
+#*17{d c <a l12 e g a g d >c <a2}

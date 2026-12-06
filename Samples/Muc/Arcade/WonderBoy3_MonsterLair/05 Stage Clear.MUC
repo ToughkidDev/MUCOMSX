@@ -1,0 +1,57 @@
+#mucom88 1.7
+#title Stage Clear
+#composer Shinichi Sakamoto
+#author ToughkidCST
+#comment Wonder Boy III - Monster Lair (Sega System 16B arcade, Westone 1988)
+#voice WB3.DAT
+#pcm WB3.BIN
+#CarrierCorrection Yes
+; 1 clock = 2 driver ticks = 8.768 ms (timer A), C96 = whole note
+
+; A - FM 1
+A   t225 C96 vm2 @1 *2
+A   *4
+
+; B - FM 2
+B   C96 vm2 @2 *3
+B   *1
+B   r c
+
+; C - FM 3
+C   C96 vm2 @3 D-4
+C   [ v93 q1 o5 l8 e r v96 e e r v99 e e r v102 f r v105 f f r v108 f f r ]2
+C   v93 *5 g r v105 g g r v108 g g r v93 g r
+C   v96 g v99 g r v102 a v105 b r v108 g r r r g
+
+; H - FM 4
+H   C96 vm2 @3 D-5
+H   [ v93 q1 o5 *5 a r v105 a a r v108 a a r ]2
+H   v93 l8 b r v96 b b r v99 b b r v102 b r v105 b b r v108 b b r v93 b r
+H   v96 b v99 b r v102 >c v105 d r v108 c r r r c
+
+; I - FM 5
+I   C96 vm2 @4 *2
+I   *4
+
+; J - FM 6
+J   C96 vm2 @5 *3
+J   *1
+J   r c
+
+; K - ADPCM-B
+K   C96 p3 D82 @31 v245 o1
+K   *6 [ @31 *6 ]6 g2 g8
+
+; F - SSG 3 / Tempo
+F   C96
+F   L
+F   t225
+F   r12 t226 r8
+
+; Shared phrases
+#*1{>c r <g a b q3 >c4 c4 q6 <g2 q3 f4 q1 f >c r c <b a q3 l4 g g >d r <g q1 l8 g >d r d e f q3 l4 g f e d c}
+#*2{M69,7,8,2 D-5 [ v106 o5 l8 c r e g r e g r f r a >c r <a >c r ]2 l8 c d <b >c v108 <a b g a >c v106 d <b}
+#*3{D-3 v114 q3 o4 c4 c4 q6 <g2 q3 f4 q1 l8 f}
+#*4{>c v108 <a b g a g4 g+ a r a+ b r >c}
+#*5{l8 g r v96 g g r v99 g g r v102}
+#*6{g4 @10 g8 @31 g4 g8 @10 g4}

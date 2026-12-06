@@ -1,0 +1,43 @@
+#mucom88 1.7
+#title Game Over
+#composer Shinichi Sakamoto
+#author ToughkidCST
+#comment Wonder Boy III - Monster Lair (Sega System 16B arcade, Westone 1988)
+#voice WB3.DAT
+#pcm WB3.BIN
+#CarrierCorrection Yes
+; 1 clock = 2 driver ticks = 10.688 ms (timer A), C96 = whole note
+
+; A - FM 1
+A   t218 C96 vm2 @5 D-5 v113 q7 o3
+A   a4. q2 > l8 e d c <b a q7 f4. q2 >d q5 l4 c <b g g g g q3 a6 q2 a12 q10
+A   a2
+
+; B - FM 2
+B   C96 vm2 @1 M5,3,9,2 D-5 v111 *2
+
+; C - FM 3
+C   C96 vm2
+C   r8 @1 M5,3,8,2 D-4 v111 *1
+
+; H - FM 4
+H   C96 vm2 @11 M5,3,9,2 D-5 v103 *2
+
+; I - FM 5
+I   C96 vm2
+I   r8 @11 M5,3,8,2 D-4 v103 *1
+
+; K - ADPCM-B
+K   C96 p3 D82 @31 v245 o1 l8
+K   g @25 g g g @20 g4 @25 g g g @31 g4. @21 g2 @4 v242 l12 g g g @3 v245 g+
+K   g+ g+ @2 g g g @1 a a a @9 g6 g g g g
+
+; F - SSG 3 / Tempo
+F   C96
+F   L
+F   t218
+F   r24 r96 t219 r2. r8. r96
+
+; Shared phrases
+#*1{q10 o5 l4 e b b e c c c c8&q3 c12 q6 l6 g b d b d q3 g12 q6 >d q3 d12 c+4&q19 c+2}
+#*2{q10 o4 l4 a >a >c <a f >c <b a q6 l6 b d g >c <g e a q3 a12 a4&q19 a2}
