@@ -12,21 +12,38 @@
 ; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
 ; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
 
-A C32l16t34@6v15D-4o5d+<a+>cd+8<a+>c<a+>e<a+>ce8<a+>c<a+>f<a+>cfg<a+>cgd+r8.
-A >d+8
+; A - OPNA FM 1
+A   C32 l16 t34 @6 v15 D-4 o5
+A   d+ <a+ >c d+8 <a+ >c <a+ >e <a+ >c e8 <a+ >c <a+ >f <a+ >c f g <a+ >c g
+A   d+ r8. >d+8
 
-B C32l16@11v15D-4o5grgrg8rgrgrgg4g+rg+rffr8gr8.>g8
+; B - OPNA FM 2
+B   C32 l16 @11 v15 D-4 o5
+B   g r g r g8 r g r g r g g4 g+ r g+ r f f r8 g r8. >g8
 
-C C32l16@11v15D-4o6d+rd+rd+8rereree4frfrddr8d+r8.>d+8
+; C - OPNA FM 3
+C   C32 l16 @11 v15 D-4 o6
+C   d+ r d+ r d+8 r e r e r e e4 f r f r d d r8 d+ r8. >d+8
 
-H C32l16@11v15D-4o5a+ra+ra+8r>c+rc+rc+c+4crcr<a+a+r8a+r8.>a+8
+; H - OPNA FM 4
+H   C32 l16 @11 v15 D-4 o5
+H   a+ r a+ r a+8 r >c+ r c+ r c+ c+4 c r c r <a+ a+ r8 a+ r8. >a+8
 
-I C32l16@9v15D-4o3d+8.<a+8.>c8e8.<a+8.>c8frfra+a+r8d+r8.a+8
+; I - OPNA FM 5
+I   C32 l16 @9 v15 D-4 o3
+I   d+8. <a+8. >c8 e8. <a+8. >c8 f r f r a+ a+ r8 d+ r8. a+8
 
-J C32l16@11v15D0o5d+<a+>cd+8<a+>c<a+>e<a+>ce8<a+>c<a+>f<a+>cfg<a+>cgd+r8.>d+8
+; J - OPNA FM 6
+J   C32 l16 @11 v15 D0 o5
+J   d+ <a+ >c d+8 <a+ >c <a+ >e <a+ >c e8 <a+ >c <a+ >f <a+ >c f g <a+ >c g
+J   d+ r8. >d+8
 
-G C32l16v63,23,18,23,4,17,13@32cc8cc8ccc8c8cc8.c8.c32c32c4
+; G - OPNA rhythm
+G   C32 l16 v63,23,18,23,4,17,13 @32
+G   c c8 c c8 c c c8 c8 c c8. c8. c32 c32 c4
 
-K C32l32p3v96o1@1D8447[c+%5rc+16c+8v52@2c+8v96@1]2c+8v52@2c+8v96@1c+16v52@2c+%5
-K rv96@1c+%5r16.v52@2c+%5
+; K - OPNA ADPCM-B
+K   C32 l32 p3 v96 o1 @1 D8447
+K   [ c+%5 r c+16 c+8 v52 @2 c+8 v96 @1 ]2 c+8 v52 @2 c+8 v96 @1 c+16 v52 @2
+K   c+%5 r v96 @1 c+%5 r16. v52 @2 c+%5
 

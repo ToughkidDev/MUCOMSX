@@ -16,32 +16,87 @@
 ; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
 ?IU0={33,34,5,4,226,78,18,4}
 
-A C64l16t117@8v15D-4o1g1&g%96L@6v15D-3o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+
-A >cr8c<a+>cr8.cc<a+>crcdd+d8cdc8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8
-A c8d8fg%68r1
+; A - OPNA FM 1
+A   C64 l16 t117 @8 v15 D-4 o1
+A   g1&g%96
+A   L
+A   @6 v15 D-3 o4
+A   g f g r8 g f g r8. g g f g r g a a+ >c8 <a+ a g8 a g4. >c <a+ >c r8 c <a+
+A   >c r8. c c <a+ >c r c d d+ d8 c d c8 <a+ >c <a+8 a a+ >c <a g a r8 a g a
+A   r8. a a g a r a+8 a8 >c8 <a+8 >d8 c8 d8 f g%68 r1
 
-B C64l16@8v15D-4o4g1&g%96L@23v15D-4o4[a+a+r4a+a+r4a+a+r8]2>[ddr4ddr4ddr8]2[ccr4
-B ccr4ccr8]2<[a+a+r4a+a+r4a+a+r8]2
+; B - OPNA FM 2
+B   C64 l16 @8 v15 D-4 o4
+B   g1&g%96
+B   L
+B   @23 v15 D-4 o4
+B   [ a+ a+ r4 a+ a+ r4 a+ a+ r8 ]2 >
+B   [ d d r4 d d r4 d d r8 ]2
+B   [ c c r4 c c r4 c c r8 ]2 <
+B   [ a+ a+ r4 a+ a+ r4 a+ a+ r8 ]2
 
-C C64l16@8v15D-4o5d1&d%96L@23v15D-4o5[aar4aar4aar8]2>[ccr4ccr4ccr8]2<[aar4aar4a
-C ar8]4
+; C - OPNA FM 3
+C   C64 l16 @8 v15 D-4 o5
+C   d1&d%96
+C   L
+C   @23 v15 D-4 o5
+C   [ a a r4 a a r4 a a r8 ]2 >
+C   [ c c r4 c c r4 c c r8 ]2 <
+C   [ a a r4 a a r4 a a r8 ]4
 
-H C64l16@8v15D-4o4a+1&a+%96L@23v15D-4o5[ddr4ddr4ddr8]2[d+d+r4d+d+r4d+d+r8]2>[dd
-H r4ddr4ddr8]2<[ddr4ddr4ddr8]2
+; H - OPNA FM 4
+H   C64 l16 @8 v15 D-4 o4
+H   a+1&a+%96
+H   L
+H   @23 v15 D-4 o5
+H   [ d d r4 d d r4 d d r8 ]2
+H   [ d+ d+ r4 d+ d+ r4 d+ d+ r8 ]2 >
+H   [ d d r4 d d r4 d d r8 ]2 <
+H   [ d d r4 d d r4 d d r8 ]2
 
-I C64l16@8v15D-4o4a1&a%96L@9v15D-4[o3g>g]14<gga+b[o4c>c]14<cc<gf+[o3f>f]14<f>f
-I <f+>f+[<g>g]16
+; I - OPNA FM 5
+I   C64 l16 @8 v15 D-4 o4
+I   a1&a%96
+I   L
+I   @9 v15 D-4
+I   [ o3 g >g ]14 <g g a+ b [ o4 c >c ]14 <c c <g f+
+I   [ o3 f >f ]14 <f >f <f+ >f+
+I   [ <g >g ]16
 
-J C64l16@8v15D-4o2g1&g%96L@11v15D1o4gfgr8gfgr8.ggfgrgaa+>c8<a+ag8ag4.>c<a+>cr8c
-J <a+>cr8.cc<a+>crcdd+d8cdc8<a+>c<a+8aa+>c<agar8agar8.aagara+8a8>c8<a+8>d8c8d8f
-J g%68r1
+; J - OPNA FM 6
+J   C64 l16 @8 v15 D-4 o2
+J   g1&g%96
+J   L
+J   @11 v15 D1 o4
+J   g f g r8 g f g r8. g g f g r g a a+ >c8 <a+ a g8 a g4. >c <a+ >c r8 c <a+
+J   >c r8. c c <a+ >c r c d d+ d8 c d c8 <a+ >c <a+8 a a+ >c <a g a r8 a g a
+J   r8. a a g a r a+8 a8 >c8 <a+8 >d8 c8 d8 f g%68 r1
 
-MSXA C64l1?IU0v11D-1o3g%96&gL[r]7r[r]7r
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C64 l1 ?IU0 v11 D-1 o3
+MSXA   g%96&g
+MSXA   L
+MSXA   [ r ]7 r [ r ]7 r
 
-G C64l16r1r1r2Lv63,23,18,23,4,17,13[@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8ccc]7@4c
-G @8ccc@4c@8cccc@16cccc[ccc@4c@8ccc@4c@8ccc@4c32@8c32ccc@4c@8]7ccc@16[c]11c8cc8
+; G - OPNA rhythm
+G   C64 l16
+G   r1 r1 r2
+G   L
+G   v63,23,18,23,4,17,13
+G   [ @4 c @8 c c c @4 c @8 c c c @4 c32 @8 c32 c c c @4 c @8 c c c ]7 @4 c
+G   @8 c c c @4 c @8 c c c c @16 c c c c
+G   [ c c c @4 c @8 c c c @4 c @8 c c c @4 c32 @8 c32 c c c @4 c @8 ]7 c c c
+G   @16 [ c ]11 c8 c c8
 
-K C64l16p3o1D8447r1r1[v52@2c+v96@1c+]2v52@2c+[c+32]6Lp3v96o1@1D8447[[c+c+
-K v52@2c+v96@1c+]3[c+v52@2c+v96@1]2]7[c+c+v52@2c+v96@1c+]2c+v52@2[c+]7[v96@1[c+
-K c+v52@2c+v96@1c+]3c+v52@2c+v96@1c+v52@2c+]7[c+]9[v96@1c+c+v52@2c+]2v96@1c+
+; K - OPNA ADPCM-B
+K   C64 l16 p3 o1 D8447
+K   r1 r1 [ v52 @2 c+ v96 @1 c+ ]2 v52 @2 c+
+K   [ c+32 ]6
+K   L
+K   p3 v96 o1 @1 D8447
+K   [ [ c+ c+ v52 @2 c+ v96 @1 c+ ]3
+K   [ c+ v52 @2 c+ v96 @1 ]2 ]7
+K   [ c+ c+ v52 @2 c+ v96 @1 c+ ]2 c+ v52 @2
+K   [ c+ ]7 [ v96 @1 [ c+ c+ v52 @2 c+ v96 @1 c+ ]3 c+ v52 @2 c+ v96 @1 c+
+K   v52 @2 c+ ]7 [ c+ ]9 [ v96 @1 c+ c+ v52 @2 c+ ]2 v96 @1 c+
 
