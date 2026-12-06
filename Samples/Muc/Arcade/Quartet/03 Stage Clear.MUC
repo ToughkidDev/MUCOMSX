@@ -16,21 +16,37 @@
 ; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
 ?IU0={14,33,63,0,114,158,82,8}
 
-A C48l6t140@11v15D-4o6d+2d+d+d+d1c4.o4c8o6d+d+d<a+2.
+; A - OPNA FM 1
+A   C48 l6 t140 @11 v15 D-4 o6
+A   d+2 d+ d+ d+ d1 c4. o4 c8 o6 d+ d+ d <a+2.
 
-B C48l6@11v15D-4o6c2ccc<a+1g+4.o3g+8o6cc<a+g2.
+; B - OPNA FM 2
+B   C48 l6 @11 v15 D-4 o6
+B   c2 c c c <a+1 g+4. o3 g+8 o6 c c <a+ g2.
 
-C C48l6r8@12v15D-4o6g2gg+a+f1d+4.d+8g+gfd+2.
+; C - OPNA FM 3
+C   C48 l6
+C   r8 @12 v15 D-4 o6 g2 g g+ a+ f1 d+4. d+8 g+ g f d+2.
 
-H C48l6r8@12v15D-4o6d+2d+d+d+d1c4.o4c8o6d+d+d<a+2.
+; H - OPNA FM 4
+H   C48 l6
+H   r8 @12 v15 D-4 o6 d+2 d+ d+ d+ d1 c4. o4 c8 o6 d+ d+ d <a+2.
 
-I C48l6r8@12v15D-4o6c2ccc<a+1g+4.o3g+8o6cc<a+g2.
+; I - OPNA FM 5
+I   C48 l6
+I   r8 @12 v15 D-4 o6 c2 c c c <a+1 g+4. o3 g+8 o6 c c <a+ g2.
 
-J C48l16@2v15D-4o3g+4.g+g+g+6g+6g+6g4.ggg2f4.ffa+6a+6a+6d+2.
+; J - OPNA FM 6
+J   C48 l16 @2 v15 D-4 o3
+J   g+4. g+ g+ g+6 g+6 g+6 g4. g g g2 f4. f f a+6 a+6 a+6 d+2.
 
-MSXA C48l6?IU0v11D-1o6g2gD-3g+D-2a+D-3f1d+4.d+8g+D-1gD-3fd+2.
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C48 l6 ?IU0 v11 D-1 o6
+MSXA   g2 g D-3 g+ D-2 a+ D-3 f1 d+4. d+8 g+ D-1 g D-3 f d+2.
 
-K C48l12p3v64o1@21D8447c+6v99@20c+v64@21c+c+c+c+6c+6c+6v99@20c+6c+v64@21c+4
-K v99@20c+6c+v64@21c+c+c+c+v99@20c+c+v64@21c+v99@20c+v64@21c+v62@22c+6v60@23c+6
-K @24c+6v64@21c+%17
+; K - OPNA ADPCM-B
+K   C48 l12 p3 v64 o1 @21 D8447
+K   c+6 v99 @20 c+ v64 @21 c+ c+ c+ c+6 c+6 c+6 v99 @20 c+6 c+ v64 @21 c+4
+K   v99 @20 c+6 c+ v64 @21 c+ c+ c+ c+ v99 @20 c+ c+ v64 @21 c+ v99 @20 c+
+K   v64 @21 c+ v62 @22 c+6 v60 @23 c+6 @24 c+6 v64 @21 c+%17
 

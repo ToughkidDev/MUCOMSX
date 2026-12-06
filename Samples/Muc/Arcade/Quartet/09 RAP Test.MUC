@@ -13,30 +13,35 @@
 ; K = FM drums of ch0 (YM2151 render) + N7751 samples -> ADPCM-B
 ; G = drums that K cannot take -> YM2608 rhythm: kick=BD snare=SD toms=TOM
 
-A C192l16t227L[r2]12@2v15D-4o4[dddr>drc<grgg+8aa+>cc+<dddr>drc<grga>c<agfg]2
-A [r2]8
+; A - OPNA FM 1
+A   C192 l16 t227 L [ r2 ]12 @2 v15 D-4 o4 [ d d d r >d r c <g r g g+8 a a+ >c c+ <d d d r >d r c <g r g a >c <a g f g ]2
+A   [ r2 ]8
 
-B C192l32Lr2r2r2r2r%1@13v15D-4o7[a+%1b%1a+%1a%1]4[a+%1b%1ra+%1b%1a+%1a%1]2a+%1
-B b%1r>d+%1e%1d+%1d%1d+%1e%1r[d+%1e%1d+%1d%1]6<[[a+%1b%1a+%1a%1]4a+%1b%1r]2a+%1
-B b%1a+%1a%1a+%1b%1r>[d+%1e%1d+%1d%1]4d+%1e%1r[d+%1e%1d+%1d%1]4d+%1e%1r%5[r%1
-B v15D-4o7[a+%1b%1a+%1a%1]4[a+%1b%1ra+%1b%1a+%1a%1]2a+%1b%1r>d+%1e%1d+%1d%1d+%1
-B e%1r[d+%1e%1d+%1d%1]6<[[a+%1b%1a+%1a%1]4a+%1b%1r]2a+%1b%1a+%1a%1a+%1b%1r
-B >[d+%1e%1d+%1d%1]4d+%1e%1r[d+%1e%1d+%1d%1]4d+%1e%1r%5]2r%1<[a+%1b%1a+%1a%1]3
-B >[[d+%1e%1d+%1d%1]3r16[d+%1e%1d+%1d%1d+%1e%1r]2]2[d+%1e%1d+%1d%1]3r16d+%1e%1
-B d+%1d%1d+%1e%1r[d+%1e%1d+%1d%1]3r16[d+%1e%1d+%1d%1]3[r2]16r%11
+; B - OPNA FM 2
+B   C192 l32 L r2 r2 r2 r2 r%1 @13 v15 D-4 o7 [ a+%1 b%1 a+%1 a%1 ]4 [ a+%1 b%1 r a+%1 b%1 a+%1 a%1 ]2 a+%1
+B   b%1 r >d+%1 e%1 d+%1 d%1 d+%1 e%1 r [ d+%1 e%1 d+%1 d%1 ]6 < [ [ a+%1 b%1 a+%1 a%1 ]4 a+%1 b%1 r ]2 a+%1
+B   b%1 a+%1 a%1 a+%1 b%1 r > [ d+%1 e%1 d+%1 d%1 ]4 d+%1 e%1 r [ d+%1 e%1 d+%1 d%1 ]4 d+%1 e%1 r%5 [ r%1
+B   v15 D-4 o7 [ a+%1 b%1 a+%1 a%1 ]4 [ a+%1 b%1 r a+%1 b%1 a+%1 a%1 ]2 a+%1 b%1 r >d+%1 e%1 d+%1 d%1 d+%1
+B   e%1 r [ d+%1 e%1 d+%1 d%1 ]6 < [ [ a+%1 b%1 a+%1 a%1 ]4 a+%1 b%1 r ]2 a+%1 b%1 a+%1 a%1 a+%1 b%1 r
+B   > [ d+%1 e%1 d+%1 d%1 ]4 d+%1 e%1 r [ d+%1 e%1 d+%1 d%1 ]4 d+%1 e%1 r%5 ]2 r%1 < [ a+%1 b%1 a+%1 a%1 ]3
+B   > [ [ d+%1 e%1 d+%1 d%1 ]3 r16 [ d+%1 e%1 d+%1 d%1 d+%1 e%1 r ]2 ]2 [ d+%1 e%1 d+%1 d%1 ]3 r16 d+%1 e%1
+B   d+%1 d%1 d+%1 e%1 r [ d+%1 e%1 d+%1 d%1 ]3 r16 [ d+%1 e%1 d+%1 d%1 ]3 [ r2 ]16 r%11
 
-C C192l16@14v15D2o5[c+8c+8c+c+8c+]2@15v15D-4d+8d+d+d+d+8d+d+8d+8d+d+8d+[r2]8
-C [d+8d+d+a+a+8d+8d+8d+a+8a+8]3d+a+8a+a+a+8a+a+a+8a+a+8a+a+[r2]8L
-C @15v15D-4o5[d+8d+8d+d+8d+]2d+8d+d+d+d+8d+d+8d+8d+d+8d+[r2]8[d+8d+d+a+a+8d+8
-C d+8d+a+8a+8]3d+a+8a+a+a+8a+a+a+8a+a+8a+a+[r2]8
+; C - OPNA FM 3
+C   C192 l16 @14 v15 D2 o5 [ c+8 c+8 c+ c+8 c+ ]2 @15 v15 D-4 d+8 d+ d+ d+ d+8 d+ d+8 d+8 d+ d+8 d+ [ r2 ]8
+C   [ d+8 d+ d+ a+ a+8 d+8 d+8 d+ a+8 a+8 ]3 d+ a+8 a+ a+ a+8 a+ a+ a+8 a+ a+8 a+ a+ [ r2 ]8 L
+C   @15 v15 D-4 o5 [ d+8 d+8 d+ d+8 d+ ]2 d+8 d+ d+ d+ d+8 d+ d+8 d+8 d+ d+8 d+ [ r2 ]8 [ d+8 d+ d+ a+ a+8 d+8
+C   d+8 d+ a+8 a+8 ]3 d+ a+8 a+ a+ a+8 a+ a+ a+8 a+ a+8 a+ a+ [ r2 ]8
 
-G C192l16Lv63,22,19,31,31,19,31r2r2r2r2[@1cc4.c8cc8@2c4]3@1cc8.[@2c8.@1c8cc8
-G @2c4@1ccc8]6@2c8.@1c8cc8@2c2r2r2r2r4
+; G - OPNA rhythm
+G   C192 l16 L v63,22,19,31,31,19,31 r2 r2 r2 r2 [ @1 c c4. c8 c c8 @2 c4 ]3 @1 c c8. [ @2 c8. @1 c8 c c8
+G   @2 c4 @1 c c c8 ]6 @2 c8. @1 c8 c c8 @2 c2 r2 r2 r2 r4
 
-K C192l16Lp3v114o1@17D8447[c+12r%68c+@18c+@17c+c+c+c+12r6]2[c+12r24v99@20c+8
-K v64@21c+8.v114@17c+@18c+@17c+c+c+c+12r24v99@20c+8v114@17]3c+12r24v99@20c+
-K v114@17[c+12r%20]3[c+12r24v99@20c+8v114@17c+c+c+c+c+12r%20c+@18c+@17c+c+c+]4
-K c+12r24v99@20c+8v114@1c+4@2c+%40r24@3c+%35r%13@17c+12r24v99@20c+8v114@4c+4
-K @5c+%38r%10@6c+4@17c+12r24v99@20c+8v114[@17c+c+@2c+c+]2@3c+c+c+c+c+@18c+@3c+
-K @17c+@1[c+]8c+4@17c+12r6
+; K - OPNA ADPCM-B
+K   C192 l16 L p3 v114 o1 @17 D8447 [ c+12 r%68 c+ @18 c+ @17 c+ c+ c+ c+12 r6 ]2 [ c+12 r24 v99 @20 c+8
+K   v64 @21 c+8. v114 @17 c+ @18 c+ @17 c+ c+ c+ c+12 r24 v99 @20 c+8 v114 @17 ]3 c+12 r24 v99 @20 c+
+K   v114 @17 [ c+12 r%20 ]3 [ c+12 r24 v99 @20 c+8 v114 @17 c+ c+ c+ c+ c+12 r%20 c+ @18 c+ @17 c+ c+ c+ ]4
+K   c+12 r24 v99 @20 c+8 v114 @1 c+4 @2 c+%40 r24 @3 c+%35 r%13 @17 c+12 r24 v99 @20 c+8 v114 @4 c+4
+K   @5 c+%38 r%10 @6 c+4 @17 c+12 r24 v99 @20 c+8 v114 [ @17 c+ c+ @2 c+ c+ ]2 @3 c+ c+ c+ c+ c+ @18 c+ @3 c+
+K   @17 c+ @1 [ c+ ]8 c+4 @17 c+12 r6
 
