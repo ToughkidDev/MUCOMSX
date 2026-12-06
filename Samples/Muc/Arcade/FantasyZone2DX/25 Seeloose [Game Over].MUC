@@ -29,25 +29,45 @@
 ?IU0={0,0,15,3,225,228,247,247}
 ?IU1={0,32,11,0,227,224,254,254}
 
-A C120l24t147M0,1,4,5@39v12D8o6d+8a+g&g+a+8>c12&<a+12>cd+12f12a+a+12g+&gd+%25
-A f&d+<a+12>f12&d+12e4.
+; A - OPNA FM 1
+A   C120 l24 t147 M0,1,4,5 @39 v12 D8 o6
+A   d+8 a+ g&g+ a+8 >c12&<a+12 >c d+12 f12 a+ a+12 g+&g d+%25 f&d+ <a+12
+A   >f12&d+12 e4.
 
-B C120l24M0,1,4,5r%2@39v12D8o6d+8a+g&g+a+8>c12&<a+12>cd+12f12a+a+12g+&gd+%25
-B f&d+<a+12>f12&d+12e%43
+; B - OPNA FM 2
+B   C120 l24 M0,1,4,5
+B   r%2 @39 v12 D8 o6 d+8 a+ g&g+ a+8 >c12&<a+12 >c d+12 f12 a+ a+12 g+&g
+B   d+%25 f&d+ <a+12 >f12&d+12 e%43
 
-C C120l24M0,1,6,5@41v12D14o4d+4d+<a&g+g6g+a+12b12>c%25<a+a12g+12g%25fd+12f4.
+; C - OPNA FM 3
+C   C120 l24 M0,1,6,5 @41 v12 D14 o4
+C   d+4 d+ <a&g+ g6 g+ a+12 b12 >c%25 <a+ a12 g+12 g%25 f d+12 f4.
 
-H C120l12M0,1,5,5r@35v12D11o6g6g8gg24g4a+24a+%25a+a+gg6g@39v12a4.
+; H - OPNA FM 4
+H   C120 l12 M0,1,5,5
+H   r @35 v12 D11 o6 g6 g8 g g24 g4 a+24 a+%25 a+ a+ g g6 g @39 v12 a4.
 
-I C120l12M0,1,4,5r@35v12D8o6d+6d+8ff24f4g+24g+%25g+g+ff6f@39v12g4.
+; I - OPNA FM 5
+I   C120 l12 M0,1,4,5
+I   r @35 v12 D8 o6 d+6 d+8 f f24 f4 g+24 g+%25 g+ g+ f f6 f @39 v12 g4.
 
-J C120l12M0,1,4,5r@35v12D8o6d6d8d+d+24d+4d+24d+%25d+d+d+d+6d+@39v12e4.
+; J - OPNA FM 6
+J   C120 l12 M0,1,4,5
+J   r @35 v12 D8 o6 d6 d8 d+ d+24 d+4 d+24 d+%25 d+ d+ d+ d+6 d+ @39 v12 e4.
 
-F C120Lt147r%2t148r24
+; F - OPNA SSG 3 (tempo)
+F   C120
+F   L
+F   t147
+F   r%2 t148 r24
 
-MSXA C120l12r8?IU0v10D-2o6a+6a+8a+a+24a+4D-3>d+24d+%25d+d+D-2<a+a+6a+
-MSXA ?IU1v9D-3>c3
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C120 l12
+MSXA   r8 ?IU0 v10 D-2 o6 a+6 a+8 a+ a+24 a+4 D-3 >d+24 d+%25 d+ d+ D-2 <a+
+MSXA   a+6 a+ ?IU1 v9 D-3 >c3
 
-SCCA C120l12r@0E255,255,8,0,0,255v6D-10o4a+6a+8a+a+24a+4D-23>d+24d+%25d+d+
-SCCA D-10<a+a+6a+@1E255,255,0,255,255,255v4D-24>c4.
+; SCCA - SCC 1
+SCCA   C120 l12
+SCCA   r @0 E255,255,8,0,0,255 v6 D-10 o4 a+6 a+8 a+ a+24 a+4 D-23 >d+24
+SCCA   d+%25 d+ d+ D-10 <a+ a+6 a+ @1 E255,255,0,255,255,255 v4 D-24 >c4.
 

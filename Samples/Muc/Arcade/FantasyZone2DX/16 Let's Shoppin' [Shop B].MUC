@@ -26,23 +26,68 @@
 #*4{br8b4.ra+r8a4.rbr8b4.r8a+a+>cc8r}
 #*5{c+c+f16D-1g+D0ggD-1g+16D0a+}
 
-A C48l8t117Lr@9v12D-4o4[[d+4d+4d+cdr]3<f+4f+4bg+a+r>]2*3c+4fr*3c+4f
+; A - OPNA FM 1
+A   C48 l8 t117
+A   L
+A   r @9 v12 D-4 o4 [ [ d+4 d+4 d+ c d r ]3 <f+4 f+4 b g+ a+ r > ]2 *3 c+4 f
+A   r *3 c+4 f
 
-B C48l4rL@6v12D-4o6[[g+r8g4.r]3g+r8a+4.r]2[gr8f+4.rfr8g4.rgr8f+4.r8ggff8r]2
+; B - OPNA FM 2
+B   C48 l4
+B   r
+B   L
+B   @6 v12 D-4 o6
+B   [ [ g+ r8 g4. r ]3 g+ r8 a+4. r ]2
+B   [ g r8 f+4. r f r8 g4. r g r8 f+4. r8 g g f f8 r ]2
 
-C C48l4rL@6v12D-4o6[[c+r8c4.r]3er8d+4.r]2[er8d4.rdr8e4.rer8d4.r8ccd+d+8r]2
+; C - OPNA FM 3
+C   C48 l4
+C   r
+C   L
+C   @6 v12 D-4 o6
+C   [ [ c+ r8 c4. r ]3 e r8 d+4. r ]2
+C   [ e r8 d4. r d r8 e4. r e r8 d4. r8 c c d+ d+8 r ]2
 
-H C48l4rL@6v12D-4o5[a+r8a+4.ra+r8g+4.ra+r8a+4.r>c+r8c+4.r<]2*4<*4
+; H - OPNA FM 4
+H   C48 l4
+H   r
+H   L
+H   @6 v12 D-4 o5
+H   [ a+ r8 a+4. r a+ r8 g+4. r a+ r8 a+4. r >c+ r8 c+4. r < ]2 *4 < *4
 
-I C48l8L@5v12D-4o4[c+c+f16g+ggg+16a+d+]3bb>d+16<b>c+c+<a+16f+[d+c+c+f16g+ggg+16
-I a+]3d+bb>d+16ef+f+c+16<a+f+be*2f4d+4c+4be*2a+4>c4f4
+; I - OPNA FM 5
+I   C48 l8
+I   L
+I   @5 v12 D-4 o4
+I   [ c+ c+ f16 g+ g g g+16 a+ d+ ]3 b b >d+16 <b >c+ c+ <a+16 f+
+I   [ d+ c+ c+ f16 g+ g g g+16 a+ ]3 d+ b b >d+16 e f+ f+ c+16 <a+ f+ b e *2
+I   f4 d+4 c+4 b e *2 a+4 >c4 f4
 
-J C48l8L@8v12D-4[[o2d+d+o4d+<d+d+<d+o4d+4]3o2d+d+o4d+<d+d+<d+v11o5d+v12<d+]4
+; J - OPNA FM 6
+J   C48 l8
+J   L
+J   @8 v12 D-4
+J   [ [ o2 d+ d+ o4 d+ <d+ d+ <d+ o4 d+4 ]3 o2 d+ d+ o4 d+ <d+ d+ <d+ v11 o5
+J   d+ v12 <d+ ]4
 
-F C48Lt117r%5t118r12
+; F - OPNA SSG 3 (tempo)
+F   C48
+F   L
+F   t117
+F   r%5 t118 r12
 
-MSXA C48l8r12L?IU0v8D0o4[*5d+]3bb>d+16<b>c+c+<a+16D-1f+D0[d+*5]3d+bb>d+16D-2e
-MSXA D-1f+f+D0c+16<a+D-1f+D0b*1g4f4d+4c+4b*1g4a+4D-1>c4D0f6r12
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C48 l8
+MSXA   r12
+MSXA   L
+MSXA   ?IU0 v8 D0 o4
+MSXA   [ *5 d+ ]3 b b >d+16 <b >c+ c+ <a+16 D-1 f+ D0
+MSXA   [ d+ *5 ]3 d+ b b >d+16 D-2 e D-1 f+ f+ D0 c+16 <a+ D-1 f+ D0 b *1 g4
+MSXA   f4 d+4 c+4 b *1 g4 a+4 D-1 >c4 D0 f6 r12
 
-SCCA C48l16L@0E255,255,255,64,30,255v4D-11o1[bv1bv2bv1bv4]63bv1bv2bv1b
+; SCCA - SCC 1
+SCCA   C48 l16
+SCCA   L
+SCCA   @0 E255,255,255,64,30,255 v4 D-11 o1
+SCCA   [ b v1 b v2 b v1 b v4 ]63 b v1 b v2 b v1 b
 

@@ -23,26 +23,73 @@
 #*3{c+rv24@2c+rv46@1c+c+v24@2c+r}
 #*4{v63,15,10,15,0,9,13r8@8cc2}
 
-A C48l8t154@10v12D-4o5c4<a+g+gd+efL@10v12D-4o4g>c<a+g+aa+g+a+g+4fd+f+gg+bgg+bd+
-A efg+g>c4<bg+gfd+4a+4g+gfd+d4<a+4>dfgfgd+d+cd+4>c4<a+g+gd+ef
+; A - OPNA FM 1
+A   C48 l8 t154 @10 v12 D-4 o5
+A   c4 <a+ g+ g d+ e f
+A   L
+A   @10 v12 D-4 o4
+A   g >c <a+ g+ a a+ g+ a+ g+4 f d+ f+ g g+ b g g+ b d+ e f g+ g >c4 <b g+ g
+A   f d+4 a+4 g+ g f d+ d4 <a+4 >d f g f g d+ d+ c d+4 >c4 <a+ g+ g d+ e f
 
-B C48l16@30v12D-4o7[cr]8L@30v12D-4o7cr<[a+r]4[g+r]9[gr]7[fr]9[d+r]8[gr]9>[cr]13
+; B - OPNA FM 2
+B   C48 l16 @30 v12 D-4 o7
+B   [ c r ]8
+B   L
+B   @30 v12 D-4 o7
+B   c r < [ a+ r ]4 [ g+ r ]9
+B   [ g r ]7 [ f r ]9 [ d+ r ]8
+B   [ g r ]9 > [ c r ]13
 
-C C48l16@30v12D-4o6[d+r]8L@30v12D-4*1g+r*2r
+; C - OPNA FM 3
+C   C48 l16 @30 v12 D-4 o6
+C   [ d+ r ]8
+C   L
+C   @30 v12 D-4
+C   *1 g+ r *2 r
 
-H C48l8@17v12D-2o6d+dcg%42L@17v12D-2o6fgf4d+fd+2.cd%42fgg+4b>c4.<d+fg2.dd+f2.<b
-H >c%30d+dcg%42
+; H - OPNA FM 4
+H   C48 l8 @17 v12 D-2 o6
+H   d+ d c g%42
+H   L
+H   @17 v12 D-2 o6
+H   f g f4 d+ f d+2. c d%42 f g g+4 b >c4. <d+ f g2. d d+ f2. <b >c%30 d+ d c
+H   g%42
 
-I C48l8r12@17v10D5o6d+dcg%42L@17v10D5o6fgf4d+fd+2.cd%42fgg+4D7bD5>c4.<d+fg2.dd+
-I f2.D7<bD5>c%30d+dcg%42
+; I - OPNA FM 5
+I   C48 l8
+I   r12 @17 v10 D5 o6 d+ d c g%42
+I   L
+I   @17 v10 D5 o6
+I   f g f4 d+ f d+2. c d%42 f g g+4 D7 b D5 >c4. <d+ f g2. d d+ f2. D7 <b D5
+I   >c%30 d+ d c g%42
 
-J C48l16r12@30v10D-1o6[d+r]7d+Lr@30v10D-1*1g+r*2
+; J - OPNA FM 6
+J   C48 l16
+J   r12 @30 v10 D-1 o6 [ d+ r ]7 d+
+J   L
+J   r @30 v10 D-1 *1 g+ r *2
 
-MSXA C48l16r12?IU0v11D-1o7[cr]7cLr?IU0v11D-1o7crD0<[a+r]4D-1[g+r]9D0[gr]7[fr]9
-MSXA [d+r]8[gr]9D-1>[cr]12c
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C48 l16
+MSXA   r12 ?IU0 v11 D-1 o7 [ c r ]7 c
+MSXA   L
+MSXA   r ?IU0 v11 D-1 o7 c r D0 <
+MSXA   [ a+ r ]4 D-1 [ g+ r ]9 D0
+MSXA   [ g r ]7 [ f r ]9 [ d+ r ]8
+MSXA   [ g r ]9 D-1 > [ c r ]12 c
 
-G C48l4*4c8L*4ccc2c4.c%30ccc2ccc2ccc%60cc2c8
+; G - OPNA rhythm
+G   C48 l4
+G   *4 c8
+G   L
+G   *4 c c c2 c4. c%30 c c c2 c c c2 c c c%60 c c2 c8
 
-K C48l8p3v46o1@1D8447*3Lp3v46o1@1D8447[*3v46@1]2c+v27@5c+rc+v46@1c+v24@2c+[c+r
-K v46@1c+rv24@2c+rv46@1c+c+v24@2]3c+v28@3c+16c+16c+c+@4c+v27@5c+v46@1*3
+; K - OPNA ADPCM-B
+K   C48 l8 p3 v46 o1 @1 D8447
+K   *3
+K   L
+K   p3 v46 o1 @1 D8447
+K   [ *3 v46 @1 ]2 c+ v27 @5 c+ r c+ v46 @1 c+ v24 @2 c+
+K   [ c+ r v46 @1 c+ r v24 @2 c+ r v46 @1 c+ c+ v24 @2 ]3 c+ v28 @3 c+16 c+16
+K   c+ c+ @4 c+ v27 @5 c+ v46 @1 *3
 

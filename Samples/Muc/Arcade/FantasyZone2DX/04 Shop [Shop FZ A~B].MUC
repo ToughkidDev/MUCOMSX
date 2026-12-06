@@ -11,16 +11,44 @@
 ; ch1: E7 table 1 (0..50 cents, 32 ticks) -> M (triangle, 30 ticks)
 ; ch2: E7 table 1 (0..50 cents, 32 ticks) -> M (triangle, 30 ticks)
 
-A C48l8t117L@5v12D-4o4[d+d+gg16g+g+g+16a+4]4g+2f2f+4f4d+4c+d[d+d+gg16g+g+g+16
-A a+4]4g+2f2f+4f4d+4>[c+d[d+d+g16gg+g+g+16a+4]4g+2f2f+4f4d+4]2<c+d
+; A - OPNA FM 1
+A   C48 l8 t117
+A   L
+A   @5 v12 D-4 o4
+A   [ d+ d+ g g16 g+ g+ g+16 a+4 ]4 g+2 f2 f+4 f4 d+4 c+ d
+A   [ d+ d+ g g16 g+ g+ g+16 a+4 ]4 g+2 f2 f+4 f4 d+4 >
+A   [ c+ d [ d+ d+ g16 g g+ g+ g+16 a+4 ]4 g+2 f2 f+4 f4 d+4 ]2 <c+ d
 
-B C48l4M0,1,11,3Lr@6v12D18o5a+r8a+4.[rv12D18o5a+r8a+4.]3g+2f2r8a+a+a+a+8
+; B - OPNA FM 2
+B   C48 l4 M0,1,11,3
+B   L
+B   r @6 v12 D18 o5 a+ r8 a+4.
+B   [ r v12 D18 o5 a+ r8 a+4. ]3 g+2 f2 r8 a+ a+ a+ a+8
 
-C C48l4M0,1,9,3Lr@6v12D14o5gr8g4.[rv12D14o5gr8g4.]3f2>c+2r8<c+c+c+c+8
+; C - OPNA FM 3
+C   C48 l4 M0,1,9,3
+C   L
+C   r @6 v12 D14 o5 g r8 g4.
+C   [ r v12 D14 o5 g r8 g4. ]3 f2 >c+2 r8 <c+ c+ c+ c+8
 
-H C48l16L@7v12D-4o2b
+; H - OPNA FM 4
+H   C48 l16
+H   L
+H   @7 v12 D-4 o2
+H   b
 
-I C48l4@8v12D-4o1d+o4d+d+d+[o4d+d+d+d+]3[d+]8L@8v12D-4o4[d+]16[d+]8
+; I - OPNA FM 5
+I   C48 l4 @8 v12 D-4 o1
+I   d+ o4 d+ d+ d+ [ o4 d+ d+ d+ d+ ]3
+I   [ d+ ]8
+I   L
+I   @8 v12 D-4 o4
+I   [ d+ ]16 [ d+ ]8
 
-J C48l8Lr@9v12D-4o4d+4d+4d+cd[rv12D-4o4d+4d+4d+cd]3[c+4]4f+4g+a+4c4d
+; J - OPNA FM 6
+J   C48 l8
+J   L
+J   r @9 v12 D-4 o4 d+4 d+4 d+ c d
+J   [ r v12 D-4 o4 d+4 d+4 d+ c d ]3
+J   [ c+4 ]4 f+4 g+ a+4 c4 d
 

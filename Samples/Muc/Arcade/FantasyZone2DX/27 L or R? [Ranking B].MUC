@@ -31,51 +31,98 @@
 #*10{d+8.<a+a+8.d+d+8.a+a+8.}
 #*11{v24@2c+r8v46@1c+}
 
-A C96l16t183*8>d+L*8g+b8.f+f+8.<bb8.>f+f+8.<b>c+8.g+g+8.>c+c+8.<g+g+8.>c+*10>d+
-A *10g+>c8.<gg8.cc8.gg8.cf8.>cc8.ff8.cc8.f*10>d+
+; A - OPNA FM 1
+A   C96 l16 t183
+A   *8 >d+
+A   L
+A   *8 g+ b8. f+ f+8. <b b8. >f+ f+8. <b >c+8. g+ g+8. >c+ c+8. <g+ g+8. >c+
+A   *10 >d+ *10 g+ >c8. <g g8. c c8. g g8. c f8. >c c8. f f8. c c8. f *10 >d+
 
-B C96l24@17v12D-3o6f%60D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
-B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3cL
-B @17v12D-4o7{c%22<a+}&D-3a+%38D-4{a+%2g}&D-3g
-B D-4{g%2g+}&D-3g+&D-4{g+%2a+}&D-3a+D-4{a+%2g}&D-3g
-B D-4{g%2a+}&D-3a+&D-4{a+%2>d+}&D-3d+D-4{d+%22c+}&D-3c+3D-4{c+%2<a+}&D-3a+
-B D-4{a+%2>c+}&D-3c+&D-4{c+%2f}&D-3fD-4{f%2f+}&D-3f+&D-4{f+%2f}&D-3f
-B D-4{f%2d+}&D-3d+D-4{d+%2c+}&D-3c+D-4{c+%2d+}&D-3d+6D-4{d+%2<b}&D-3b
-B D-4{b%6g+}&D-3g+%30g+16&D-4{g+%2f+}&D-3f+D-4{f+%2f}&D-3fD-4{f%2f+}&D-3f+
-B D-4{f+%2f}&D-3f&D-4{f%2d+}&D-3d+D-4{d+%22f}&D-3f%38
-B D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
-B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3cD-4{c%22<a+}&D-3a+%38
-B D-4{a+%2g}&D-3gD-4{g%2g+}&D-3g+&D-4{g+%2a+}&D-3a+D-4{a+%2g}&D-3g
-B D-4{g%2a+}&D-3a+&D-4{a+%2>d+}&D-3d+D-4{d+%22d}&D-3d3D-4{d%2<b}&D-3b
-B D-4{b%2>d}&D-3d&D-4{d%2f+}&D-3f+D-4{f+%2g}&D-3g&D-4{g%2f+}&D-3f+
-B D-4{f+%2e}&D-3eD-4{e%2d}&D-3dD-4{d%2d+}&D-3d+6D-4{d+%2c+}&D-3c+
-B D-4{c+%9g+}&D-3g+%27D-4{g+%2<g+}&D-3g+&D-4{g+%2f+}&D-3f+D-4{f+%2f}&D-3f
-B D-4{f%2f+}&D-3f+D-4{f+%2f}&D-3f&D-4{f%2d+}&D-3d+D-4{d+%22f}&D-3f%38
-B D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
-B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3c
+; B - OPNA FM 2
+B   C96 l24 @17 v12 D-3 o6
+B   f%60 D-4 {f%2d+} & D-3 d+ & D-4 {d+%2f} & D-3 f D-4 {f%2g+} & D-3 g+ D-4
+B   {g+%2f} & D-3 f & D-4 {f%2g+} & D-3 g+ D-4 {g+%2>c} & D-3 c
+B   L
+B   @17 v12 D-4 o7
+B   {c%22<a+} & D-3 a+%38 D-4 {a+%2g} & D-3 g D-4 {g%2g+} & D-3 g+ & D-4
+B   {g+%2a+} & D-3 a+ D-4 {a+%2g} & D-3 g D-4 {g%2a+} & D-3 a+ & D-4
+B   {a+%2>d+} & D-3 d+ D-4 {d+%22c+} & D-3 c+3 D-4 {c+%2<a+} & D-3 a+ D-4
+B   {a+%2>c+} & D-3 c+ & D-4 {c+%2f} & D-3 f D-4 {f%2f+} & D-3 f+ & D-4
+B   {f+%2f} & D-3 f D-4 {f%2d+} & D-3 d+ D-4 {d+%2c+} & D-3 c+ D-4 {c+%2d+} &
+B   D-3 d+6 D-4 {d+%2<b} & D-3 b D-4 {b%6g+} & D-3 g+%30 g+16 & D-4 {g+%2f+}
+B   & D-3 f+ D-4 {f+%2f} & D-3 f D-4 {f%2f+} & D-3 f+ D-4 {f+%2f} & D-3 f &
+B   D-4 {f%2d+} & D-3 d+ D-4 {d+%22f} & D-3 f%38 D-4 {f%2d+} & D-3 d+ & D-4
+B   {d+%2f} & D-3 f D-4 {f%2g+} & D-3 g+ D-4 {g+%2f} & D-3 f & D-4 {f%2g+} &
+B   D-3 g+ D-4 {g+%2>c} & D-3 c D-4 {c%22<a+} & D-3 a+%38 D-4 {a+%2g} & D-3 g
+B   D-4 {g%2g+} & D-3 g+ & D-4 {g+%2a+} & D-3 a+ D-4 {a+%2g} & D-3 g D-4
+B   {g%2a+} & D-3 a+ & D-4 {a+%2>d+} & D-3 d+ D-4 {d+%22d} & D-3 d3 D-4
+B   {d%2<b} & D-3 b D-4 {b%2>d} & D-3 d & D-4 {d%2f+} & D-3 f+ D-4 {f+%2g} &
+B   D-3 g & D-4 {g%2f+} & D-3 f+ D-4 {f+%2e} & D-3 e D-4 {e%2d} & D-3 d D-4
+B   {d%2d+} & D-3 d+6 D-4 {d+%2c+} & D-3 c+ D-4 {c+%9g+} & D-3 g+%27 D-4
+B   {g+%2<g+} & D-3 g+ & D-4 {g+%2f+} & D-3 f+ D-4 {f+%2f} & D-3 f D-4
+B   {f%2f+} & D-3 f+ D-4 {f+%2f} & D-3 f & D-4 {f%2d+} & D-3 d+ D-4 {d+%22f}
+B   & D-3 f%38 D-4 {f%2d+} & D-3 d+ & D-4 {d+%2f} & D-3 f D-4 {f%2g+} & D-3
+B   g+ D-4 {g+%2f} & D-3 f & D-4 {f%2g+} & D-3 g+ D-4 {g+%2>c} & D-3 c
 
-C C96l16@30v12D2o6*2L@30v12D2o6*6d<c+d+a+>c+<a+c+d+<a+>c+<a+>c+d+a+>c+<a+d+f+<b
-C >f+g+bg+f+<bf+b>fg+fg+>f<b*2*6d<deb>d<bde<b>d<b>deb>d<bed+c+d+g+>c+<g+d+c+<g+
-C >cd+g+d+g+>g+c<*2
+; C - OPNA FM 3
+C   C96 l16 @30 v12 D2 o6
+C   *2
+C   L
+C   @30 v12 D2 o6
+C   *6 d <c+ d+ a+ >c+ <a+ c+ d+ <a+ >c+ <a+ >c+ d+ a+ >c+ <a+ d+ f+ <b >f+
+C   g+ b g+ f+ <b f+ b >f g+ f g+ >f <b *2 *6 d <d e b >d <b d e <b >d <b >d
+C   e b >d <b e d+ c+ d+ g+ >c+ <g+ d+ c+ <g+ >c d+ g+ d+ g+ >g+ c < *2
 
-H C96l2.@19v12D-4o5c+<g+4L@19v12D-4o4a+1>c+c+4<b2b8.b%30>c+<g+4a+1>dd4d+2d+8.
-H d+8.d+8c+<g+4
+; H - OPNA FM 4
+H   C96 l2. @19 v12 D-4 o5
+H   c+ <g+4
+H   L
+H   @19 v12 D-4 o4
+H   a+1 >c+ c+4 <b2 b8. b%30 >c+ <g+4 a+1 >d d4 d+2 d+8. d+8. d+8 c+ <g+4
 
-I C96l2.@19v12D-4o5fc+4L@19v12D-4o5d1d+d+4f+2f8.f%30fc+4d1ee4g+2g+8.g+8.g+8fc+4
+; I - OPNA FM 5
+I   C96 l2. @19 v12 D-4 o5
+I   f c+4
+I   L
+I   @19 v12 D-4 o5
+I   d1 d+ d+4 f+2 f8. f%30 f c+4 d1 e e4 g+2 g+8. g+8. g+8 f c+4
 
-J C96l2.@19v12D-4o5g+f4L@19v12D-4o5g1a+f+4g+%49g+%17g+%30g+f4g1bg4>c+2c%19c%17
-J c8<g+f4
+; J - OPNA FM 6
+J   C96 l2. @19 v12 D-4 o5
+J   g+ f4
+J   L
+J   @19 v12 D-4 o5
+J   g1 a+ f+4 g+%49 g+%17 g+%30 g+ f4 g1 b g4 >c+2 c%19 c%17 c8 <g+ f4
 
-F C96Lt183r%2t184r%7
+; F - OPNA SSG 3 (tempo)
+F   C96
+F   L
+F   t183
+F   r%2 t184 r%7
 
-MSXA C96l16r12?IU0v10D5o6f%60D4d+&D5fD2g+D5fD2g+L?IU0v10D3o7c*9c+%54D3<a+
-MSXA D4>c+&D5fD4f+&D-45f+D4d+c+d+8.<bD2g+4.*4fD2g+D3>c*9d%54<b>d&f+D3gD4f+D3e
-MSXA D4dd+8.c+D2g+4.<*4fD2g+
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C96 l16
+MSXA   r12 ?IU0 v10 D5 o6 f%60 D4 d+ & D5 f D2 g+ D5 f D2 g+
+MSXA   L
+MSXA   ?IU0 v10 D3 o7
+MSXA   c *9 c+%54 D3 <a+ D4 >c+ & D5 f D4 f+ & D-45 f+ D4 d+ c+ d+8. <b D2
+MSXA   g+4. *4 f D2 g+ D3 >c *9 d%54 <b >d&f+ D3 g D4 f+ D3 e D4 d d+8. c+ D2
+MSXA   g+4. < *4 f D2 g+
 
-G C96l16v63,15,10,15,0,9,13r@32c*7Lv63,15,10,15,0,9,13r*5c8.c@32c8.@8c32c%21c4
-G *5c8.c@32c@8c8c8@32c8@8c@32c4@8c8.@32c2.c*7
+; G - OPNA rhythm
+G   C96 l16 v63,15,10,15,0,9,13
+G   r @32 c *7
+G   L
+G   v63,15,10,15,0,9,13
+G   r *5 c8. c @32 c8. @8 c32 c%21 c4 *5 c8. c @32 c @8 c8 c8 @32 c8 @8 c @32
+G   c4 @8 c8. @32 c2. c *7
 
-K C96l16p3v46o1@1D8447c+r8c+v24@2c+r8.v46@1c+rc+r*11Lp3v46o1@1D8447*1r*11c+r8c+
-K *11v28@3c+rv46@1c+v28@4c+v24@2c+rv27@5*3*1r*11c+v28@3c+rv46@1c+v28@4c+r
-K v27@5c+c+v28@3c+32c+32c+@4c+v27@5c+v24@2c+c+*3
+; K - OPNA ADPCM-B
+K   C96 l16 p3 v46 o1 @1 D8447
+K   c+ r8 c+ v24 @2 c+ r8. v46 @1 c+ r c+ r *11
+K   L
+K   p3 v46 o1 @1 D8447
+K   *1 r *11 c+ r8 c+ *11 v28 @3 c+ r v46 @1 c+ v28 @4 c+ v24 @2 c+ r v27 @5
+K   *3 *1 r *11 c+ v28 @3 c+ r v46 @1 c+ v28 @4 c+ r v27 @5 c+ c+ v28 @3 c+32
+K   c+32 c+ @4 c+ v27 @5 c+ v24 @2 c+ c+ *3
 

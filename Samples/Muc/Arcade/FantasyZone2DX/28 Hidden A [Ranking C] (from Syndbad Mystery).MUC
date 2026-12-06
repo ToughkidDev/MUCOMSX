@@ -14,13 +14,37 @@
 ; phrases that come back -> macros
 #*1{d+16e4fe16d+4bf+16g+a4g+16f+4b2>c+2<bf+16g+a2r16}
 
-A C96l8.t189@11v12D-3o5c+L@11v12D-3o5*1c+
+; A - OPNA FM 1
+A   C96 l8. t189 @11 v12 D-3 o5
+A   c+
+A   L
+A   @11 v12 D-3 o5
+A   *1 c+
 
-B C96l8.@11v12D-3o6c+L@11v12D-3o6*1c+
+; B - OPNA FM 2
+B   C96 l8. @11 v12 D-3 o6
+B   c+
+B   L
+B   @11 v12 D-3 o6
+B   *1 c+
 
-C C96l8.r8@16v12D5o5c+L@16v12D5o5*1c+
+; C - OPNA FM 3
+C   C96 l8.
+C   r8 @16 v12 D5 o5 c+
+C   L
+C   @16 v12 D5 o5
+C   *1 c+
 
-H C96l8.r8@16v12D5o6c+L@16v12D5o6*1c+
+; H - OPNA FM 4
+H   C96 l8.
+H   r8 @16 v12 D5 o6 c+
+H   L
+H   @16 v12 D5 o6
+H   *1 c+
 
-F C96Lt189r%2t190r%1
+; F - OPNA SSG 3 (tempo)
+F   C96
+F   L
+F   t189
+F   r%2 t190 r%1
 

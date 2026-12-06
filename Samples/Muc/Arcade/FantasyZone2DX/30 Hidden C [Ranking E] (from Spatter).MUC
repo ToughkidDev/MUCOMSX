@@ -18,31 +18,79 @@
 ; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
 ?IU0={34,33,31,7,230,238,74,12}
 
-A C96l8t193@10v12D-4o3[b>f+<]3b>f+L@10v12D-4o3[a+>d+<]4b>e<b>e<b>e<b>e[c+f+]4
-A [<b>f+]4
+; A - OPNA FM 1
+A   C96 l8 t193 @10 v12 D-4 o3
+A   [ b >f+ < ]3 b >f+
+A   L
+A   @10 v12 D-4 o3
+A   [ a+ >d+ < ]4 b >e <b >e <b >e <b >e
+A   [ c+ f+ ]4 [ <b >f+ ]4
 
-B C96l16@24v12D-4o5b4f+4<b4o6c+<ba+g+L@24v12D-4o5a+d+fgg+gg+a+>d+4<ba+g+f+e4b4
-B >e4c+<ba+g+f+4c+4f+4b>c+<ba+b4f+4<b4o6c+<ba+g+
+; B - OPNA FM 2
+B   C96 l16 @24 v12 D-4 o5
+B   b4 f+4 <b4 o6 c+ <b a+ g+
+B   L
+B   @24 v12 D-4 o5
+B   a+ d+ f g g+ g g+ a+ >d+4 <b a+ g+ f+ e4 b4 >e4 c+ <b a+ g+ f+4 c+4 f+4 b
+B   >c+ <b a+ b4 f+4 <b4 o6 c+ <b a+ g+
 
-C C96l16@26v12D-3o7d+%60c+d+ed+c+<bL@26v12D-3o6a+%60b>c+d+c+<ba+g+%54eg+b>ed+c+
-C <b>c+8.<a+f+4.>f+ed+ed+c+d+%60c+d+ed+c+<b
+; C - OPNA FM 3
+C   C96 l16 @26 v12 D-3 o7
+C   d+%60 c+ d+ e d+ c+ <b
+C   L
+C   @26 v12 D-3 o6
+C   a+%60 b >c+ d+ c+ <b a+ g+%54 e g+ b >e d+ c+ <b >c+8. <a+ f+4. >f+ e d+
+C   e d+ c+ d+%60 c+ d+ e d+ c+ <b
 
-H C96l2.@15v12D-4o6f+f+4L@15v12D-4o6g1ee4f+1f+f+4
+; H - OPNA FM 4
+H   C96 l2. @15 v12 D-4 o6
+H   f+ f+4
+H   L
+H   @15 v12 D-4 o6
+H   g1 e e4 f+1 f+ f+4
 
-I C96l2.@15v12D-4o6d+d+4L@15v12D-4o6d+1<bb4>c+1d+d+4
+; I - OPNA FM 5
+I   C96 l2. @15 v12 D-4 o6
+I   d+ d+4
+I   L
+I   @15 v12 D-4 o6
+I   d+1 <b b4 >c+1 d+ d+4
 
-J C96l2.@15v12D-4o5bb4L@15v12D-4o5a+1g+g+4a+1bb4
+; J - OPNA FM 6
+J   C96 l2. @15 v12 D-4 o5
+J   b b4
+J   L
+J   @15 v12 D-4 o5
+J   a+1 g+ g+4 a+1 b b4
 
-F C96Lt193r%13t194r24
+; F - OPNA SSG 3 (tempo)
+F   C96
+F   L
+F   t193
+F   r%13 t194 r24
 
-MSXA C96l16r12?IU0v10D4o7d+%60c+d+D3eD4d+c+L?IU0v10D4o6bD3a+%60D4b>c+d+c+<bD3a+
-MSXA D2g+%54D3eD2g+D4bD3>eD4d+c+<b>c+8.D3<a+D4f+4.>f+D3eD4d+D3eD4d+c+d+%60c+d+
-MSXA D3eD4d+c+
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C96 l16
+MSXA   r12 ?IU0 v10 D4 o7 d+%60 c+ d+ D3 e D4 d+ c+
+MSXA   L
+MSXA   ?IU0 v10 D4 o6
+MSXA   b D3 a+%60 D4 b >c+ d+ c+ <b D3 a+ D2 g+%54 D3 e D2 g+ D4 b D3 >e D4
+MSXA   d+ c+ <b >c+8. D3 <a+ D4 f+4. >f+ D3 e D4 d+ D3 e D4 d+ c+ d+%60 c+ d+
+MSXA   D3 e D4 d+ c+
 
-G C96l16v63,15,10,15,0,9,13r8@8cc8.cc4c8.ccLv63,15,10,15,0,9,13r8@8[cc8.cc4c8.c
-G c8.]2cc8.cc4c%42cc8.cc4c8.cc
+; G - OPNA rhythm
+G   C96 l16 v63,15,10,15,0,9,13
+G   r8 @8 c c8. c c4 c8. c c
+G   L
+G   v63,15,10,15,0,9,13
+G   r8 @8 [ c c8. c c4 c8. c c8. ]2 c c8. c c4 c%42 c c8. c c4 c8. c c
 
-K C96l8p3v46o1@1D8447c+rv24@2c+rv46@1c+c+16r16v24@2c+rLp3v46o1@1D8447[c+r
-K v24@2c+rv46@1c+c+16r16v24@2c+rv46@1]2c+rv24@2c+rv46@1c+c+16r16v24@2c+c+
-K v46@1c+rv24@2c+rv46@1c+c+16r16v24@2c+r
+; K - OPNA ADPCM-B
+K   C96 l8 p3 v46 o1 @1 D8447
+K   c+ r v24 @2 c+ r v46 @1 c+ c+16 r16 v24 @2 c+ r
+K   L
+K   p3 v46 o1 @1 D8447
+K   [ c+ r v24 @2 c+ r v46 @1 c+ c+16 r16 v24 @2 c+ r v46 @1 ]2 c+ r v24 @2
+K   c+ r v46 @1 c+ c+16 r16 v24 @2 c+ c+ v46 @1 c+ r v24 @2 c+ r v46 @1 c+
+K   c+16 r16 v24 @2 c+ r
 

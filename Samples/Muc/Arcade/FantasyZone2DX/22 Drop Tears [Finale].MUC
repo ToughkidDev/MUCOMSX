@@ -26,27 +26,66 @@
 #*4{D-7o5cD41f+D-8>dD-6aD-10>eD-6}
 #*5{@0E255,255,188,181,2,4v6}
 
-A C32l4.t147@43v13D-4o1{a%1>>a}&>e32&c32&g32&f+32&>f32&>e32&>d+16
-A <{c%1>>c}&<g32&<{e%1>>e}&o5{b%1>>b}&<{g+%1>>g+}@44v1g+32r16.
-A @43v9o6{c%1>>c}&<g32&<{e%1>>e}&o5{b%1>>b}&<{g+%1>>g+}@44v1g+32r16.
-A @43v3o6{c%1>>c}&<g32&<{e%1>>e}&o5{b%1>>b}&<{g+%1>>g+}@13v12o5cro7f+Lr
-A @13v12D-4o7ar<ar<fro8b4o5cro7f+
+; A - OPNA FM 1
+A   C32 l4. t147 @43 v13 D-4 o1
+A   {a%1>>a}&>e32&c32&g32&f+32&>f32&>e32&>d+16 < {c%1>>c}&<g32&< {e%1>>e} &
+A   o5 {b%1>>b}&< {g+%1>>g+} @44 v1 g+32 r16. @43 v9 o6 {c%1>>c}&<g32&<
+A   {e%1>>e} & o5 {b%1>>b}&< {g+%1>>g+} @44 v1 g+32 r16. @43 v3 o6
+A   {c%1>>c}&<g32&< {e%1>>e} & o5 {b%1>>b}&< {g+%1>>g+} @13 v12 o5 c r o7 f+
+A   L
+A   r @13 v12 D-4 o7 a r <a r <f r o8 b4 o5 c r o7 f+
 
-B C32l4.r1r8@13v12D-4o5gro8c+Lr@13v12D-4o8er<er<cro8f+4o5gro8c+
+; B - OPNA FM 2
+B   C32 l4.
+B   r1 r8 @13 v12 D-4 o5 g r o8 c+
+B   L
+B   r @13 v12 D-4 o8 e r <e r <c r o8 f+4 o5 g r o8 c+
 
-C C32l4.r1r@13v12D-4o6arL@13v12D-4o6cr>f+r>f+r<dr%20<ar
+; C - OPNA FM 3
+C   C32 l4.
+C   r1 r @13 v12 D-4 o6 a r
+C   L
+C   @13 v12 D-4 o6
+C   c r >f+ r >f+ r <d r%20 <a r
 
-H C32l4.r1r2@13v12D-4o7erL@13v12D-4o6gr<gro8c+r<ar%20er
+; H - OPNA FM 4
+H   C32 l4.
+H   r1 r2 @13 v12 D-4 o7 e r
+H   L
+H   @13 v12 D-4 o6
+H   g r <g r o8 c+ r <a r%20 e r
 
-I C32l4.r1r%20@13v12D-4o7bLr@13v12D-4o7dr<dro8g+rer%20<b
+; I - OPNA FM 5
+I   C32 l4.
+I   r1 r%20 @13 v12 D-4 o7 b
+I   L
+I   r @13 v12 D-4 o7 d r <d r o8 g+ r e r%20 <b
 
-J C32l8r1r%5@13v9*1f+L@13v9D-8o8c+D-10*2<bD-10f+o5gD-8>dD-12aD-10>eD-14bD-10>f+
-J D-8c+D-10g+*2bD-10f+*1f+
+; J - OPNA FM 6
+J   C32 l8
+J   r1 r%5 @13 v9 *1 f+
+J   L
+J   @13 v9 D-8 o8
+J   c+ D-10 *2 <b D-10 f+ o5 g D-8 >d D-12 a D-10 >e D-14 b D-10 >f+ D-8 c+
+J   D-10 g+ *2 b D-10 f+ *1 f+
 
-F C32Lt147r32t148r16
+; F - OPNA SSG 3 (tempo)
+F   C32
+F   L
+F   t147
+F   r32 t148 r16
 
-MSXA C32l8r1r%11?IU0v8*4bL?IU0v8D-11o7f+D-7>c+*3D-6<bD-11f+D41o5f+D-8>dD-6a
-MSXA D-10>eD-6bD-11>f+D-7c+D-6g+*3D-6bD-11f+*4b
+; MSXA - MSX-MUSIC / OPLL 1
+MSXA   C32 l8
+MSXA   r1 r%11 ?IU0 v8 *4 b
+MSXA   L
+MSXA   ?IU0 v8 D-11 o7
+MSXA   f+ D-7 >c+ *3 D-6 <b D-11 f+ D41 o5 f+ D-8 >d D-6 a D-10 >e D-6 b D-11
+MSXA   >f+ D-7 c+ D-6 g+ *3 D-6 b D-11 f+ *4 b
 
-SCCA C32l4.r1r4*5D-8o5drL*5D-21o4frD-26o6brbrD-13<gr%20D-8dr
+; SCCA - SCC 1
+SCCA   C32 l4.
+SCCA   r1 r4 *5 D-8 o5 d r
+SCCA   L
+SCCA   *5 D-21 o4 f r D-26 o6 b r b r D-13 <g r%20 D-8 d r
 
