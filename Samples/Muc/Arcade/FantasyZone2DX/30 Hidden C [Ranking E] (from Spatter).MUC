@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Hidden C [Ranking E] (from Spatter)
+#composer Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; Lengths are the song's own note values: 1 clock = 18.104 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C96 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (62 and 63).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5 J=ch6
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,33,31,7,230,238,74,12}
+
+A C96l8t193@10v12D-4o3[b>f+<]3b>f+L@10v12D-4o3[a+>d+<]4b>e<b>e<b>e<b>e[c+f+]4
+A [<b>f+]4
+
+B C96l16@24v12D-4o5b4f+4<b4o6c+<ba+g+L@24v12D-4o5a+d+fgg+gg+a+>d+4<ba+g+f+e4b4
+B >e4c+<ba+g+f+4c+4f+4b>c+<ba+b4f+4<b4o6c+<ba+g+
+
+C C96l16@26v12D-3o7d+%60c+d+ed+c+<bL@26v12D-3o6a+%60b>c+d+c+<ba+g+%54eg+b>ed+c+
+C <b>c+8.<a+f+4.>f+ed+ed+c+d+%60c+d+ed+c+<b
+
+H C96l2.@15v12D-4o6f+f+4L@15v12D-4o6g1ee4f+1f+f+4
+
+I C96l2.@15v12D-4o6d+d+4L@15v12D-4o6d+1<bb4>c+1d+d+4
+
+J C96l2.@15v12D-4o5bb4L@15v12D-4o5a+1g+g+4a+1bb4
+
+F C96Lt193r%13t194r24
+
+MSXA C96l16r12?IU0v10D4o7d+%60c+d+D3eD4d+c+L?IU0v10D4o6bD3a+%60D4b>c+d+c+<bD3a+
+MSXA D2g+%54D3eD2g+D4bD3>eD4d+c+<b>c+8.D3<a+D4f+4.>f+D3eD4d+D3eD4d+c+d+%60c+d+
+MSXA D3eD4d+c+
+
+G C96l16v63,15,10,15,0,9,13r8@8cc8.cc4c8.ccLv63,15,10,15,0,9,13r8@8[cc8.cc4c8.c
+G c8.]2cc8.cc4c%42cc8.cc4c8.cc
+
+K C96l8p3v46o1@1D8447c+rv24@2c+rv46@1c+c+16r16v24@2c+rLp3v46o1@1D8447[c+r
+K v24@2c+rv46@1c+c+16r16v24@2c+rv46@1]2c+rv24@2c+rv46@1c+c+16r16v24@2c+c+
+K v46@1c+rv24@2c+rv46@1c+c+16r16v24@2c+r
+

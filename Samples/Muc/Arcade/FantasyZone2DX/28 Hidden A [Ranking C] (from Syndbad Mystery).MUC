@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title Hidden A [Ranking C] (from Syndbad Mystery)
+#composer Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; Lengths are the song's own note values: 1 clock = 19.229 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C96 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (66 and 67).
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3
+
+; phrases that come back -> macros
+#*1{d+16e4fe16d+4bf+16g+a4g+16f+4b2>c+2<bf+16g+a2r16}
+
+A C96l8.t189@11v12D-3o5c+L@11v12D-3o5*1c+
+
+B C96l8.@11v12D-3o6c+L@11v12D-3o6*1c+
+
+C C96l8.r8@16v12D5o5c+L@16v12D5o5*1c+
+
+H C96l8.r8@16v12D5o6c+L@16v12D5o6*1c+
+
+F C96Lt189r%2t190r%1
+

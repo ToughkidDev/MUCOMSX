@@ -1,0 +1,53 @@
+#mucom88 1.7
+#title Seeloose [Game Over]
+#composer Hiroshi Kawaguchi, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; Lengths are the song's own note values: 1 clock = 31.237 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C120 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (108 and 109).
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch4 I=ch5 J=ch6
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch7
+; YM2151 FM -> SCC wave+envelope: SCCA=ch3
+; ch0: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch1: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch2: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch3: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch4: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch5: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch6: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+; ch7: E7 table 8 (0..46 cents, 40 ticks) -> M (triangle, 39 ticks)
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ 0,119,12,6,61,12,-72,-117,-127,-120,-97,-50,-1,-7,-81,-105,0,105,80,7,1,51,97,120,127,117,72,-12,-61,-6,-11,-118 }
+  @W1:{ 0,127,19,-1,61,28,-54,-107,-123,-116,-88,-40,3,-14,-90,-109,0,109,90,13,-3,40,89,116,123,107,54,-28,-61,1,-18,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={0,0,15,3,225,228,247,247}
+?IU1={0,32,11,0,227,224,254,254}
+
+A C120l24t147M0,1,4,5@39v12D8o6d+8a+g&g+a+8>c12&<a+12>cd+12f12a+a+12g+&gd+%25
+A f&d+<a+12>f12&d+12e4.
+
+B C120l24M0,1,4,5r%2@39v12D8o6d+8a+g&g+a+8>c12&<a+12>cd+12f12a+a+12g+&gd+%25
+B f&d+<a+12>f12&d+12e%43
+
+C C120l24M0,1,6,5@41v12D14o4d+4d+<a&g+g6g+a+12b12>c%25<a+a12g+12g%25fd+12f4.
+
+H C120l12M0,1,5,5r@35v12D11o6g6g8gg24g4a+24a+%25a+a+gg6g@39v12a4.
+
+I C120l12M0,1,4,5r@35v12D8o6d+6d+8ff24f4g+24g+%25g+g+ff6f@39v12g4.
+
+J C120l12M0,1,4,5r@35v12D8o6d6d8d+d+24d+4d+24d+%25d+d+d+d+6d+@39v12e4.
+
+F C120Lt147r%2t148r24
+
+MSXA C120l12r8?IU0v10D-2o6a+6a+8a+a+24a+4D-3>d+24d+%25d+d+D-2<a+a+6a+
+MSXA ?IU1v9D-3>c3
+
+SCCA C120l12r@0E255,255,8,0,0,255v6D-10o4a+6a+8a+a+24a+4D-23>d+24d+%25d+d+
+SCCA D-10<a+a+6a+@1E255,255,0,255,255,255v4D-24>c4.
+

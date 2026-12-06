@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title Shop [Shop FZ A~B]
+#composer Hiroshi Kawaguchi, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; 1 clock = 5 driver ticks (tick = YM2151 timer A, 8.000 ms)
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch5
+; ch1: E7 table 1 (0..50 cents, 32 ticks) -> M (triangle, 30 ticks)
+; ch2: E7 table 1 (0..50 cents, 32 ticks) -> M (triangle, 30 ticks)
+
+A C48l8t117L@5v12D-4o4[d+d+gg16g+g+g+16a+4]4g+2f2f+4f4d+4c+d[d+d+gg16g+g+g+16
+A a+4]4g+2f2f+4f4d+4>[c+d[d+d+g16gg+g+g+16a+4]4g+2f2f+4f4d+4]2<c+d
+
+B C48l4M0,1,11,3Lr@6v12D18o5a+r8a+4.[rv12D18o5a+r8a+4.]3g+2f2r8a+a+a+a+8
+
+C C48l4M0,1,9,3Lr@6v12D14o5gr8g4.[rv12D14o5gr8g4.]3f2>c+2r8<c+c+c+c+8
+
+H C48l16L@7v12D-4o2b
+
+I C48l4@8v12D-4o1d+o4d+d+d+[o4d+d+d+d+]3[d+]8L@8v12D-4o4[d+]16[d+]8
+
+J C48l8Lr@9v12D-4o4d+4d+4d+cd[rv12D-4o4d+4d+4d+cd]3[c+4]4f+4g+a+4c4d
+

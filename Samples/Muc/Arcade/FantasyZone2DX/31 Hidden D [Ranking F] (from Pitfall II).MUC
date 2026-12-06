@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Hidden D [Ranking F] (from Pitfall II)
+#composer Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; Lengths are the song's own note values: 1 clock = 29.422 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C48 = whole note).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch6
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={1,1,37,6,234,130,84,66}
+
+; phrases that come back -> macros
+#*1{o6d+rd+rdrd+rdrdrcrd[rc]6r<[br]8a+rarg+rg+rgrg+rg+r}
+#*2{grgrgrgrf+rgrgrg[rb]7r>dr<br>d+rd+rgrgrg[rd+]8}
+#*3{c+rv24@2c+rv46@1c+c+v24@2c+r}
+#*4{v63,15,10,15,0,9,13r8@8cc2}
+
+A C48l8t154@10v12D-4o5c4<a+g+gd+efL@10v12D-4o4g>c<a+g+aa+g+a+g+4fd+f+gg+bgg+bd+
+A efg+g>c4<bg+gfd+4a+4g+gfd+d4<a+4>dfgfgd+d+cd+4>c4<a+g+gd+ef
+
+B C48l16@30v12D-4o7[cr]8L@30v12D-4o7cr<[a+r]4[g+r]9[gr]7[fr]9[d+r]8[gr]9>[cr]13
+
+C C48l16@30v12D-4o6[d+r]8L@30v12D-4*1g+r*2r
+
+H C48l8@17v12D-2o6d+dcg%42L@17v12D-2o6fgf4d+fd+2.cd%42fgg+4b>c4.<d+fg2.dd+f2.<b
+H >c%30d+dcg%42
+
+I C48l8r12@17v10D5o6d+dcg%42L@17v10D5o6fgf4d+fd+2.cd%42fgg+4D7bD5>c4.<d+fg2.dd+
+I f2.D7<bD5>c%30d+dcg%42
+
+J C48l16r12@30v10D-1o6[d+r]7d+Lr@30v10D-1*1g+r*2
+
+MSXA C48l16r12?IU0v11D-1o7[cr]7cLr?IU0v11D-1o7crD0<[a+r]4D-1[g+r]9D0[gr]7[fr]9
+MSXA [d+r]8[gr]9D-1>[cr]12c
+
+G C48l4*4c8L*4ccc2c4.c%30ccc2ccc2ccc%60cc2c8
+
+K C48l8p3v46o1@1D8447*3Lp3v46o1@1D8447[*3v46@1]2c+v27@5c+rc+v46@1c+v24@2c+[c+r
+K v46@1c+rv24@2c+rv46@1c+c+v24@2]3c+v28@3c+16c+16c+c+@4c+v27@5c+v46@1*3
+

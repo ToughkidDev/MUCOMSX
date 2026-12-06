@@ -1,0 +1,101 @@
+#mucom88 1.7
+#title Start ~ Cholacoray [Round 1]
+#composer Chikako Kamatani, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; Lengths are the song's own note values: 1 clock = 16.667 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C48 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (57 and 58).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; phrases that come back -> macros
+#*1{a2e2.g2a%21>c+%15d2<a8ra%21br8br%15>c+%21d2<a2.b2>d+%21<b%15>e2<b8rb%21a}
+#*2{a2a8ra%21a2g2.a2a8ra%21ar8ar%15a+%21a2a8ra%21a2a2.>d2c+8rc+%21<br8br%15>}
+#*3{@8c8@32c@8c8@32c@8c8@4c@40c8c@8c8@32cc8@8c@32c8@16c@32c8c@16c8@32}
+#*4{@40[c@8c8@32c@8c8@32c@8c8@4c@40c8c@8c8@32cc8@8c@32c8@4c@40c8]3}
+#*5{c+%15<b%15a%15>c+d8r1r8<a8b%15>c+%15[d%5<f+%5>]5d%5<f+%5r2>c+8d%15d+%15}
+#*6{[d%5<f+%5>]5d%5<f+%5r2>c+8d%15c+%15<b%15a+a8r1r%42[>c+%5<e%5]6r2b8}
+#*7{e%15<ba8r1r%42b%15[e%5>c+%5<]4e%5r2a8b%15>c+%15dr8d%15rd8c+r8dr%15}
+#*8{@16cc8@4c@40c8c@8c8@32c@40c8@8c@32c8@4c@40c8c@8c8@32c@8}
+#*9{@4c@40c8c@8c8@32cc8@8c@32c8@4c@40c8c@8c8@32c@8c8@32c@8}
+#*10{ar%15b%21a2e%21a%15>c+2<a%21>c+%15dr8<ab8r>c8&c+r8dr%21}
+#*11{d8e%15&f%15f+%15&f%15f+%15rc+8f+%15&e%15d%15&c+%15dr%15d%15r8<b%30rb8}
+#*12{a8b>c+%7d6r8dd8rd8d+%15er%21a%30r1r1r1r1}
+#*13{c+%21<a2a8ra%21a2a2.ar8aa8ra8ar8ar%21}
+#*14{@4c@40c8c@8c8@32cc8@8c@32c8@4c@32c8}
+#*15{<a2.b2>d%21<b%15a2e8re%21gr8gr%15g+%21}
+#*16{@4c@40c8c@8c8@32c@40c8@8c@32c8@4}
+#*17{a2a8ra%21a2a2.a2a8ra%21ar8ar%15}
+#*18{f+8rf+%21f+2f+2.f+2f+8rf+%21f+r8f+r%15f+%21}
+#*19{@40c8c@16c8@32cc8@8c@32c%7@16c6}
+#*20{c+v28@3c+8c+v46@1c+8v28@4c+c+8}
+#*21{c+8v24@2c+%15v46@1c+}
+#*22{a+2.>c+2e%21<a+%15b2f+8rf+%21}
+#*23{r%15c+8v24@2c+3r6v46@1c+%7c+6}
+#*24{a+2a+8ra+%21a+2a+2.a2a8ra%21}
+#*25{v24@2c+v46@1c+8c+r%15c+8c+}
+
+A C48l8.t198@10v12D-4o4a%15c+%15<g%15>aa%7r6c+%15a8<g%15f+3>a%14c+%15r<g%15a%7
+A >a6r8<aa8ra8&b>c+%7d6r8dd8rd8&f+%15er%21<a%30>d2<a2.b2>c+%21<a%15>d2<a8ra%21b
+A r8br%15>c+%21L@10v12D-4o4d2*15*1r8*10<a%30>d2*15*1r8*10<a%30f+2*22ar8ar%15
+A b%21e2g2.b2>d%21<g%15>c+%15>c+%15o3e%15>e%15<a%15>a%15<g%15>g%15<f+2*22a&b8>a
+A <a8r>d%21<g%15b%15>g%15<g%15g+%15b%15>g+3<g+%14ar8>a<b8rb8&>cr8>c+r%21o3a%30
+
+B C48l8.r1r1r1r1r%27@11v12D-4o5*12r4@12v12<a8b%15>c+%15L@12v12D-4o6*6>*5*7
+B @13v13<a8b%15>c+%15*6>*5*7@11v12d8{d%3e}&e4&{e%3f}&f4{f%3f+}&f+4&{f+%3f}&f4
+B {f%3f+}&f+4r{f+%3c+}&c+16{c+%3f+}&f+4&{f+%3e}&e4{e%3d}&d4&{d%3c+}&c+4
+B {c+%3d}&d8r%15d%15r8{d%3<b}&b%27rb8{b%3>c+}&c+4&{c+%3d}&d4
+B {d%3e}&e4&{e%3f+}&f+4{f+%3e}&e4r{e%3<b}&b16{b%3>e}&e4&{e%3d}&d4{d%3c+}&c+4
+B {c+%3<b}&b4{b%3>c+}&c+8r8c+%30{c+%3d}&d4{d%3e}&e8r%15{e%3d}&d16
+B {d%3e}&e4&{e%3f}&f4{f%3f+}&f+4&{f+%3f}&f4{f%3f+}&f+4r{f+%3c+}&c+16
+B {c+%3f+}&f+4&{f+%3e}&e4{e%3d}&d4&{d%3c+}&c+4{c+%3d}&d8r%15d%15r8{d%3<b}&b%27r
+B b8{b%3>c}&c4&{c%3d}&d4{d%3e}&e4&{e%3f+}&f+4{f+%3e}&e4r{e%3d}&d16
+B {d%3f+}&f+4&{f+%3g}&g4{g%3g+}&g+8{g+%3b}&b12r6{b%3a}&a%72r%15@12v12<a8b%15
+B >c+%15
+
+C C48l8.r12@14v12D-1o4a%15c+%15<g%15>aa8rc+%15a8<g%15f+%15>a%15c+%15r<g%15a8>a
+C r8<aa8ra8&b>c+16@15v12D-4o6a6r8aa8ra8>c%15<br%21g%30f+2*18L@15v12D-4o6[f+2f+8
+C rf+%21f+2f+2.g2f+8rf+%21er8er%15e%21g2f+8rf+%21e2e2.f+2f+8rf+%21f+r8f+r%15
+C g%21f+2f+8rf+%21f+2f+2.g2g8rg%21gr8gr%15g%21g2f+8rf+%21e2g2.f+r8f+f+8rf+8f+r8
+C f+r%21g%30]2f+2*18g2g8rg%21g2g2.g2g8rg%21gr8gr%15e%21f+2f+8rf+%21g2g2.f+2f+8r
+C f+%21gr8gr%15f+%21f+2g8rg%21f+2g+8rg+%21gr8gg8rg8gr8gr%21g%30
+
+H C48l8.r1r1r1r1r1r%1@15v12D-4o6f+6r8f+f+8rf+8a%15g+r%21c+%30e2d8rd%21c+2d2.e2
+H d8rd%21c+r8c+r%15d%21L@15v12D-4o6[e2d8rd%21c+2d2.c+2c+8rc+%21c+r8c+r%15c+%21
+H c+2c+8rc+%21c+2c+2.e2d8rd%21c+r8c+r%15e%21e2d8rd%21d+2c2.e2e8re%21er8er%15
+H e%21c+2c+8rc+%21c+2e2.er8dd8rd8c+r8dr%21c+%30]2e2d8rd%21c+2d2.c+2d8rd%21er8e
+H r%15d%21e2d8rd%21c+2d2.e2c+8rc+%21er8er%15c+%21e2d8rd%21e2c+2.c+2d8rd%21cr8c
+H r%15c%21[d2e8re%21]2c+r8c+c+8rc+8er8er%21c+%30
+
+I C48l8.r1r1r1r1r1r%1@15v12D-4o6e6r8ee8re8d+%15dr%21<b%30*17a%21L@15v12D-4o5*17
+I g+%21*2*13b%30*17g+%21*2*13a+%30*24ar8ar%15a%21b2b8rb%21b2b2.b2a8ra%21a+r8a+
+I r%15a+%21*24br8br%15a%21[b2>d8rd%21<]2br8bb8rb8br8br%21a+%30
+
+J C48l8.r1r1r1r1r%27@15v12D-1o6*12r%27@12v10o5a8b%15L@12v10D-1o6c+%15*6>*5*7
+J @13v11<a8b%15>c+%15*6>*5*7@16v12*11>c+%15&d%15e%15&f+%15e%15r<b8>e%15&d%15
+J c+%15<b%15>c+r8c+%30d%15er%15*11>c%15&d%15e%15&f+%15e%15rd8f+%15&g%15g+b8r
+J a%75r%15@12v10<a8b%15
+
+F C48Lt198r%7t199r24
+
+G C48l8.v63,15,10,15,0,9,13@16c*19@40c8c@16c8@32c%15@40c@16c%7c6*19@32c8c@16c8
+G @32c%15@40c@16c%7c%14cc%15c8c%15c%30c%30@4c@40c8c@8c8@32cc8@8c@32c8@4c@40c8c
+G *3c@8c8@16cc8Lv63,15,10,15,0,9,13[*9c8]3*14*4c*3c@8c8@16c[c8*9]3c8*14*4c@8c8
+G @32c@8c8@32c@8c8@16[c%15cc%15c8]2@2c%15@16c%15[*16c@40c8c@8c8@32c@8c8@16cc8]3
+G *16c@32c8c@8c8@32c%15[*8c8]2*8c%7@16c6c8cc%15c%30c8c2c8cc8c%15
+
+K C48l8.p3v46o1@1D8447c+*23r%15c+8v24@2c+v27@5c+8rv46@1c+%7c+6*23v24@2c+%15
+K v46@1c+8v24@2c+v27@5c+8rv46@1c+%7c+%14c+c+%15c+8c+%15c+v5@6c+8rc+%5r%1@7c+%30
+K v46@1[c+r%15*21c+8]3*20v46@1c+c+8Lp3v46o1@1D8447[c+r%15*21c+8]7c+v24@2c+8r
+K v46@1[*21c+8c+r%15]7*21c+8*20[v46@1c+c+8c+r%15c+8v24@2c+%15]7v46@1c+c+8c+
+K v24@2c+8rv46@1*21v24@2c+8v46@1[c+r%15*21c+8]5c+r%15c+8v24@2c+%15c+c+8
+K v46@1c+%15c+c+%15c+8c+%15c+v5@7c+8rc+%5r%1@6c+%14r%1@7c+v28@4c+8v46@1[c+r%15
+K c+8c+r8v24@2c+v46@1c+8]7c+v27@5c+8c+v46@1c+8c+v28@4c+8[*25r8]5*25r%7v24@2c+6
+K v46@1c+8v5@6c+%30v28@4c+c+%15v5@6c+%5r%1v46@1c+v5@7c+8rc+%5r%1@6c+2v27@5c+8
+

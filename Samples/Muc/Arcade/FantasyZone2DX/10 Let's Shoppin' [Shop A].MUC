@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Let's Shoppin' [Shop A]
+#composer Chikako Kamatani, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; Lengths are the song's own note values: 1 clock = 39.969 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C48 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (138 and 139).
+; YM2151 FM -> OPNA FM: A=ch0 B=ch1 C=ch2 H=ch3 I=ch4 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch5
+; YM2151 FM -> SCC wave+envelope: SCCA=ch6
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -55,31,-25,-35,-40,27,14,81,-97,69,-90,36,-54,-34,-38,9,65,5,127,-37,17,1,-2,-73,39,-30,87,-24,18,-53,32,27 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,2,24,0,224,119,254,254}
+
+; phrases that come back -> macros
+#*1{D-2eD0gb16aa16ga4adfa16gg16D-1>cD0<g4bD-2eD0gb16aa16gaD-1}
+#*2{begb16aa16ga4adfa16gg16>c<g4begb16aa16gaf+g4}
+#*3{[c4c4c<abr>]2c4c4c<abg+4>cd+4}
+#*4{[c+c+fD-1g+16D0gg16D-1g+D0a+4]3bb>d+}
+#*5{br8b4.ra+r8a4.rbr8b4.r8a+a+>cc8r}
+#*6{[c+c+fg+16gg16g+a+4]3bb>d+}
+
+A C48l8t117Lr@9v12D-4o4[[d+4d+4d+cdr]3<f+4f+4bg+a+r>]2*3c+4fr*3c+4f
+
+B C48l4rL@6v12D-4o6[[g+r8g4.r]3g+r8a+4.r]2[gr8f+4.rfr8g4.rgr8f+4.r8ggff8r]2
+
+C C48l4rL@6v12D-4o6[[c+r8c4.r]3er8d+4.r]2[er8d4.rdr8e4.rer8d4.r8ccd+d+8r]2
+
+H C48l4rL@6v12D-4o5[a+r8a+4.ra+r8g+4.ra+r8a+4.r>c+r8c+4.r<]2*5<*5
+
+I C48l8L@5v12D-4o4*6<b16>c+c+16<a+f+4*6e16f+f+16c+<a+4*2f4d+4c+4*2a+4>c4f4
+
+J C48l8L@8v12D-4[[o2d+d+o4d+<d+d+<d+o4d+4]3o2d+d+o4d+<d+d+<d+o5d+<d+]4
+
+F C48Lt117r%5t118r12
+
+MSXA C48l8r12L?IU0v8D0o4*4<b16>c+c+16<a+D-1f+4D0*4D-2e16D-1f+f+16D0c+<a+4b*1f+
+MSXA D0g4f4d+4c+6r12b*1f+D0g4a+4D-1>c4D0f6r12
+
+SCCA C48l16L@0E255,255,255,64,30,255v4D-11o1[bv1bv2bv1bv4]63bv1bv2bv1b
+

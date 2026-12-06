@@ -1,0 +1,91 @@
+#mucom88 1.7
+#title Su-Ki-Da [Boss Nenon]
+#composer Hiroshi Kawaguchi, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; Lengths are the song's own note values: 1 clock = 40.109 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C32 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (139 and 140).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch0
+; YM2151 FM -> SCC wave+envelope: SCCA=ch1
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -2,127,87,50,-37,-96,-115,-8,0,7,115,96,38,-50,-86,-127,-2,127,87,50,-37,-96,-115,-8,0,7,115,96,38,-50,-86,-127 }
+  @W1:{ -9,126,110,52,-14,-46,-43,-21,3,18,26,23,17,-5,-24,-59,-9,58,26,5,-14,-22,-24,-17,0,22,46,46,17,-52,-108,-127 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,36,37,0,229,78,37,6}
+?IU1={33,34,5,4,226,78,18,4}
+
+; phrases that come back -> macros
+#*1{[c+v24@2c+v46@1c+c+v24@2c+v46@1]2c+c+c+v24@2}
+#*2{D55g&D-2a+&D-3>c&D-2c+&D-3d+&D-4e&f+}
+#*3{@4c@8ccc@4c@8ccc}
+#*4{v46@1[c+c+v24@2c+v46@1c+]2}
+#*5{v46@1c+c+c+v24@2c+v46@1c+r}
+#*6{c+v24@2c+32r16.v46@1c+32r16.}
+#*7{c+v24@2c+v46@1c+}
+#*8{c+32r16.v24@2c+v46@1c+v24@2}
+
+A C32l8t116r@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%12>>g}@31v12o3a+1&a+1&a+%96
+A @10v12[a+>a+<]3a+a+4L@10v12D-4o4a+<a+>a+<a+a+>cc+d>d<d>do3a>add4>d<d>d<d>d<c
+A >c[<c+>c+]3<c+c+4>c+<c+>c+o3g+>g+<f+>f+<e>e<e>e<b>b<ef+4>f+<f+>f+<f+f+g>g[<g+
+A >g+]3<g+g+4>g+<g+>g+<g+g+a>a<a+>a+<a+>a+<f>f<a+>d4>d<d>do3a+>a+d>d[<d+>d+]3
+A <d+d+4>d+<d+>d+o3b>b<a+>a+[<g+>g+]3<g+a4>a<a>a<f>f<a>a[<a+>a+]3<a+a+4
+
+B C32l16r8.@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%10>>g}@31v12g+1&g+1&g+%96@11v12c+8
+B {c+%2d+}&d+{d+%2c+}&c+r4c+8{c+%2d+}&d+{d+%2c+}&c+Lr4.@11v12D-4o5c+8c+8
+B {c+%2d+}&d+{d+%2c+}&c+r8{c+%2d}&d{d%2e}&e{e%2f}&f{f%2g}&g8.{g%2a}&a{a%2f}&f
+B {f%2e}&e8.{e%2c}&c{c%2d}&d%22{d%2e}&e{e%2f+}&f+{f+%2e}&er4e8{e%2f+}&f+
+B {f+%2e}&er4.e8e8{e%2f+}&f+{f+%2e}&er8{e%2g}&g{g%2a}&a{a%2b}&b{b%2a}&a8.
+B {a%2g}&g{g%2a}&a{a%2g+}&g+8.{g+%2f+}&f+{f+%2g+}&g+{g+%2f+}&f+8.{f+%2e}&e
+B {e%2f+}&f+{f+%2e}&e{e%2d+}&d+{d+%2e}&e{e%2d+}&d+r4d+8{d+%2e}&e{e%2d+}&d+r4.
+B d+8d+8{d+%2e}&e{e%2d+}&d+r8{d+%2f}&f8.{f%2d+}&d+8.{d+%2f+}&f+8.{f+%2f}&f8.
+B {f%2g+}&g+8.{g+%2f+}&f+8.{f+%2a+}&a+8.{a+%2>d}r{d%19d+}&d+%49r1r1<c+8
+B {c+%2d+}&d+{d+%2c+}&c+r4c+8{c+%2d+}&d+{d+%2c+}&c+
+
+C C32l8r4@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%8>>g}@31v12c+1&c+1&c+%96@13v12g+g+r2
+C g+g+Lr2@13v12D-4o5g+g+r4>ccr2ccr2ccr4<bbr2bbr2bbr4>ddr2der2eer4<a+g+r2a+g+r2
+C a+g+r4g+g+r2g+>cr2c<a+r4>fd+r2fd+r2fd+r4ccr2ccr2ccr4<g+g+r2g+g+
+
+H C32l8r%10@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%6>>g}@31v12c1&c1&c%96@13v12c+c+r2
+H c+c+Lr2@13v12D-4o5c+c+r4ffr2ffr2ffr4eer2eer2eer4ggr2gar2aar4f+f+r2f+f+r2f+f+
+H r4c+c+r2c+g+r2g+g+r4>c+c+r2c+c+r2c+c+r4<a+g+r2a+f+r2g+f+r4c+c+r2c+c+
+
+I C32l8r4.@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%4>>g}@31v12f1&f1&f%96@13v12c<a+r2>c
+I <a+Lr2@13v12D-4o5c<a+r4>edr2edr2edr4d+c+r2d+c+r2d+c+r4f+er2f+g+r2g+f+r4<bbr2b
+I br2bbr4>c<a+r2>cfr2ffr4f+f+r2f+f+r2f+f+r4f+f+r2f+d+r2d+d+r4c<a+r2>c<a+
+
+J C32l8r%14@36v12D-4o3{c%8>>c}o3{e%8>>e}o3{g%2>>g}r16.@31v10D-1g+1&g+1&g+%96
+J @16v12c+d+c+r4c+d+c+Lr4.@16v12D-1o5c+c+d+c+rdefg4afe4cd2.ef+er4ef+er4.eef+erg
+J aba4gag+4f+g+f+4ef+ed+ed+r4d+ed+r4.d+d+ed+rf4d+4f+4f4g+4f+4a+4>d16r16
+J D-4{d%19d+}&D-1d+%49r1r1<c+d+c+r4c+d+c+
+
+F C32Lt116r32t117r%18
+
+MSXA C32l32?IU0v11D-3o3c&d+&D-4f+D-2a&D-3>c&d+&D-4f+D-2aD-4<e
+MSXA D-1g&D-2a+&>c+&D-4eD-1g&D-2a+&>c+D-1o3g&*2D-1g&*2?IU1v9D-70o2c%96&c1r1r1
+
+SCCA C32l32r16
+SCCA @0E0,2,0,255,0,18v1D-20o2c&D-17d+&D-16f+&D-13a&D-24>c&D-19d+&D-18f+&D-15a
+SCCA D-17<e&D-15g&D-10a+&D-18>c+&D-19e&D-13g&D-14a+&D-22>c+
+SCCA D-15o2g&D264g&D392g&D-24>c&D-20d&D-19e&D-21f&D-13g&D-15a&D-14a+&D-24>c&d
+SCCA &D-19e&D-21f@1E0,3,0,255,0,8v2D-11o1a+%96&a+%64r1
+
+G C32l8v63,15,10,15,0,9,13[r1]6*3Lv63,15,10,15,0,9,13[@4c16@8c16[ccc@4c@8]3cc
+G c]3@4c16@8c16@16cccc[ccc*3@4c16@8c16ccc@4c@8]3ccc@16ccccccccc16c16cccccc16c8.
+G *3
+
+K C32l8p3o1D8447r1r1r1r1r1v24@2c+v46@1*8c+[c+16]6*4Lp3o1D8447rv46@1*6c+32r16.
+K [v24@2c+v46@1c+]2c+v24@2c+*5*7*6v24@2c+32r16.*4r[*7]2v24@2c+v46@1c+32r16.c+32
+K r16.v24@2c+32r16.*5v24@2[c+]7v46@1c+c+v24@2c+v46@1[c+32r16.]3v24@2c+32r16.
+K v46@1c+r*1c+v46@1c+32r%7*1c+v46@1c+r*6*8[c+]9c+16c+16v46@1c+*7c+32r16.
+K v24@2c+32r32c+32r32v46@1c+32r16.[c+*7]2
+

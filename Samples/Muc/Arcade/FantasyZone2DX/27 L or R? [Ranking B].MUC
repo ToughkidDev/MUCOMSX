@@ -1,0 +1,81 @@
+#mucom88 1.7
+#title L or R? [Ranking B]
+#composer Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; Lengths are the song's own note values: 1 clock = 20.833 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C96 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (72 and 73).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5 J=ch6
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={48,32,14,6,229,81,20,6}
+
+; phrases that come back -> macros
+#*1{c+r8c+v24@2c+r8.v46@1c+rc+rv24@2c+r8c+v46@1c+r8c+v24@2c+r8.v46@1c+rc+}
+#*2{c+fg+>c+<g+c+f<g+>c+<g+>c+fg+>c+<g+f}
+#*3{c+c+v46@1c+r8c+v24@2c+r8.v46@1c+rc+rv24@2c+r8v46@1c+}
+#*4{g+D4f+D5fD4f+D5f&D4d+D5f%60D4d+&D5fD2g+D5}
+#*5{@32[c@8c8.c@32c@8c8c8@32c8@8c@32c8.]2c@8}
+#*6{d<a+>dga+gd<a+ga+>dgda+g>}
+#*7{@8c8.c@32c@8c8c8@32c8@8c@32c8}
+#*8{@10v12D-4o4d+8.<a+a+8.d+d+8.a+a+8.}
+#*9{<a+%60gD2g+&D3a+ga+&D4>d+}
+#*10{d+8.<a+a+8.d+d+8.a+a+8.}
+#*11{v24@2c+r8v46@1c+}
+
+A C96l16t183*8>d+L*8g+b8.f+f+8.<bb8.>f+f+8.<b>c+8.g+g+8.>c+c+8.<g+g+8.>c+*10>d+
+A *10g+>c8.<gg8.cc8.gg8.cf8.>cc8.ff8.cc8.f*10>d+
+
+B C96l24@17v12D-3o6f%60D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
+B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3cL
+B @17v12D-4o7{c%22<a+}&D-3a+%38D-4{a+%2g}&D-3g
+B D-4{g%2g+}&D-3g+&D-4{g+%2a+}&D-3a+D-4{a+%2g}&D-3g
+B D-4{g%2a+}&D-3a+&D-4{a+%2>d+}&D-3d+D-4{d+%22c+}&D-3c+3D-4{c+%2<a+}&D-3a+
+B D-4{a+%2>c+}&D-3c+&D-4{c+%2f}&D-3fD-4{f%2f+}&D-3f+&D-4{f+%2f}&D-3f
+B D-4{f%2d+}&D-3d+D-4{d+%2c+}&D-3c+D-4{c+%2d+}&D-3d+6D-4{d+%2<b}&D-3b
+B D-4{b%6g+}&D-3g+%30g+16&D-4{g+%2f+}&D-3f+D-4{f+%2f}&D-3fD-4{f%2f+}&D-3f+
+B D-4{f+%2f}&D-3f&D-4{f%2d+}&D-3d+D-4{d+%22f}&D-3f%38
+B D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
+B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3cD-4{c%22<a+}&D-3a+%38
+B D-4{a+%2g}&D-3gD-4{g%2g+}&D-3g+&D-4{g+%2a+}&D-3a+D-4{a+%2g}&D-3g
+B D-4{g%2a+}&D-3a+&D-4{a+%2>d+}&D-3d+D-4{d+%22d}&D-3d3D-4{d%2<b}&D-3b
+B D-4{b%2>d}&D-3d&D-4{d%2f+}&D-3f+D-4{f+%2g}&D-3g&D-4{g%2f+}&D-3f+
+B D-4{f+%2e}&D-3eD-4{e%2d}&D-3dD-4{d%2d+}&D-3d+6D-4{d+%2c+}&D-3c+
+B D-4{c+%9g+}&D-3g+%27D-4{g+%2<g+}&D-3g+&D-4{g+%2f+}&D-3f+D-4{f+%2f}&D-3f
+B D-4{f%2f+}&D-3f+D-4{f+%2f}&D-3f&D-4{f%2d+}&D-3d+D-4{d+%22f}&D-3f%38
+B D-4{f%2d+}&D-3d+&D-4{d+%2f}&D-3fD-4{f%2g+}&D-3g+
+B D-4{g+%2f}&D-3f&D-4{f%2g+}&D-3g+D-4{g+%2>c}&D-3c
+
+C C96l16@30v12D2o6*2L@30v12D2o6*6d<c+d+a+>c+<a+c+d+<a+>c+<a+>c+d+a+>c+<a+d+f+<b
+C >f+g+bg+f+<bf+b>fg+fg+>f<b*2*6d<deb>d<bde<b>d<b>deb>d<bed+c+d+g+>c+<g+d+c+<g+
+C >cd+g+d+g+>g+c<*2
+
+H C96l2.@19v12D-4o5c+<g+4L@19v12D-4o4a+1>c+c+4<b2b8.b%30>c+<g+4a+1>dd4d+2d+8.
+H d+8.d+8c+<g+4
+
+I C96l2.@19v12D-4o5fc+4L@19v12D-4o5d1d+d+4f+2f8.f%30fc+4d1ee4g+2g+8.g+8.g+8fc+4
+
+J C96l2.@19v12D-4o5g+f4L@19v12D-4o5g1a+f+4g+%49g+%17g+%30g+f4g1bg4>c+2c%19c%17
+J c8<g+f4
+
+F C96Lt183r%2t184r%7
+
+MSXA C96l16r12?IU0v10D5o6f%60D4d+&D5fD2g+D5fD2g+L?IU0v10D3o7c*9c+%54D3<a+
+MSXA D4>c+&D5fD4f+&D-45f+D4d+c+d+8.<bD2g+4.*4fD2g+D3>c*9d%54<b>d&f+D3gD4f+D3e
+MSXA D4dd+8.c+D2g+4.<*4fD2g+
+
+G C96l16v63,15,10,15,0,9,13r@32c*7Lv63,15,10,15,0,9,13r*5c8.c@32c8.@8c32c%21c4
+G *5c8.c@32c@8c8c8@32c8@8c@32c4@8c8.@32c2.c*7
+
+K C96l16p3v46o1@1D8447c+r8c+v24@2c+r8.v46@1c+rc+r*11Lp3v46o1@1D8447*1r*11c+r8c+
+K *11v28@3c+rv46@1c+v28@4c+v24@2c+rv27@5*3*1r*11c+v28@3c+rv46@1c+v28@4c+r
+K v27@5c+c+v28@3c+32c+32c+@4c+v27@5c+v24@2c+c+*3
+

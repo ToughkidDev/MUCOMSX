@@ -1,0 +1,51 @@
+#mucom88 1.7
+#title Hidden B [Ranking D] (from Mister Viking)
+#composer Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts).
+; Lengths are the song's own note values: 1 clock = 18.792 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C48 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (65 and 66).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch3
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={34,33,31,7,230,238,74,12}
+
+; phrases that come back -> macros
+#*1{<ba+2g+a+b>f+2d+c+rc+d+fa+2ffrff8f+8fd+2.r2d+ff+a+2f+frff8r%1f+%5f<b1r1>}
+#*2{ddrc+1rf+f+rf1raarg+rarg+1r<ff+a+b}
+#*3{c+rc+c+8d+8c+<b2.r2b>c+d+f+2}
+#*4{c+r2c+rc+v24@2c+}
+
+A C48l2.t190r1L@10v12D-4o3f+a+>c+2<a+>c+f2<fa+f+2b>d+f+2<g+>d+c2c+fg+2d+4d+4r4
+A c+2f8f+8f4r4d+4d+4r4c+2c+8d8c+4r4d4d4r4c+4r4d4r4c+%60r1
+
+B C48l4@26v11D-3o6c+d+f+g+L@26v11D-3o6a+2g+f+2ff+g+>c+2<ba+ra+b>c+e2d+*3fd+rd+
+B d+8f8d+<g+1r1aarg+1r>ddrc+1rf+f+rfrf+rc+1r<c+d+f+g+
+
+C C48l4@26v12D-3o5ff+a+bL@26v12D-3o6c+2*1*2
+
+H C48l4r1L@20v12D-4o5a+a+g+a+%60a+a+a+a+%60a+a+g+a+%60bb2b2a+b2r1r1>c+%96[r1]8
+
+I C48l4r6@26v10D5o5ff+a+bL@26v10D5o6c+2*1*2
+
+J C48l1rL@20v12D-4o5f+4f+4f4f+%60f4f4f+4f%60e4e4e4e%60f+4f+2f+2f+4f+2[r]12
+
+F C48Lt190r%1t191r8
+
+MSXA C48l4r6?IU0v10D4o6c+d+f+D2g+L?IU0v10D3o6a+2D2g+D4f+2D5fD4f+D2g+D4>c+2<b
+MSXA D3a+ra+D4b>c+D3e2D4d+*3D5fD4d+rd+d+8D5f8D4d+D2<g+1r1D3aarD2g+1rD4>ddrc+1r
+MSXA f+f+rD5frD4f+rc+1r<c+d+f+D2g+
+
+G C48l2r1Lv63,15,10,15,0,9,13r4@8[c4cc2.c]5c4c4c%72c4cc2.cc4cc2.cc4cc%96r1
+
+K C48l4r1Lp3v46o1@1D8447[*4rv46@1]5c+r2.[v24@2c+v46@1c+]2[*4rv46@1]2*4c+v46@1c+
+K v28@3c+c+@4c+v27@5c+v46@1c+v24@2c+v27@5c+
+

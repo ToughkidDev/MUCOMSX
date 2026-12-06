@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title Gumbatight [Boss Bright]
+#composer Chikako Kamatani, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; Lengths are the song's own note values: 1 clock = 18.500 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C144 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (64 and 65).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; phrases that come back -> macros
+#*1{a+>a+<a+a+o5c+o3a+a+>ba+<g+b>f+g+<g+>c+d+<g+a+a+>a+<a+o5c+o3a+>ba+}
+#*2{a+>g+<a+>ba+fe<a+>a+<a+a+o5c+o3a+a+>a+>eo3g+>d+f+<g+>c+d+f+ac+c+}
+#*3{a+<gg>g>c+o3f>cd+<fa+>cd+f+<a+a+>a+<a+o5c+o3a+>ba+<a+>g+<a+}
+#*4{f+<b>c+c+>c+<c+>e<c+>dc+<c+bc+>dc+<g+gc+>c+<c+c+>e<c+c+>c+}
+#*5{>c+<c+>e<c+>dc+<c+bc+>dc+<g+gc+>c+<c+c+>e<c+c+>dc+o3b>da}
+#*6{go3b>f+a<b>ef+a>co3a+b>f+<b>a+b<b>f+cc+g+c+>cc+<c+g+c+d}
+#*7{c<gg+>d+<g+>gg+<g+>g+o3gg>g<g>a+<g>g+g<g>f<g>g+gdc+}
+#*8{ad>c+d<dad+ebe>d+e<e>eo3a+b>f+<b>a+b<b>f+c+dad>c+d}
+#*9{>g+g<fg+>d+f<fa+>c<fgg>g<g>a+<g>g+g<g>f<g>g+gdc+}
+#*10{o3gg>g<g>a+<g>g+g<g>f<g>g+gd}
+#*11{@32c@8c@36c12@32cc@4c@32c12@40c@36c12@32c@8}
+#*12{c+c+v46@1c+v24@2c+12v27@5c+c+}
+#*13{c+rv46@1c+v24@2c+12r12v46@1c+}
+#*14{c@4c12@16c%3c%3@8c@32c@16c}
+#*15{c+r12c+v24@2c+12r12}
+#*16{v46@1c+v24@2c+12}
+
+A C144l24t191@10v15D-4*10c+<gL@10v15D-4o4g<gg>a+<gg*9<g>g<gg>*3>ba+fe<*1<*2*5b
+A <b>e*4*6*8<daef>c<f>ef<f>*7<g
+
+B C144l24r%8@14v12D4*10c+L@14v12D4o3g>g<gg>a+<gg*9<g>g<gg>*3>ba+fe<*1<*2*5b<b>e
+B *4*6*8<daef>c<f>ef<f>*7
+
+F C144Lt191r%2t192r%13
+
+G C144l24v63,15,10,15,0,9,13*11c@36c12Lv63,15,10,15,0,9,13[*11c@36c12]6@16c%3
+G c%3@8c@32c@16ccc@4c12@16c@8c@32c@16ccc@4[c12*11c@36]3c12@32c@8c@32c@16c12*14
+G c%3c%3c@4[c12*11c@36]2c12@32c[@8c@48c12@16cc@4c@16c12]2@8c@48c12@16c*14cc
+G @4c12*11c@36c12
+
+K C144l24p3v46o1@1D8447*15v46@1*15Lp3v46o1@1D8447[*15v46@1]12c+v28@3c+c+*16
+K v28@3c+c+v46@1c+v28@4*12[v46@1*15]6v46@1c+v28@3c+12*16rv28@3c+v46@1c+v28@3c+
+K @4c+*16v28@4c+v27@5c+[v46@1*15]4v46@1c+v28@3*13v28@4*13v27@5c+r*16rv27@5c+
+K v46@1c+v28@3*12[v46@1*15]2
+

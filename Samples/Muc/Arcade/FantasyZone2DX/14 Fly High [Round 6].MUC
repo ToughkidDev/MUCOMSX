@@ -1,0 +1,80 @@
+#mucom88 1.7
+#title Fly High [Round 6]
+#composer Chikako Kamatani, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; Lengths are the song's own note values: 1 clock = 16.664 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C96 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (57 and 58).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+; phrases that come back -> macros
+#*1{c@40c@8c@32cc@8c@40c@4c@32c@40c8@32cc@8c@40c@36c@8c@32c@40c@8c@32c@8c@40}
+#*2{c@32c8@40c@32c@8c@32cc@8c@32c@8c@40c@8c@32cc@8c@40c@4c@32c@40c8@32cc@8c}
+#*3{@8c@40c@32c@8c@40cc@8c@32c@8c@32cc8@40cc@8c@32c@40c@8c@32c@8c@40c@8c@32}
+#*4{c+o3b>b<a>a<[g8gg]6g8>g8<a8>a8<a+8a+a+a+8a+a+a+>a+<a+8a+8a+8>c8c8c8}
+#*5{c+r8.v24@2c+8r8v46@1c+c+rc+v24@2c+8r4v46@1c+rv24@2c+8r8v46@1c+c+rc+v24@2}
+#*6{@1c+rc+r8.v24@2c+8r8v46@1c+c+rc+v24@2c+8r8.v46@1c+c+rv24@2c+8r4v46@1c+c+}
+#*7{c+c+d4eag+4.aa+32b16.rarg+g+4ad1&d%60c32c+16.c+c+d4eba2gg+32a16.gf+ed4}
+#*8{c32D5c+16.c+c+d4eag+4.aa+32b%21a4g+g+4ad1&d%60D3c32D5c+16.c+c+d4eba2}
+#*9{a8aaa8aaa8aab8bb>[c+8c+c+]4[d8dd]6d>d<c+}
+#*10{c+6r%2v46@1c+v24@2c+8v46@1c+8v24@2c+8v46@1c+c+v24@2c+8v46@1c+8}
+#*11{[c+8]4v5@7c+%5r%1@6c+%5r%1v24@2c+v5@6c+%5r%1c+8v27@5c+v24@2c+}
+#*12{@40c@36c8@32c@40c@8c@32c@8c@40c@36[c@8c@32c]3}
+#*13{@32c@8c@40c@8c@32cc@8c@32c@4c@32c@40c@8c@32}
+#*14{c+8v46@1c+rc+r8.v24@2c+8r8v46@1c+c+rc+v24@2c+8}
+#*15{e8eee8eeg+>g+<g+>g+<g+8g+>g+}
+#*16{c+r8.v24@2c+8rv46@1c+c+c+r8v24@2c+8r8}
+#*17{v24@2c+8rv46@1c+}
+
+A C96l16t198@10v12D-4o3*15L@10v12D-4o3*9>*4c8c>co3a>a<a+>a+<b>b<*9>*4c8d>do3a+8
+A >c8cd[d+8d+>d+<d+8>d+<d+]4[d8d>d<d8>d<d]3ff<a+8>c8cd[c+8c+>c+<c+8>c+<c+]2d8d
+A >d<d8>d<dd>dro3a+>c>cr<dc8c>c<c8>c<c<e>ercddr<effr8f8ff>d+d+dd<a+a+>cc<a+8.
+A a+8.fa+a+>a+r<a+>cd<a+ag8.g8.>d<gg>gr<ggg>fgd+8.d+8.d+8d+>d+<d+d+>drdd+<d+r8
+A d+r8dd+f>f<ccdr>fo3g>ff+r>f+r8ff+<a+>c+rf+rf+<f>f+<d+fr>fr8d+f<f>frfffd+f<er8
+A >er8d+ed+e<c+>c+<d+>d+<e>e<d+frd+r8d+d+<ff>d+fd+d<a+fg4g4g4g8gg*15
+
+B C96l8r1L@27v12D-3o6c32c+16.*7efrd4g+32a16.gfre%60c32c+16.*7fard4aa+b32>c16.rd
+B rc4.@28v12o5g2.g4a4a+argrf%84e&fg4g+grd+rD-4{d+%10f}&D-3f%74fgg+4a+16r16grf4
+B g4.a+4>c4<a+>dd+&fd+16r16d4<a+16r16>c4<a4.a+4.fa+>f4d+drd+rf
+B D-4{d%10d+}&D-3d+%14d4c16r16<a+%108ga+>c+cr<a+r>crc+d+4g4g+16r16f4
+B D-4{f%9f+}&D-3f+%27f4c+d+rfd+4.c+c+crD-4{c+%31d}&D-3d%77r1
+
+C C96l1rL@19v12D-4o5[bba&aaa2g2aa+2a2]2a+&a+a&ag+g+a+2a+2a+2a2aagg2a2g+gf+f2g2a
+C r
+
+H C96l1rL@19v12D-4o5[eg+f+&f+gf+2e2df2f2]2g&gf&fffg2g2g2g2dfff2d2fd+d+c+2d+2f+r
+
+I C96l1rL@19v12D-4o5[c+ec+&c+dd2d2cc2c2]2d&dc&cccd+2d2d+2d+2c<a+>dd2c2<a+g+g+
+I f+2g+2br
+
+J C96l8r1r6L@29v12D3o6*8gg+32a16.gf+ed4ef4d4g+32a16.gf4e%60D3*8gg+32a16.gf+ed4f
+J a4d4aa+b32D3>c%21D5d4D3c4.D5o5g2.g4a4a+a4g4f%84efg4g+g4d+4D-4{d+%10f}&D5f%74f
+J gg+4a+g4f4g4.a+4D3>c4D5<a+>dd+fd+d4<a+D3>cr24@28v10D5<a4.a+4.fa+>f4d+drd+rf
+J D-4{d%9d+}&D5d+%15d4D3c16r16D5<a+%108ga+>c+D3crD5<a+rD3>crD5c+d+4g4g+16r16f4
+J D-4{f%10f+}&D5f+%26f4c+d+rfd+4.c+c+D3crD-4{c+%31d}&D5d%77r1r12
+
+F C96Lt198r%10t199r32
+
+G C96l16v63,15,10,15,0,9,13@32c8cc8c8c@16ccccc8.cLv63,15,10,15,0,9,13@32c@8*1*2
+G *12@8*1*2@40c@1c@32ccc@1c@32c8c@16[c@32cc@16c]2@32c@8*1*2*12@8*1*2@40c@1c@32c
+G c@40c@1c@32c8cc8@16cccccc[[@4c8@8c8]3@4c8@16c8]3[@4c8@8c8]3@16cc[[c8@4c8@8]3
+G c8@4c8@16]2[c8@4c8@8c8@4c8@16]2c8@4c4@16cc[cc@4c@1c@16]2cc*13cc*3cc@8c@32c@4c
+G @32c@40c@8c@32cc@8c@32c@40c8@32c@40c@8c@32c@8c@32c@36c8@32c@40c@8c@32c@40c8
+G *13cc*3cc8c@16c8cc8@32c@8c@32cc8cc@8c@32c8c@16c32c32ccccccc@32c8@40c8@32cc@8c
+G @32c8c@40c8@32cc@8c@32cc8cc8c8c@16ccccc8.c
+
+K C96l16p3v46o1@1D8447*11Lp3v46o1@1D8447*5c+8v46*6v24@2c+8v46@1c+r*5*14r8[c+8]4
+K v46@1c+v28@3c+v27@5c+v46@1c+c+v28@4c+v27@5c+v46@1c+*5c+8v46*6v24@2c+8v46@1c+r
+K *5*14r8c+c+8rc+c+8c+c+c+c+c+v46@1c+c+v24@2c+c+[*10v24@2]6*10c+v24@2[c+]7
+K v46@1c+v5@6c+%5r%1v24@2c+v5@6c+%5r%1v46@1c+v5@6c+%5r%1@7c+%11r%1[v46@1*16]2
+K v46@1c+r8.*17c+c+r8[*17rc+c+r]2*17[*16v46@1]2c+r8.v24@2c+c+v46@1c+v24@2c+c+8
+K c+c+8v46@1c+rc+[c+v24@2c+c+v46@1]2c+v24@2c+c+32c+32c+c+c+v46@1c+v24@2c+c+c+
+K v46@1[c+8r8]4*11
+

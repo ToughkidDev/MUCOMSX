@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title Coin! Coin!
+#composer Chikako Kamatani, Manabu Namiki
+#author ToughkidCST
+#comment Fantasy Zone II DX (Sega / M2 2008, System 16C arcade)
+#voice FANTZN2X.DAT
+#pcm FANTZN2X.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (OPNA parts).
+; Lengths are the song's own note values: 1 clock = 16.051 ms (driver tick
+; 8 ms: the data keeps each length rounded to ticks; C32 = whole note).
+; F = tempo only: the clock lies between two Timer-B values (55 and 56).
+; YM2151 FM -> OPNA FM: A=ch2 B=ch3 C=ch4 H=ch5 I=ch6 J=ch7
+; K = FM drums (YM2151 render) -> ADPCM-B: kick snare toms whistle
+; G = FM drums -> YM2608 rhythm: hats, congas; kick/snare/toms K cannot take
+
+A C32l4t200@10v12D-4o3g+2.d+a>fa<a+2a+2b>c>c<gc<fr>f2<a>ar<aa+r2.>d+2
+
+B C32l4@11v12D-4o5gcd+g2cd+gf<a+>dbg2.dd+<gg+>ce<g+b>ed+r2.>d+2
+
+C C32l4@16v12D-4o6d+rd+rd+2rdrdrde1crd+rd+d+r2gr2.g2
+
+H C32l4@16v12D-4o6crcrc2r<grgrg+>d1<g+r>cr<bbr2>dr2.f2
+
+I C32l4@16v12D-4o5grgrg2rfrfrfa+1grg+rg+g+r2a+r2.>d2
+
+J C32l4@16v12D4o5gcd+g2cd+gf<a+>dbg2.dd+<gg+>ce<g+b>ed+r2.>d+2
+
+F C32Lt200r%9t201r%5
+
+G C32l4v63,15,10,15,0,9,13@32c@40c@8c2@32c@8c@32c@2c@32c@8c@32c2c@40c@16c@2c
+G @32c2.c8c8c2.@16c%40@2c
+
+K C32l4p3v46o1@1D8447c+rv24@2c+v46@1c+c+rv28@4c+v5@7c+%7r32v46@1c+rv24@2c+
+K v46@1c+c+rv5@7c+%7r32@6c+%7r32v24@2c+v46@1c+v24@2c+v28@3c+8c+8c+@4c+c+r
+K v46@1c+2r2v5@6c+2
+
