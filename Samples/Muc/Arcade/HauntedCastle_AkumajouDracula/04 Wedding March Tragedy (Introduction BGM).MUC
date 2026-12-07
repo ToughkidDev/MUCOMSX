@@ -1,0 +1,85 @@
+#mucom88 1.7
+#title Wedding March Tragedy (Introduction BGM)
+#composer Felix Mendelssohn (arr. Matsubara, Ikariko, Terashima)
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W1:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W2:{ 0,16,26,31,36,31,26,16,0,-16,-26,
+        -31,-36,-31,-26,-16,0,21,31,36,31,21,
+        0,-21,-31,-36,-31,-21,0,36,0,-36 }
+  @W3:{ 0,21,41,21,0,-21,0,-21,2,-7,-14,
+        -20,-23,-26,-30,-33,-35,-37,-39,-40,-41,-40,
+        -39,-37,-35,-33,-30,-26,-23,-20,-14,-7 }
+
+; A - OPNA FM 1
+A  C96 vm2 @63 H2,2,1 D-5 v107 q13 o7
+A  c2 *1 *5
+
+; B - OPNA FM 2
+B  C96 vm2 @64 H2,2,0 D-5 v109 q10 o3
+B  a2 q7b4. q3b8 q5 l4 >eefd q10c2 q5<gg>c q3 l8 ceg>c eg q10 o3 a2 q7b4. q3b v110
+B  q5 l4 >ee v112 f q19d1 q0c1
+
+; C - OPNA FM 3
+C  C96 vm2 @63 H2,2,1 D-5 v107 q13 o6
+C  e2 q10d+4. q4<b8 q7 l4 braf q13e2 q7g<b>g q4 l8 <g>ceg >ce q13e2 q10d+4. q4<b
+C  v109 q7 l4 >f+d+ v111 c+ q25<g+1 q0>d+1
+
+; H - OPNA FM 4
+H  C96 vm2 @65 H2,2,0 D-5 v109 *2 v111 q7 l4 f+d+ v113 <a q25f1 q0>g1
+
+; I - OPNA FM 5
+I  C96 vm2 @66 H2,2,0 D-5 v107 *2 v109 q7 l4 f+d+ v112 <a q25f1 q0>g1
+
+; J - OPNA FM 6
+J  C96 vm2 @67 H2,2,1 D-5 v107 q13
+J  r48 o7 c2 *1 *5
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,5,0,0,4 D-16 v13 q16 o3
+SCCA  *4 v10 q8>e E255,0,5,0,0,5 e E255,0,6,0,0,5 v12 f q31d1 E255,0,0,0,0,0 q0c1
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,5,0,0,4 D-16 v14 q16 o2
+SCCB  *4 v11 q8>e E255,0,5,0,0,5 e E255,0,6,0,0,5 v13 f q31d1 E255,0,0,0,0,0 q0c1
+
+; SCCC - SCC 3
+SCCC  C96 @2 E255,0,5,0,0,4 D-64 v11 q13 o6
+SCCC  c2 D-16 *1 ceg D-64 >ce D-16 g D-64 q13 c2 D-16 q10<b4. q4f+ E255,0,6,0,0,4
+SCCC  v12 q7 l4 a E255,0,6,0,0,5 g v13 f q25c+1 q0>d1
+
+; SCCD - SCC 4
+SCCD  C96 @3 E255,0,5,0,0,4 D-16 v12 q13 o5
+SCCD  c2 *1 *3
+
+; SCCE - SCC 5
+SCCE  C96 @3 E255,0,5,0,0,4 D-16 v12 q13 o5
+SCCE  c2 *1 *3
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @5 v114 o1
+K  g4 [@6 l12 ggg @5 g4]2 @6 [g]9 [@5 g4 @6 ggg]3 @3 gg @4 ggg @5 gg4 [@6 ggg @5
+K  g4]2 @6 [gg]4 g2.^12 @9 g1
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t197 r16r96 t198 r6]20 t197 r16r96 t198 r8r96 t194 r12 t195 r8r96 t194 r32 t191
+F  r4 [t186 r2..r16.r96 t187 r48]2 t186 r4
+
+; Shared phrases
+#*1{q10 <b4. q4 f+8 q7 l4 agfd q2 l16 cdcd l24 cdc<b16 >c16 q7 d4 q5 <g8. q2 >d16 q7 e4 q4 l8}
+#*2{q13 o6 g2 q10 f+4. q4 d+8 q7 l4 erd<a q13 g2 q7 bd>c q4 l8 o4 ceg>c eg q13 >f+2 q10 f+4. q4 d+}
+#*3{ceg>c eg q13 c2 q10 <b4. q4 f+ E255,0,6,0,0,4 v13 q7 l4 a E255,0,6,0,0,5 g v14 f q25 c+1 q0 >d1}
+#*4{a2 q12 b4. q4 b8 q8 l4 >eefd q16 c2 q8 <gg>cr2. q16 <a2 q12 b4. q4 b8}
+#*5{<ceg>c eg q13 >c2 q10 <b4. q4 f+ v109 q7 l4 ag v111 f q25 c+1 q0 >d1}

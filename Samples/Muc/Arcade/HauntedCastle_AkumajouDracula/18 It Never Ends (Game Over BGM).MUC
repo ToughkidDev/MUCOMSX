@@ -1,0 +1,88 @@
+#mucom88 1.7
+#title It Never Ends (Game Over BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W1:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W2:{ -42,-42,-42,-42,-42,-42,-42,-42,-42,-42,-42,
+        -42,-42,-42,-42,-42,41,41,41,41,41,41,
+        41,41,41,41,41,41,41,41,41,41 }
+  @W3:{ -3,-5,-8,-10,-13,-16,-18,-21,-23,-26,-29,
+        -31,-34,-36,-39,-42,39,36,34,31,29,26,
+        23,21,18,16,13,10,8,5,3,0 }
+  @W4:{ -42,-42,-42,-42,-42,-42,-42,-42,-42,-42,-42,
+        -42,-42,-42,-42,-42,41,41,41,41,41,41,
+        41,41,41,41,41,41,41,41,41,41 }
+  @W5:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+
+; A - OPNA FM 1
+A  C96 vm2 @12 H2,4,0 D-5 v110 q2 l16
+A  r o6 *1
+
+; B - OPNA FM 2
+B  C96 vm2 @4 H2,4,0 D-5 v110 q2 l16
+B  r o7 *1
+
+; C - OPNA FM 3
+C  C96 vm2 @4 H2,4,0 D-5 v110 q2 l16
+C  r o6 c<b>c<a >c<g+bc >c<ebe >c<g+b q4 l8 ec<b>c q12<a4.
+
+; H - OPNA FM 4
+H  C96 vm2 @11 *2
+
+; I - OPNA FM 5
+I  C96 vm2 @13 *2
+
+; J - OPNA FM 6
+J  C96 vm2 @14 H2,4,0 D-5 v110 q2 l16
+J  r o6 *1
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,247 D-16 v12 q2 l16 o3
+SCCA  *4 o3 b>b E255,0,0,0,0,255 q4 l8 a *3
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,247 D-16 v13 q2 l16 o2
+SCCB  *4 o2 b>b E255,0,0,0,0,255 q4 l8 a *3
+
+; SCCC - SCC 3
+SCCC  C96 @2 E255,0,0,0,0,247 D-64 v10 q2 l16
+SCCC  r o6 e D-16 d D-64 ece D-16 <b D-64 >e D-16 <a D-64 >e D-16 <g+ D-64 >e D-16
+SCCC  <a D-64 >e E255,0,0,0,0,251 D-16 <b E255,0,0,0,0,255 D-64 >e @3 D-16 q4 l8 <a
+SCCC  *3
+
+; SCCD - SCC 4
+SCCD  C96 @4 E255,0,0,0,0,247 D-16 v11 q2 l16
+SCCD  r o5 edec e<b>e<a >e<g+>e<a >e E255,0,0,0,0,251 <b E255,0,0,0,0,255 >e @5 q4
+SCCD  l8 <a *3
+
+; SCCE - SCC 5
+SCCE  C96 @4 E255,0,0,0,0,247 D-32 v11 q2 l16
+SCCE  r o5 edec e D-24 <b D-32 >e D-24 <a D-32 >e D-24 <g+ D-32 >e D-24 <a D-32 >e
+SCCE  E255,0,0,0,0,251 D-24 <b E255,0,0,0,0,255 D-32 >e @5 D-24 q4 l8 <aede
+SCCE  E255,0,0,0,0,6 D-20 q12<a4.
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t193 r16. t194 r16.r96]4 t193 r12 t192 r16 t191 r16 t188 r16r96 t189 r24r96 t186
+F  r8 t183 r8 t179 r24r96 t180 r16r96 t176 r16.r96 t177 r16. t176 r16.r96 t177
+F  r16r96
+
+; Shared phrases
+#*1{edec e<b>e<a >e<g+>e<a >e<b>e q4 l8 <aede q12 <a4.}
+#*2{H2,0,0 D-5 v111 q2 l16 o3 arbr >crdr erdr cr<br ar>er drer q12 <a4.}
+#*3{ede E255,0,0,0,0,6 q12 <a4.}
+#*4{a>a<b>b c>c<d>d <e>e<d>d <c>c}

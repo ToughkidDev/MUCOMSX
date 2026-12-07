@@ -1,0 +1,122 @@
+#mucom88 1.7
+#title Cross Your Heart (Stage 1 - Graveyard BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+  @W1:{ 0,36,26,10,26,36,16,0,26,41,31,
+        5,16,21,0,-26,5,31,0,-10,-5,0,
+        -26,-36,-21,5,-10,-31,-21,-5,-21,-31 }
+  @W2:{ 0,0,0,0,0,39,39,0,0,-42,-42,
+        -42,0,0,0,0,39,39,39,0,-42,-42,
+        0,0,0,0,39,39,0,0,-42,-42 }
+  @W3:{ 0,36,26,10,26,36,16,0,26,41,31,
+        5,16,21,0,-26,5,31,0,-10,-5,0,
+        -26,-36,-21,5,-10,-31,-21,-5,-21,-31 }
+
+; A - OPNA FM 1
+A  C96 vm2 H2,4,0 D-5 v110 q2
+A  L
+A  @15 l16 o4
+A  f+ *1 @16 q4f+8f+8 @15 v111 q2>f+ *1 @16 v110 q4f+8f+8 @17 v105 q6>c+8.f+8. q4 a8
+A  q16c+2 q6<b8.>c+8. q4<b8 q2arg+r a q6 l8. b>c+f+ q4a8 q16 c+2 q6<b>d+ q4f+8 q2
+A  l16 arg+r a q6b8. q8f+4 q2f+ q4e8 q2df+ rf+c+4^16 q7f4 q2g+ q4b8 q2g+g+rg+ a4^16
+A  q7f+4 q2f+ q4e8 q2d f+rf+c+4^16 q5f8.d+8. q4f8 q2g+r q10f+4. @18 v109 q2 [*5]2
+A  @19 v106 >ag+f+g+ q19a2. q2g+f+ff+ q19g+2. v110 q2
+
+; B - OPNA FM 2
+B  C96 vm2 H2,4,0 D-5 v110 q2
+B  L
+B  @15 l16 o3
+B  f+ *1 @16 q4f+8f+8 @15 v111 q2>f+ *1 @16 v110 q4f+8f+8 @17 v105 q16 l2 >ag+f+ q2
+B  l16 f+rfr f+ q6g+8. q16 l2 ag+f+ q2 l16 >f+rfr f+ q6g+8. q8 d4 q2d q4c+8
+B  q2<b>c+rc+ <a4^16 q8b4 q2>f q4g+8 q2ffrf f+4^16 q8d4 q2d q4c+8 q2<b>c+rc+ <a4^16
+B  q6g+8.f+8. q4g+8 q2br q12 a4. @18 v108 q2 *5 >c+f+a f+a>f+<e b>g+<eb >e o4 b>eb<b
+B  @19 v105 o6 f+ede q23f+2. q2f d+c+d+ q23f2. v110 q2
+
+; C - OPNA FM 3
+C  C96 vm2 @20 H2,0,0 D-5 v107 q31
+C  L
+C  l1 o3
+C  f+f+f+f+ @21 H2,4,0 v108 q2 [l16 f+r>f+<f+ rf+>f+r <er>er <ee>er <d+r>d+<d+
+C  rd+>d+ r<dr>d r<dd>d r]2 *11 r >c+r<c+c+ >c+r<f+r >f+<f+rf+ >f+r *11 c+>c+<c+r
+C  c+>c+r<f+ r>f+r<f+ f+>f+r @22 H2,0,0 v106 q31<f+1f+1 q16d2 q6d8.d8. q4d8 q16c+2
+C  @23 q2c+c+c+d+ rf r8 @20 v107 q31
+
+; H - OPNA FM 4
+H  C96 vm2 @24 H2,0,0 D-5 v107 q31
+H  L
+H  o3
+H  c+1c+1 @25 v99 q2 *4 *10 @26 H2,4,1 v103 q2 *2 o4 *6 *9
+H  @24 H2,0,0 v107
+
+; I - OPNA FM 5
+I  C96 vm2 @28 H2,0,0 D-5 v107 q31
+I  L
+I  o3
+I  c+1c+1 @29 v99 q2 *4 *10 @30 H2,4,1 v103 q2 *2 o4 ba+b>b4^16 c+cc+>c+4^16 <dc+d
+I  >f+4^16<c+cc+ >f+4^16 o4 ba+b q4>b8a8 q2g+g+r8f+4^16 @31 q6 l8. *9 @28 H2,0,0
+I  v107
+
+; J - OPNA FM 6
+J  C96 vm2 @24 H2,0,0 D-5 v107 q31
+J  L
+J  l1 o2
+J  c+c+>c+c+ r2r8 @26 H2,4,1 v103 q2 o6 *2 o5 *6 >f+ag+e4.. f+ag+b4.. q16<d2 q6a>d
+J  q4f+8 q31 f1 @24 H2,0,0 v107
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,11 D-16 v10 q2
+SCCA  L
+SCCA  l16 o4
+SCCA  f+ *1 *14 v7 *7 @1 E255,0,0,0,0,11 v8 *8 *3 *12 @0 q2 [*5]2 @1 *13
+SCCA  @0 v10 q2
+
+; SCCB - SCC 2
+SCCB  C96 @2 E255,0,0,0,0,11 D-16 v11 q2
+SCCB  L
+SCCB  l16 o3
+SCCB  f+ *1 *14 v8 *7 @3 E255,0,0,0,0,11 v9 *8 *3 *12 @2 q2 [*5]2 @3 *13
+SCCB  @2 v11 q2
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @2 v114
+K  L
+K  o1
+K  g2 @3 g16g8 @4 g8. @5 g8 @2 g2 @3 g8. @4 g8. @5 g16g16 @2 g2 @3 g16g8 @4 g8. @5
+K  g16 @2 g32g32g8. @3 g32g32 @4 l16 gg @5 gg @2 g8. @5 g @2 [g32]8 @1 g8 @2 g @1
+K  g8g @2 g8 @1 gg @2 l8 g @1 g @2 g @1 l16 gg @2 g @1 g8g @2 l8 g @1 g @2 g @1
+K  g16g16 @2 g [@1 g @2 g16 @1 gg16 @2 g @1 g16g16 [@2 g @1 g]2 @2 g16 @1 gg16 @2 g
+K  @1 l16 gg @2 g @1 g8g @2 gg]3 @6 g32g32gg g @1 g @6 [gg]3 g @1 g @6 g @8 g8 @6
+K  g32g32gg g @1 g @6 [gg]3 @5 g @1 g @6 g @8 g8 @4 g8. @5 g @2 g @6 g @8 g8 @1 gg
+K  @6 g @1 g @2 g8 @1 g8 @3 g8. @4 g @2 g @6 gg8 @2 gg @3 g8 @4 gg @5 g8 @2
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  L
+F  t179
+F  r24r96 t180 r2..r32
+
+; Shared phrases
+#*1{g+af+g+ abg+a b>c+<ab >c+d<bf+ g+af+g+ abg+a bg+a}
+#*2{c+16c16 q3 l12 c+f+a q16 g+2 q2 l16 <arg+r a q6 b8.r2r8 q2 >c+c q3 l12 c+f+a q16 >c+2 q2 l16 <arg+r a q6 b8. q2 dc+d>d4^16 <c+cc+>c+4^16}
+#*3{b>c+f+ q3 a8 q10 c+2 q4 <b>d+ q3 f+8 q2 l16 arg+r a q4 b8. q5 f+4 q2 f+ q3 e8 q2 df+rf+ c+4^16 q5 f4 q2 g+ q3 b8 q2 g+g+rg+ a4^16 q5 f+4 q2 f+ q3 e8 q2 df+r}
+#*4{>f+16 [ v102 l16 f v105 f+ v108 g v111 g+ v108 g v105 f+ v102 f v99 f+ ]2 v102 f v105 f+ v108 g v111 g+ v108 g v105 f+ v102 f v92 q1 l32 f+g v95 g+a v98 a+b v101 >cc+}
+#*5{<a>c+f+c+ f+a<b>e b<b>eg+ <g+b>e<g+}
+#*6{ba+b>b4^16 c+cc+>c+4^16 <dc+df+4^16 c+cc+f+4^16 <ba+b q4 >b8a8 q2 g+g+r8f+4^16 @27 q6 l8.}
+#*7{q2 ab>c+<a b>c+d<b >c+dec+ def+d <ab>c+<a b>c+d<b >c+d<b>c+ E255,0,0,0,0,22 q3 <a8a8}
+#*8{q4 >c+8.f+8. q3 a8 q10 c+2 q4 <b8.>c+8. q3 <b8 q2 arg+r a q4 l8.}
+#*9{f+ag+e4.. f+ag+b4.. q16 d2 q6 a>d q4 f+8 q31 f1}
+#*10{v104 dd+ v107 ef v109 f+g v111 g+ar2r8}
+#*11{<br>br <bb>br <ar>a<a ra>ar <c+}
+#*12{f+c+4^16 q4 f8.d+8. q3 f8 q2 g+r q7 f+4.}
+#*13{>ag+f+g+ q14 a2. q2 g+f+ff+ q14 g+2.}
+#*14{E255,0,0,0,0,22 q3 f+8f+8 E255,0,0,0,0,11}

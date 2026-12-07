@@ -1,0 +1,72 @@
+#mucom88 1.7
+#title Another Battle (Stage Clear BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W1:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W2:{ -42,-42,-42,-42,-42,-42,-42,-42,-42,-42,-42,
+        -42,-42,-42,-42,-42,41,41,41,41,41,41,
+        41,41,41,41,41,41,41,41,41,41 }
+  @W3:{ -42,-42,-42,-42,-42,-42,-42,-42,-42,-42,-42,
+        -42,-42,-42,-42,-42,41,41,41,41,41,41,
+        41,41,41,41,41,41,41,41,41,41 }
+
+; A - OPNA FM 1
+A  C96 vm2 @77 H2,4,0 D-5 v110 q6 o6
+A  *1 >d4 q16e2
+
+; B - OPNA FM 2
+B  C96 vm2 @77 H2,4,0 D-5 v110 q6 o5
+B  e8. q8>c4^16 q6<f+8. q8>d+4^16<a4>f4 q16a2
+
+; C - OPNA FM 3
+C  C96 vm2 @77 H2,4,0 D-5 v110 q6 o5
+C  a8. q8>e4^16 q6<b8. q8>f+4^16d4a4 q16>c2
+
+; H - OPNA FM 4
+H  C96 vm2 @78 H2,0,0 D-5 v111 *2 @55 q16 o3 a2
+
+; I - OPNA FM 5
+I  C96 vm2 @79 H2,0,0 D-5 v111 *2 @80 q16 o3 a2
+
+; J - OPNA FM 6
+J  C96 vm2 @59 H2,4,0 D-5 v110 q6 o6
+J  *1 >d4 q16e2
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,14 D-16 v12 q2
+SCCA  [l16 o4 a>cea]2 [<b>d+f+b]2 [d>d<d>d]2 E255,0,0,0,0,5 q16 o4 a2
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,14 D-16 v13 *2 E255,0,0,0,0,5 q16 o3 a2
+
+; SCCC - SCC 3
+SCCC  C96 @2 E255,0,0,0,0,5 D-16 v11 q6 o5
+SCCC  *1 >d4 D-64 q16e2
+
+; SCCD - SCC 4
+SCCD  C96 @3 E255,0,0,0,0,5 D-16 v12 q6 o4
+SCCD  *1 >d4 q16e2
+
+; SCCE - SCC 5
+SCCE  C96 @3 E255,0,0,0,0,5 D-24 v12 q6 o4
+SCCE  *1 D-32 >d4 q16e2
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t191 r4 t192 r16]6 t191 r8
+
+; Shared phrases
+#*1{c8. q8 a4^16 q6 d+8. q8 b4^16f4}
+#*2{q2 [ l16 o3 a>cea ]2 [ <b>d+f+b ]2 [ d>d<d>d ]2}

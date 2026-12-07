@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Time Over (Unused?)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -3,-5,-8,-10,-13,-16,-18,-21,-23,-26,-29,
+        -31,-34,-36,-39,-42,39,36,34,31,29,26,
+        23,21,18,16,13,10,8,5,3,0 }
+  @W1:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+
+; A - OPNA FM 1
+A  C96 vm2 @126 H2,4,0 D-5 v109 q4 l8 o5
+A  *1 de q31d+1
+
+; B - OPNA FM 2
+B  C96 vm2 @127 H2,4,0 D-5 v108 q7 l2 o3
+B  ba+a q13g+1
+
+; C - OPNA FM 3
+C  C96 vm2 @128 H2,4,1 D-5 v105 q7 l2 o7
+C  dc+e q13d+1
+
+; H - OPNA FM 4
+H  C96 vm2 @124 H2,4,0 D-5 v104 q4
+H  r8. l8 o6 *1 q2d16 q31g+1
+
+; I - OPNA FM 5
+I  C96 vm2 @124 H2,4,0 D-5 v104 q4
+I  r8. l8 o7 *1 q2d16 q31g+1
+
+; J - OPNA FM 6
+J  C96 vm2 @129 H2,4,1 D0 v105 q7 l2 o6
+J  dc+e q13d+1
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,5 D-16 v9 q16 l2 o4
+SCCA  ba+a q31g+1
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,5 D-16 v10 q16 l2 o3
+SCCB  ba+a q31g+1
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t193 r16. t194 r16.r96]12 t193 r16. t194 r32
+
+; Shared phrases
+#*1{b>gf+g f+edc+ <b>c+}

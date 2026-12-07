@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Collapse of the Castle (Ending BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ 0,21,41,21,0,-21,0,-21,2,-7,-14,
+        -20,-23,-26,-30,-33,-35,-37,-39,-40,-41,-40,
+        -39,-37,-35,-33,-30,-26,-23,-20,-14,-7 }
+  @W1:{ 3,16,5,29,34,3,1,1,4,21,3,
+        1,0,1,2,-35,11,11,17,17,16,1,
+        20,19,2,16,17,18,19,20,4,5 }
+
+; A - OPNA FM 1
+A  C96 vm2 @118 H2,4,2 D-5 v111 q10 o6
+A  d4. q2c+16d16 q4 l8 *1 >c+ v105 q1 [<b32>c+32]16
+
+; B - OPNA FM 2
+B  C96 vm2 @118 H2,4,2 D-5 v111 q10 o5
+B  f+4. q2e16f+16 q4 l8 gf+ed c+ega+ >c+e v103 q1 [d32e32]16
+
+; C - OPNA FM 3
+C  C96 vm2 @119 H2,4,0 D-5 v113 q8 o3
+C  b4 q4 l8 >gf+ *1 >c+ q7 o3 b1
+
+; H - OPNA FM 4
+H  C96 vm2 @120 H2,4,0 D-5 v109 q2 *2 q7d1
+
+; I - OPNA FM 5
+I  C96 vm2 @121 H2,4,0 D-5 v105 q2
+I  r16r32 *2 q1d2..^32
+
+; J - OPNA FM 6
+J  C96 vm2 @122 H2,4,2 D-5 v109 q10
+J  r16r32 o6 d4. q2c+16d16 q4 l8 *1 >c+ q1<b2..^32
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,5 D-16 v13 q7 o4
+SCCA  b4 q4 l8 >gf+ *1 D-64 >c+ D-16 q7 o4 b1
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,5 D-16 v14 q7 o3
+SCCB  b4 q4 l8 >gf+ *1 >c+ q7 o3 b1
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t186 r2..r16.r96 t187 r48]2 t186 r2.
+
+; Shared phrases
+#*1{edc+<b a+>c+eg a+}
+#*2{o6 b16>d16 [ l16 f+<b>g<b ]2 >f+<b>ed c+d q4 l8 gf+ed c+e}

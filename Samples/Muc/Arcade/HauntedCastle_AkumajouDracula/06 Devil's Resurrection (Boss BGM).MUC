@@ -1,0 +1,134 @@
+#mucom88 1.7
+#title Devil's Resurrection (Boss BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W1:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+
+; A - OPNA FM 1
+A  C96 vm2 @50 *9
+A  @46 H2,0,0 v106
+A  q19 *13 @47 [q37 o7 c1 q14<g4.a+4.]2 @48 *2 @49 *4
+A  v106
+A  *11
+A  L
+A  @46 H2,0,0 q16
+A  *13 @47 [q31 o7 c1 q12<g4.a+4.]2 @48 *2 @49 *4
+A  v106
+A  *11
+
+; B - OPNA FM 2
+B  C96 vm2 @50 *8
+B  @46 H2,0,0
+B  v105 q19 [l2 <g+a+g+g]2 @50 H2,4,0 [q37>g1 q14d+4.g4.]2 @51 *3 *12
+B  L
+B  @46 H2,0,0 v105 q16
+B  [l2 o5 g+a+g+g]2 @50 H2,4,0 [q31>g1 q12d+4.g4.]2 @51 *3 *12
+
+; C - OPNA FM 3
+C  C96 vm2 @50 H2,4,0 D-5 v106 q3 l16
+C  r o6 grgg r q28g+1^4.r4r q3grgg r q28f+1^4.r4
+C  L
+C  @46 H2,0,0 v105 q19
+C  [l2 a+ba+a]2 @50 H2,4,0 [q37e1 q14<a+4.>d+4.]2 @52 v106 q3>d16c+16 q14d4.
+C  q3d+16d16 q14 d+4. q3d16c+16 q14d4. q3c+16c16 q14c+4. q3d16c+16 q14d4. q3d+16 d16
+C  q14d+4. l16 r @53 q3 o5 a+>dag+ gf+fe d+dc+c <ba+a H2,4,1 v109 [@54 *7]7 v113 *7
+C  @50 H2,4,0
+C  v106 q28
+
+; H - OPNA FM 4
+H  C96 vm2 @55 H2,0,0 D-5 v111 q3 l16 o3
+H  g>grg gr v112 q10 o2 g+1^4.r4 q3>g>grg gr q10 o2 f+1^4.r4
+H  L
+H  q1
+H  [>g *5
+H  ]2
+H  *1 [*6]7 v113 *6
+H  v112 q10
+
+; I - OPNA FM 5
+I  C96 vm2 @60 *9
+I  @56 H2,0,0 v106
+I  q19 *13 @57 [q37 o7 c1 q14<g4.a+4.]2 @58 *2 @59 *4 *11
+I  L
+I  @56 H2,0,0 v106 q16
+I  *13 @57 [q31 o7 c1 q12<g4.a+4.]2 @58 *2 @59 *4 *11
+
+; J - OPNA FM 6
+J  C96 vm2 @60 *8
+J  @56 H2,0,0
+J  v105 q19 [l2 <g+a+g+g]2 @60 H2,4,0 [q37>g1 q14d+4.g4.]2 @61 *3
+J  @62 v109
+J  [*7]7 v112 *7
+J  L
+J  @56 H2,0,0 v105 q16
+J  [l2 g+a+g+g]2 @60 H2,4,0 [q31>g1 q12d+4.g4.]2 @61 *3
+J  @62 v109
+J  [*7]7 v112 *7
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,64 D-16 v11 q3 l16 o3
+SCCA  g>grg gr E255,0,0,0,0,5 v10 *10
+SCCA  L
+SCCA  E255,0,28,0,0,5 q1
+SCCA  [g *5
+SCCA  ]2
+SCCA  *1
+SCCA  v12
+SCCA  [*6]7 v13 *6
+SCCA  E255,0,0,0,0,5 v10 q10
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,64 D-16 v12 q3 l16 o2
+SCCB  g>grg gr E255,0,0,0,0,5 v11 *10
+SCCB  L
+SCCB  E255,0,28,0,0,5 q1
+SCCB  [g *5
+SCCB  ]2
+SCCB  *1
+SCCB  v13
+SCCB  [o1 cg>cd+ g>cd+f+ o1 g+>d+g+>d+]7 v14 o1 cg>cd+ g>cd+ f+ o1 g+>d+g+>d+
+SCCB  E255,0,0,0,0,5 v11 q10
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @1 v114
+K  [@1 [o1 g4g4]3 g16 @2 g16g8 @3 l16 g @4 gg @5 g]2
+K  L
+K  [@1 g @2 g @3 g @6 g @2 g @1 g8gg @6 g @1 gg @2 g @1 g @6 g @1 gg @2 g @4 g @6 g
+K  @2 g @1 g8gg @6 g @1 gg @2 g @8 g8g]2 [@1 gg @8 g8 @2 g @6 g @8 g8 @1 gg @8 g @1
+K  g @2 g @6 g @8 g8 @1 gg @6 g @2 gg8 @1 g @3 g @6 g @4 g8 @5 g]2 [@1 g8 [@2 g8 @1
+K  gg]2 @2 g @1 g8g @2 g8]3 @1 g @2 ggg @3 gggg @4 gggg @5 gggg [@1 g @6 g @8 g8 @2
+K  g @6 g8 @2 g @1 g @3 g @4 g8 @1 g @4 g @5 g8 @2 g @8 g8 @2 g @1 g @6 g @8 g8]4 @5
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t193 r16. t194 r16.r96]20 t193 r24
+F  L
+F  t193
+F  r16. t194 r16.r96
+
+; Shared phrases
+#*1{[ <a+>a+<a+>a+ ]14 [ <g>g<g>g ]2 [ <g+>g+<g+>g+ ]2 [ <g>g<g>g ]2 [ <f+>f+<f+>f+ ]2 [ <g>g<g>g ]2 [ <g+>g+<g+>g+ ]2 [ <g>g<g>g ]4}
+#*2{H2,4,1 v105 q7 >dd+dc+ dd+ l16 r q2 <a+>dag+ gf+fe d+dc+c <ba+a}
+#*3{H2,4,1 v104 q7 a+ba+a a+b l16 r q2 da+>f+f ed+dc+ c<ba+a g+gf+}
+#*4{H2,4,0 v109 [ q16 >d2 q4 <a+8>d+8 q16 d2 q4 <a+8>f+8 ]3 q16 d2 q4 <a+8>d+8}
+#*5{>d<g>d<g >d<g>d<g+ >d+<g+>d+<g+ >d+<g+>d+<g >d<g>d<g >d<g>d<f+ >c+<f+>c+<f+ >c+<f+>c+}
+#*6{o2 cg>cd+ g>cd+f+ o2 g+>d+g+>d+}
+#*7{o8 d<dd<d d<dr4.}
+#*8{H2,4,0 D-5 v106 q3 l16 r o6 a+ra+a+ r q28 b1^4.r4r q3 a+ra+a+ r q28 a1^4.r4}
+#*9{H2,4,0 D-5 v107 q3 l16 r o7 drdd r q28 d+1^4.r4r q3 drdd r q28 c+1^4.r4}
+#*10{q10 <g+1^4.r4 E255,0,0,0,0,64 q3 g>grg gr E255,0,0,0,0,5 q10 <f+1^4.r4}
+#*11{q16 d2 q2 <a+ q4 >f+8 q2 g+}
+#*12{@49 H2,4,0 v107 [ q16 a+2 q4 f+8b8 ]7 q16 a+2 q2 f+ q4 b8 q2 >d+}
+#*13{[ l2 o5 a+ba+a ]2}

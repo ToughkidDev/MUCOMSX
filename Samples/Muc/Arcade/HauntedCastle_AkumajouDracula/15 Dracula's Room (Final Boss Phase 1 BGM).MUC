@@ -1,0 +1,89 @@
+#mucom88 1.7
+#title Dracula's Room (Final Boss Phase 1 BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -3,-5,-8,-10,-13,-16,-18,-21,-23,-26,-29,
+        -31,-34,-36,-39,-42,39,36,34,31,29,26,
+        23,21,18,16,13,10,8,5,3,0 }
+  @W1:{ 2,4,5,0,7,0,0,0,-5,0,0,
+        2,1,5,0,1,0,0,0,-5,0,0,
+        5,32,8,-2,7,0,32,0,-4,2 }
+  @W2:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+  @W3:{ 0,5,32,9,-21,1,0,32,0,-5,6,
+        0,5,34,8,-2,7,0,32,0,-4,2,
+        4,5,32,9,-21,1,0,32,0,-5 }
+
+; A - OPNA FM 1
+A  C96 vm2 H2,4,0 D-5 v109 q5
+A  L
+A  [@113 o5 *3]2 *2 @114 *4
+
+; B - OPNA FM 2
+B  C96 vm2 @15 H2,4,0 D-5 v102 q10
+B  L
+B  o4
+B  a+2. q7>c+2 q2e1^4 q5<a+2. q4>c+2 q2g1^4 @115 H2,4,1 v105 q1 [[a+8a+8]4 l8 aaag+
+B  g+g+gg]2 @15 H2,4,0 v108 q3 o7 c+ o4 f+ >c+f+ o7 c+<c+ v109 >d o4 g>dg o7 d<d
+B  v110 >d+ o4 g+>d+g+ o7 d+ <d+ v112 >a o4 a>ea>e a v102 q10
+
+; C - OPNA FM 3
+C  C96 vm2 @15 H2,4,0 D-5 v102 q10
+C  L
+C  o4
+C  g2. q7a+2 q2>c+1^4 q5<g2. q4a+2 q2>e1^4 @115 H2,4,1 v105 q1 [e8]32 @114 H2,0,0
+C  v107 q2 l2. f+gg+a @15 H2,4,0 v102 q10
+
+; H - OPNA FM 4
+H  C96 vm2 H2,0,0 D-5 v112 q5
+H  L
+H  [@11 q5 o3 g2. q4a+2 q2e1^4]2 *1
+
+; I - OPNA FM 5
+I  C96 vm2 H2,0,0 D-5 v112 q5
+I  L
+I  [@13 q5 o3 g2. q4a+2 q2e1^4]2 *1
+
+; J - OPNA FM 6
+J  C96 vm2 H2,4,0 D0 v109 q5
+J  L
+J  [@116 l8 o6 gaa+g aa+c+ [gaa+]3 egaa+]2 *2 @117 *4
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,22 D-16 v7 q4
+SCCA  L
+SCCA  [o5 *3]2 [[D-16 a+ D-64 >c+e]2 D-16 <a+ D-64 >e D-16 <a D-64 >c+e D-16 <g+
+SCCA  D-64 >c+e D-16 <g D-64 >c+]2 @1 D-16 v8 q23 l2. <b D-64 >cc+ D-16 d
+SCCA  @0 v7 q4
+
+; SCCB - SCC 2
+SCCB  C96 @2 E255,0,0,0,0,22 D-16 v8 q4
+SCCB  L
+SCCB  [o4 *3]2 *2 @3 v9 q23 l2. <b>cc+d @2 v8 q4
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @1 v114
+K  L
+K  [@1 o1 g2 @2 g4 @1 g4 @6 g32g32 l16 ggg]4 [@1 g @2 ggg @3 gggg @4 gggg @5 gggg
+K  [@2 l8 g @1 gg]2 @2 g @1 g]2 [@2 g4 @8 g @1 g @2 g4]3 @4 l16 gggg @5 gggg @2 gggg
+K  @1
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  L
+F  t196
+F  r16r96 t197 r6r96
+
+; Shared phrases
+#*1{[ q7 a+1 q3 a4.g+4. q2 g4 ]2 f+4f+4 q1 >c+8f+8 q2 <g4g4 q1 >d8g8 q2 <g+4g+4 q1 >d+8g+8 q2 <a4a4 q1 >e8a8 q5}
+#*2{[ a+>c+e<a+ >c+e<a+>e <a>c+e<g+ >c+e<g>c+ ]2}
+#*3{g8a8 [ l8 a+gaa+ ]2 gaa+g aa+>g<g aa+}
+#*4{H2,0,0 v107 q28 l2. <b>cc+d H2,4,0 v109 q5}

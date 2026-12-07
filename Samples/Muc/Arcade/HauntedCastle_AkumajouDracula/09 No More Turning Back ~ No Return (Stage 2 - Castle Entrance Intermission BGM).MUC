@@ -1,0 +1,53 @@
+#mucom88 1.7
+#title No More Turning Back ~ No Return (Castle Entrance Intermission BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -3,-5,-8,-10,-13,-16,-18,-21,-23,-26,-29,
+        -31,-34,-36,-39,-42,39,36,34,31,29,26,
+        23,21,18,16,13,10,8,5,3,0 }
+  @W1:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+
+; A - OPNA FM 1
+A  C96 vm2 @123 H2,4,0 D-5 v110 q13 o6
+A  d1d1 q2d1.^2
+
+; B - OPNA FM 2
+B  C96 vm2 @123 H2,4,0 D-5 v110 q13 o5
+B  f+1f+1 q2f+1.^2
+
+; C - OPNA FM 3
+C  C96 vm2 @119 H2,4,0 D-5 v113 q1
+C  [l16 o3 d+ra+r g+r>d+r]5 <d+ra+r g+r>d+1^8
+
+; H - OPNA FM 4
+H  C96 vm2 @124 H2,4,0 D-5 v110 q13 o7
+H  d1d1 q2d1.^2
+
+; I - OPNA FM 5
+I  C96 vm2 @120 H2,4,0 D-5 v110 q13 o6
+I  f+1f+1 q2f+1.^2
+
+; J - OPNA FM 6
+J  C96 vm2 @125 H2,0,0 D0 v112 q1
+J  [l16 o4 d+ra+r g+r>d+r]5 <d+ra+r g+r>d+1^8
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,5 D-16 v12 q31 o6
+SCCA  d1d1 q2d1.^2
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,5 D-16 v13 q31 o5
+SCCB  d1d1 q2d1.^2
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t181 r16. t182 r8]18 t181 r16

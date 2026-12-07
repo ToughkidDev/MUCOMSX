@@ -1,0 +1,97 @@
+#mucom88 1.7
+#title Bloody Tears (Stage 3 - Castle BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+  @W1:{ -31,-36,-36,-36,-31,-31,-26,-26,-21,-21,-16,
+        -16,-10,-10,-5,-5,0,0,5,5,10,10,
+        16,16,21,21,26,26,31,31,31,26 }
+
+; A - OPNA FM 1
+A  C96 vm2 H2,2,0 D-5 v106 q2
+A  L
+A  [@32 l16 o5 *3 ]2 @32 q4>d+8 *9 *4 >c o5 *13
+
+; B - OPNA FM 2
+B  C96 vm2 H2,2,0 D-5 v105 q2
+B  L
+B  [@1 l16 o6 *3 ]2 r4r @33 H2,0,0 <c *8 r4 l16 rc *8 [q6g+8. q2f4^16]3 l16 f o7
+B  f<d+>d+<c+ >c+<c>c [q4 o5 g+8 q2f>f4^16]3 frf+r d+ q6f8. H2,2,0 q2
+
+; C - OPNA FM 3
+C  C96 vm2 @20 H2,0,0 D-5 v106 q31
+C  L
+C  l1 o3
+C  a+>fa+>f @34 q2 [l16 o3 *1 r]2 *12 q6<g+8.g+8. q2g+>g+ *12 q4<g+8>g+8 q2<g+g+
+C  q4>g+8 @20
+C  q31
+
+; H - OPNA FM 4
+H  C96 vm2 H2,2,0 D-5 v105 q3
+H  L
+H  [@35 *7 ]2 q7 o6 c8. *2 a+4^16 q7>c8. *2 *6
+
+; I - OPNA FM 5
+I  C96 vm2 H2,2,0 D-5 v105 q3
+I  L
+I  [@36 *7 ]2 @14 q7 o6 c8. *2 a+4^16 q7>c8. *2 *6
+
+; J - OPNA FM 6
+J  C96 vm2 H2,2,2 D-5 v106 q2
+J  L
+J  [@37 l16 o5 *3 ]2 @37 q4d+8 *9 *4 >c o4 *13
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,5 D-16 v11 q8
+SCCA  L
+SCCA  o3
+SCCA  a+1.^1.^1 E255,0,0,0,0,255 q3 [l16 *1 r]2 E255,0,0,0,0,77 q7<a+8.a+8. q3a+ o5
+SCCA  a+ q7 o3 *5
+SCCA  E255,0,0,0,0,5 q8
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,5 D-16 v12 q8
+SCCB  L
+SCCB  o2
+SCCB  a+1.^1.^1 E255,0,0,0,0,255 q3 [l16 *1 r]2 E255,0,0,0,0,77 q7<a+8.a+8. q3a+ o4
+SCCB  a+ q7 o2 *5
+SCCB  E255,0,0,0,0,5 q8
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @6 v114
+K  L
+K  l16 o1
+K  gggg @1 g @6 [gg]3 g @1 *11 @4 g @5 *11 g @1 *11 @3 g @2 g8g *14 @2 g8g @8 g8g @1
+K  g @2 gg @6 g @2 g @3 g @4 g @5 *14 @3 g8 @2 g @4 g8 @5 g @2 g @1 g8g @2 gg *10 gg
+K  @4 gg @5 *10 g8 @4 gg @5 g8 @6
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  L
+F  t189
+F  r96 t190 r2..r16.r48
+
+; Shared phrases
+#*1{a+r>a+<a+ r [ a+>a+r<a+ ]2 r>a+r<g+ r>g+<g+r g+>g+r<g+ r>g+r<g+ g+>g+r<f+ r>f+<f+r [ f+>f+r<f+ ]2 r>f+r<f f>f<fr f>fr<f r>fr<f f>f}
+#*2{q3 c+2^16 q5 c8<a+8 q7 >c8.f8. q14 c+4. q5 c8<a+8 q7 >c8. q3 c+2^16 q5 c8r8 q7 c8. q3 c4^16 q7 <a+8. q3}
+#*3{a+f>f<f >d+ [ <f>c+<f>c ]2 <fa+f>c <f>c+<f>d+ <f>c+<f>c <fg+f>c <fa+f}
+#*4{f8. q2 f+4^16 q4 d+ q2 g+16f2^16 q4 d+c+ q6 d+8.g+8. q12 f4. q4 d+c+d+ q2 g+16f2^16 q4 d+f q6 f+8. q2 g+4^16 q4 fga>c [ q6 <c8.<a+8. q4 >a+ ]3 q2 l16 c+>c+<c}
+#*5{g+8.g+8. q3 g+>g+ q7 <f+8.f+8. q3 f+>f+ q7 <g+8.g+8. q3 g+>g+ q7 <a+8.a+8. q3 a+>a+ q7 <g+8.g+8. q3 g+>g+ q7 <f+8.f+8. q3 f+>f+ q5 <g+8>g+8 q3 <g+g+ q5 >g+8}
+#*6{>c4^16 [ q7 <f8.c+8. q5 >c+8 ]3 q3 <a+>a+<g+>g+ <f+>f+<f>f [ q5 <f8 q3 c+>c+4^16 ]3 q5 a+8>c8 q3 <g+ q7 a+8. q3}
+#*7{l16 o5 c+<a+>g+<a+ >f+ [ <a+>f<a+>d+ ]2 <a+>c+<a+>d+ <a+>f<a+>f+ <a+>f<a+>d+ <a+>c<a+>d+ <a+>c+<a+}
+#*8{<a+>c q4 c+8d+8 q16 f2r q2 c<a+>c q4 c+8d+8 q16 f2r q2 d+c+d+ q4 l8 ff+g+a+ q16 a2 q6 f8. q2 d+4^16}
+#*9{q2 g+f2^16 q4 d+8c+8 q6 d+8.g+8. q12 f4. q4 l8 d+c+d+ q2 g+16f2^16 q4 d+f q6 f+8. q2 g+4^16 q6}
+#*10{gg @4 g8. @5 g @2 g @6 gg8 @1 gg @6 g @1 g @2 g8 @1 g8 @4 g8. @5 g @2 g @6 gg8 @2 gg @3}
+#*11{g @6 g @8 g8 @6 gggg @1 g @6 [ gg ]3}
+#*12{q6 <a+8.a+8. q2 a+>a+ q6 <g+8.g+8. q2 g+>g+ q6 <f+8.f+8. q2 f+>f+}
+#*13{a+>a+<g+>g+ [ q4 c8 q2 <a+>a+4^16 ]3 q4 >c+8d+8 q2 c q6 c+8. q2}
+#*14{g [ @1 g8 @2 g @1 g8g @2 g8 @1 g8 @2 g @1 g8g @2 gg ]3 @1 g8}

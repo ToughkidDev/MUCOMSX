@@ -1,0 +1,102 @@
+#mucom88 1.7
+#title Basement Melodies ~ Den of Worship (Stage 4 - Basement BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ 0,21,41,21,0,-21,0,-21,2,-7,-14,
+        -20,-23,-26,-30,-33,-35,-37,-39,-40,-41,-40,
+        -39,-37,-35,-33,-30,-26,-23,-20,-14,-7 }
+  @W1:{ 5,37,8,33,7,0,37,0,-40,3,0,
+        0,16,1,31,10,1,37,0,-30,14,0,
+        5,37,8,33,7,0,37,0,-40,2 }
+
+; A - OPNA FM 1
+A  C96 vm2 @49 H2,4,0 D-5 v108 q1
+A  L
+A  [q1 o6 d+2.. l24 d+c+<b q2a+1]2 @54 H2,4,2 v104 q1>eb>eg+ >dg o6 *6 @49 H2,4,0
+A  v108 <g+2 @54 H2,4,2 v104 <eb>eg+ >dg o6 *6 @49 H2,4,0 v108 <g+2 o5 a2 @54 H2,4,2
+A  v106 *8 a2 @54 H2,4,2 *8 >c2 @54 H2,4,2 *4 @49 H2,4,0 o5 a+4.b8>c2 @54 H2,4,2 *4
+A  @49 H2,4,0 o5 a+4.b8 @68 v105 [l2 >cdcd]4 @69 H2,4,2 v109 *5
+A  @49 H2,4,0 v108
+
+; B - OPNA FM 2
+B  C96 vm2 H2,4,0 D-5 v110 q4
+B  L
+B  [@70 l2 o4 cd+<ga+]2 q1 [l24 eb>eg+ b>e o3 *6 r2]2 q2 [[l4 <ccrr]2]2 [[d+d+rr]2]2
+B  [q3<g4. q1f16g16 q3g+4. q1g16f16]8 q5>c2. q1 l12 cdd+ q4d2 <b2 q5>c2. q1cdd+
+B  q4d2g2
+
+; C - OPNA FM 3
+C  C96 vm2 H2,4,2 D-5 v109 q1
+C  L
+C  [r2 @71 q1 l8 o5 f+>cf+a+ q5g1]2 q1 l24 <e *1 @49 H2,4,0 v107 q2<a2 @71 H2,2,1
+C  v105 q1<e *1 @49 H2,4,0 v107 q2<a2d+2 @71 H2,2,1 v105 q1 [dd+<a>a]3 r2 @49 H2,4,0
+C  v107 q2d4. q1c8 q2d+2 @71 H2,2,1 q1 [dd+<a>a]3 r2 @49 H2,4,0 q2d4. q1c8 q2f+2 @71
+C  H2,2,1 q1 *4 @49 H2,4,0 q2<f4. q1d+8 q2f+2 @71 H2,2,1 q1 *4 @49 *3
+C  H2,4,2 v109 q1
+
+; H - OPNA FM 4
+H  C96 vm2 @72 H2,4,0 D-5 v105 q1
+H  L
+H  [l8 o5 cg>cd+ a+adg+ gcgd+ <b>dd+<g]2 v104 l24 e *1 @59 v107 q2d+2 @72 v105 q1 o5
+H  e *1 @59 v107 q2d+2 o5 a2r1g4. q1g+8 q2a2r1g4. q1g+8 [q2>c2r1<a+4. q1b8]2 @72 q2
+H  [l2 gg+gg+]4 @59 q4>d+1 q2d<b q4>d+1 q2f+d @72 v105 q1
+
+; I - OPNA FM 5
+I  C96 vm2 @73 H2,0,0 D-5 v109 q1
+I  L
+I  [r2 q1 l8 o5 f+>cf+a+ q5g1]2 q1 l24 <e *1 @74 H2,4,0 v107 q2<a2 @73 H2,0,0 v106
+I  q1<e *1 @74 H2,4,0 v107 q2<a2 *7 *7 f+2 @73 H2,0,0 q1 *4 @74 H2,4,0 q2<f4. q1d+8
+I  q2f+2 @73 H2,0,0 q1 *4 @74 *3
+I  @73 H2,0,0 v109 q1
+
+; J - OPNA FM 6
+J  C96 vm2 @59 H2,4,0 D0 v108 q1
+J  L
+J  [q1 o5 d+2.. l24 d+c+<b q2a+1]2 q1 [@75 H2,4,2 v104 >eb>eg+ >dg o5 *6 @59 H2,4,0
+J  v108 <g+2 ]2 v106 [o4 a2 @75 H2,4,2 [>dd+<a>a]3 r2 @59 H2,4,0 <g4.g+8]2 [>c2 @75
+J  H2,4,2 *4 @59 H2,4,0 o4 a+4.b8]2 @74 v105 [l2 >cdcd]4 @76 H2,4,2 v108 *5
+J  @59 H2,4,0
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,4 D-16 v11 q13
+SCCA  L
+SCCA  [l2 o4 cd+<ga+]2 q2 [l24 eb>eg+ b>e o3 *6 r2]2 v13 *2
+SCCA  v11
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,4 D-16 v12 q13
+SCCB  L
+SCCB  [l2 o3 cd+<ga+]2 q2 [l24 eb>eg+ b>e o2 *6 r2]2 v14 *2
+SCCB  v12
+
+; K - OPNA ADPCM-B
+K  C96 p3 D82 @5 v114
+K  L
+K  o1
+K  g4g4 @8 l2 g @5 g @8 g @5 g4g4 @8 g @5 g2. @2 l16 gggg @6 [g24]12 r2 [g24]12 r2
+K  [@5 g4 @6 [g12g12]3 @8 g4]8 [@8 g8.. @3 g32g12g12g24 @4 g24g12g12g24 @5 g24 l12
+K  ggg @8 g2. @6 l24 gggg8]4 [@8 g2..^16. @3 g32 l16 gggg32 @4 g32ggg g32 g32ggg g32
+K  @5 g32ggg g]2
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  L
+F  t194
+F  r12 t195 r8r96
+
+; Shared phrases
+#*1{b>eg+b >e o5 f>cfa >d+g+}
+#*2{q7 [ [ l4 <ccrr ]2 ]4 [ q10 <g4. q2 f16g16 q10 g+4. q2 g16f16 ]8 q19 >c2. q3 l12 cdd+ q13 d2<b2 q19 >c2. q3 cdd+ q13 d2g2}
+#*3{H2,4,0 q2 <f4. q1 d+8 [ q1 a+2..g+16g16 q2 g+2g2 q3 a+2. q1 l12 gg+a+ q2 >c2d2 ]2 q4 <g1 q2 f+2f2 q4 g1 q2 a2g+2}
+#*4{[ ff+c>c ]3 r2}
+#*5{[ <c8 l16 dd+fg g+a+>cd d+fgg+ a+>c<af+ d+c<af+ d+c<b>d fg+b>d fg+ ]2}
+#*6{f>cfa >d+g+}
+#*7{d+2 @73 H2,0,0 q1 [ dd+<a>a ]3 r2 @74 H2,4,0 q2 d4. q1 c8 q2}
+#*8{[ >dd+<a>a ]3 r2 @49 H2,4,0 <g4.g+8}

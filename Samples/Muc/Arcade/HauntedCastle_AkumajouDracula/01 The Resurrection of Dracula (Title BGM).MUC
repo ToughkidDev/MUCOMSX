@@ -1,0 +1,65 @@
+#mucom88 1.7
+#title The Resurrection of Dracula (Title BGM)
+#composer Kenichi Matsubara, Masahiko Ikariko, Satoe Terashima
+#author ToughkidCST
+#comment Haunted Castle / Akumajou Dracula (Konami GX768 arcade, 1987)
+#voice HAUNTED.DAT
+#pcm HAUNTED.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension SCC parts, msPb0102).
+; 1 clock = 1 driver count (C96 = whole note)
+
+  @W0:{ -3,-5,-8,-10,-13,-16,-18,-21,-23,-26,-29,
+        -31,-34,-36,-39,-42,39,36,34,31,29,26,
+        23,21,18,16,13,10,8,5,3,0 }
+  @W1:{ -42,-39,-36,-34,-31,-29,-26,-23,-21,-18,-16,
+        -13,-10,-8,-5,-3,0,3,5,8,10,13,
+        16,18,21,23,26,29,31,34,36,39 }
+
+; A - OPNA FM 1
+A  C96 vm2 @130 H2,4,0 D-5 v111 q1 l2 o4
+A  b>dc+g q2f+1
+
+; B - OPNA FM 2
+B  C96 vm2 H2,4,0 D-5 v111 q1
+B  [@127 [l16 o3 br>c+r dr]2 <br>c+r]2 q2<b1
+
+; C - OPNA FM 3
+C  C96 vm2 @130 H2,4,0 D-5 v110 q1 l2 o4
+C  df+ea+ q2b1
+
+; H - OPNA FM 4
+H  C96 vm2 @124 H2,4,0 D-5 v110 q1 l2 o5
+H  f+ba+>c+ q2d1
+
+; I - OPNA FM 5
+I  C96 vm2 @120 H2,4,0 D-5 v109 q1 l2 o4
+I  f+ba+>c+ q2d1
+
+; J - OPNA FM 6
+J  C96 vm2 @131 H2,0,0 D-5 v112 q1
+J  [l16 o6 drc+r <br]2 >dr<b [r>c+r<b ra+]2 r>c+r<a+ r q13b1
+
+; SCCA - SCC 1
+SCCA  C96 @0 E255,0,0,0,0,255 D-16 v12 q1
+SCCA  [[l16 o4 br>c+r dr]2 <br>c+r]2 E255,0,0,0,0,5 q7<b1
+
+; SCCB - SCC 2
+SCCB  C96 @1 E255,0,0,0,0,255 D-16 v13 q1
+SCCB  [[l16 o3 br>c+r dr]2 <br>c+r]2 E255,0,0,0,0,5 q7<b1
+
+; SCCC - SCC 3
+SCCC  C96 @0 E255,0,0,0,0,5 D-16 v11 q2 l2 o5
+SCCC  b>d D-64 c+ D-16 g D-64 q4f+1
+
+; SCCD - SCC 4
+SCCD  C96 @1 E255,0,0,0,0,5 D-16 v12 q2 l2 o4
+SCCD  b>dc+g q4f+1
+
+; SCCE - SCC 5
+SCCE  C96 @1 E255,0,0,0,0,5 D-24 v12 q2 l2 o4
+SCCE  b D-32 >dc+g q4f+1
+
+; F - OPNA SSG 3 (tempo)
+F  C96
+F  [t191 r4 t192 r16]9 t191 r8.
