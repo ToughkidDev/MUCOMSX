@@ -1,0 +1,28 @@
+#mucom88 1.7
+#title World Clear Fanfare
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70 }
+#*1{ r r E255,0,32,228,1,255 }
+#*2{ @1 MF0 E114,141,17,187,0,255 v8 q0 }
+#*3{ E255,0,17,187,0,255 q0 }
+#*4{ E255,0,0,255,0,255 v7 }
+#*5{ g%30 *1 g%5 g%5 q5 }
+#*6{ d%8 r%2 }
+SCCA t198 *2 D-5 o4 l%10 *5 a g f e D-8 c e f r b *3 b%30 *1 b%5 b%5 q5 b g b
+SCCA D0 > c D-4 < g+ > c d D0 < a+ > d *4 e%6& v6 D0 e%52& v5 D0 e%5& q0 v4 D0
+SCCA e%17
+SCCB *2 D0 o5 l%10 e%30 *1 e%5 e%5 q5 D-5 f e d c < g > c d r g *3 *5 g d g g+
+SCCB d+ g+ D0 a+ D-5 f D0 a+ *4 > c%6& v6 D0 c%52& v5 D0 c%5& q0 v4 D0 c%17
+SCCC @0 E255,0,0,255,0,255 v15 l%10 r%1 D1 o4 c%19 r r r c%5 c%5 [ c%8 r%2 ]2
+SCCC D-3 < a%8 r%2 g%8 r%2 e%8 r%2 g%8 r%2 a%8 r%2 r > *6 d%20 r r r d%5 d%5 *6
+SCCC D0 < b%8 r%2 > *6 D2 d+%8 r%2 c%8 r%2 d+%8 r%2 D-5 f%8 r%2 *6 f%8 r%2 D0
+SCCC g%80
+K @7 v119 D3269 o1 l%5 b%17 r%13 r%30 b%10 v101 b%10 v83 b%10 @4 D22818 [ b%10
+K ]3 @7 D3269 b%17 r%3 b%10 [ b ]6 b%17 r%13 @4 D22818 [ b%23 r%7 ]3 [ b ]10
+K b%23 r%7

@@ -1,0 +1,18 @@
+#mucom88 1.7
+#title Hurry!
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70 }
+#*1{ @1 MF0 E114,141,32,228,1,255 v8 q1 }
+#*2{ l%6 e E255,0,32,228,1,255 }
+#*3{ r E255,0,17,187,0,255 q0 }
+SCCA t198 *1 D-7 o3 *2 q7 > g+%12 q1 g+ q7 g+%12 q1 D-9 < f q7 > a%12 q1 a q7
+SCCA a%12 q1 < f+ q7 D0 > a+%12 q1 a+ q7 a+%12 q1 D-2 b *3 b%48
+SCCB *1 D-3 o4 *2 > d r d d r D-5 < f > d+ r d+ d+ r D-6 < f+ > e r e e r f *3
+SCCB f%48
+SCCC @0 E255,0,0,255,0,255 v15 l%6 r%1 D0 o3 b%5 D-2 > b r b b r D1 c D9 > c r
+SCCC c c r < c+ > c+ r c+ c+ r D-1 o3 g r g%48

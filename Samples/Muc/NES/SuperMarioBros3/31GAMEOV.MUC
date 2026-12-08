@@ -1,0 +1,18 @@
+#mucom88 1.7
+#title Game Over
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ E255,0,17,105,0,255 q8 }
+#*2{ E255,0,33,60,0,255 q0 }
+#*3{ @1 MF0 E143,112,33,60,0,255 v8 q0 }
+SCCA t198 *3 D-5 o4 l%12 g E255,0,33,60,0,255 g g *1 > d%24 *2 c < a D-6 f+ *1
+SCCA b%24 r%24 r%24
+SCCB *3 D0 o5 l%12 e E255,0,33,60,0,255 e e *1 b%24 *2 D-3 a D-6 f+ d *1 g%24 r
+SCCB *2 D-14 < c+ d D-5 < g
+SCCC @0 E255,0,0,255,0,255 v15 l%12 r%1 D-3 o3 a%7 r%4 r r D-8 d%20 [ r%4 d%8
+SCCC ]2 r%4 D-2 f+%8 r%4 g%8 r%4 r r D-10 c+%8 r%4 d%8 r%4 D-7 < g%8 r%4

@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Athletic BGM
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle D=noise K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ E255,0,38,66,0,255 v9 }
+#*2{ E255,0,17,105,0,255 v8 q8 }
+#*3{ E110,26,2,255,0,255 v6 }
+#*4{ r%4 D1 > c%8 r%4 }
+#*5{ a g+ a E255,0,17,75,0,255 v8 D0 a+%1& D15 a+%4& D31 a+%4& D47 a+%4& D-26 }
+#*6{ D-5 f%20 r%16 r%24 < e%20 *4 e%20 r%16 r%24 D-8 < d%20 r%4 D-3 a%8 r%4 > }
+#*7{ c%8 *4 D-12 < c%8 r%4 D1 > c%8 [ r%4 D-3 < e%8 r%4 D0 > e%8 ]2 r%4 D-1 < }
+#*8{ a%24 *1 a *2 D0 > a%24 *3 q0 D-5 o4 g a b > g%24 *1 g *2 > g%24 *3 q0 o4 }
+#*9{ [ f+ g g ]2 f+ g *5 b%4& D-10 b%4& q2 D0 b%3 *1 q0 D-3 a g D-5 f }
+#*10{ b%2 r%10 @2 v119 [ b%4 r%20 ]4 [ b%4 r%8 ]2 b%4 r%32 }
+#*11{ *7 f%8 r%4 D-5 > f%8 r%4 < f%8 r%4 D-1 g%8 r%4 r%48 }
+#*12{ @1 MF0 E143,112,33,60,0,255 v8 q0 D0 o6 l%12 }
+#*13{ E238,17,2,238,0,255 v13 }
+#*14{ b%4 r%20 [ b%4 r%8 ]3 }
+#*15{ f g b a > c < b g D-8 d e f a g+ b }
+#*16{ E237,18,8,237,225,255 v12 q0 w1 }
+#*17{ @0 E255,0,0,255,0,255 v15 }
+#*18{ f%20 *4 *6 d%20 r%16 r%24 }
+#*19{ g%20 r%4 }
+#*20{ c d e *2 f%24 *3 q0 e d }
+#*21{ a b > c *8 f g a > f%24 }
+SCCA t198 *12 d+ *1 e e e < d+ e e e D-7 < d+ e d+ e *2 < g%24 < g%24 L @1 MF0
+SCCA *1 q0 D0 o5 l%12 [ d+ e e ]2 d+ e D-5 f e f M0,3,14,16 *2 D-6 f+%24 MF0 *1
+SCCA q0 f e d [ d+ e e ]2 d+ e f e f g r > c *2 f+%24 E128,127,0,214,0,136 v5
+SCCA q1 < c%48 < b%48 a%48 g%48 *1 q0 > *20 c *1 < b > c d *2 e%24 *3 q0 d c <
+SCCA b *1 a b > c *2 d%24 *3 q0 c < b f *1 e r r *2 f%24 *1 q0 g e r%36 *3 f g
+SCCA a > c < b > d c < a e *15 a f c D-2 < b D-8 > c g *2 a%24 b%24 *3 q0 f g a
+SCCA D0 > c D-2 < b > d c D-3 < a e D-5 *15 D0 > c c+ *1 d D-8 < [ d ]4 < d d d
+SCCA [ D-11 d+ D-7 e ]2 D-9 f f+ D-5 g g+
+SCCB *12 f+ *1 g g g D-6 < f+ g g g < f+ g f+ g *2 g%24 < g%24 L @1 MF0 *1 q0
+SCCB D-6 o5 l%12 *9 D-6 [ f+ g g ]2 f+ g a g+ a b r > d *2 g%24 *1 q0 < *9 e f
+SCCB g *2 a%24 *3 q0 g f e *1 d e f *2 g%24 *3 q0 f e d *1 *20 < b
+SCCB E255,0,17,105,0,255 v8 q20 > c%36 q8 o3 g+%24 *1 q0 D-6 a+ g o5 c < b D0
+SCCB a+ *3 D-3 *21 *1 f *2 > f%24 *3 q0 o4 e D-7 d+ e > e *2 f%24 g%24 *3 q0 <
+SCCB *21 e f D-6 f+ *1 g < [ g ]4 < g g g f+ g f+ g g+ D-7 a a+ D-2 b
+SCCC l%12 [ r%48 ]3 r%24 *17 D-1 o3 *19 L *17 D-12 o3 l%12 [ *11 D-12 ]2 *11
+SCCC D-3 a%8 r%4 r r D-8 d%20 [ r%4 d%8 ]3 r%4 D-1 g%8 r%4 r r D-12 c%20 [ r%4
+SCCC c%8 ]3 r%4 D-1 f%8 r%4 r r D-8 d%20 r%4 d%8 r%4 D-1 [ g%8 r%4 ]2 D-12 c%8
+SCCC r%4 r r c+%20 r%4 d+%8 r%4 c%8 r%4 r%36 D-1 *18 D-12 < c%20 r%4 D-1 g%8 *4
+SCCC D-8 < d%20 r%4 D-3 e%20 r%4 *18 < *19 r%24 D-7 < *19 r%24 D-1 > *19 D-7 <
+SCCC [ *19 ]2 D-4 b%20 r%4
+D l%12 r%96 r%96 L P2 *13 o4 q11 w2 l%12 [ [ c ]11 *16 c r%48 *13 q11 w2 ]5 c c
+D *16 [ c%36 c%36 r%24 ]7 *13 q23 w2 [ c%24 ]4 q11 [ c ]8
+K l%12 r%96 r%96 L @1 v116 D3269 o1 l%12 [ *10 b%4 r%20 @1 v113 ]2 *10 [ *14 ]2
+K [ [ b%4 r%8 ]3 *14 ]2 [ b%4 r%8 ]2 b%4 r%32 *14 [ [ b%4 r%32 ]2 [ b%4 r%8 ]2
+K ]7 [ b%4 r%20 ]4 [ b%4 r%8 ]6 @3 b%8 r%4 @6 D22818 b%7 r%5

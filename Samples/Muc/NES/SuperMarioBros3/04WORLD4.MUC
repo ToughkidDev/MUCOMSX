@@ -1,0 +1,24 @@
+#mucom88 1.7
+#title World 4 Map
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCC=2A03-triangle D=noise K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ r%4 D1 > c%8 r%4 D-7 o2 g%8 r%4 D-1 > g%8 }
+#*2{ r%4 D-4 < b%8 r%4 D0 > b%8 r%4 D-7 < g%8 r%4 D-1 > g%8 }
+#*3{ c E237,18,2,237,0,255 v12 q7 w1 c }
+#*4{ E255,0,2,202,0,255 v13 }
+#*5{ E75,45,0,74,0,20 v6 }
+SCCA t198 L @1 MF0 *5 q15 D-5 o4 l%48 g a b a > c+ d e c+ d a g q3 d%24 d+%24
+SCCA E255,0,0,255,0,255 v5 e%8& v7 D-5 e%10& v6 D-5 e%4& v5 D-5 e%10& v4 D-5
+SCCA e%6& v3 D-5 e%5& v2 D-5 e%15& q0 v1 D-5 e%14 *5 q3 < b%24 q15 a g+
+SCCC L @0 E255,0,0,255,0,255 v15 l%12 r%1 D-12 o3 c%7 [ *1 r%4 D-12 c%8 ]3 *1 [
+SCCC r%4 D-8 d%8 r%4 D0 > d%8 r%4 D-7 o2 a%8 r%4 D-3 > a%8 ]4 [ *2 ]4 [ r%4
+SCCC D-12 c%8 *1 ]2 [ *2 ]2 r%4
+D L P2 *4 o4 q11 w2 l%12 [ *3 *4 q11 w2 ]31 *3
+K L @1 v116 D3269 o1 l%24 b%2 r%22 @5 [ b%7 r%17 @1 v107 b%2 r%22 @5 v116 ]15
+K b%7 r%17

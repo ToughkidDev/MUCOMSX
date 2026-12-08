@@ -1,0 +1,12 @@
+#mucom88 1.7
+#title Slot BGM ~ Nervous Breakdown BGM
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCC=2A03-triangle D=noise
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+SCCC t198 L @0 E255,0,0,255,0,255 v15 l%18 r%1 D-12 o3 c%7 r%10 c+%8 r%10 D-8
+SCCC d%8 r%10 D-11 d+%8 r%10 D-3 e%8 r%10 D-7 < g%8 r%10 D-4 a+%8 r%10 b%8 r%10
+D L P2 E255,0,2,202,0,255 v13 o4 q17 w2 l%6 [ c%18 q5 c r c q17 ]3 c%18 q5 c r
+D c

@@ -1,0 +1,19 @@
+#mucom88 1.7
+#title World 8 Map
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70,-70 }
+#*1{ @1 MF0 E143,112,48,159,0,91 v8 q2 }
+#*2{ [ b%2 r%6 ]2 r [ b%2 r%6 ]3 }
+#*3{ E255,0,64,128,0,76 v9 }
+SCCA t198 L *1 D-12 o3 l%64 c *3 D-6 f+ D-9 f D-4 < a+ D-11 > d+ D-7 a g+ D-10
+SCCA c+
+SCCB L *1 D-9 o3 l%64 f *3 D-2 b D-6 a+ D-7 e g+ D-8 > d D-14 c+ D-6 < f+
+SCCC L @0 E255,0,0,255,0,255 v15 l%64 r%1 D-1 o3 f%63 b D3 a+ D-3 e g+ > d D3
+SCCC c+ D-2 < f+
+K L @1 v116 D3269 o1 l%8 b%2 r%14 v113 [ *2 b%2 r%14 ]7 *2

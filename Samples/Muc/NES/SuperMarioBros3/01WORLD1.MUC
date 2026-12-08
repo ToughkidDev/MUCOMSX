@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title World 1 Map
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle D=noise K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ b%7 r%23 @1 v107 b%2 r%4 v113 b%2 }
+#*2{ E237,18,8,237,225,255 v12 q0 w1 }
+#*3{ [ c%18 q5 c r c q17 ]2 c%18 q5 c r c c r *2 c E255,0,2,202,0,255 v13 q5 }
+#*4{ r r c D-7 < a r D-12 > c r%18 D-8 d%8 r%10 D-3 e%8 r%10 r%18 D-12 }
+#*5{ g%18 a%18 a%18 b%18 q0 b r a r r g+ q6 a%18 }
+#*6{ r%34 @5 v116 }
+#*7{ e%18 q0 e r }
+#*8{ [ f%8 r%10 ]2 r r f D-8 d r f }
+#*9{ c r c }
+#*10{ E255,0,2,202,0,255 v13 }
+SCCA t198 L @1 MF0 E128,127,64,128,0,255 v9 q0 D-3 o4 l%6 e r
+SCCA E255,0,40,105,15,255 D-8 [ c q9 *7 ]2 c e r e r r d+ [ q9 *7 c ]2 e r e
+SCCA r%72 [ a r f q9 a%18 q0 ]2 a r f a r a r r g+ [ q9 a%18 q0 a r f ]2 a r a
+SCCA r%72 [ e r c q9 e%18 q0 ]2 e r c e r e r r d+ q9 *7 e r%36 e r e r%72
+SCCB L @1 MF0 E143,112,33,60,0,255 v8 q6 D-5 o4 l%6 g%18 E255,0,38,66,0,255 v9
+SCCB *5 g%18 g%18 a%18 q0 a r b r%72 q6 > c%18 c%18 d%18 d%18 *7 d r r c+ q6
+SCCB d%18 c%18 c%18 d%18 q0 d r e r%72 q6 < g%18 *5 q0 > *9 r%36 *9 r%72
+SCCC L @0 E255,0,0,255,0,255 v15 l%6 r%1 D-12 o3 c%7 r%10 c%8 r%10 *4 [ c%8
+SCCC r%10 ]2 r r c D-7 < a r D-12 > c r%72 D-1 *8 r%18 D-1 g%8 r%10 D-3 a%8
+SCCC r%10 r%18 *8 r%72 D-12 [ c%8 r%10 ]2 *4 *9 r%36 *9 r%72
+D L P2 *10 o4 q17 w2 l%6 [ *3 w2 *9 q17 ]4 *3 w2 *9 r%36 r%12 r *2 *9 *10 q5 w2
+D *9 q17 c%18 *2 c%36
+K L @1 v116 D3269 o1 l%6 b%2 r%34 @5 [ [ *1 *6 ]2 b%7 r%11 @2 v104 b%4 r%8 b%4
+K r%2 @1 v107 b%2 *6 *1 *6 ]2 *1 *6 *1 r%16 b%2 r%10 b%2 r%4 @5 v116 b%7 r%5 @1
+K v107 b%2 r%16 v113 b%2 r%4 b%2 r%34 @12 v119 b%12 @13 D22818 b%17 r%1 @1 v107
+K D3269 b%2 r%4

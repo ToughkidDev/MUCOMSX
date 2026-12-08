@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title Underground BGM
+#composer Koji Kondo
+#author ToughkidCST
+#comment Super Mario Bros. 3
+#pcm SUPERMAR.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle D=noise K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ c > c D-5 o2 a D-7 > a D-4 < a+ D-6 > a+ }
+#*2{ r%72 d+%6 d%6 c+%6 q9 D-12 c%18 d+%18 D-8 d%18 D-6 < g+%18 D-7 g%18 D-10 }
+#*3{ f%6 e%6 a+%6 a%6 q3 g+%12 D-11 d+%12 D-4 < b%12 a+%12 D-5 a%12 D-6 g+%12 }
+#*4{ v113 b%2 r%7 b%2 r%16 @5 v116 b%7 r%29 @1 v107 b%2 r%34 @5 v116 b%7 r%20 }
+#*5{ @1 v107 b%2 r%16 v113 b%2 r%16 b%2 r%7 @5 v116 b%7 r%11 v104 b%7 r%2 v95 }
+#*6{ D-12 *1 [ r%18 r%72 D-7 < f D-9 > f < d > d < d+ D-11 > d+ ]2 *2 > c+%18 }
+#*7{ l%9 [ r%72 ]4 @1 MF0 E255,0,29,90,0,255 v9 q0 D-12 o3 *1 r%18 r%72 *6 q0 }
+#*8{ r%3 D1 > c%6 r%3 D-7 o2 a%6 r%3 D-3 > a%6 r%3 D-4 < a+%6 r%3 D3 > a+%6 }
+#*9{ b%7 r%29 @1 v107 b%2 r%7 *4 *5 b%7 r%2 }
+#*10{ *7 D-12 c%6 D-6 f+%6 D-9 *3 r%72 }
+SCCA t198 L *10
+SCCB L *10
+SCCC L l%9 [ r%72 ]4 @0 E255,0,0,255,0,255 v15 D-12 o3 c%6 *8 r%3 r%18 r%72
+SCCC D-12 c%6 *8 [ r%3 r%18 r%72 D-7 < f%6 r%3 > f%6 r%3 D-8 < d%6 r%3 > d%6
+SCCC r%3 D-11 < d+%6 r%3 > d+%6 ]2 r%3 r%72 d+%6 d%6 c+%6 D-12 c%8 r%10 d+%8
+SCCC r%10 D-8 d%8 r%10 D-6 < g+%8 r%10 D-7 g%8 r%10 D-10 > c+%8 r%10 D-12 c%6
+SCCC D-2 f+%6 f%6 D-3 e%6 D3 a+%6 D-3 a%6 g+%8 r%4 D-11 d+%8 r%4 D-4 < b%8 r%4
+SCCC a+%8 r%4 D-7 a%8 r%4 g+%8 r%4 r%72
+D L P2 E255,0,2,202,0,255 v13 o4 q8 w2 l%9 [ c ]128
+K L @1 v116 D3269 o1 l%9 b%2 r%34 @5 [ *9 @1 v104 b%2 r%34 @5 v116 ]3 *9
