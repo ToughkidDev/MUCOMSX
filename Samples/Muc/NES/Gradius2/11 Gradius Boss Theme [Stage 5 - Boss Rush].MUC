@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Gradius Boss Theme [Stage 5 - Boss Rush]
+#composer H. Maezawa, Y. Morimoto
+#author ToughkidCST
+#comment Gradius 2
+#pcm GRADIUS2.BIN
+; Requires current MucoMSX MSX PSG/SCC extensions (msPb0102).
+; SCCA=2A03-pulse1 SCCB=2A03-pulse2 SCCC=2A03-triangle D=noise K=DMC
+  @W0:{ 90,78,66,54,42,30,18,6,-6,-18,-30,-42,-54,-66,-78,-90,-90,-78,-66,-54,-42,-30,-18,-6,6,18,30,42,54,66,78,90 }
+  @W1:{ 105,105,105,105,105,105,105,105,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35,-35 }
+#*1{ M2,2,11,4 D-29 > f D-32 c d M2,2,-9,1 D-21 < g M2,2,11,4 D-29 > f D-32 c }
+#*2{ D-21 > f c d D-13 < g D-21 > f c d }
+#*3{ f *1 d M2,2,5,4 D-15 < a *1 d }
+#*4{ @0 E255,0,0,255,0,255 v15 }
+#*5{ E255,0,64,128,0,255 v7 }
+#*6{ > c D-14 c+ D-16 d }
+#*7{ l%6 r%3 }
+#*8{ M2,2,-11,1 D-24 > }
+#*9{ f *2 D-11 < a *2 }
+SCCA t198 *7 @1 M2,2,-11,1 E255,0,96,110,0,255 v6 q0 D-24 o5 c D-30 c+
+SCCA M2,2,11,4 D-40 d M2,2,-11,1 D-23 d+ *5 D-27 e D-37 f D-38 f+ D-29 g D-28
+SCCA g+ D-35 a D-34 a+ D-26 b M2,2,-21,1 D-56 > c D-46 c+ D-56 d D-55 d+ L @1
+SCCA M2,2,5,4 E255,0,48,160,0,255 v7 q0 D-17 o3 l%6 *3 M2,2,5,4 D-17 < *3
+SCCA M2,2,-5,1 D-19 [ a a D-21 g D-19 a ]4 *8 [ c c M2,2,-5,1 D-18 < a+ *8 c ]4
+SCCB *7 r%1 @1 MF0 E255,0,48,120,0,255 v6 q0 D-12 o3 c c+ d d+
+SCCB E255,0,32,96,0,255 v7 e f D-6 f+ D-9 g E255,0,32,114,0,255 v8 D-12 g+ D-7
+SCCB a D-10 a+ b *6 d+%5 L @1 MF0 *5 q0 D-13 o4 l%6 *9 D-13 < *9 D-19 [ a a g a
+SCCB ]4 D-24 > [ c c < a+ > c ]4
+SCCC *7 *4 D-12 o3 c c+ D-16 d D-11 d+ e D-13 f f+ D-9 g D-12 g+ a D-14 a+ D-6
+SCCC b D-8 *6 d+ L *4 D-13 o3 l%6 f%4 r%2 f%7 r%5 f%4 r%2
+D l%6 r%99 L P2 E235,20,24,215,1,31 v11 o4 q1 w1 l%6 [ c ]4
+K *7 @2 v110 D3269 o1 b%3 b%3 [ b ]15 L @1 v119 D3269 o1 l%6 [ b%3 r%3 ]2 r b%3
+K r%3
