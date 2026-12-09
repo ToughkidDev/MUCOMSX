@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title Rise Out BGM 1
+#composer Hibiki Godai
+#author ToughkidCST
+#comment Rise Out (MSX, ASCII 1983)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 E240,255,16,210,9,255 v15 P1 L [ o2 D14 g%12 l%6 b g g%12 b%12 g g b
+MSXD g g%12 b%12 ]5 [ o2 D16 f%12 > D21 l%6 c < D16 f f%12 > D21 c%12 < D16 f f
+MSXD > D21 c < D16 f f%12 > D21 c%12 < D14 g%12 b g g%12 b%12 g g b g g%12 b%12
+MSXD D16 f%12 > D21 c < D16 f f%12 > D21 c%12 < D16 f f > D21 c < D16 f f%12 >
+MSXD D21 c%12 < D18 d+%12 D14 a+ D18 d+ d+%12 D14 a+%12 D18 d+ d+ D14 a+ D18 d+
+MSXD d+%12 D14 a+%12 [ g%12 b g g%12 b%12 g g b g g%12 b%12 ]2 ]2 o2 D16 f%12 >
+MSXD D21 l%6 c < D16 f f%12 > D21 c%12 < D16 f f > D21 c < D16 f f%12 > D21
+MSXD c%12 < D18 d+%12 D14 a+ D18 d+ d+%12 D14 a+%12 D18 d+ d+ D14 a+ D18 d+
+MSXD d+%12 D14 a+%12 D21 d%12 D8 a D21 d d%12 D8 a%12 D21 d d D8 a D21 d d%12
+MSXD D8 a%12 D14 g%12 b g g%12 b%12 g g b g g%12 b%12 D16 f%12 > D21 c < D16 f
+MSXD f%12 > D21 c%12 < D16 f f > D21 c < D16 f f%12 > D21 c%12 < D18 d+%12 D14
+MSXD a+ D18 d+ d+%12 D14 a+%12 D18 d+ d+ D14 a+ D18 d+ d+%12 D14 a+%12 D21 d%12
+MSXD D8 a D21 d d%12 D8 a%12 D18 d+%12 D14 a+ D18 d+ d+%12 D14 a+%12 g%12 b g
+MSXD g%12 b%12 g g b g g%12 b%12
+MSXE E240,255,16,210,9,255 v15 w8 P3 L [ l%12 r o3 D17 d%6 r%18 d ]10 [ [ l%12
+MSXE r o2 D8 a%6 r%18 a ]2 [ l%12 r o3 D17 d%6 r%18 d ]2 [ l%12 r o2 D8 a%6
+MSXE r%18 a ]2 [ l%12 r o2 D15 g%6 r%18 g ]2 [ l%12 r o3 D17 d%6 r%18 d ]4 ]2 [
+MSXE l%12 r o2 D8 a%6 r%18 a ]2 [ l%12 r o2 D15 g%6 r%18 g ]2 [ l%12 r o2 D15
+MSXE f+%6 r%18 f+ ]2 [ l%12 r o3 D17 d%6 r%18 d ]2 [ l%12 r o2 D8 a%6 r%18 a ]2
+MSXE [ l%12 r o2 D15 g%6 r%18 g ]2 l%12 r o2 D15 f+%6 r%18 f+ r g%6 r%18 g [
+MSXE l%12 r o3 D17 d%6 r%18 d ]2
+MSXF E255,255,0,255,0,255 v14 P1 L [ r%24 ]8 [ o1 D15 l%6 g r r%12 D13 b r >
+MSXF D21 d r ]4 [ [ o5 D0 l%6 g d < D7 b > D0 g d < D7 b > D0 g d < D7 b > D0 g
+MSXF d < D7 b > D0 g d < D7 b%12 > f%48 f%36 r f ]2 o5 D11 d+%48 D-2 a+%48 g%96
+MSXF ]2 [ o5 D0 l%6 g d < D7 b ]4 o5 D0 l%6 g d < D7 b%12 [ o5 D0 l%6 f c <
+MSXF D-19 a ]4 o5 D0 l%6 f c < D-19 a%12 [ o5 D11 l%6 d+ < D0 a+ D7 g ]4 o5 D11
+MSXF l%6 d+ < D0 a+ D7 g%12 > d%48 D11 d+ e f f+ f+%24 [ o5 D0 l%6 g d < D7 b
+MSXF ]4 o5 D0 l%6 g d < D7 b%12 [ o5 D0 l%6 f c < D-19 a ]4 o5 D0 l%6 f c <
+MSXF D-19 a%12 [ o5 D11 l%6 d+ < D0 a+ D7 g ]4 o5 D11 l%6 d+ < D0 a+ D7 g%12 >
+MSXF d%48 D-2 a+%48 g%96
