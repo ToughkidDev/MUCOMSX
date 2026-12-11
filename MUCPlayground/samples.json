@@ -1,5 +1,122 @@
 [
  {
+  "name": "FantasyZone",
+  "dir": "../Samples/Muc/Arcade/FantasyZone/",
+  "songs": [
+   "02 Opa-Opa! (Round 1).MUC",
+   "03 Shop.MUC",
+   "04 Boss.MUC",
+   "05 Round Up (Round Clear).MUC",
+   "07 Keep on the Beat (Round 2).MUC",
+   "08 Saari (Round 3).MUC",
+   "09 Prome (Round 4).MUC",
+   "10 Hot Snow (Round 5).MUC",
+   "12 Don't Stop (Round 6).MUC",
+   "13 Dreaming Tomorrow (Round 7).MUC",
+   "14 Ya-Da-Yo (Round 8 - Final Boss).MUC",
+   "15 Victory Way (Ending).MUC",
+   "16 Game Over.MUC",
+   "17 Victory Way (Ranking).MUC",
+   "18 Opa-Opa! (Round 1 - Restart).MUC",
+   "19 Ya-Da-Yo (Round 8 - Final Boss - Restart).MUC",
+   "20 Fantasy Zone.MUC"
+  ]
+ },
+ {
+  "name": "FantasyZone2DX",
+  "dir": "../Samples/Muc/Arcade/FantasyZone2DX/",
+  "songs": [
+   "02 10 Years After ~ Cama-Ternya [Demo].MUC",
+   "03 Start ~ Cholacoray [Round 1].MUC",
+   "04 Shop [Shop FZ A~B].MUC",
+   "05 Gumbatight [Boss Bright].MUC",
+   "07 Coin! Coin!.MUC",
+   "08 Opa-Marimba [Round 2].MUC",
+   "09 Frozen Party [Round 3].MUC",
+   "10 Let's Shoppin' [Shop A].MUC",
+   "11 Heating Wave [Round 4].MUC",
+   "12 Aqua Qua [Round 5].MUC",
+   "13 Mysterious Shop [Shop Secret].MUC",
+   "14 Fly High [Round 6].MUC",
+   "15 Cosmic Dance [Round 7].MUC",
+   "16 Let's Shoppin' [Shop B].MUC",
+   "17 Gumbatighter [Boss Dark].MUC",
+   "18 Su-Ki-Da [Boss Nenon].MUC",
+   "19 Strange Field [Boss Final].MUC",
+   "20 Too Late [Ending Dark].MUC",
+   "21 Hereafter [Ending Normal].MUC",
+   "22 Drop Tears [Finale].MUC",
+   "23 Flow My Tears [Ending Bright].MUC",
+   "24 Miss.MUC",
+   "25 Seeloose [Game Over].MUC",
+   "26 Fantastic Refrain [Ranking A].MUC",
+   "27 L or R? [Ranking B].MUC",
+   "28 Hidden A [Ranking C] (from Syndbad Mystery).MUC",
+   "29 Hidden B [Ranking D] (from Mister Viking).MUC",
+   "30 Hidden C [Ranking E] (from Spatter).MUC",
+   "31 Hidden D [Ranking F] (from Pitfall II).MUC",
+   "32 Cholacoray [Round 1 - Restart Version].MUC",
+   "33 Su-Ki-Da [Boss Nenon - Restart Version].MUC"
+  ]
+ },
+ {
+  "name": "HauntedCastle_AkumajouDracula",
+  "dir": "../Samples/Muc/Arcade/HauntedCastle_AkumajouDracula/",
+  "songs": [
+   "01 The Resurrection of Dracula (Title BGM).MUC",
+   "04 Wedding March Tragedy (Introduction BGM).MUC",
+   "05 Cross Your Heart (Stage 1 - Graveyard BGM).MUC",
+   "06 Devil's Resurrection (Boss BGM).MUC",
+   "07 Another Battle (Stage Clear BGM).MUC",
+   "08 Lullaby of the Devils ~ Devil's Revival (Stage 2 - Cave BGM).MUC",
+   "09 No More Turning Back ~ No Return (Stage 2 - Castle Entrance Intermission BGM).MUC",
+   "10 Bloody Tears (Stage 3 - Castle BGM).MUC",
+   "12 Basement Melodies ~ Den of Worship (Stage 4 - Basement BGM).MUC",
+   "13 Clock Tower Fear (Stage 5 - Clocktower BGM).MUC",
+   "14 Don't Wait Until Night (Stage 6 - Bridge ~ Vampire's Room BGM).MUC",
+   "15 Dracula's Room (Final Boss Phase 1 BGM).MUC",
+   "16 The Final Battle (Final Boss Phase 2 BGM).MUC",
+   "17 Collapse of the Castle (Ending BGM).MUC",
+   "18 It Never Ends (Game Over BGM).MUC",
+   "19 A Lullaby Sent to the Devils ~ Devil's Requiem (Ranking BGM).MUC",
+   "21 Time Over (Unused).MUC"
+  ]
+ },
+ {
+  "name": "Quartet",
+  "dir": "../Samples/Muc/Arcade/Quartet/",
+  "songs": [
+   "01 Miami Samba Machine.MUC",
+   "02 Quartet Theme.MUC",
+   "03 Stage Clear.MUC",
+   "04 FM Funk.MUC",
+   "05 Sky.MUC",
+   "06 OKI RAP.MUC",
+   "07 Game Over.MUC",
+   "08 FM Piano Test.MUC",
+   "09 RAP Test.MUC"
+  ]
+ },
+ {
+  "name": "WonderBoy3_MonsterLair",
+  "dir": "../Samples/Muc/Arcade/WonderBoy3_MonsterLair/",
+  "songs": [
+   "02 Sea.MUC",
+   "03 Shooter Stage.MUC",
+   "04 Boss.MUC",
+   "05 Stage Clear.MUC",
+   "06 Jungle.MUC",
+   "07 Cave.MUC",
+   "08 Flower Garden.MUC",
+   "09 Snow.MUC",
+   "10 Big House.MUC",
+   "11 Dragon's Castle.MUC",
+   "12 Ending.MUC",
+   "13 Name Entry.MUC",
+   "14 Game Over.MUC"
+  ]
+ },
+ {
   "name": "Goonies",
   "dir": "../Samples/Muc/MSX/Goonies/",
   "songs": [
@@ -367,6 +484,49 @@
   ]
  },
  {
+  "name": "SnatcherCD",
+  "dir": "../Samples/Muc/MegaDrive/SnatcherCD/",
+  "songs": [
+   "01 - Konami.MUC",
+   "03 - JUNKER HQ.MUC",
+   "04 - Theme of Tara.MUC",
+   "05 - Pleasure of Tension.MUC",
+   "06 - Follow Up the Scent.MUC",
+   "07 - Creeping Silence.MUC",
+   "08 - Evidence.MUC",
+   "09 - Criminal Omen.MUC",
+   "11 - Endless Pursuer.MUC",
+   "12 - Danger Dance... and Justice for All.MUC",
+   "13 - Innocent Girl.MUC",
+   "14 - Home Sweet Home.MUC",
+   "15 - Theme of Jamie.MUC",
+   "16 - Jingle Bell 2042.MUC",
+   "17 - Stupid Bird.MUC",
+   "18 - Plato's Cavern.MUC",
+   "19 - Decadence Beat.MUC",
+   "20 - Outer Heaven.MUC",
+   "21 - The Entrance to Hell.MUC",
+   "23 - Virtual Image.MUC",
+   "25 - Innocent Girl (Bathroom).MUC",
+   "26 - Innocent Girl (Bathroom) [Unused].MUC",
+   "27 - Blow Up Turbocycle.MUC",
+   "28 - Morg.MUC",
+   "29 - Spreading Diehard.MUC",
+   "30 - Restoration.MUC",
+   "31 - Faded Memories.MUC",
+   "32 - Eternal Promise.MUC",
+   "33 - Peace of Mind.MUC",
+   "34 - Church.MUC",
+   "35 - Theme of Elijah.MUC",
+   "36 - Chernolton Research.MUC",
+   "37 - Lucifer Alpha.MUC",
+   "38 - Cold Sleep.MUC",
+   "39 - Metal Gear to the Rescue.MUC",
+   "40 - Face to Face.MUC",
+   "41 - Lament for the Death.MUC"
+  ]
+ },
+ {
   "name": "SpaceHarrier_32X",
   "dir": "../Samples/Muc/MegaDrive/SpaceHarrier_32X/",
   "songs": [
@@ -562,6 +722,26 @@
   ]
  },
  {
+  "name": "BlackKnight2000",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/BlackKnight2000/",
+  "songs": [
+   "03 Game Start.MUC",
+   "04 Main Theme.MUC",
+   "04a Main Theme (Unknown Intro - CMD 03).MUC",
+   "04b Main Theme (Alternate Intro - CMD 07).MUC",
+   "05 Double Knight's Challenge.MUC",
+   "05a Double Knight's Challenge (Instrumental - CMD 0C).MUC",
+   "06 Multiball.MUC",
+   "09 Pre-Jackpot.MUC",
+   "10 Jackpot.MUC",
+   "10a Jackpot (Alternate Intro - CMD 01).MUC",
+   "11 The King's Ransom (intro).MUC",
+   "12 The King's Ransom.MUC",
+   "Bonus 01 Bass Drum Loop (CMD 08).MUC",
+   "Bonus 02 Untitled (CMD 0D).MUC"
+  ]
+ },
+ {
   "name": "F-1_Spirit_3D_Special",
   "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/F-1_Spirit_3D_Special/",
   "songs": [
@@ -602,6 +782,24 @@
    "09 Glory.MUC",
    "10 Light Step.MUC",
    "11 Calm Feeling (07).MUC"
+  ]
+ },
+ {
+  "name": "F-1_Spirit_SCC",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/F-1_Spirit_SCC/",
+  "songs": [
+   "01 F-1 Shuffle.MUC",
+   "02 Starting Grid.MUC",
+   "03 D ~ G.MUC",
+   "04 Hot Summer Riding.MUC",
+   "05 Random Approach.MUC",
+   "06 Next.MUC",
+   "07 Self-Confidence.MUC",
+   "08 Vanishing Heat.MUC",
+   "09 Winning Run.MUC",
+   "10 F-1 Spirit.MUC",
+   "11 Failed!.MUC",
+   "12 Street Collection.MUC"
   ]
  },
  {
@@ -677,6 +875,61 @@
   ]
  },
  {
+  "name": "Gradius_Nemesis",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Gradius_Nemesis/",
+  "songs": [
+   "01 Beginning of History.MUC",
+   "02 Challenger 1985.MUC",
+   "03 Beat Back.MUC",
+   "04 Blank Mask.MUC",
+   "05 Free Flyer.MUC",
+   "06 Space Graveyard.MUC",
+   "07 Extra Stage.MUC",
+   "08 Mazed Music.MUC",
+   "09 Mechanical Globule.MUC",
+   "10 Final Attack.MUC",
+   "11 Aircraft Carrier.MUC",
+   "12 Ending.MUC",
+   "13 Game Over.MUC",
+   "14 Historic Soldier.MUC"
+  ]
+ },
+ {
+  "name": "KnightMare",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/KnightMare/",
+  "songs": [
+   "01 Game Start.MUC",
+   "02 Main BGM 1.MUC",
+   "03 Boss BGM 1.MUC",
+   "04 Main BGM 2.MUC",
+   "05 Boss BGM 2.MUC",
+   "06 Ending.MUC",
+   "07 Miss.MUC",
+   "08 Game Over.MUC"
+  ]
+ },
+ {
+  "name": "MazeOfGalious",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/MazeOfGalious/",
+  "songs": [
+   "01 Prologue.MUC",
+   "02 Game Start + Greek Castle.MUC",
+   "03 Greek Castle.MUC",
+   "04 Fairy + Greek Castle.MUC",
+   "05 Temple.MUC",
+   "06 World.MUC",
+   "07 Magnifying Glass.MUC",
+   "08 Magic Square.MUC",
+   "09 Great Demon.MUC",
+   "10 After Boss Battle.MUC",
+   "11 World Clear + World.MUC",
+   "12 Fanfare.MUC",
+   "13 Ending.MUC",
+   "14 Player Out.MUC",
+   "15 Game Over.MUC"
+  ]
+ },
+ {
   "name": "MetalGear2",
   "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/MetalGear2/",
   "songs": [
@@ -717,6 +970,17 @@
    "27 Bad Ending.MUC",
    "28 Staff Roll.MUC",
    "29 Game Over.MUC"
+  ]
+ },
+ {
+  "name": "Pippols",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Pippols/",
+  "songs": [
+   "01 Play Start.MUC",
+   "02 Go Pippols (High).MUC",
+   "06 Stage Clear.MUC",
+   "07 Gem Taken.MUC",
+   "08 Game Over.MUC"
   ]
  },
  {
@@ -886,10 +1150,72 @@
   "name": "Various",
   "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Various/",
   "songs": [
+   "101c Opening Theme (part 3).muc",
    "107 Flower Garden.muc",
    "113 Athletic.muc",
+   "RISEOUT1.MUC",
    "SMWMainTheme.muc",
    "SMWTitle.muc"
+  ]
+ },
+ {
+  "name": "Gradius2",
+  "dir": "../Samples/Muc/NES/Gradius2/",
+  "songs": [
+   "01 Equipment [Power Meter Select].MUC",
+   "02 Tabidachi [Dog Fight BGM].MUC",
+   "03 Burning Heat [Stage 1].MUC",
+   "04 Fortress [Stage 2].MUC",
+   "05 Heavy Blow [Stage 3a].MUC",
+   "06 Dead End [Stage 3b].MUC",
+   "07 Something Ghostly [Stage 7].MUC",
+   "08 The Old Stone Age [Stage 4].MUC",
+   "09 Over Heat [Stage 6].MUC",
+   "10 Boss Fight.MUC",
+   "11 Gradius Boss Theme [Stage 5 - Boss Rush].MUC",
+   "12 Salamander Boss Theme [Stage 5 - Boss Rush].MUC",
+   "13 Take Care [Final Boss].MUC",
+   "14 Farewell [Credits].MUC",
+   "15 Game Over.MUC",
+   "65 Start.MUC"
+  ]
+ },
+ {
+  "name": "SuperMarioBros3",
+  "dir": "../Samples/Muc/NES/SuperMarioBros3/",
+  "songs": [
+   "01WORLD1.MUC",
+   "02WORLD2.MUC",
+   "03WORLD3.MUC",
+   "04WORLD4.MUC",
+   "05WORLD5.MUC",
+   "06WORLD6.MUC",
+   "07WORLD7.MUC",
+   "08WORLD8.MUC",
+   "09OVERWO.MUC",
+   "10ATHLET.MUC",
+   "11UNDERW.MUC",
+   "12UNDERG.MUC",
+   "13WORLD5.MUC",
+   "14INVINC.MUC",
+   "15WHISTL.MUC",
+   "16MUSICB.MUC",
+   "17SLOTBG.MUC",
+   "18TOADSH.MUC",
+   "19ENEMYB.MUC",
+   "20KINGSR.MUC",
+   "21AIRSHI.MUC",
+   "22FORTRE.MUC",
+   "23FORTRE.MUC",
+   "24KINGKO.MUC",
+   "25ENDING.MUC",
+   "26HURRY.MUC",
+   "27COURSE.MUC",
+   "28KINGKO.MUC",
+   "29WORLDC.MUC",
+   "30FIREWO.MUC",
+   "31GAMEOV.MUC",
+   "32MISS.MUC"
   ]
  },
  {
@@ -919,6 +1245,35 @@
    "21SEXY.MUC",
    "22LIBERA.MUC",
    "23BEGIN.MUC"
+  ]
+ },
+ {
+  "name": "Thexder_FireHawk",
+  "dir": "../Samples/Muc/PC88/Thexder_FireHawk/",
+  "songs": [
+   "02 Prologue.MUC",
+   "03 Moon Light Sonata.MUC",
+   "04 Opening Theme.MUC",
+   "06 Mission 1 - Practice.MUC",
+   "07 Boss 1.MUC",
+   "08 Mission 2.MUC",
+   "09 Boss 2.MUC",
+   "10 Mission 3.MUC",
+   "11 Boss 3.MUC",
+   "12 Mission 4.MUC",
+   "13 Boss 4.MUC",
+   "14 Mission 5.MUC",
+   "15 Boss 5.MUC",
+   "16 Mission 6.MUC",
+   "17 Boss 6.MUC",
+   "18 Mission 7.MUC",
+   "19 Boss 7.MUC",
+   "20 Mission 8.MUC",
+   "21 Boss 8.MUC",
+   "22 Mission 9.MUC",
+   "23 Boss 9.MUC",
+   "24 Huge Thexder.MUC",
+   "25 Ending.MUC"
   ]
  },
  {
@@ -1051,6 +1406,48 @@
    "12 Destroy Them All -Type 2- ~ Poison of Snake.MUC",
    "13 Peace Again.MUC",
    "14 Crystal Forever.MUC"
+  ]
+ },
+ {
+  "name": "SnatcherCD",
+  "dir": "../Samples/Muc/PCE/SnatcherCD/",
+  "songs": [
+   "02 Junker HQ.MUC",
+   "03 Theme of Tara.MUC",
+   "04 Pleasure of Tension.MUC",
+   "05 Follow Up the Scent.MUC",
+   "06 Creeping Silence.MUC",
+   "07 Evidence.MUC",
+   "08 Criminal Omen.MUC",
+   "09 Endless Pursuer.MUC",
+   "10 Danger Dance... and Justice for All.MUC",
+   "11 AD 2042 Neo Kobe City.MUC",
+   "12 Innocent Girl.MUC",
+   "13 Home Sweet Home.MUC",
+   "14 Theme of Jaime.MUC",
+   "15 Jingle Bell 2042.MUC",
+   "16 Decadance Beat.MUC",
+   "17 The Entrance to Hell.MUC",
+   "18 Theme of Isabella.MUC",
+   "19 Axia.MUC",
+   "20 Amazed.MUC",
+   "21 Virtual Image.MUC",
+   "22 Theme of Katherine.MUC",
+   "23 Theme of Junker.MUC",
+   "24 Blow Up Tricycle.MUC",
+   "25 Morg.MUC",
+   "26 Spreading Diehard.MUC",
+   "27 Restoration.MUC",
+   "28 Theme of Randam.MUC",
+   "29 Eternal Promise.MUC",
+   "30 Peace of Mind.MUC",
+   "31 Theme of Elijah.MUC",
+   "32 Chernolton Research.MUC",
+   "33 Lucifer Alpha.MUC",
+   "34 Cold Sleep.MUC",
+   "35 Metal Gear to the Rescue.MUC",
+   "36 Face to Face.MUC",
+   "37 Lament for the Death.MUC"
   ]
  },
  {
@@ -1297,6 +1694,34 @@
    "17 TRY AGAIN (Game Over).MUC",
    "18 RANKING.MUC",
    "19 Unused.MUC"
+  ]
+ },
+ {
+  "name": "Akumajou_Dracula",
+  "dir": "../Samples/Muc/X68000/Akumajou_Dracula/",
+  "songs": [
+   "01 Konami Logo.MUC",
+   "02 Black Mass (Opening).MUC",
+   "03 Something Loopy (Name Entry).MUC",
+   "04 The Bathead (Start Demo).MUC",
+   "05 Vampire Killer (Stage 1).MUC",
+   "06 Creatures in The Depth (Boss).MUC",
+   "07 Stage Clear.MUC",
+   "08 Thrashard in The Cave (Stage 2).MUC",
+   "09 Wicked Child (Stage 3).MUC",
+   "10 Bloody Tears (Stage 4).MUC",
+   "11 The Tower of Gears (Stage 5).MUC",
+   "12 Moon Fight (Stage 6-1).MUC",
+   "13 The Tower of Dolls (Stage 6-2).MUC",
+   "14 Etude For The Killer (Stage 7).MUC",
+   "15 Simon's Theme (Stage 8).MUC",
+   "16 You Goddamned Bathead (Last Boss).MUC",
+   "17 Last Stage Clear.MUC",
+   "18 Mother Earth (Ending).MUC",
+   "19 Game Over.MUC",
+   "20 Player Miss.MUC",
+   "21 Load BGM.MUC",
+   "Bonus - BGM 09.MUC"
   ]
  },
  {

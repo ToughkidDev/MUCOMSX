@@ -111,6 +111,10 @@ public static class MucEngine
     static Stream Resource(string name)
         => typeof(MucEngine).Assembly.GetManifestResourceStream(name);
 
+    // The OPL4's sample ROM (yrw801.rom) the page keeps (opl4-rom.js), or null: for songs
+    // that play the OPL4's ROM tones. Not part of the engine (it is Yamaha's); set from outside.
+    public static byte[] Opl4Rom { get; set; }
+
     // The YM2608 emulator asks for 2608_BD.WAV etc. by name.
     public static Stream OpenRhythm(string name)
     {

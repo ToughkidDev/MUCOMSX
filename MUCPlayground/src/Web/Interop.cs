@@ -153,6 +153,14 @@ public static partial class Interop
         if (player != null) player.Speed = speed;
     }
 
+    // The OPL4's sample ROM (yrw801.rom) the page keeps (opl4-rom.js); empty removes it.
+    [JSExport]
+    public static int SetOpl4Rom(byte[] data)
+    {
+        MucEngine.Opl4Rom = data == null || data.Length == 0 ? null : data;
+        return MucEngine.Opl4Rom?.Length ?? 0;
+    }
+
     // Chip levels from chip-levels.js ("YM2608 SSG=-4;…"), applied to every song opened
     // after this; returns the entries taken.
     [JSExport]

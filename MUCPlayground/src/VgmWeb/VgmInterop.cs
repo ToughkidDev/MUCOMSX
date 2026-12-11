@@ -35,6 +35,20 @@ public static partial class Interop
         }
     }
 
+    // The OPL4's sample ROM (yrw801.rom) the page keeps (opl4-rom.js); empty removes it.
+    // MDPlayer's YMF278B looks for it in its drivers folder (DriverFiles), so it goes there,
+    // in the in-memory file system; every OPL4 VGM started after this reads it.
+    [JSExport]
+    public static int SetOpl4Rom(byte[] data)
+    {
+        string folder = DriverFiles.UserDriversFolder ?? DriverFiles.BundledDriversFolder;
+        string path = Path.Combine(folder, "yrw801.rom");
+        if (data == null || data.Length == 0) { if (File.Exists(path)) File.Delete(path); return 0; }
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(path, data);
+        return data.Length;
+    }
+
     // Chip levels from chip-levels.js ("YM2608 SSG=-4;…"), applied to every song opened
     // after this; returns the entries taken.
     [JSExport]

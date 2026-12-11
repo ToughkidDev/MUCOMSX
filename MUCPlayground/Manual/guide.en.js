@@ -338,6 +338,7 @@ export default [
 <p>Not carried over: DT2, the YM2151's own LFO and noise, register writes, and the pan of the tracks on the SCC; comment lines at the top of the MUC say what a song lost. Without its PDX a song opens without the ADPCM part. A song that would be more than MUCPLAY and MUBPLAY play in time on a 3.58 MHz Z80 gets one clock for two ticks.</p>
 <h3>Playing .mub · .vgm · .vgz</h3>
 <p>Play them with <b>Open…</b> or drag and drop. A <code>.mub</code> plays on the editor's engine, and a <code>.vgm</code>/<code>.vgz</code> on MDPlayer4Mac's VGM player (about 7 MB is downloaded the first time). The channel view opens automatically when it plays.</p>
+<p><b>ROM tones of OPL4 (YMF278B) songs</b>: the OPL4's ROM wave tones come from Yamaha's sample ROM, <code>yrw801.rom</code> (2 MB), which is not part of this site. Open your own copy once with <b>Open…</b> or a drop (any file with <code>yrw801</code> in its name): it is kept in this browser and used for OPL4 songs from then on. It never goes into a song or a share link. Without it an OPL4 song plays its FM part and the RAM waves it carries only, and the status line says so when it plays. Opening another one replaces it; clearing the browser's site data removes it.</p>
 `,
   },
   {

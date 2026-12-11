@@ -7,6 +7,7 @@
 //   a third, for a while         renderSong / renderFile: a song as PCM for an MP3 / WAV file (audio-encoder.js),
 //                                and export for the songs of a playlist saved together
 import { CHIP_LEVELS } from './chip-levels.js';
+import { loadOpl4Rom } from './opl4-rom.js';
 
 const ENGINE_DIR = new URL(import.meta.url).searchParams.get('engine') === 'vgm' ? './engine-vgm/' : './engine/';
 
@@ -32,6 +33,8 @@ async function boot(language) {
   E.Init(language);
   // chip-levels.js: applied by the engine to every song it opens
   if (E.SetChipLevels) E.SetChipLevels(Object.entries(CHIP_LEVELS).map(([k, v]) => `${k}=${v}`).join(';'));
+  // the OPL4's sample ROM, when you have opened one (opl4-rom.js)
+  if (E.SetOpl4Rom) { const rom = await loadOpl4Rom(); if (rom) E.SetOpl4Rom(new Uint8Array(rom.data)); }
   postMessage({ type: 'ready' });
 }
 
@@ -201,6 +204,9 @@ onmessage = async (event) => {
         break;
       case 'clearFiles':
         E.ClearFiles();
+        break;
+      case 'opl4Rom':   // opened or removed on the page: songs started after this use it
+        E.SetOpl4Rom?.(new Uint8Array(m.data || new ArrayBuffer(0)));
         break;
       case 'compile': {
         stopPlayback();
