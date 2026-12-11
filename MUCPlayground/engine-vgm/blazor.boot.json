@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "VgmPlaygroundWeb",
   "resources": {
-    "hash": "sha256-l3XLcHkttLE0pey1nGes5jZUmU0EZ6wu6qk1iheV6rc=",
+    "hash": "sha256-DWOEkpdrd3PXwIpo07kR1LYvJGl/O1nk8FoSmfULeBI=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.f8n5st0m1j.js": "sha256-RuyN39kMep/LkAA/gmhdEJHcyJ2Ik/sV2a4ebfTmIj8="
     },
@@ -9,11 +9,11 @@
       "dotnet.runtime.8.0.34.8s0kggyei6.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-f4pWInhhTsIl8YFzyRjsG0ukzBcQaLnFNDu82XR3lsE="
+      "dotnet.native.wasm": "sha256-z7R+kB7Ei7+SsDp5vFPtopXBo5b89RYQwqnjtVYKAUM="
     },
     "assembly": {
-      "MDPlayerCore.wasm": "sha256-rhh4I3V+CdmgsdAdr54UcYIv1J/tTAuTFMmD4OS+avY=",
-      "MDSound.wasm": "sha256-YNyxz7gYaqRsnkIh9AgiNMhq//+bjulfJbWY0M/575Y=",
+      "MDPlayerCore.wasm": "sha256-C/53JUqmphNbdRCUgRq+rSi8z9xdHxOzkGbIHFqitRE=",
+      "MDSound.wasm": "sha256-Dzdi/h9kCex55pPxWbKBwbGMTbpPKAHeDZ8E1cr3r3Q=",
       "System.Collections.NonGeneric.wasm": "sha256-RQB89+hF72RiuUKIVmCiqH8m4cBwuEwJ3KhuS7hulN4=",
       "System.Collections.Specialized.wasm": "sha256-lcd7+qebonGRaCF0A2WJFLIC2aE97XrY8Om+LFo6eVU=",
       "System.Collections.wasm": "sha256-dZqE319H7au/cK8oUJPGiMC6PgnFDCwYOKcXrBEpBNU=",
@@ -39,7 +39,7 @@
       "System.Text.Json.wasm": "sha256-cwv0F1a+O8Tjf5VF9I4S005ef1C4lV0WQAk/L3msWng=",
       "System.Text.RegularExpressions.wasm": "sha256-yVjQdbWL+q1vUNtPfVFl7kvFQlqAiejSFnAOtWtYPqs=",
       "System.Threading.wasm": "sha256-bjKEzZAOfMiPdvibi3cS6/qaaJQp8Acxi0EvrkU/aCg=",
-      "VgmPlaygroundWeb.wasm": "sha256-1+fLgO+NogdUw86PxmeVpWW5S/fVv1nYIoo4mwlUTpE="
+      "VgmPlaygroundWeb.wasm": "sha256-4R+bL1auZVTVFRsHw+KrG+evdzBOayian2QdJC2+nfE="
     }
   },
   "cacheBootResources": true,
