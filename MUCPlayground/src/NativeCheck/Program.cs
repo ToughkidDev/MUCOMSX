@@ -18,6 +18,24 @@ foreach (var e in r.Errors) Console.WriteLine($"  error [{e.Code}] {e.Row}:{e.Co
 foreach (var w in r.Warnings) Console.WriteLine($"  warn  [{w.Code}] {w.Row}:{w.Col} {w.Text}");
 if (!r.Ok) return 1;
 if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.WriteAllBytes(mubPath, r.Mub);
+// OPL4_MUB=file: the song as the #opl4 stream MUB (msPs), whether or not it has the tag;
+// OPL4_VGM=file: that stream played back into a VGM.
+if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
+{
+    var osw = Stopwatch.StartNew();
+    byte[] stream = Opl4Mub.Build(r.Mub, Open, 1800, out string opl4Error, out string opl4Info);
+    Console.WriteLine($"opl4 tag {Opl4Mub.HasTag(MucEngine.ShiftJis.GetString(File.ReadAllBytes(path)))}, {osw.ElapsedMilliseconds} ms {opl4Error}");
+    if (stream == null) return 1;
+    Console.WriteLine("  " + opl4Info);
+    File.WriteAllBytes(opl4Path, stream);
+    if (Environment.GetEnvironmentVariable("OPL4_VGM") is string opl4Vgm)
+    {
+        byte[] back = Opl4Mub.ToVgm(stream, out string backError);
+        Console.WriteLine($"  vgm {back?.Length} bytes {backError}");
+        if (back != null) File.WriteAllBytes(opl4Vgm, back);
+    }
+    if (Environment.GetEnvironmentVariable("OPL4_ONLY") != null) return 0;
+}
 if (Environment.GetEnvironmentVariable("VGM_OUT") is string vgmPath)
 {
     var vsw = Stopwatch.StartNew();

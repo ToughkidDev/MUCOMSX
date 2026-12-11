@@ -371,6 +371,13 @@ public sealed class MucPlayer
         Stopped = false;
         Error = "";
         frame = 0;
+        if (Opl4Mub.IsStream(mub))
+        {
+            // A #opl4 song's MUB is a register stream for the OPL4 and the PSG, not a score this driver plays.
+            Error = "This .mub is a #opl4 register stream (msPs) for the OPL4 and the PSG. It cannot be played here yet: save the song as .vgm to hear what it plays.";
+            Stopped = true;
+            return false;
+        }
         Trace.Clear();
         lastPosition.Clear();
         ChipLog.Clear();

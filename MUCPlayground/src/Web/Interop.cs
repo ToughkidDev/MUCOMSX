@@ -259,14 +259,30 @@ public static partial class Interop
     {
         CompileResult r = MucEngine.Compile(MucEngine.ShiftJis.GetBytes(text ?? ""), Open);
         exportError = r.Ok ? "" : string.Join("\n", r.Errors.Select(e => e.Text));
-        return r.Ok ? r.Mub : null;
+        if (!r.Ok) return null;
+        if (!Opl4Mub.HasTag(text)) return r.Mub;
+        // #opl4: the MUB is the register stream for the OPL4 and the PSG (msPs).
+        byte[] stream = Opl4Mub.Build(r.Mub, Open, Opl4Seconds, out string error, out _);
+        exportError = error ?? "";
+        return stream;
     }
+
+    // How much of a #opl4 song that neither repeats nor ends is kept.
+    const int Opl4Seconds = 1800;
 
     [JSExport]
     public static byte[] ExportVgm(string text, int maxSeconds)
     {
         CompileResult r = MucEngine.Compile(MucEngine.ShiftJis.GetBytes(text ?? ""), Open);
         if (!r.Ok) { exportError = string.Join("\n", r.Errors.Select(e => e.Text)); return null; }
+        if (Opl4Mub.HasTag(text))
+        {
+            // #opl4: the VGM is what the song's MUB plays, on a YMF278B and an AY-3-8910.
+            byte[] stream = Opl4Mub.Build(r.Mub, Open, Math.Max(maxSeconds, 1), out string streamError, out _);
+            byte[] opl4 = stream == null ? null : Opl4Mub.ToVgm(stream, out streamError);
+            exportError = streamError ?? "";
+            return opl4;
+        }
         byte[] vgm = MucPlayer.ExportVgm(r.Mub, Open, maxSeconds, out string error);
         exportError = error ?? "";
         return vgm;
@@ -279,6 +295,15 @@ public static partial class Interop
     {
         byte[] vgm = MucPlayer.ExportVgm(mub, Open, maxSeconds, out string error);
         exportError = error ?? "";
+        return vgm;
+    }
+
+    // A #opl4 song's MUB (msPs) as the VGM of what it plays (YMF278B + AY-3-8910).
+    [JSExport]
+    public static byte[] Opl4StreamVgm(byte[] mub)
+    {
+        byte[] vgm = Opl4Mub.IsStream(mub) ? Opl4Mub.ToVgm(mub, out string error) : null;
+        exportError = vgm == null ? "Not a #opl4 stream MUB." : "";
         return vgm;
     }
 

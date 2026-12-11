@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "VgmPlaygroundWeb",
   "resources": {
-    "hash": "sha256-DWOEkpdrd3PXwIpo07kR1LYvJGl/O1nk8FoSmfULeBI=",
+    "hash": "sha256-zmfJ9DaLukXnI01bq90ig3l6DisC/JD6TDYKRqt9Scs=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.f8n5st0m1j.js": "sha256-RuyN39kMep/LkAA/gmhdEJHcyJ2Ik/sV2a4ebfTmIj8="
     },
@@ -9,7 +9,7 @@
       "dotnet.runtime.8.0.34.8s0kggyei6.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-z7R+kB7Ei7+SsDp5vFPtopXBo5b89RYQwqnjtVYKAUM="
+      "dotnet.native.wasm": "sha256-2ALMSQt2HUCbQGWYBTJfadjq32HhLcOb9IZleBfanxA="
     },
     "assembly": {
       "MDPlayerCore.wasm": "sha256-C/53JUqmphNbdRCUgRq+rSi8z9xdHxOzkGbIHFqitRE=",
@@ -39,7 +39,7 @@
       "System.Text.Json.wasm": "sha256-cwv0F1a+O8Tjf5VF9I4S005ef1C4lV0WQAk/L3msWng=",
       "System.Text.RegularExpressions.wasm": "sha256-yVjQdbWL+q1vUNtPfVFl7kvFQlqAiejSFnAOtWtYPqs=",
       "System.Threading.wasm": "sha256-bjKEzZAOfMiPdvibi3cS6/qaaJQp8Acxi0EvrkU/aCg=",
-      "VgmPlaygroundWeb.wasm": "sha256-4R+bL1auZVTVFRsHw+KrG+evdzBOayian2QdJC2+nfE="
+      "VgmPlaygroundWeb.wasm": "sha256-b2Ogl8CGBsKo7pep0TyPI3Dd17/2KfU8luiFgJ5Gnf4="
     }
   },
   "cacheBootResources": true,
