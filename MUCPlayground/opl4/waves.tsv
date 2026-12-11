@@ -1,0 +1,332 @@
+wave	instrument	key	source	kind	samples	loop	end	rate	bytes
+0	extra cycle		cycle	cycle	42	0	41	22050	63
+1	Helicopter	69	Heli	sustain	2948	1691	2947	11065	4422
+2	Synth Strings 1	59	saw-fb-440	sustain	1150	13	1149	39806	1725
+3	Telephone Ring	64	Telephone	oneshot	14750	14742	14749	14330	22125
+4	Acoustic Bass	34	Acoustic Bass C3	sustain	2948	1751	2947	23245	4422
+5	Acoustic Bass	78	Acoustic Bass C6	sustain	2948	1688	2947	66614	4422
+6	Accordion	48	Accordian C5(L)	sustain	2948	1651	2947	9427	4422
+7	Accordion	92	Accordian F#7(L)	sustain	2948	1687	2947	34908	4422
+8	Seashore	64	Sea Shore	sustain	2948	1698	2947	11000	4422
+9	Goblins	64	SynthVz C 7(L)	sustain	2948	1913	2947	227630	4422
+10	Drums	39	Clap(L)	oneshot	7709	7701	7708	20102	11565
+11	Electric Piano 1	64	Rhodes G5(L)	sustain	5475	4249	5474	67340	8214
+12	Steel Guitar	35	Steel E3	sustain	2948	1743	2947	14884	4422
+13	Steel Guitar	53	Steel D4	sustain	2948	1738	2947	21134	4422
+14	Steel Guitar	64	Steel E5	sustain	2948	1656	2947	25054	4422
+15	Steel Guitar	90	Extension	sustain	2948	1694	2947	56244	4422
+16	extra drum	36	Std Kick(L)	oneshot	12470	12462	12469	44024	18705
+17	Drums	35	Std Kick(L)	oneshot	5261	5253	5260	17517	7893
+18	Banjo	58	Banjo 2	sustain	2948	1652	2947	18879	4422
+19	Banjo	36	Banjo 1	sustain	2948	1715	2947	8962	4422
+20	Banjo	54	Banjo 2	sustain	2948	1635	2947	18685	4422
+21	Banjo	64	Banjo 4	sustain	2948	1706	2947	17804	4422
+22	Banjo	93	Banjo 6	sustain	2948	1694	2947	38725	4422
+23	Banjo	72	Banjo 5	sustain	2948	1688	2947	18317	4422
+24	Choir Aahs	39	Ahh Choir D#3(L)	sustain	2948	1634	2947	7859	4422
+25	Choir Aahs	61	Ahh Choir D#5(L)	sustain	2948	1661	2947	20982	4422
+26	Choir Aahs	68	Ahh Choir A5(L)	sustain	2948	1683	2947	21020	4422
+27	Choir Aahs	90	Ahh Choir A6(L)	sustain	2948	1670	2947	42021	4422
+28	Drums	60	Bongo Rim(L)	oneshot	7475	7467	7474	23712	11214
+29	Drums	56	Cow Bell(L)	oneshot	7710	7702	7709	20029	11565
+30	Drums	62	Closed Slap(L)	oneshot	5489	5481	5488	20093	8235
+31	Drums	63	High Conga(L)	oneshot	9202	9194	9201	19957	13803
+32	Drums	75	Clave(L)	oneshot	1747	1739	1746	16767	2622
+33	Drums	53	BellRide(R)	oneshot	9780	9772	9779	21211	14670
+34	Drums	78	Quica Hi	oneshot	8191	8183	8190	17764	12288
+35	Drums	79	Quica Low	oneshot	8258	8250	8257	17909	12387
+36	Drums	73	Guiro Down(L)	oneshot	10611	10603	10610	49680	15918
+37	Drums	54	Tambourine(L)	oneshot	13058	13050	13057	28326	19587
+38	Synth Drum	64	Electronic Tom(R)	oneshot	5122	5114	5121	17965	7683
+39	Clavinet	51	Clavinet G4	sustain	4663	3758	4662	15712	6996
+40	Clavinet	95	Clavinet G7	sustain	5475	4200	5474	100759	8214
+41	Voice Oohs	64	Ohh Voices C 5(L)	sustain	2948	1667	2947	17596	4422
+42	Synth Voice	64	SynthVz C 5(L)	sustain	2948	1680	2947	16714	4422
+43	Celesta	64	Celesta C 4(L)	sustain	2948	1706	2947	15168	4422
+44	Drums	76	High Woodblock(L)	oneshot	6102	6094	6101	20093	9153
+45	extra drum	42	Hi-Hat Closed(L)	oneshot	20325	20317	20324	44100	30489
+46	Drums	51	Ride1(L)	oneshot	9219	9211	9218	19993	13830
+47	Drums	69	Cabasa(L)	oneshot	4177	4169	4176	23905	6267
+48	Drums	70	Maracas(L)	oneshot	2375	2367	2374	22625	3564
+49	Drums	49	Crsh 1(L)	oneshot	9235	9227	9234	20029	13854
+50	Drums	80	Triangle	oneshot	9306	9298	9305	20183	13959
+51	Tremolo Strings	68	Strings G5L	sustain	2948	1694	2947	17957	4422
+52	Tremolo Strings	77	Strings E6L	sustain	2948	1674	2947	24057	4422
+53	Tremolo Strings	62	Strings C#5L	sustain	2948	1712	2947	19111	4422
+54	Applause	64	Applause	sustain	2948	1851	2947	120692	4422
+55	Seashore	64	Sea Shore	sustain	2948	1709	2947	20963	4422
+56	Bassoon	27	E's Bassoon B0(L)	sustain	2948	1864	2947	14048	4422
+57	Bassoon	77	E's Bassoon C#4(L)	sustain	2948	1681	2947	126434	4422
+58	Bassoon	40	E's Bassoon E1(L)	sustain	2948	1668	2947	21096	4422
+59	English Horn	59	English Horn C5(L)	sustain	2948	1706	2947	18038	4422
+60	English Horn	38	English Horn E4(L)	sustain	2948	1686	2947	7719	4422
+61	English Horn	85	English Horn D6(L)	sustain	2948	1699	2947	57709	4422
+62	Taiko Drum	63	Taiko Drum(L)	oneshot	4807	4799	4806	5152	7212
+63	Dulcimer	63	dulci_g3(L)	sustain	2948	1665	2947	22170	4422
+64	Dulcimer	63	dulci_g3(L)	sustain	2948	1665	2947	22170	4422
+65	Tango Accordion	64	Accordian F#5(L)	sustain	2948	1498	2947	159368	4422
+66	Oboe	40	Oboe D#4(L)	sustain	2948	1668	2947	6594	4422
+67	Oboe	70	Oboe A#4(L)	sustain	2948	1668	2947	18642	4422
+68	Oboe	64	Oboe E4(L)	sustain	2948	1660	2947	18458	4422
+69	Oboe	82	Oboe A#5(L)	sustain	2948	1688	2947	18642	4422
+70	Oboe	76	Oboe G5(L)	sustain	2948	1688	2947	18458	4422
+71	Oboe	97	Oboe A#5(L)	sustain	2948	1688	2947	31043	4422
+72	extra tone	55.43	Oboe D#4(L)	sustain	2948	1631	2947	22050	4422
+73	Orchestra Hit	64	Orch Hit G#6(L)	sustain	2948	1647	2947	25224	4422
+74	Fingered Bass	16	Finger Bass EO	sustain	2948	1849	2947	11317	4422
+75	Fingered Bass	35	Finger Bass A3	sustain	2948	1718	2947	25315	4422
+76	Fingered Bass	40	Finger Bass D3	sustain	2948	1719	2947	25327	4422
+77	Fingered Bass	85	Finger Bass G5	sustain	2948	1794	2947	255967	4422
+78	Fretless Bass	64	Fretless A3	sustain	2948	1683	2947	37913	4422
+79	Picked Bass	28	Picked Bass E0	sustain	2948	1804	2947	15719	4422
+80	Picked Bass	39	Picked Bass D1	sustain	2948	1803	2947	22270	4422
+81	Distortion Guitar	31	Distortion E0	sustain	2948	1747	2947	11765	4422
+82	Distortion Guitar	44	Distortion A0	sustain	2948	1604	2947	19939	4422
+83	Distortion Guitar	48	Distortion A0	sustain	2948	1716	2947	20147	4422
+84	Distortion Guitar	52	Distortion D0	sustain	2948	1628	2947	19778	4422
+85	Distortion Guitar	56	Distortion G0	sustain	2948	1700	2947	19939	4422
+86	Distortion Guitar	60	Distortion B0	sustain	2948	1716	2947	20147	4422
+87	Distortion Guitar	64	Distortion E20	sustain	2948	1667	2947	20111	4422
+88	Distortion Guitar	68	Distortion E25	sustain	2948	1700	2947	19939	4422
+89	Distortion Guitar	89	Distortion E215	sustain	2948	1690	2947	51692	4422
+90	Jazz Guitar	35	Jazz Guitar E3	sustain	2948	1798	2947	14195	4422
+91	Jazz Guitar	56	Jazz Guitar Bb4	sustain	2948	1700	2947	19939	4422
+92	Jazz Guitar	86	Jazz Guitar G6	sustain	2948	1688	2947	52872	4422
+93	Guitar Harmonics	71	Harmonics 6	sustain	2948	1726	2947	46428	4422
+94	Guitar Harmonics	44	Harmonics 2	sustain	2948	1688	2947	13081	4422
+95	Guitar Harmonics	91	Harmonics 6	sustain	2948	1652	2947	112894	4422
+96	Clean Guitar	47	Clean F20	sustain	2948	1603	2947	23722	4422
+97	Clean Guitar	32	Clean F10	sustain	2948	1678	2947	13188	4422
+98	Clean Guitar	60	Clean F50	sustain	2948	1673	2947	22240	4422
+99	Clean Guitar	53	Clean F30	sustain	2948	1670	2947	24795	4422
+100	Clean Guitar	72	Clean F612	sustain	2948	1679	2947	24583	4422
+101	Clean Guitar	66	Clean F65	sustain	2948	1688	2947	23309	4422
+102	Clean Guitar	80	Clean F615	sustain	2948	1700	2947	26579	4422
+103	Clean Guitar	96	Clean F615	sustain	2948	1675	2947	39770	4422
+104	Muted Guitar	64	PalmMuted Guitar F5	sustain	2948	1716	2947	25384	4422
+105	Picked Bass	59	Picked Bass G5	sustain	2948	1667	2947	39555	4422
+106	Picked Bass	90	Picked Bass G5	sustain	2948	1627	2947	177758	4422
+107	Picked Bass	45	Picked Bass GO	sustain	2948	1675	2947	23340	4422
+108	Electric Grand Piano	63	Electric Piano G5	sustain	5475	4165	5474	58206	8214
+109	Crystal	32	Celesta F# 3(R)	sustain	2948	1730	2947	15804	4422
+110	Crystal	49	Celesta F# 3(R)	sustain	2948	1726	2947	21163	4422
+111	Crystal	81	Celesta F# 5(R)	sustain	2948	1719	2947	67614	4422
+112	Accordion	64	Accordian F#5(L)	sustain	2948	1649	2947	25190	4422
+113	Piccolo	42	Piccolo E6(L)	sustain	2948	1660	2947	8513	4422
+114	Piccolo	71	Piccolo E6(L)	sustain	2948	1679	2947	23214	4422
+115	Piccolo	80	Piccolo G#6(L)	sustain	2948	1683	2947	19111	4422
+116	Piccolo	89	Piccolo G#7(L)	sustain	2948	1679	2947	37708	4422
+117	Piccolo	102	Piccolo C8(L)	sustain	2948	1688	2947	59213	4422
+118	Shakuhachi	64	shakhchi c6(L)	sustain	2948	1708	2947	18575	4422
+119	Pan Flute	64	pan flute f#5(L)	sustain	2948	1696	2947	10069	4422
+120	extra drum	45	Low Studio(L)	oneshot	20266	20258	20265	43973	30399
+121	Drums	42	Hi-Hat Closed(L)	oneshot	20472	20464	20471	44420	30708
+122	Drums	46	Hi-Hat Half-Open(L)	oneshot	16561	16553	16560	35930	24843
+123	Drums	44	Hi-Hat Foot(L)	oneshot	19385	19377	19384	42059	29079
+124	French Horns	47	French Horns D#4(L)	sustain	2948	1705	2947	6675	4422
+125	French Horns	91	French Horns D#6(L)	sustain	2948	1686	2947	54964	4422
+126	Harp	45	Harp G#2(L)	sustain	2948	1695	2947	6266	4422
+127	Harp	89	Harp B5(L)	sustain	2948	1688	2947	41908	4422
+128	Harpsichord	39	Harpsichord D3	sustain	5475	4179	5474	8402	8214
+129	Harpsichord	60	Harpsichord C5	sustain	5475	4243	5474	20147	8214
+130	Harpsichord	66	Harpsichord B5	sustain	5475	4233	5474	19984	8214
+131	Harpsichord	73	Harpsichord F6	sustain	5475	4221	5474	21068	8214
+132	Harpsichord	93	Harpsichord B7	sustain	5475	4202	5474	33443	8214
+133	Tuba	33	Tuba A#3	sustain	2948	1653	2947	14246	4422
+134	Tuba	77	Tuba B5	sustain	2948	1676	2947	111025	4422
+135	Church Organ	31	Church Organ C1	sustain	2948	1724	2947	14998	4422
+136	Church Organ	45	Church Organ A1	sustain	2948	1590	2947	21345	4422
+137	Church Organ	52	Church Organ F2	sustain	2948	1728	2947	20111	4422
+138	Church Organ	61	Church Organ D3	sustain	2948	1716	2947	21345	4422
+139	Church Organ	87	Church Organ D5	sustain	2948	1674	2947	60975	4422
+140	Percussive Organ	40	B3 G3	sustain	2948	1648	2947	13386	4422
+141	Percussive Organ	84	B3 C7	sustain	2948	1693	2947	42383	4422
+142	Drawbar Organ	64	Drawbar Organ(L)	sustain	2948	1647	2947	25224	4422
+143	Alto Sax	59	Alto A#4(L)	sustain	2948	1699	2947	25706	4422
+144	Alto Sax	70	Alto A#5(L)	sustain	2948	1672	2947	23797	4422
+145	Alto Sax	82	Alto G#6(L)	sustain	2948	1678	2947	25201	4422
+146	Alto Sax	35	Alto D4(L)	sustain	2948	1736	2947	10692	4422
+147	Alto Sax	61	Alto C5(L)	sustain	2948	1715	2947	24417	4422
+148	Alto Sax	73	Alto C6(L)	sustain	2948	1700	2947	23862	4422
+149	Alto Sax	96	Alto G#6(L)	sustain	2948	1682	2947	48178	4422
+150	Alto Sax	52	Alto E4(L)	sustain	2948	1642	2947	23916	4422
+151	Alto Sax	64	Alto E5(L)	sustain	2948	1689	2947	24406	4422
+152	Alto Sax	76	Alto E6(L)	sustain	2948	1686	2947	23765	4422
+153	Alto Sax	56	Alto G#4(L)	sustain	2948	1671	2947	24111	4422
+154	Alto Sax	67	Alto G5(L)	sustain	2948	1666	2947	23927	4422
+155	Alto Sax	79	Alto F#6(L)	sustain	2948	1676	2947	24319	4422
+156	Drums	65	High Timbale(L)	oneshot	9797	9789	9796	21249	14697
+157	Drums	58	Vibra Slap	oneshot	9365	9357	9364	20311	14049
+158	Clarinet	40	Clarinet E4(L)	sustain	2948	1740	2947	12442	4422
+159	Clarinet	70	Clarinet A#5(L)	sustain	2948	1651	2947	33579	4422
+160	Clarinet	62	Clarinet C#5(L)	sustain	2948	1652	2947	31723	4422
+161	Clarinet	91	Clarinet C7(L)	sustain	2948	1668	2947	62734	4422
+162	Slap Bass 2	64	Pop G5	sustain	2948	1652	2947	71215	4422
+163	Slap Bass 1	64	Slap Bass G5	sustain	2948	1644	2947	107475	4422
+164	Bagpipe	39	Bagpipe A4	sustain	2948	1598	2947	26258	4422
+165	Overdriven Guitar	32	Distortion E3	sustain	2948	1712	2947	10697	4422
+166	Overdriven Guitar	96	Distortion G6	sustain	2948	1728	2947	255390	4422
+167	Bagpipe	39	Bagpipe A4	sustain	2948	1600	2947	26222	4422
+168	Bagpipe	83	Bagpipe D7	sustain	2948	1663	2947	55188	4422
+169	Koto	63	Koto F# 5(R)	sustain	2948	1713	2947	20229	4422
+170	Whistle	63	whistle	sustain	2948	1683	2947	7159	4422
+171	Shakuhachi	63	shakhchi c6(L)	sustain	2948	1718	2947	25522	4422
+172	Reed Organ	41	reed organ f#4(L)	sustain	2948	1647	2947	11358	4422
+173	Reed Organ	105	reed organ c8(L)	sustain	2948	1680	2947	114433	4422
+174	Synth Strings 1	64	saw-fb-440	sustain	189	4	188	15127	285
+175	Tremolo Strings	95	Strings B6L	sustain	2948	1678	2947	31751	4422
+176	Tremolo Strings	40	Strings E3L	sustain	2948	1655	2947	7608	4422
+177	Muted Trumpet	45	Muted F# 4	sustain	2948	1654	2947	7489	4422
+178	Muted Trumpet	89	Muted C 7	sustain	2948	1688	2947	47552	4422
+179	Nylon Guitar	34	Nylon E3	sustain	2948	1728	2947	14220	4422
+180	Nylon Guitar	64	Nylon E5	sustain	2948	1667	2947	20111	4422
+181	Nylon Guitar	57	Nylon G4	sustain	2948	1658	2947	18922	4422
+182	Nylon Guitar	82	Nylon E6	sustain	2948	1688	2947	33564	4422
+183	Nylon Guitar	51	Nylon D4	sustain	2948	1649	2947	20211	4422
+184	Pizzicato Strings	35	Pizz C3(L)	sustain	2948	1745	2947	10605	4422
+185	Pizzicato Strings	55	Pizz G#4(L)	sustain	2948	1724	2947	19993	4422
+186	Pizzicato Strings	69	Pizz A#5(L)	sustain	2948	1672	2947	20047	4422
+187	Pizzicato Strings	63	Pizz D#5(L)	sustain	2948	1716	2947	21287	4422
+188	Pizzicato Strings	90	Pizz E7(L)	sustain	2948	1700	2947	45066	4422
+189	Recorder	66	Recorder C6	sustain	2948	1700	2947	35527	4422
+190	Synth Bass 1	64	saw-440(L)	sustain	1555	28	1554	100895	2334
+191	extra drum	35	Std Kick(L)	oneshot	12470	12462	12469	41553	18705
+192	extra drum	46	Hi-Hat Half-Open(L)	oneshot	20325	20317	20324	44100	30489
+193	extra drum	61	Low Bongo(L)	oneshot	17160	17152	17159	44100	25740
+194	extra drum	75	Clave(L)	oneshot	4584	4576	4583	44100	6876
+195	Drums	30	Scratch Pull(L)	oneshot	2737	2729	2736	23862	4107
+196	Drums	26	High Q(L)	oneshot	512	504	511	13489	768
+197	extra drum	38	Std Snr 1(L)	oneshot	20325	20317	20324	44100	30489
+198	extra drum	36	Std Kick(L)	oneshot	12470	12462	12469	44024	18705
+199	Drums	47	Md Studio(L)	oneshot	13188	13180	13187	28608	19782
+200	Drums	43	Flr Studio(L)	oneshot	10249	10241	10248	22230	15375
+201	extra drum	41	Low Flr Studio(L)	oneshot	20266	20258	20265	43973	30399
+202	Square Lead	60	Square Wave A2	sustain	1286	55	1285	29433	1929
+203	Square Lead	109	Square Wave A5	sustain	1153	6	1152	62367	1731
+204	Square Lead	21	Square Wave A1	sustain	1339	445	1338	24717	2010
+205	Square Lead	48	Square Wave A1	sustain	336	112	335	29447	504
+206	Square Lead	84	Square Wave A4	sustain	1159	12	1158	29433	1740
+207	Square Lead	72	Square Wave A3	sustain	83	27	82	29447	126
+208	extra drum	44	Hi-Hat Foot(L)	oneshot	20325	20317	20324	44100	30489
+209	Drums	38	Std Snr 1(L)	oneshot	8840	8832	8839	19171	13260
+210	Drums	37	Rim Tap(L)	oneshot	9273	9265	9272	20111	13911
+211	Synth Brass 1	20	Sbrass C4(L)	sustain	2948	1672	2947	16564	4422
+212	Synth Brass 1	48	Sbrass C4(L)	sustain	2948	1672	2947	41738	4422
+213	Synth Brass 1	60	Sbrass C4(L)	sustain	2948	1660	2947	42116	4422
+214	Synth Brass 1	72	Sbrass C5(L)	sustain	2948	1668	2947	41870	4422
+215	Synth Brass 1	84	Sbrass C7(L)	sustain	2948	1677	2947	42922	4422
+216	Synth Brass 1	96	Sbrass C7(L)	sustain	2948	1688	2947	41870	4422
+217	Synth Brass 1	113	Sbrass C7(L)	sustain	2948	1688	2947	55889	4422
+218	Synth Brass 1	42	Sbrass C4(L)	sustain	2948	1589	2947	41908	4422
+219	Synth Brass 1	54	Sbrass C4(L)	sustain	2948	1597	2947	41644	4422
+220	Synth Brass 1	66	Sbrass C5(L)	sustain	2948	1705	2947	41794	4422
+221	Synth Brass 1	78	Sbrass C7(L)	sustain	2948	1694	2947	42173	4422
+222	Synth Brass 1	90	Sbrass C7(L)	sustain	2948	1687	2947	41456	4422
+223	Baritone Sax	33	Baritone C#3(L)	sustain	2948	1640	2947	11990	4422
+224	Baritone Sax	83	Tenor D#6(L)	sustain	2948	1700	2947	77067	4422
+225	Baritone Sax	49	Baritone C4(L)	sustain	2948	1658	2947	17884	4422
+226	Baritone Sax	55	Baritone G4(L)	sustain	2948	1640	2947	21364	4422
+227	Soprano Sax	42	Soprano A4(L)	sustain	2948	1670	2947	6567	4422
+228	Soprano Sax	66	Soprano F#5(L)	sustain	2948	1673	2947	18871	4422
+229	Soprano Sax	72	Soprano C6(L)	sustain	2948	1688	2947	18309	4422
+230	Soprano Sax	78	Soprano F#6(L)	sustain	2948	1674	2947	19241	4422
+231	Soprano Sax	85	Soprano C#7(L)	sustain	2948	1689	2947	19948	4422
+232	Soprano Sax	98	Soprano C#7(L)	sustain	2948	1683	2947	54030	4422
+233	Tenor Sax	42	Tenor B3(L)	sustain	2948	1681	2947	16736	4422
+234	Tenor Sax	50	Tenor D#4(L)	sustain	2948	1660	2947	21011	4422
+235	Tenor Sax	55	Tenor G4(L)	sustain	2948	1712	2947	20193	4422
+236	Tenor Sax	68	Tenor A5(L)	sustain	2948	1688	2947	18693	4422
+237	Tenor Sax	62	Tenor D#5(L)	sustain	2948	1706	2947	20266	4422
+238	Tenor Sax	76	Tenor D#6(L)	sustain	2948	1700	2947	21096	4422
+239	Tenor Sax	95	Tenor D#6(L)	sustain	2948	1688	2947	39520	4422
+240	Trombone	39	tromboneG3	sustain	2948	1712	2947	8013	4422
+241	Trombone	61	tromboneEb5	sustain	2948	1707	2947	20238	4422
+242	Trombone	86	tromboneEb6	sustain	2948	1676	2947	62254	4422
+243	Glockenspiel	70	Glocken G7	sustain	2948	1690	2947	5585	4422
+244	Marimba	42	Marimba C 4(L)	sustain	2948	1674	2947	8417	4422
+245	Marimba	70	Marimba F# 5(L)	sustain	2948	1688	2947	20973	4422
+246	Trumpet	40	tp_e3	sustain	2948	1715	2947	7259	4422
+247	Trumpet	70	tp_g3	sustain	2948	1700	2947	20056	4422
+248	Trumpet	64	tp_e3	sustain	2948	1666	2947	20129	4422
+249	Trumpet	82	tp_g4	sustain	2948	1693	2947	20533	4422
+250	Trumpet	75	tp_c4	sustain	2948	1686	2947	18693	4422
+251	Trumpet	97	tp_c6	sustain	2948	1686	2947	33307	4422
+252	Brass Section	43	Brass Section C4	sustain	2948	1658	2947	7435	4422
+253	Brass Section	87	Brass Section C7	sustain	2948	1688	2947	47530	4422
+254	Chiffer Lead	64	Chiffer Drone	sustain	2948	1684	2947	18112	4422
+255	Tubular Bell	64	Tubular Bells C7(L)	sustain	2948	1667	2947	21106	4422
+256	Timpani	64	Timpani 3(L)	sustain	2948	1722	2947	67340	4422
+257	Music Box	64	Music Box E5	sustain	2948	1677	2947	29929	4422
+258	Violin	61	Violin B4(L)	sustain	2948	1688	2947	24952	4422
+259	Viola	35	Viola C#2(L)	sustain	2948	1661	2947	8830	4422
+260	Viola	52	Viola E2(L)	sustain	2948	1668	2947	21096	4422
+261	Violin	39	Violin G#4(L)	sustain	2948	1652	2947	8402	4422
+262	Violin	64	Violin D5(L)	sustain	2948	1656	2947	22411	4422
+263	Violin	67	Violin F5(L)	sustain	2948	1713	2947	25487	4422
+264	Violin	70	Violin G#5(L)	sustain	2948	1676	2947	24706	4422
+265	Violin	95	Violin B7(L)	sustain	2948	1676	2947	47423	4422
+266	Violin	73	Violin D6(L)	sustain	2948	1668	2947	22180	4422
+267	Violin	75	Violin F6(L)	sustain	2948	1687	2947	22411	4422
+268	Violin	77	Violin F6(L)	sustain	2948	1694	2947	23047	4422
+269	Violin	80	Violin G#6(L)	sustain	2948	1688	2947	23256	4422
+270	Shamisen	64	Shamisen C 5(L)	sustain	2266	1989	2265	15209	3399
+271	Sitar	63	sitar_c3(L)	sustain	2948	1716	2947	23959	4422
+272	Contrabass	31	Bass G#2(L)	sustain	2948	1579	2947	16767	4422
+273	Contrabass	75	Cello C#6(L)	sustain	2948	1758	2947	105744	4422
+274	Cello	33	Cello C#3(L)	sustain	2948	1736	2947	11110	4422
+275	Cello	50	Cello C#4(L)	sustain	2948	1670	2947	20850	4422
+276	Cello	88	Cello E7(L)	sustain	2948	1688	2947	59347	4422
+277	Cello	59	Cello A#4(L)	sustain	2948	1656	2947	18761	4422
+278	Cello	65	Cello E5(L)	sustain	2948	1668	2947	22351	4422
+279	Synth Bass 2	63	SB2 C6	sustain	2948	1724	2947	126948	4422
+280	Synth Brass 1	20	Sbrass C4(L)	sustain	2948	1667	2947	16631	4422
+281	Synth Brass 1	42	Sbrass C4(L)	sustain	2948	1586	2947	42002	4422
+282	Synth Brass 1	48	Sbrass C4(L)	sustain	2948	1668	2947	41870	4422
+283	Synth Brass 1	54	Sbrass C4(L)	sustain	2948	1586	2947	42002	4422
+284	Synth Brass 1	60	Sbrass C4(L)	sustain	2948	1660	2947	42116	4422
+285	Synth Brass 1	66	Sbrass C5(L)	sustain	2948	1694	2947	42173	4422
+286	Synth Brass 1	72	Sbrass C5(L)	sustain	2948	1652	2947	42383	4422
+287	Synth Brass 1	78	Sbrass C7(L)	sustain	2948	1694	2947	42173	4422
+288	Synth Brass 1	84	Sbrass C7(L)	sustain	2948	1677	2947	42922	4422
+289	Synth Brass 1	90	Sbrass C7(L)	sustain	2948	1688	2947	41437	4422
+290	Synth Brass 1	97	Sbrass C7(L)	sustain	2948	1688	2947	44359	4422
+291	Synth Brass 1	114	Sbrass C7(L)	sustain	2948	1688	2947	59213	4422
+292	Synth Brass 2	63	Sbrass C5(L)	sustain	2948	1712	2947	20238	4422
+293	Bottle Blow	64	Bottle Chiff C7(L)	sustain	2948	1774	2947	96705	4422
+294	extra tone	82.5	Celesta F# 5(L)	sustain	2948	1684	2947	22050	4422
+295	Rock Organ	96	Rock Organ G7	sustain	2948	1686	2947	26688	4422
+296	Rock Organ	34	Rock Organ G#3	sustain	2948	1720	2947	11926	4422
+297	Rock Organ	54	Rock Organ F#4	sustain	2948	1719	2947	18948	4422
+298	Rock Organ	66	Rock Organ F5	sustain	2948	1671	2947	18897	4422
+299	Rock Organ	78	Rock Organ G6	sustain	2948	1674	2947	18854	4422
+300	Acoustic Grand Piano	29	P200 Piano F#2(L)	sustain	5475	4246	5474	13410	8214
+301	Acoustic Grand Piano	42	P200 Piano F#3(L)	sustain	5475	4105	5474	21115	8214
+302	Acoustic Grand Piano	48	P200 Piano D4(L)	sustain	5475	4268	5474	19742	8214
+303	Acoustic Grand Piano	54	P200 Piano F#4(L)	sustain	5475	4214	5474	21211	8214
+304	Acoustic Grand Piano	60	P200 Piano D5(L)	sustain	5475	4178	5474	18845	8214
+305	Acoustic Grand Piano	66	P200 Piano F#5(L)	sustain	5475	4231	5474	20011	8214
+306	Acoustic Grand Piano	72	P200 Piano D6(L)	sustain	5475	4228	5474	22492	8214
+307	Acoustic Grand Piano	79	P200 Piano C7(L)	sustain	5475	4209	5474	21125	8214
+308	Acoustic Grand Piano	85	P200 Piano F#7(L)	sustain	5475	4202	5474	22411	8214
+309	Acoustic Grand Piano	99	P200 Piano D#8(L)	sustain	5475	4200	5474	62226	8214
+310	Xylophone	63	Xylophone C 5(L)	sustain	2948	1684	2947	7152	4422
+311	Brightness	63	Synth Strings 1(L)	sustain	2948	1690	2947	35592	4422
+312	Guitar Fret Noise	64	Fretnoise	oneshot	11319	11311	11318	37386	16980
+313	Gun Shot	64	Gun	oneshot	13982	13974	13981	10482	20973
+314	Chiffer Lead	63	Chiffer Drone	sustain	2948	1681	2947	17134	4422
+315	extra drum	64	Low Tumba(L)	oneshot	20325	20317	20324	44100	30489
+316	Strings	40	Strings E3L	sustain	2948	1658	2947	7594	4422
+317	Strings	68	Strings G5L	sustain	2948	1698	2947	17900	4422
+318	Strings	62	Strings C#5L	sustain	2948	1712	2947	19111	4422
+319	Strings	77	Strings E6L	sustain	2948	1671	2947	24100	4422
+320	Strings	95	Strings B6L	sustain	2948	1686	2947	31953	4422
+321	extra tone	55.44	Strings A#4L	sustain	2948	1632	2947	22050	4422
+322	extra tone	58.73	OcarD2	sustain	2948	1678	2947	22050	4422
+323	Ice Rain	63	saw-fb-440	sustain	1159	10	1158	35479	1740
+324	Drums	71	Short Whistle	oneshot	4065	4057	4064	21182	6099
+325	extra drum	54	Tambourine(L)	oneshot	20325	20317	20324	44100	30489
+326	extra tone	60.89	Ohh Voices C 5(L)	sustain	2948	1667	2947	22050	4422
+327	extra silent		silent	silent	16	8	15	22050	24
+328	extra cycle		cycle	cycle	80	0	79	22050	120
+329	extra cycle		cycle	cycle	41	0	40	22050	63
+330	extra noise		noise	noise	16384	0	16383	22050	24576

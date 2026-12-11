@@ -187,7 +187,7 @@ const T = {
     loadingSample: (n) => `Loading ${n}…`, sampleFailed: 'Could not load the sample: ',
     openFolder: 'Folder…', folderOther: 'Another folder…', folderFailed: 'Could not read the folder: ',
     folderTitle: (n) => `Folder: ${n}`, folderSource: (songs, all) => `${songs} songs among ${all} files. Opening one attaches the voice / PCM files it names from the folder.`,
-    folderOpened: (n) => `Opened ${n} from the folder`, opl4RomSaved: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) kept in this browser: OPL4 songs play their ROM tones with it`, opl4RomNotKept: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) taken for this visit only (this browser does not keep site data)`, opl4RomBad: (n) => `${n} is not an OPL4 sample ROM (it should be at most 4 MB, the YRW801 is 2 MB)`, opl4RomMissing: 'no OPL4 sample ROM: this song plays without its ROM tones. Open your yrw801.rom (Open… or drop it) to hear them', attachedFiles: (list) => `attached ${list}`, stillMissing: (list) => `still missing: ${list}`,
+    folderOpened: (n) => `Opened ${n} from the folder`, opl4RomSaved: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) kept in this browser: OPL4 songs play their ROM tones with it`, opl4RomNotKept: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) taken for this visit only (this browser does not keep site data)`, opl4RomBad: (n) => `${n} is not an OPL4 sample ROM (it should be at most 4 MB, the YRW801 is 2 MB)`, opl4RomFree: 'OPL4 ROM tones from the built-in free GM wave set (FluidR3Mono), not Yamaha\'s: open your yrw801.rom (Open… or drop it) to hear the original', attachedFiles: (list) => `attached ${list}`, stillMissing: (list) => `still missing: ${list}`,
     missingFile_pcm: (f) => `${f} (#pcm) is not attached. Like MucoMSX, a song whose #pcm file is missing is not compiled.`, missingFile_voice: (f) => `${f} (#voice) is not attached, so voices the MUC does not define itself cannot be found.`,
     shortMorph: (n, k) => `?WM${n}: the morph reads about 31 waves from wave ${n} on; ${k} are defined, so it wraps to the first ones.`,
     missingFile_sccvoice: (f) => `${f} (#sccvoice) is not attached, so SCC waves the MUC does not define itself cannot be found.`, missingFile_atpcm: (f, n) => `${f} (#@pcm ${n}) is not attached, so PCM sample @${n} is silent.`,
@@ -379,7 +379,7 @@ const T = {
     loadingSample: (n) => `${n} 불러오는 중…`, sampleFailed: '샘플을 불러오지 못했습니다: ',
     openFolder: '폴더…', folderOther: '다른 폴더…', folderFailed: '폴더를 읽지 못했습니다: ',
     folderTitle: (n) => `폴더: ${n}`, folderSource: (songs, all) => `파일 ${all}개 중 곡 ${songs}개. 곡을 열면 그 곡이 쓰는 음색·PCM 파일을 폴더에서 찾아 함께 첨부합니다.`,
-    folderOpened: (n) => `폴더에서 ${n}을 열었습니다`, opl4RomSaved: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이 브라우저에 저장했습니다. OPL4 곡의 ROM 음색에 쓰입니다`, opl4RomNotKept: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이번 방문에만 씁니다(이 브라우저가 사이트 데이터를 저장하지 않음)`, opl4RomBad: (n) => `${n}은 OPL4 샘플 ROM이 아닙니다(4MB 이하여야 하며, YRW801은 2MB입니다)`, opl4RomMissing: 'OPL4 샘플 ROM이 없어 이 곡의 ROM 음색이 나지 않습니다. 가지고 있는 yrw801.rom을 열거나(열기…) 끌어다 놓으면 들을 수 있습니다', attachedFiles: (list) => `첨부: ${list}`, stillMissing: (list) => `아직 없음: ${list}`,
+    folderOpened: (n) => `폴더에서 ${n}을 열었습니다`, opl4RomSaved: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이 브라우저에 저장했습니다. OPL4 곡의 ROM 음색에 쓰입니다`, opl4RomNotKept: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이번 방문에만 씁니다(이 브라우저가 사이트 데이터를 저장하지 않음)`, opl4RomBad: (n) => `${n}은 OPL4 샘플 ROM이 아닙니다(4MB 이하여야 하며, YRW801은 2MB입니다)`, opl4RomFree: 'OPL4 ROM 음색을 내장 무료 GM 웨이브 세트(FluidR3Mono)로 냅니다. 야마하 원본이 아닙니다. 가지고 있는 yrw801.rom을 열거나(열기…) 끌어다 놓으면 원래 소리로 들을 수 있습니다', attachedFiles: (list) => `첨부: ${list}`, stillMissing: (list) => `아직 없음: ${list}`,
     missingFile_pcm: (f) => `${f}(#pcm)가 첨부되지 않았습니다. MucoMSX와 같이 #pcm 파일이 없는 곡은 컴파일하지 않습니다.`, missingFile_voice: (f) => `${f}(#voice)가 첨부되지 않아 MUC에 정의되지 않은 음색을 찾을 수 없습니다.`,
     shortMorph: (n, k) => `?WM${n}: 모핑은 파형 ${n}부터 약 31개 파형을 읽는데 ${k}개만 정의되어 있어 처음 파형으로 돌아가 읽습니다.`,
     missingFile_sccvoice: (f) => `${f}(#sccvoice)가 첨부되지 않아 MUC에 정의되지 않은 SCC 파형을 찾을 수 없습니다.`, missingFile_atpcm: (f, n) => `${f}(#@pcm ${n})가 첨부되지 않아 PCM 샘플 @${n}이 소리 나지 않습니다.`,
@@ -571,7 +571,7 @@ const T = {
     loadingSample: (n) => `${n}を読み込み中…`, sampleFailed: 'サンプルを読み込めませんでした: ',
     openFolder: 'フォルダ…', folderOther: '別のフォルダ…', folderFailed: 'フォルダを読めませんでした: ',
     folderTitle: (n) => `フォルダ: ${n}`, folderSource: (songs, all) => `${all}ファイル中${songs}曲。曲を開くと、その曲が使う音色・PCMファイルをフォルダから探して一緒に添付します。`,
-    folderOpened: (n) => `フォルダから${n}を開きました`, opl4RomSaved: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）をこのブラウザに保存しました。OPL4の曲のROM音色に使います`, opl4RomNotKept: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）を今回の訪問だけ使います（このブラウザはサイトデータを保存しません）`, opl4RomBad: (n) => `${n}はOPL4サンプルROMではありません（4MB以下のはずで、YRW801は2MBです）`, opl4RomMissing: 'OPL4サンプルROMがないため、この曲のROM音色は鳴りません。お持ちのyrw801.romを開くか（開く…）ドロップすると聴けます', attachedFiles: (list) => `添付: ${list}`, stillMissing: (list) => `まだない: ${list}`,
+    folderOpened: (n) => `フォルダから${n}を開きました`, opl4RomSaved: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）をこのブラウザに保存しました。OPL4の曲のROM音色に使います`, opl4RomNotKept: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）を今回の訪問だけ使います（このブラウザはサイトデータを保存しません）`, opl4RomBad: (n) => `${n}はOPL4サンプルROMではありません（4MB以下のはずで、YRW801は2MBです）`, opl4RomFree: 'OPL4のROM音色を内蔵の無料GMウェーブセット（FluidR3Mono）で鳴らしています。ヤマハのオリジナルではありません。お持ちのyrw801.romを開くか（開く…）ドロップすると元の音で聴けます', attachedFiles: (list) => `添付: ${list}`, stillMissing: (list) => `まだない: ${list}`,
     missingFile_pcm: (f) => `${f}（#pcm）が添付されていません。MucoMSXと同じく#pcmファイルがない曲はコンパイルしません。`, missingFile_voice: (f) => `${f}（#voice）が添付されていないため、MUCで定義していない音色が見つかりません。`,
     shortMorph: (n, k) => `?WM${n}: モーフィングは波形${n}から約31個の波形を読みますが、${k}個しか定義されていないため最初の波形に戻って読みます。`,
     missingFile_sccvoice: (f) => `${f}（#sccvoice）が添付されていないため、MUCで定義していないSCC波形が見つかりません。`, missingFile_atpcm: (f, n) => `${f}（#@pcm ${n}）が添付されていないため、PCMサンプル@${n}が鳴りません。`,
@@ -2345,7 +2345,7 @@ function onEngineMessage(m, source) {
       if (!playingName) setStatus(`${playingRows ? t('playingLines', ...playingRows) : t('playing')} · ${statusEl.textContent}`);
       // MucoMSX's MUBPLAY: a .mub whose #pcm file is not there plays without its ADPCM part
       if (m.info.missingPcm) setStatus(t('pcmNotFound', m.info.missingPcm), true);
-      if (!opl4Rom && /YMF278B|OPL4/i.test(m.info.chips || '')) setStatus(t('opl4RomMissing'));
+      if (!opl4Rom && /YMF278B|OPL4/i.test(m.info.chips || '')) setStatus(t('opl4RomFree'));
       if (ctx && ctx.state !== 'running') waitForClick();
       playing = true;
       updateLinePlay();

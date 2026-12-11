@@ -1979,5 +1979,13 @@
    "14 - All Clear.vgz",
    "15 - Unused.vgz"
   ]
+ },
+ {
+  "name": "OPL4_GM_FreeWaveSet",
+  "dir": "../Samples/VGMs/OPL4_GM_FreeWaveSet/",
+  "songs": [
+   "OPL4 GM Demo.vgm",
+   "OPL4 GM Tour.vgm"
+  ]
  }
 ]

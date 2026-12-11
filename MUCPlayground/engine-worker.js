@@ -9,7 +9,19 @@
 import { CHIP_LEVELS } from './chip-levels.js';
 import { loadOpl4Rom } from './opl4-rom.js';
 
-const ENGINE_DIR = new URL(import.meta.url).searchParams.get('engine') === 'vgm' ? './engine-vgm/' : './engine/';
+const VGM_ENGINE = new URL(import.meta.url).searchParams.get('engine') === 'vgm';
+const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';
+
+// The VGM engine's OPL4 sample ROM when you have not opened your own yrw801.rom: the free
+// GM-compatible wave set (opl4/opl4-gm-free.rom, made from FluidR3Mono; see opl4/README.md).
+// Fetched as the engine starts; the browser caches it.
+const freeOpl4Rom = VGM_ENGINE
+  ? fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+  : Promise.resolve(null);
+async function useFreeOpl4Rom() {
+  const rom = await freeOpl4Rom;
+  if (rom && E?.SetOpl4Rom) E.SetOpl4Rom(new Uint8Array(rom.slice(0)));
+}
 
 const SAMPLE_RATE = 44100;
 const CHUNK = 2048;                 // frames per render call
@@ -33,8 +45,12 @@ async function boot(language) {
   E.Init(language);
   // chip-levels.js: applied by the engine to every song it opens
   if (E.SetChipLevels) E.SetChipLevels(Object.entries(CHIP_LEVELS).map(([k, v]) => `${k}=${v}`).join(';'));
-  // the OPL4's sample ROM, when you have opened one (opl4-rom.js)
-  if (E.SetOpl4Rom) { const rom = await loadOpl4Rom(); if (rom) E.SetOpl4Rom(new Uint8Array(rom.data)); }
+  // the OPL4's sample ROM: yours when you have opened one (opl4-rom.js), else the free set
+  if (E.SetOpl4Rom) {
+    const rom = await loadOpl4Rom();
+    if (rom) E.SetOpl4Rom(new Uint8Array(rom.data));
+    else await useFreeOpl4Rom();
+  }
   postMessage({ type: 'ready' });
 }
 
@@ -206,7 +222,8 @@ onmessage = async (event) => {
         E.ClearFiles();
         break;
       case 'opl4Rom':   // opened or removed on the page: songs started after this use it
-        E.SetOpl4Rom?.(new Uint8Array(m.data || new ArrayBuffer(0)));
+        if (m.data && m.data.byteLength) E.SetOpl4Rom?.(new Uint8Array(m.data));
+        else { E.SetOpl4Rom?.(new Uint8Array(0)); await useFreeOpl4Rom(); }
         break;
       case 'compile': {
         stopPlayback();
