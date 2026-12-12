@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Super Laydock song 07
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, FM board)
+#pcm SLAYDOCK.BIN
+#CarrierCorrection Yes
+
+  @0:{
+  4, 0
+   31,  7,  7,  9,  2, 27,  3,  6,  7
+   31,  6,  6,  9,  1, 42,  3,  5,  7
+   26,  9,  4,  9,  1, 21,  2,  0,  7
+   31,  8,  4,  9,  3, 11,  2,  1,  0,"" }
+  @4:{
+  7, 5
+   17, 30, 11,  9,  0, 26,  0,  1,  4
+   20, 30,  1,  9,  0, 12,  1,  1,  1
+   20, 30,  5, 10,  0, 27,  0,  1,  0
+   20, 30,  5,  9,  0, 12,  1,  1,  3,"" }
+  @5:{
+  3, 5
+   31, 18,  0, 15,  2, 40,  3,  5,  7
+   28,  4,  0, 15,  0, 16,  0,  8,  5
+   30, 15,  0, 15,  0, 16,  0,  3,  7
+   30, 15,  0, 15,  0,  6,  0,  1,  0,"" }
+
+#*1{b%48 e f+ g a b > c d%48 c%48 < b%48 a%48 g%48 f+ e%255&e%57 b%48 e f+ g}
+#*2{a b > c d%48 c%48 < b%48 a%48 g%48 a b%255&b%41}
+#*3{*1 *2}
+#*4{@2 D28189 o1 c @1 o1 c @3 o1 c @1 o1 c @2 o1 c o1 c @3 o1 c @1 o1 c}
+
+A K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+A v12 p3 L l%48 o4 v12 p3 t231 D-3 l%24 p3 @4 v13 o5 *3 r%17
+B K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+B v12 p3 L l%48 o4 v12 p3 D5 l%24 p3 @4 v11 o5 r%16 *3 r%1
+C K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+C v12 p3 MF0 L l%48 o4 v12 p3 MF0 M24,1,1,12 MF1 D-3 l%24 p1 @5 v12 o4 b%192
+C a%192 g%192 e%192 g%192 a%192 f+%192 f+%192 r%1
+H K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-4 l%48 o4
+H v12 p3 MF0 L l%48 o4 v12 p3 MF0 MF1 D1 l%24 p2 @5 v12 o4 g%192 f+%192 e%192
+H c%192 e%192 f+%192 d+%192 d+%192 r%1
+I K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+I v12 p3 MF0 L l%48 o4 v12 p3 MF0 D5 l%12 p2 @5 v11 o6 b g e g b g e g b g e g
+I b g e g a f+ d f+ a f+ d f+ a f+ d f+ a f+ d f+ g e c e g e c e g e c e g e c
+I e a e c e a e c e a e c e a e c e g e c e g e c e g e c e g e c e a f+ d f+ a
+I f+ d f+ a f+ d f+ a f+ d f+ b g e g b g e g b g e g b g e g b g d+ g b g d+ g
+I b g d+ g b g d+ g r%1
+J K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+J v12 p3 L l%48 o4 v12 p3 D-3 l%24 p3 @0 v13 o3 e e e e e e e e d d d d d d d d
+J c c c c c c c c < a a a a a a a a > c c c c c c c c d d d d d d d d < b b b b
+J b b b b > d+ d+ d+ d+ d+ d+ d+ d+ r%1
+K o1 l%48 v86 L l%48 v86 l%24 v177 *4 *4 *4 *4 *4 *4 *4 l%12 p1 @5 D28189
+K o1 c%3 o1 c%9 o1 c o1 c o1 c p3 @7 o1 c%3 o1 c%9 o1 c o1 c o1 c p2 @4 o1 c%3
+K o1 c%9 o1 c o1 c o1 c @6 o1 c%3 o1 c%9 o1 c o1 c o1 c r%1
+G @8 l%48 v19 L l%48 v19 l%12 [ v31 c v27 c c c v31 c v27 c c c ]16 r%1
