@@ -3732,8 +3732,8 @@ function startChannelView(m, source) {
     // The MUC engine names SCC+ in its description; the chip list says K051649 either way.
     const plus = /SCC\+/.test(m.info.chips || '');
     const list = parseChipList(m.info.chipList);
-    // A #opl4 song or stream MUB plays on an OPL4 (no panel: named beside the others), and the
-    // faders, which are the song's own chips', do nothing to it.
+    // A chip without a panel is named beside the others. The faders are the song's own chips':
+    // they do nothing to a #opl4 song or stream MUB, which plays on other chips.
     channelView.start(list.map((c) => (c.type === 'K051649' && plus ? { ...c, label: 'K052539' } : c)),
       list.filter((c) => !PANELS[c.type]).map((c) => c.type), null, !m.info.opl4);
   }

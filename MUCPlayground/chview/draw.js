@@ -6,10 +6,11 @@
 
 const div = (a, b) => Math.trunc(a / b);
 
-let rFont1, rFont2, rKBD, rVol, rPan, rPSGMode, rPSGEnv, rType, rNESDMC, rWavGraph;
+let rFont1, rFont2, rKBD, rVol, rPan, rPSGMode, rPSGEnv, rType, rNESDMC, rWavGraph, rPan2, rKakko;
 export const images = {};
 
 const NAMES = ['planeD', 'planeYM2610', 'planeYM2203', 'planeE', 'planeYM2413', 'planeAY8910', 'planeK051649', 'planeYM2612', 'planeSN76489',
+  'planeYMF278B', 'rPan2_01', 'rKakko_00',
   'rFont_01', 'rFont_02', 'rFont_03', 'rFont_04', 'rKBD_01', 'rVol_01', 'rPan_01', 'rPSGMode_01', 'rPSGMode_02',
   'rPSGEnv', 'rType_01', 'rType_02', 'rNESDMC', 'rWavGraph', 'rFader'];
 
@@ -30,6 +31,8 @@ export function loadImages(base) {
     rType = [i.rType_01, i.rType_02];
     rNESDMC = i.rNESDMC;
     rWavGraph = i.rWavGraph;
+    rPan2 = i.rPan2_01;
+    rKakko = i.rKakko_00;
   });
   return loading;
 }
@@ -70,6 +73,7 @@ export const Tables = {
     return t;
   })(),
   pcmMulTbl: [...SEMITONES.map((v) => v / 2), ...SEMITONES],
+  pcmpitchTbl: [0, 61, 125, 194, 266, 343, 424, 510, 602, 698, 801, 909],   // 0-1023
 };
 
 export const Common = {
@@ -84,6 +88,23 @@ export const Common = {
       if (m > a) { m = a; n = i; }
     }
     return n + 1;
+  },
+  searchSegaPCMNote(ml) {
+    let m = Infinity, n = 0;
+    for (let i = 0; i < 12 * 8; i++) {
+      const a = Math.abs(ml - (Tables.pcmMulTbl[i % 12 + 12] * Math.pow(2, div(i, 12) - 4)));
+      if (m > a) { m = a; n = i; }
+    }
+    return n;
+  },
+  searchPCMNote(ml, mul) {
+    let m = Infinity, n = 0;
+    ml %= 1024 * mul;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.abs(ml - Tables.pcmpitchTbl[i] * mul);
+      if (m > a) { m = a; n = i; }
+    }
+    return n;
   },
   searchSSGNote(freq) {
     let m = Infinity, n = 0;
@@ -1491,6 +1512,79 @@ export function drawFont4Hex4Bit(screen, x, y, t, num) {
 
 
 // MDChipParams.Channel: what a panel shows for one channel. -1 means "not drawn yet".
+// ---- YMF278B (OPL4): MDPlayer4Mac's DrawBuffYmf278b ----
+export function font4Int1(screen, x, y, on$o, on$k, nn) {
+    if (on$o[on$k] == nn) return;
+
+    screen.draw(x, y, rFont2[0], 128, (nn % 10) * 4 + 64, 0, 4, 8);
+    on$o[on$k] = nn;
+}
+// The PCM channels' pan: the low nibble is the right weight, the high nibble the left.
+export function drawPanType2P(screen, x, y, t) {
+    let p = t & 0x0f;
+    p = p == 0 ? 0 : (1 + div(p, 4));
+    screen.draw(x, y, rPan2, 32, p * 4, 0, 4, 8);
+
+    p = (t & 0xf0) >> 4;
+    p = p == 0 ? 0 : (1 + div(p, 4));
+    screen.draw(x + 4, y, rPan2, 32, p * 4, 0, 4, 8);
+}
+export function PanType2(screen, c, ot$o, ot$k, nt) {
+    if (ot$o[ot$k] == nt) return;
+
+    drawPanType2P(screen, 24, 8 + c * 8, nt);
+    ot$o[ot$k] = nt;
+}
+// The PCM channels' keyboard: 15 octaves, the note name right of it.
+export function KeyBoardToYMF278BPCM(screen, y, ot$o, ot$k, nt, tp) {
+    if (ot$o[ot$k] == nt) return;
+
+    let kx = 0;
+    let kt = 0;
+
+    y = (y + 1) * 8;
+
+    if (ot$o[ot$k] >= 0 && ot$o[ot$k] < 12 * 15)
+    {
+        kx = Tables.kbl[(ot$o[ot$k] % 12) * 2] + div(ot$o[ot$k], 12) * 28;
+        kt = Tables.kbl[(ot$o[ot$k] % 12) * 2 + 1];
+        drawKbn(screen, 32 + kx, y, kt, tp);
+    }
+
+    if (nt >= 0 && nt < 12 * 15)
+    {
+        kx = Tables.kbl[(nt % 12) * 2] + div(nt, 12) * 28;
+        kt = Tables.kbl[(nt % 12) * 2 + 1] + 4;
+        drawKbn(screen, 32 + kx, y, kt, tp);
+    }
+
+    drawFont8(screen, 300 + 8 * 24, y, 1, "   ");
+
+    if (nt >= 0)
+    {
+        drawFont8(screen, 300 + 8 * 24, y, 1, Tables.kbn[nt % 12]);
+        if (div(nt, 12) < 15)
+        {
+            drawFont8(screen, 300 + 8 * 26, y, 1, Tables.kbo[div(nt, 12)]);
+        }
+    }
+
+    ot$o[ot$k] = nt;
+}
+// The bracket that joins the two rows of a four-operator pair.
+export function Kakko(screen, x, y, t, ot$o, ot$k, nt) {
+    if (ot$o[ot$k] == nt) return;
+
+    screen.draw(x, y, rKakko, 16, nt * 4, 0, 4, 8);
+    for (let n = 0; n < t; n++)
+    {
+        screen.draw(x, y + n * 8 + 8, rKakko, 16, nt * 4, 8, 4, 8);
+    }
+    screen.draw(x, y + t * 8 + 8, rKakko, 16, nt * 4, 16, 4, 8);
+
+    ot$o[ot$k] = nt;
+}
+
 export class Channel {
   constructor() {
     Object.assign(this, {
