@@ -17,24 +17,40 @@ const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';
 // fetches it as it starts; the MUC engine when it first plays a #opl4 song or a #opl4 stream
 // MUB (wantOpl4Rom). The browser caches it.
 let freeOpl4Rom = null;
+let romLoaded = false;   // the engine has a ROM (yours or the free set)
 function fetchFreeOpl4Rom() {
-  freeOpl4Rom ??= fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
-  return freeOpl4Rom;
+  if (freeOpl4Rom) return freeOpl4Rom;
+  const asked = freeOpl4Rom = fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url))
+    .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  // A fetch that failed is not kept: the next song that needs the ROM asks again.
+  asked.then((rom) => { if (!rom && freeOpl4Rom === asked) freeOpl4Rom = null; });
+  return asked;
 }
-if (VGM_ENGINE) fetchFreeOpl4Rom();
+function setOpl4Rom(bytes) {
+  E.SetOpl4Rom?.(bytes);
+  romLoaded = bytes.length > 0;
+}
 async function useFreeOpl4Rom() {
   const rom = await fetchFreeOpl4Rom();
-  if (rom && E?.SetOpl4Rom) E.SetOpl4Rom(new Uint8Array(rom.slice(0)));
+  // (a ROM of yours opened while the free one was fetched stays)
+  if (rom && !romLoaded && E?.SetOpl4Rom) setOpl4Rom(new Uint8Array(rom.slice(0)));
 }
-// MUC engine: before a #opl4 song (text) or a stream MUB (data) starts, the ROM its drum
-// tones are read from. False when playback was stopped or restarted while it was fetched.
+// Before a song starts, the ROM it may read its tones from when the engine has none: for the
+// MUC engine a #opl4 song (text) or a stream MUB (data), for the VGM engine any file (the ROM
+// is fetched as the engine starts; this asks again after a fetch that failed). False when
+// playback was stopped or restarted while it was fetched.
 const NO_BYTES = new Uint8Array(0);
 async function wantOpl4Rom(text, data) {
-  if (VGM_ENGINE || !E.WantsOpl4Rom || !E.WantsOpl4Rom(text || '', data || NO_BYTES)) return true;
+  if (!E.SetOpl4Rom || romLoaded) return true;
+  if (!VGM_ENGINE && (!E.WantsOpl4Rom || !E.WantsOpl4Rom(text || '', data || NO_BYTES))) return true;
   const mine = session;
   await useFreeOpl4Rom();
   return mine === session;
 }
+// A started song that plays OPL4 ROM tones while the engine has no ROM: those tones are
+// silent. The MUC engine knows it from the stream; a VGM is not looked into, so one with a
+// YMF278B counts.
+const romMissing = (start) => (VGM_ENGINE ? !romLoaded && /YMF278B|OPL4/i.test(start.chips || '') : !!start.opl4RomMissing);
 
 const SAMPLE_RATE = 44100;
 const CHUNK = 2048;                 // frames per render call
@@ -61,7 +77,7 @@ async function boot(language) {
   // the OPL4's sample ROM: yours when you have opened one (opl4-rom.js), else the free set
   if (E.SetOpl4Rom) {
     const rom = await loadOpl4Rom();
-    if (rom) E.SetOpl4Rom(new Uint8Array(rom.data));
+    if (rom) setOpl4Rom(new Uint8Array(rom.data));
     else if (VGM_ENGINE) await useFreeOpl4Rom();
   }
   postMessage({ type: 'ready' });
@@ -78,6 +94,7 @@ function stopPlayback() {
 async function play(id, start) {
   start = JSON.parse(start());
   if (!start.ok) { postMessage({ type: 'error', message: start.error }); return; }
+  start.opl4RomMissing = romMissing(start);
   postMessage({ type: 'started', info: start, session: id });
   // The channels the oscilloscope view can show (none for a VGM file).
   postMessage({ type: 'scopeChannels', session: id, channels: E.ScopeChannels ? JSON.parse(E.ScopeChannels()) : null });
@@ -156,6 +173,8 @@ async function play(id, start) {
 async function renderSong(id, start, maxSeconds) {
   start = JSON.parse(start());
   if (!start.ok) { postMessage({ type: 'renderDone', id, error: start.error }); return; }
+  // Not a file with its ROM tones silent: the page says so, and the next try asks for the ROM again.
+  if (romMissing(start)) { E.Stop(); postMessage({ type: 'renderDone', id, error: 'opl4RomMissing' }); return; }
   const mine = ++session;
   const PIECE = SAMPLE_RATE / 2;                // half a second a message
   const most = Math.max(FADE, Math.round(maxSeconds * SAMPLE_RATE));
@@ -235,8 +254,8 @@ onmessage = async (event) => {
         E.ClearFiles();
         break;
       case 'opl4Rom':   // opened or removed on the page: songs started after this use it
-        if (m.data && m.data.byteLength) E.SetOpl4Rom?.(new Uint8Array(m.data));
-        else { E.SetOpl4Rom?.(new Uint8Array(0)); if (VGM_ENGINE) await useFreeOpl4Rom(); }
+        if (m.data && m.data.byteLength) setOpl4Rom(new Uint8Array(m.data));
+        else { setOpl4Rom(NO_BYTES); if (VGM_ENGINE) await useFreeOpl4Rom(); }
         break;
       case 'compile': {
         stopPlayback();

@@ -30,7 +30,7 @@ export function zip(files, date = new Date()) {
     const head = new DataView(new ArrayBuffer(30));
     head.setUint32(0, 0x04034b50, true);
     head.setUint16(4, 20, true);              // version needed
-    head.setUint16(6, 0, true);               // flags
+    head.setUint16(6, 0x0800, true);          // flags: bit 11, the name is UTF-8
     head.setUint16(8, 0, true);               // stored
     head.setUint16(10, time, true);
     head.setUint16(12, day, true);
@@ -44,7 +44,7 @@ export function zip(files, date = new Date()) {
     cen.setUint32(0, 0x02014b50, true);
     cen.setUint16(4, 20, true);               // made by
     cen.setUint16(6, 20, true);
-    cen.setUint16(8, 0, true);
+    cen.setUint16(8, 0x0800, true);           // flags, as in the local header
     cen.setUint16(10, 0, true);
     cen.setUint16(12, time, true);
     cen.setUint16(14, day, true);

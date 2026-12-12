@@ -102,7 +102,7 @@ const T = {
     compileFailed: 'Compile error. See the messages on the right.', stopped: 'Stopped.', paused: 'Paused. Press Resume (F8) to go on.', ended: 'Finished.',
     silentEnv: (p) => `Part ${p} has no @ or E before its first note, so it makes no sound.`,
     silentVol: (p) => `Part ${p} has no v before its first note, so it makes no sound.`,
-    sjisLoss: (chars, n) => `${n} kind(s) of character cannot be written in Shift-JIS and will be saved as "?": ${chars}\nMUC files for the MSX can hold English and Japanese only. Save anyway?`,
+    sjisLoss: (chars, n) => `${n} kind(s) of character cannot be written in Shift-JIS as they are and will be saved as "?" or a look-alike (é as e): ${chars}\nMUC files for the MSX can hold English and Japanese only. Save anyway?`,
     waveInfo: (n, e, lo, hi) => `${n}/${e} samples · min ${lo} · max ${hi}`, wave64: ' · played as 32 (averaged)',
     waveFromFile: (m, f) => ` · wave ${m} of ${f}`, waveCopyOf: (m) => ` · a copy of ?WD${m}`, waveNoSource_file: (m, f) => `${f} has no wave ${m}, or the file is not attached.`, waveNoSource_muc: (m) => `?WD${m} is not defined in this song.`, waveShareTip: 'Edit the wave this one takes, not this line',
     waveCount: (n, e) => `${e} samples are needed; this has ${n}.`, waveRange: 'Samples must be -128 to 127 (shown in red).',
@@ -196,6 +196,11 @@ const T = {
     pcmNotFound: (n) => `PCM file not found: ${n}. Playing without the ADPCM part (put the file next to the .mub, or drop it on the page with it).`,
     underrun: 'Playback is catching up; this device renders slowly.', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: 'Your song has changes', guardText: (n) => `${n} in the editor has changes that are not saved to a file. Save it before it is replaced?\n(Either way it is also kept aside: "Bring it back" returns it.)`, guardSave: 'Save as .muc, then go on', guardDiscard: 'Go on without saving', guardCancel: 'Cancel',
+    guardNoBackup: (n) => `${n} cannot be kept aside in this browser (it stores no site data, or has no room left). If you go on without saving, it is lost.`, guardLose: 'Go on and lose it',
+    restoreNotKept: (n) => `${n} in the editor has changes and could not be kept aside, so the previous song was not brought back. Save it as a file first.`,
+    sharedSwapped: 'Your previous song is back. The song it replaced was kept: "Bring it back" returns it.',
+    saveWaiting: (n) => `Saving ${n} once the engine has loaded…`, saveFailed: (n) => `${n} could not be saved: `,
+    opl4RomFailed: 'The built-in OPL4 ROM (the free GM wave set) could not be loaded, so OPL4 ROM tones are silent. Check the connection and try again, or open your yrw801.rom',
     plAskTitle: 'The playlist has songs', plAskText: (n, m) => `The playlist has ${n} songs. Replace them with the ${m} new ones, or add these at the end?`, plAskReplace: 'New playlist', plAskAppend: 'Add at the end',
     confirmReplace: 'Replace the editor contents? Your current text is lost unless you saved it.',
     newSong: 'New', newSongTip: 'Start a new MUC from a template', newStarted: (name) => `New song from the template ${name}, with comments on each part. Save it as .muc when you are done.`,
@@ -295,7 +300,7 @@ const T = {
     compileFailed: '컴파일 오류입니다. 오른쪽 메시지를 확인하세요.', stopped: '정지했습니다.', paused: '일시정지했습니다. 계속(F8)을 누르면 이어서 연주합니다.', ended: '끝났습니다.',
     silentEnv: (p) => `${p} 파트는 첫 음표 앞에 @나 E가 없어서 소리가 나지 않습니다.`,
     silentVol: (p) => `${p} 파트는 첫 음표 앞에 v가 없어서 소리가 나지 않습니다.`,
-    sjisLoss: (chars, n) => `Shift-JIS로 쓸 수 없는 문자 ${n}종류가 "?"로 저장됩니다: ${chars}\nMSX용 MUC에는 영어와 일본어만 쓸 수 있습니다. 그래도 저장할까요?`,
+    sjisLoss: (chars, n) => `Shift-JIS로 그대로 쓸 수 없는 문자 ${n}종류가 "?"나 비슷한 다른 문자(é는 e)로 저장됩니다: ${chars}\nMSX용 MUC에는 영어와 일본어만 쓸 수 있습니다. 그래도 저장할까요?`,
     waveInfo: (n, e, lo, hi) => `샘플 ${n}/${e} · 최소 ${lo} · 최대 ${hi}`, wave64: ' · 평균 내어 32개로 연주',
     waveFromFile: (m, f) => ` · ${f}의 파형 ${m}`, waveCopyOf: (m) => ` · ?WD${m}의 복사`, waveNoSource_file: (m, f) => `${f}에 파형 ${m}이 없거나 파일이 첨부되지 않았습니다.`, waveNoSource_muc: (m) => `이 곡에 ?WD${m}이 정의되어 있지 않습니다.`, waveShareTip: '이 줄이 아니라 가져오는 원래 파형을 편집',
     waveCount: (n, e) => `샘플이 ${e}개 필요한데 ${n}개입니다.`, waveRange: '샘플은 -128~127이어야 합니다(빨간색).',
@@ -389,6 +394,11 @@ const T = {
     pcmNotFound: (n) => `PCM 파일을 찾지 못했습니다: ${n}. ADPCM 파트 없이 연주합니다(.mub과 함께 그 파일을 열거나 끌어다 놓으세요).`,
     underrun: '렌더링이 재생을 따라잡는 중입니다. 이 기기에서는 느릴 수 있습니다.', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: '고친 곡이 있습니다', guardText: (n) => `에디터의 ${n}에 파일로 저장하지 않은 변경이 있습니다. 바꾸기 전에 저장할까요?\n(어느 쪽이든 따로 보관해 두므로 "되돌리기"로 되돌릴 수 있습니다.)`, guardSave: '.muc로 저장하고 계속', guardDiscard: '저장하지 않고 계속', guardCancel: '취소',
+    guardNoBackup: (n) => `이 브라우저에서는 ${n}을(를) 따로 보관할 수 없습니다(사이트 데이터를 저장하지 않거나 공간이 없음). 저장하지 않고 계속하면 사라집니다.`, guardLose: '보관 없이 계속',
+    restoreNotKept: (n) => `에디터의 ${n}에 변경이 있는데 따로 보관하지 못해 이전 곡을 되돌리지 않았습니다. 먼저 파일로 저장하세요.`,
+    sharedSwapped: '이전에 쓰던 곡을 되돌렸습니다. 방금 곡은 따로 보관했으니 "되돌리기"로 다시 돌아갈 수 있습니다.',
+    saveWaiting: (n) => `엔진을 불러오는 대로 ${n}을(를) 저장합니다…`, saveFailed: (n) => `${n}을(를) 저장하지 못했습니다: `,
+    opl4RomFailed: '내장 OPL4 ROM(무료 GM 웨이브 세트)을 불러오지 못해 OPL4 ROM 음색이 소리 나지 않습니다. 연결을 확인하고 다시 시도하거나 가지고 있는 yrw801.rom을 여세요',
     plAskTitle: '플레이리스트에 곡이 있습니다', plAskText: (n, m) => `플레이리스트에 ${n}곡이 있습니다. 새 ${m}곡으로 바꿀까요, 아니면 목록 끝에 추가할까요?`, plAskReplace: '새 목록으로 바꾸기', plAskAppend: '끝에 추가',
     confirmReplace: '에디터 내용을 바꿀까요? 저장하지 않은 현재 내용은 사라집니다.',
     newSong: '새로', newSongTip: '템플릿으로 새 MUC 작성 시작', newStarted: (name) => `템플릿 ${name}(으)로 새 곡을 시작했습니다. 파트마다 설명이 있습니다. 다 쓰면 .muc로 저장하세요.`,
@@ -488,7 +498,7 @@ const T = {
     compileFailed: 'コンパイルエラーです。右のメッセージを確認してください。', stopped: '停止しました。', paused: '一時停止しました。再開（F8）で続きから演奏します。', ended: '再生が終わりました。',
     silentEnv: (p) => `${p}パートは最初の音符の前に@もEも無いため、鳴りません。`,
     silentVol: (p) => `${p}パートは最初の音符の前にvが無いため、鳴りません。`,
-    sjisLoss: (chars, n) => `Shift-JISで書けない文字${n}種類が「?」として保存されます: ${chars}\nMSX用のMUCに使えるのは英語と日本語だけです。それでも保存しますか？`,
+    sjisLoss: (chars, n) => `Shift-JISでそのまま書けない文字${n}種類が「?」か似た別の文字（éはe）として保存されます: ${chars}\nMSX用のMUCに使えるのは英語と日本語だけです。それでも保存しますか？`,
     waveInfo: (n, e, lo, hi) => `サンプル ${n}/${e} · 最小 ${lo} · 最大 ${hi}`, wave64: ' · 平均して32個で演奏',
     waveFromFile: (m, f) => ` · ${f}の波形${m}`, waveCopyOf: (m) => ` · ?WD${m}のコピー`, waveNoSource_file: (m, f) => `${f}に波形${m}がないか、ファイルが添付されていません。`, waveNoSource_muc: (m) => `この曲に?WD${m}が定義されていません。`, waveShareTip: 'この行ではなく取り込む元の波形を編集',
     waveCount: (n, e) => `サンプルが${e}個必要ですが、${n}個です。`, waveRange: 'サンプルは-128~127にします（赤）。',
@@ -582,6 +592,11 @@ const T = {
     pcmNotFound: (n) => `PCMファイルが見つかりません: ${n}。ADPCMパートなしで演奏します（.mubと一緒にそのファイルを開くかドロップしてください）。`,
     underrun: 'レンダリングが再生に追いつこうとしています。この端末では遅い場合があります。', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: '変更した曲があります', guardText: (n) => `エディタの${n}にファイルへ保存していない変更があります。置き換える前に保存しますか？\n（どちらでも別に保管するので「元に戻す」で戻せます。）`, guardSave: '.mucで保存して続ける', guardDiscard: '保存せずに続ける', guardCancel: 'キャンセル',
+    guardNoBackup: (n) => `このブラウザでは${n}を別に保管できません（サイトデータを保存しないか、空きがありません）。保存せずに続けると失われます。`, guardLose: '保管せずに続ける',
+    restoreNotKept: (n) => `エディタの${n}に変更がありますが別に保管できなかったため、前の曲には戻していません。先にファイルへ保存してください。`,
+    sharedSwapped: '前の曲に戻しました。置き換えた曲は別に保管したので「元に戻す」で戻れます。',
+    saveWaiting: (n) => `エンジンを読み込みしだい${n}を保存します…`, saveFailed: (n) => `${n}を保存できませんでした: `,
+    opl4RomFailed: '内蔵のOPL4 ROM（無料GMウェーブセット）を読み込めなかったため、OPL4のROM音色は鳴りません。接続を確認してやり直すか、お持ちのyrw801.romを開いてください',
     plAskTitle: 'プレイリストに曲があります', plAskText: (n, m) => `プレイリストに${n}曲あります。新しい${m}曲に置き換えますか、それとも最後に追加しますか？`, plAskReplace: '新しいリストにする', plAskAppend: '最後に追加',
     confirmReplace: 'エディタの内容を置き換えますか？保存していない現在の内容は失われます。',
     newSong: '新規', newSongTip: 'テンプレートで新しいMUCを書き始める', newStarted: (name) => `テンプレート「${name}」で新しい曲を始めました。パートごとに説明があります。書き終えたら.mucで保存してください。`,
@@ -978,6 +993,7 @@ function setSource(text) {
   // all end in \r until the first edit (and voice definitions are not recognised).
   text = text.replace(/\r\n?/g, '\n');
   loadedText = text;
+  guardedText = null;
   // The text is what Play plays now, not a .mub / .vgm opened before it (a playlist that
   // went from a .mub to a MUC): the channel view that file opened goes back to the editor.
   if (openFile) {
@@ -1291,7 +1307,8 @@ function renderFiles() {
     list.appendChild(li);
   }
   for (const name of referencedFiles()) {
-    if (shown.has(name.toLowerCase())) continue;
+    // (there under the 8.3 name the engine reads it as: not missing)
+    if (shown.has(name.toLowerCase()) || isAttached(name)) continue;
     shown.add(name.toLowerCase());
     const li = document.createElement('li');
     li.className = 'missing';
@@ -1319,6 +1336,15 @@ let songFolderPath = null;    // the song's path in it, when it came from there
 // only for a #pcm tag, MUCOMPCM.BIN for one without a name.)
 const DEFAULT_FILES = [['voice', 'voice.dat'], ['sccvoice', 'SCCVOICE.DAT']];
 
+// The attached file the engine reads for a name the song gives: the one of that name, else
+// the one named as MSX-DOS reads it, 8.3 (QUARTET01.DAT: QUARTET0.DAT). (Interop.cs Open.)
+function attachedFor(ref) {
+  const base = ref.split(/[\\/]/).pop(), short = /^mucompcm_/i.test(base) ? null : shortName83(base);
+  return files.get(base.toLowerCase()) || (short && files.get(short.toLowerCase())) || null;
+}
+// The default files a song reads without naming them (no #voice: voice.dat …).
+const defaultRefs = (text = code.value) => DEFAULT_FILES.filter(([tag]) => !new RegExp(`^#${tag}[ \\t]`, 'im').test(text)).map(([, name]) => name);
+
 // (A long name also counts as there under the name MSX-DOS reads, 8.3, as the engine finds it.)
 function missingFiles() {
   return [...new Set(referencedFiles())].filter((n) => !isAttached(n));
@@ -1333,18 +1359,20 @@ function shortName83(name) {
 }
 
 // Attaches what the song needs from the folder; returns the names attached.
-async function attachRefs(folder, songPath) {
+// live: whether the open these files are for is still the newest (a song opened after it has
+// its own files).
+async function attachRefs(folder, songPath, live = () => true) {
   const found = [];
   const wanted = missingFiles().map((ref) => [ref, false]);
-  for (const [tag, name] of DEFAULT_FILES) {
-    if (!new RegExp(`^#${tag}[ \\t]`, 'im').test(code.value) && !files.has(name.toLowerCase())) wanted.push([name, true]);
-  }
+  for (const name of defaultRefs()) if (!files.has(name.toLowerCase())) wanted.push([name, true]);
   for (const [ref, optional] of wanted) {
     const entry = findRef(folder, songPath, ref);
     // A default file only from the song's own folder.
     if (!entry || (optional && songPath !== null && entry.path.slice(0, entry.path.lastIndexOf('/') + 1) !== songPath.slice(0, songPath.lastIndexOf('/') + 1))) continue;
     try {
-      attach(ref.split(/[\\/]/).pop(), await (await entry.get()).arrayBuffer());
+      const data = await (await entry.get()).arrayBuffer();
+      if (!live()) break;
+      attach(ref.split(/[\\/]/).pop(), data);
       found.push(ref.split(/[\\/]/).pop());
     } catch { /* unreadable: stays missing */ }
   }
@@ -1353,15 +1381,15 @@ async function attachRefs(folder, songPath) {
 
 // A song opened by itself: its files from the folder opened before (or the remembered one,
 // if it may be read without asking), when the song is in there.
-async function attachFromKnownFolder(songName) {
+async function attachFromKnownFolder(songName, live = () => true) {
   if (!missingFiles().length) return [];
   const folder = currentFolder || await openRemembered(false).catch(() => null);
-  if (!folder) return [];
+  if (!folder || !live()) return [];
   const path = findSong(folder, songName);
   if (path === null) return [];
   currentFolder = folder;
   songFolderPath = path;
-  return attachRefs(folder, path);
+  return attachRefs(folder, path, live);
 }
 
 async function chooseFolder() {
@@ -1403,24 +1431,33 @@ function showFolder(folder) {
   if (!matchMedia('(pointer: coarse)').matches) $('folderSearch').focus();
 }
 
-async function loadFolderSong(folder, path) {
+// A song of the folder: a MUC into the editor, a .mub / .vgm played. Your changed song is
+// asked about once the new one is read and known to open, so nothing changes when it cannot
+// be read or you cancel. True: in the editor; 'played': a file that plays; false: not opened
+// (unreadable, cancelled, or another song was asked for while this one was read).
+async function loadFolderSong(folder, path, live = newOpen()) {
   const name = path.slice(path.lastIndexOf('/') + 1);
   try {
     setStatus(t('loadingSample', name));
     const entry = folder.entries.find((e) => e.path === path);
     const data = await (await entry.get()).arrayBuffer();
-    if (kindOf(name, data) !== 'muc') { playFile(name, data); return; }
+    if (!live()) return false;
+    if (kindOf(name, data) !== 'muc') { playFile(name, data); return 'played'; }
     const song = readSong(name, data, await mdxSideFiles(name, data, { folder, path }));
-    if (!song) return;
+    if (!song || !live()) return false;
+    if (!(await guardEditor()) || !live()) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
     clearFiles();
     openMuc(song);
     songFolderPath = path;
-    const found = await attachRefs(folder, path);
+    const found = await attachRefs(folder, path, live);
+    if (!live()) return false;
     const missing = missingFiles();
     setStatus([openedStatus(t('folderOpened', name)), found.length ? t('attachedFiles', found.join(', ')) : '', missing.length ? t('stillMissing', missing.join(', ')) : ''].filter(Boolean).join(' · '));
     scheduleCheck();
+    return true;
   } catch (e) {
-    setStatus(t('sampleFailed') + (e.message || e), true);
+    if (live()) setStatus(t('sampleFailed') + (e.message || e), true);
+    return false;
   }
 }
 
@@ -1482,11 +1519,13 @@ async function loadExample(value) {
     $('examples').value = 'mine';
     return;
   }
+  const live = newOpen();
   stop();
   try {
     const [file, name] = BUILT_IN[value];
     setStatus(t('loadingSample', file.slice(file.lastIndexOf('/') + 1)));
     const text = await builtInText(value);
+    if (!live()) return;
     clearFiles();
     setSource(text);
     sourceName = name;
@@ -1495,7 +1534,7 @@ async function loadExample(value) {
     buildExamples();
     setStatus(engineReady ? t('ready') : t('loading'));
   } catch (e) {
-    setStatus(t('sampleFailed') + e.message, true);
+    if (live()) setStatus(t('sampleFailed') + e.message, true);
   }
 }
 $('examples').addEventListener('change', (e) => loadExample(e.target.value));
@@ -1557,6 +1596,7 @@ $('openInput').addEventListener('change', async (e) => {
 // (the first .muc / .mub / .vgm) opens; a song with files still missing looks for them in
 // the folder opened with Folder…, when it is there.
 async function openPicked(list, playMuc) {
+  const asked = openSeq;
   let playable = null;
   const attached = [], others = [];
   for (const f of list) {
@@ -1568,8 +1608,11 @@ async function openPicked(list, playMuc) {
     else if (!playable) playable = { name: f.name, data, kind };
   }
   // A MUC replaces your song in the editor: ask first (nothing changes when you cancel).
+  // (A song asked for while these were read goes first; files only attached do not end an open.)
+  if (playable && asked !== openSeq) return;
+  const live = playable ? newOpen() : () => true;
   const song = playable?.kind === 'muc' ? readSong(playable.name, playable.data, others) : null;
-  if (playable?.kind === 'muc' && (!song || !(await guardEditor()))) return;
+  if (playable?.kind === 'muc' && (!song || !(await guardEditor()) || !live())) return;
   for (const f of others) { attach(f.name, f.data); attached.push(f.name); }
   if (!playable) {
     if (attached.length) { setStatus(t('attachedFiles', attached.join(', '))); scheduleCheck(); }
@@ -1578,7 +1621,8 @@ async function openPicked(list, playMuc) {
   if (playable.kind !== 'muc') { playFile(playable.name, playable.data); return; }
   openMuc(song);
   songFolderPath = null;
-  const found = await attachFromKnownFolder(playable.name);
+  const found = await attachFromKnownFolder(playable.name, live);
+  if (!live()) return;
   const missing = missingFiles();
   setStatus(openedStatus(attached.length || found.length ? t('attachedFiles', [...attached, ...found].join(', ')) : '', missing.length ? t('stillMissing', missing.join(', ')) : '') || (engineReady ? t('ready') : t('loading')));
   scheduleCheck();
@@ -1733,27 +1777,50 @@ function openMuc(song) {
 
 let encodeId = 0;
 const pendingEncodes = new Map();
-const encodeSjis = (text) => new Promise((resolve) => {
+// (ASCII is the same bytes in Shift-JIS: it needs no engine.)
+const encodeSjis = (text) => new Promise((resolve, reject) => {
+  if (/^[\x00-\x7f]*$/.test(text)) { resolve(new TextEncoder().encode(text)); return; }
+  if (engineFailed) { reject(new Error(engineFailed)); return; }
   const id = ++encodeId;
-  pendingEncodes.set(id, resolve);
+  pendingEncodes.set(id, { resolve, reject });
   worker.postMessage({ type: 'encode', id, text });
 });
+// The engine did not load: what waited for it to encode text will not get it.
+let engineFailed = '';
+function failEngine(message) {
+  engineFailed = t('loadFailed') + message;
+  for (const p of pendingEncodes.values()) p.reject(new Error(engineFailed));
+  pendingEncodes.clear();
+  setStatus(engineFailed, true);
+}
 
-// Characters Shift-JIS cannot hold (Hangul, emoji …) would be saved as "?". Each distinct
-// non-ASCII character is encoded on its own line; the ones that come back as "?" are lost.
+// Characters Shift-JIS cannot hold are saved as "?" (Hangul, emoji …) or as a look-alike
+// (é as e, © as c). Each distinct non-ASCII character is encoded on its own line; the ones
+// that do not come back as themselves are not saved as written. (¥ and ‾ are the bytes 5Ch
+// and 7Eh, which is what they are on the MSX.)
+const SJIS_SAME = { '¥': '\\', '‾': '~' };
 async function sjisLosses(text) {
   const chars = [...new Set(text)].filter((c) => c.codePointAt(0) > 0x7f);
   if (!chars.length) return [];
   const back = new TextDecoder('shift_jis').decode(await encodeSjis(chars.join('\n'))).split('\n');
-  return chars.filter((c, i) => /^\?+$/.test(back[i]));
+  return chars.filter((c, i) => back[i] !== c && back[i] !== SJIS_SAME[c]);
 }
 
+// The song as a .muc file, always Shift-JIS (the engine encodes it: before it has loaded the
+// text as it is now waits for it). True when the file was handed to the browser; false when
+// you cancelled at the question about characters, or it could not be made.
 async function saveMuc() {
-  const text = code.value.replace(/\r?\n/g, '\r\n');
-  if (!engineReady) { download(sourceName, new TextEncoder().encode(text), 'text/plain'); return; }
-  const lost = await sjisLosses(text);
-  if (lost.length && !confirm(t('sjisLoss', lost.slice(0, 12).join(' ') + (lost.length > 12 ? ' …' : ''), lost.length))) return;
-  download(sourceName, await encodeSjis(text), 'application/octet-stream');
+  const name = sourceName, text = code.value.replace(/\r?\n/g, '\r\n');
+  if (!engineReady) setStatus(t('saveWaiting', name));
+  try {
+    const lost = await sjisLosses(text);
+    if (lost.length && !confirm(t('sjisLoss', lost.slice(0, 12).join(' ') + (lost.length > 12 ? ' …' : ''), lost.length))) return false;
+    download(name, await encodeSjis(text), 'application/octet-stream');
+    return true;
+  } catch (e) {
+    setStatus(t('saveFailed', name) + (e.message || e), true);
+    return false;
+  }
 }
 // Save: which form, in a dialog (the one chosen last comes first). Ctrl+S saves the .muc at once.
 const STORE_SAVE_KIND = 'mucplayground.saveKind';
@@ -1868,7 +1935,8 @@ async function renderAudio(job, src, kind, quality, title, composer, onProgress)
     : { type: 'renderFile', id, data: new Uint8Array(src.data).slice().buffer, maxSeconds: AUDIO_MAX_SECONDS });
   const done = await job.race(rendered);
   enc.postMessage({ type: 'end' });
-  if (done.error && !done.seconds) { await job.race(file).catch(() => {}); throw new Error(done.error); }
+  // An error is not a finished file, however much was rendered before it.
+  if (done.error) { await job.race(file).catch(() => {}); throw new Error(done.error === 'opl4RomMissing' ? t('opl4RomFailed') : done.error); }
   const f = await job.race(file);
   return { data: new Uint8Array(f.data), bytes: f.bytes, seconds: done.seconds, loops: done.loops, capped: done.capped };
 }
@@ -1929,17 +1997,19 @@ async function songOfItem(item) {
   const put = (f) => { if (f && !got.has(f.name.toLowerCase())) got.set(f.name.toLowerCase(), { name: f.name, data: f.data }); };
   (song.files || []).forEach(put);
   (item.files || []).forEach(put);
-  for (const ref of new Set(referencedFiles(song.text))) {
+  // (The default voice files, read without a tag, only from the song's own folder, as opening it does.)
+  const dirOfPath = (p) => (p || '').slice(0, (p || '').lastIndexOf('/') + 1);
+  for (const [ref, optional] of [...[...new Set(referencedFiles(song.text))].map((r) => [r, false]), ...defaultRefs(song.text).map((r) => [r, true])]) {
     const base = ref.split(/[\\/]/).pop();
     if (got.has(base.toLowerCase())) continue;
     try {
       if (item.repoPath) {
-        const dir = item.repoPath.slice(0, item.repoPath.lastIndexOf('/') + 1);
-        const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || dir + ref;
-        put({ name: base, data: await fetchRepoFile(match) });
+        const dir = dirOfPath(item.repoPath);
+        const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || (optional ? null : dir + ref);
+        if (match) put({ name: base, data: await fetchRepoFile(match) });
       } else if (item.folder) {
         const entry = findRef(item.folder, item.folderPath, ref);
-        if (entry) put({ name: base, data: await (await entry.get()).arrayBuffer() });
+        if (entry && !(optional && dirOfPath(entry.path) !== dirOfPath(item.folderPath))) put({ name: base, data: await (await entry.get()).arrayBuffer() });
       }
     } catch { /* missing: the compiler says so */ }
   }
@@ -2140,16 +2210,35 @@ function ask(title, text, buttons, { choices = false } = {}) {
 // Your song is about to leave the editor. Changed since it was loaded (or your own text from
 // an earlier visit): save it as a file, go on without, or cancel. Going on always keeps it
 // aside too, with "Bring it back" (the note a share link shows).
+// Saving comes first: cancelled or failed, the song stays. When it cannot be kept aside (a
+// browser that stores no site data, or no room), that is said and asked about again.
+// The answer holds for the text it was given for: an open that asks when it begins and again
+// just before it replaces the song asks once, unless you typed in between.
 const editorChanged = () => current === 'mine' && !!code.value.trim() && code.value !== loadedText;
+let guardedText = null;   // your changed text the question was last settled for
+const songToKeep = () => ({ text: code.value, name: sourceName, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
+// Your song cannot be kept aside: save it as a file, go on and lose it, or stay.
+async function askWithoutBackup() {
+  const a = await ask(t('guardTitle'), t('guardNoBackup', sourceName), [['save', t('guardSave'), true], ['discard', t('guardLose')], ['cancel', t('guardCancel')]]);
+  return a === 'discard' || (a === 'save' && await saveMuc());
+}
 async function guardEditor() {
-  if (!editorChanged()) return true;
+  if (!editorChanged() || code.value === guardedText) return true;
+  const text = code.value;
   const a = await ask(t('guardTitle'), t('guardText', sourceName), [['save', t('guardSave'), true], ['discard', t('guardDiscard')], ['cancel', t('guardCancel')]]);
   if (a === 'cancel') return false;
-  await backupStore.put({ text: code.value, name: sourceName, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
-  showSharedNote(true);
-  if (a === 'save') await saveMuc();
+  if (a === 'save' && !(await saveMuc())) return false;
+  const kept = await backupStore.put(songToKeep());
+  if (kept) showSharedNote(true);
+  else if (a !== 'save' && !(await askWithoutBackup())) return false;
+  guardedText = text;
   return true;
 }
+// Songs being opened: only the one asked for last goes into the editor (a slow one that
+// arrives after it is dropped). newOpen() as an open begins; what it returns says whether
+// that open is still the newest.
+let openSeq = 0;
+const newOpen = () => { const id = ++openSeq; return () => id === openSeq; };
 // Songs coming into a playlist that has songs: a new list, or at the end of this one.
 async function askPlaylist(count) {
   if (!playlist.items.length) return 'replace';
@@ -2252,33 +2341,47 @@ async function openInPlaylist(items, { quiet = false } = {}) {
 
 // A playlist song: a MUC into the editor (after asking about your changed song) and played
 // unless play is false; a .mub / .vgm played (the editor keeps its song).
+// The song becomes the list's current one, and plays, only once it has opened: one that
+// cannot be read leaves the list, the editor and what plays as they were. Asked for again
+// while it is read (another song clicked), the earlier one is dropped. Your changed song is
+// asked about as the open begins and, when you typed while the song was read, again before
+// it is replaced (asked: the caller has put the question).
 async function playItem(item, { play: start = true, asked = false } = {}) {
+  const live = newOpen();
   if (item.kind === 'muc' && !asked && !(await guardEditor())) return;
+  if (!live()) return;
   if (item.kind !== 'muc' && !start) return;
   if (item.repoPath) {
     // A sample: into the editor with its voice / PCM files.
-    const opened = await loadRepoFile(item.repoPath, true);
-    if (opened) playlist.setCurrent(item);
+    const opened = await loadRepoFile(item.repoPath, false, { live });
+    // (a .mub / .vgm that plays is this open's: playing a file ends the opens before it)
+    if (!opened || (opened === true && !live())) return;
+    playlist.setCurrent(item);
     if (opened === true && start) play();
     return;
   }
-  playlist.setCurrent(item);
   if (item.folder && item.kind === 'muc') {
-    await loadFolderSong(item.folder, item.folderPath);
+    const opened = await loadFolderSong(item.folder, item.folderPath, live);
+    if (!opened || (opened === true && !live())) return;
+    playlist.setCurrent(item);
     currentFolder = item.folder;
-    if (start) play();
+    if (opened === true && start) play();
     return;
   }
   let data;
-  try { data = await item.load(); } catch (e) { setStatus(t('sampleFailed') + (e.message || e), true); return; }
-  if (item.kind !== 'muc') { playFile(item.name, data); return; }
+  try { data = await item.load(); } catch (e) { if (live()) setStatus(t('sampleFailed') + (e.message || e), true); return; }
+  if (!live()) return;
+  if (item.kind !== 'muc') { playlist.setCurrent(item); playFile(item.name, data); return; }
   const song = readSong(item.name, data, await mdxSideFiles(item.name, data, { files: item.files, folder: item.folder, path: item.folderPath, repo: item.repoPath }));
-  if (!song) return;
+  if (!song || !live()) return;
+  if (!(await guardEditor()) || !live()) return;
+  playlist.setCurrent(item);
   clearFiles();
   for (const f of item.files || []) attach(f.name, f.data);
   openMuc(song);
   songFolderPath = null;
-  const found = await attachFromKnownFolder(item.name);
+  const found = await attachFromKnownFolder(item.name, live);
+  if (!live()) return;
   const missing = missingFiles();
   setStatus(openedStatus(found.length ? t('attachedFiles', found.join(', ')) : '', missing.length ? t('stillMissing', missing.join(', ')) : '') || t('ready'));
   scheduleCheck();
@@ -2353,7 +2456,9 @@ function onEngineMessage(m, source) {
       // MucoMSX's MUBPLAY: a .mub whose #pcm file is not there plays without its ADPCM part
       if (m.info.missingPcm) setStatus(t('pcmNotFound', m.info.missingPcm), true);
       // (the MUC engine says whether a #opl4 song plays tones of the ROM; a VGM is not looked into)
-      if (!opl4Rom && (source === 'vgm' ? /YMF278B|OPL4/i.test(m.info.chips || '') : m.info.opl4RomTones)) setStatus(t('opl4RomFree'));
+      // The built-in ROM could not be fetched: said so, not played as if nothing were missing.
+      if (m.info.opl4RomMissing) setStatus(t('opl4RomFailed'), true);
+      else if (!opl4Rom && (source === 'vgm' ? /YMF278B|OPL4/i.test(m.info.chips || '') : m.info.opl4RomTones)) setStatus(t('opl4RomFree'));
       if (ctx && ctx.state !== 'running') waitForClick();
       playing = true;
       updateLinePlay();
@@ -2414,17 +2519,17 @@ function onEngineMessage(m, source) {
       if (source === cvSource && m.session === cvSession) channelView.pushLevels(m.events);
       break;
     case 'encoded':
-      pendingEncodes.get(m.id)?.(new Uint8Array(m.data));
+      pendingEncodes.get(m.id)?.resolve(new Uint8Array(m.data));
       pendingEncodes.delete(m.id);
       break;
     case 'error':
       if (source === 'vgm' && !vgmReady) setStatus(t('vgmFailed') + m.message, true);
-      else if (source === 'muc' && !engineReady) setStatus(t('loadFailed') + m.message, true);
+      else if (source === 'muc' && !engineReady) failEngine(m.message);
       else setStatus(m.message, true);
       break;
   }
 }
-worker.onerror = (e) => setStatus(t('loadFailed') + (e.message || 'worker error'), true);
+worker.onerror = (e) => { if (engineReady) setStatus(t('loadFailed') + (e.message || 'worker error'), true); else failEngine(e.message || 'worker error'); };
 worker.postMessage({ type: 'boot', language: lang === 'ja' ? 'ja' : 'en' });
 
 // ---------- audio ----------
@@ -2461,8 +2566,13 @@ function unlockAudio() {
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
-async function ensureAudio() {
+// The audio path, set up once: calls made while it is being set up wait for the same one.
+let audioSetup = null;
+function ensureAudio() {
   unlockAudio();
+  return (audioSetup ||= setUpAudio().catch((e) => { audioSetup = null; throw e; }));
+}
+async function setUpAudio() {
   // Not awaiting resume(): outside a tap it waits for one, and 'started' asks for it instead.
   if (node) return;
   await ctx.audioWorklet.addModule('pcm-worklet.js');
@@ -2596,8 +2706,12 @@ $('uiSize').addEventListener('change', (e) => setUiSize(e.target.value));
 window.addEventListener('resize', applyUiSize);
 
 // rows: [from, to] to play only those rows of the song (see line-play.js).
+// playSeq bumps on every Play, file played and Stop: one that is still getting ready (the
+// audio path on the first Play, the files of the last visit) when it bumps does not start.
+let playSeq = 0;
 async function play(rows = null) {
   if (!Array.isArray(rows)) rows = null;   // a click event when bound to the button
+  const mine = ++playSeq;
   unlockAudio();   // in the tap itself, even while the engine is still loading
   // The channel view a .mub / .vgm opened is showing: Play plays that file (▦ back to the
   // editor, and Play plays the text).
@@ -2608,11 +2722,12 @@ async function play(rows = null) {
   try {
     await ensureAudio();
   } catch (e) {
-    setStatus(t('audioFailed') + e.message, true);
+    if (mine === playSeq) setStatus(t('audioFailed') + e.message, true);
     return;
   }
+  if (mine !== playSeq) return;
   flushSave();
-  stop();
+  halt();
   if (autoChannels) setView('editor');
   active = 'muc';
   playingName = '';
@@ -2669,7 +2784,12 @@ $('linePlay').addEventListener('click', () => {
   else playLines();
 });
 
+// Stop, as asked for: also ends a Play that has not started yet.
 function stop() {
+  playSeq++;
+  halt();
+}
+function halt() {
   pendingPlay = false;
   pendingFile = null;
   pendingVgm = null;
@@ -2866,11 +2986,14 @@ function openFileOnly(name, data, repoPath = null) {
   $('nowMeta').textContent = '';
 }
 async function playFile(name, data, repoPath = null) {
+  openSeq++;   // a song still being opened does not come in over this file
+  const mine = ++playSeq;
   unlockAudio();
   const kind = kindOf(name, data);
   if (kind !== 'mub' && kind !== 'vgm') { setStatus(t('unsupported', name), true); return; }
-  try { await ensureAudio(); } catch (e) { setStatus(t('audioFailed') + e.message, true); return; }
-  stop();
+  try { await ensureAudio(); } catch (e) { if (mine === playSeq) setStatus(t('audioFailed') + e.message, true); return; }
+  if (mine !== playSeq) return;
+  halt();
   playingName = name;
   openFile = { name, data, repoPath };
   fileNotes = null;
@@ -2883,7 +3006,10 @@ async function playFile(name, data, repoPath = null) {
     active = 'muc';
     worker.postMessage({ type: 'playFile', data: data.slice(0) });
   } else {
-    try { vgmForView = await gunzipIfNeeded(new Uint8Array(data)); } catch { vgmForView = null; }
+    let unpacked = null;
+    try { unpacked = await gunzipIfNeeded(new Uint8Array(data)); } catch { /* shown without its notes */ }
+    if (mine !== playSeq) return;
+    vgmForView = unpacked;
     bootVgm();
     active = 'vgm';
     if (!vgmReady) { pendingVgm = data.slice(0); return; }
@@ -2928,9 +3054,17 @@ function scheduleHighlight() {
   requestAnimationFrame(() => { highlightQueued = false; renderHighlight(); });
 }
 
+// The text has changed: a check still on its way describes the old text and is not shown
+// (the id moves on at once). With nothing in the editor there is nothing to say.
 let checkTimer = 0, checkId = 0;
+const NO_MESSAGES = { ok: true, errors: [], warnings: [], locatedRow: 0 };
 function scheduleCheck() {
   clearTimeout(checkTimer);
+  checkId++;
+  if (!code.value.trim()) {
+    if (lastResult !== NO_MESSAGES) { lastResult = NO_MESSAGES; renderMessages(NO_MESSAGES); }
+    return;
+  }
   checkTimer = setTimeout(() => {
     if (!engineReady || !code.value.trim()) return;
     worker.postMessage({ type: 'check', id: ++checkId, text: code.value });
@@ -3415,19 +3549,23 @@ async function fetchRepoFile(path) {
 // force: no question about replacing your text (a share link; your text was kept).
 // openOnly: a .mub / .vgm is opened in the channel view for Play, not played (a share link
 // that does not ask to play).
-async function loadRepoFile(path, force = false, { openOnly = false } = {}) {
+// live: whether this open is still the newest (another song asked for meanwhile: false, and
+// nothing is changed).
+async function loadRepoFile(path, force = false, { openOnly = false, live = newOpen() } = {}) {
   const name = path.slice(path.lastIndexOf('/') + 1);
   try {
     setStatus(t('loadingSample', name));
     const data = await fetchRepoFile(path);
+    if (!live()) return false;
     if (kindOf(name, data) !== 'muc') {
       if (openOnly) { openFileOnly(name, data, path); return 'opened'; }
       playFile(name, data, path);
       return 'played';
     }
     const song = readSong(name, data, await mdxSideFiles(name, data, { repo: path }));
-    if (!song) return false;
-    if (!force && !(await guardEditor())) { setStatus(engineReady ? t('ready') : t('loading')); return false; }
+    if (!song || !live()) return false;
+    if (!force && !(await guardEditor())) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
+    if (!live()) return false;
     stop();
     clearFiles();
     converted = song.mgs;
@@ -3439,14 +3577,19 @@ async function loadRepoFile(path, force = false, { openOnly = false } = {}) {
     buildExamples();
     // #voice / #pcm files from the same folder, matched without regard to case.
     const dir = path.slice(0, path.lastIndexOf('/') + 1);
-    for (const ref of referencedFiles()) {
-      const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || dir + ref;
-      try { attach(ref, await fetchRepoFile(match), true, match); } catch { /* listed as missing */ }
+    // (And the default voice files the song reads without a tag, when the folder has them.)
+    for (const [ref, optional] of [...referencedFiles().map((r) => [r, false]), ...defaultRefs().map((r) => [r, true])]) {
+      const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || (optional ? null : dir + ref);
+      if (!match || (optional && files.has(ref.toLowerCase()))) continue;
+      let file = null;
+      try { file = await fetchRepoFile(match); } catch { /* listed as missing */ }
+      if (!live()) return false;
+      if (file) attach(ref, file, true, match);
     }
     setStatus(openedStatus() || (engineReady ? t('ready') : t('loading')));
     return true;
   } catch (e) {
-    setStatus(t('sampleFailed') + e.message, true);
+    if (live()) setStatus(t('sampleFailed') + e.message, true);
     return false;
   }
 }
@@ -4847,10 +4990,16 @@ $('shareBtn').addEventListener('click', async () => {
       // the link, the rest listed as missing.
       const repoFiles = [], embedded = [], missing = [];
       let room = EMBED_LIMIT;
-      for (const ref of [...new Set(referencedFiles().map((r) => r.split(/[\\/]/).pop()))]) {
-        const f = files.get(ref.toLowerCase());
-        if (!f) missing.push(ref);
-        else if (f.origin && safePath(f.origin)) repoFiles.push({ name: f.name, path: f.origin });
+      // (Found as the engine finds them: by name or its 8.3 form, and the default voice files
+      // the song reads without a tag, when they are attached.)
+      const names = [...new Set(referencedFiles().map((r) => r.split(/[\\/]/).pop()))];
+      const taken = new Set();
+      for (const ref of [...names, ...defaultRefs().filter((d) => attachedFor(d))]) {
+        const f = attachedFor(ref);
+        if (!f) { missing.push(ref); continue; }
+        if (taken.has(f.name.toLowerCase())) continue;
+        taken.add(f.name.toLowerCase());
+        if (f.origin && safePath(f.origin)) repoFiles.push({ name: f.name, path: f.origin });
         else if (f.data.byteLength <= room) { embedded.push({ name: f.name, data: f.data }); room -= f.data.byteLength; }
         else missing.push(ref);
       }
@@ -4939,9 +5088,15 @@ const backupStore = {
   },
   async run(mode, op) {
     const st = (await this.open()).transaction('b', mode).objectStore('b');
-    return new Promise((resolve, reject) => { const q = op(st); st.transaction.oncomplete = () => resolve(q.result); st.transaction.onerror = () => reject(st.transaction.error); });
+    return new Promise((resolve, reject) => {
+      const q = op(st);
+      st.transaction.oncomplete = () => resolve(q.result);
+      st.transaction.onerror = () => reject(st.transaction.error);
+      st.transaction.onabort = () => reject(st.transaction.error || new Error('aborted'));
+    });
   },
-  put(v) { return this.run('readwrite', (st) => st.put(v, 'song')).catch(() => {}); },
+  // true when the song is kept (false: no storage here, or no room)
+  put(v) { return this.run('readwrite', (st) => st.put(v, 'song')).then(() => true, () => { this.db = null; return false; }); },
   get() { return this.run('readonly', (st) => st.get('song')).catch(() => null); },
   clear() { return this.run('readwrite', (st) => st.delete('song')).catch(() => {}); },
 };
@@ -4951,10 +5106,19 @@ function showSharedNote(kept) {
   $('sharedNote').hidden = !kept;
 }
 $('sharedDismiss').addEventListener('click', () => { $('sharedNote').hidden = true; });
+// The kept song comes back. A changed song it replaces is kept in its place (the two swap,
+// and "Bring it back" returns that one); when that cannot be done, nothing changes.
 $('sharedRestore').addEventListener('click', async () => {
+  const live = newOpen();
   const b = await backupStore.get();
-  $('sharedNote').hidden = true;
-  if (!b) return;
+  if (!live()) return;
+  if (!b) { $('sharedNote').hidden = true; return; }
+  const swapped = editorChanged();
+  if (swapped) {
+    const name = sourceName;
+    if (!(await backupStore.put(songToKeep())) || !live()) { if (live()) setStatus(t('restoreNotKept', name), true); return; }
+  }
+  $('sharedNote').hidden = !swapped;
   stop();
   clearFiles();
   setSource(b.text);
@@ -4964,12 +5128,13 @@ $('sharedRestore').addEventListener('click', async () => {
   saveSong();
   buildExamples();
   for (const f of b.files || []) attach(f.name, f.data, true, f.origin || null);
-  backupStore.clear();
-  setStatus(t('sharedRestored'));
+  if (!swapped) backupStore.clear();
+  setStatus(t(swapped ? 'sharedSwapped' : 'sharedRestored'));
 });
 
 // Opening a share link: the address is cleaned at once (a reload keeps what you do next),
-// your own song is kept aside, then the shared one is loaded.
+// your own song is kept aside, then the shared one is loaded. A link that cannot be opened
+// leaves your song where it was, says what was not found, and plays nothing.
 (async () => {
   let fileStarted = false;   // a shared .mub / .vgm (with &play=1) already plays once opened
   const req = sharedRequest(location);
@@ -4977,10 +5142,14 @@ $('sharedRestore').addEventListener('click', async () => {
   history.replaceState(null, '', pageBase(location));
   await filesRestored;
   let kept = false;
+  const before = { text: code.value, current };
   if (current === 'mine' && code.value.trim()) {
-    await backupStore.put({ text: code.value, name: sourceName, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
-    kept = true;
+    kept = await backupStore.put(songToKeep());
+    // It cannot be kept aside here: a changed song is asked about (cancel: the link is not opened).
+    if (!kept && editorChanged() && !(await askWithoutBackup())) { setStatus(engineReady ? t('ready') : t('loading')); return; }
   }
+  // "Bring it back" is offered when the link has taken your song's place.
+  const showKept = () => showSharedNote(kept && (code.value !== before.text || current !== before.current));
   try {
     if (req.playlist) {
       // A folder of samples in playlist mode; the song named, else the first, in the editor.
@@ -4994,9 +5163,10 @@ $('sharedRestore').addEventListener('click', async () => {
       await openInPlaylist(items, { quiet: true });
       const pick = items.find((x) => x.name.toLowerCase() === (req.song || '').toLowerCase()) || items[0];
       const opened = await loadRepoFile(pick.repoPath, true, { openOnly: !req.play });
-      if (opened) playlist.setCurrent(pick);
+      if (!opened) throw new Error(pick.name);
+      playlist.setCurrent(pick);
       if (opened === 'played') fileStarted = true;
-      showSharedNote(kept);
+      showKept();
       if (req.view) setSplit(req.view);
       sharedStatus = { text: t('plSharedOpened', req.playlist, items.length), err: false };
       setStatus(sharedStatus.text);
@@ -5007,21 +5177,24 @@ $('sharedRestore').addEventListener('click', async () => {
     if (req.sample) {
       const path = SAMPLES_ROOT + req.sample;
       if (!safePath(path)) throw new Error(req.sample);
-      fileStarted = await loadRepoFile(path, true, { openOnly: !req.play }) === 'played';
+      const opened = await loadRepoFile(path, true, { openOnly: !req.play });
+      if (!opened) throw new Error(req.sample);
+      fileStarted = opened === 'played';
     } else if (req.file) {
       const f = await decodeFile(req.file);
       if (kindOf(f.name, f.data) === 'muc') throw new Error(f.name);
       fileStarted = true;
       playFile(f.name, f.data);
-      showSharedNote(kept);
+      showKept();
       sharedStatus = { text: t('sharedOpened', f.name), err: false };
       setStatus(sharedStatus.text);
       if (engineReady) sharedStatus = null;
       if (req.view) setSplit(req.view);
       return;
     } else if (req.example) {
-      current = 'shared';
+      current = 'shared';   // (not your text: loadExample does not ask)
       await loadExample(req.example);
+      if (current !== req.example) { current = before.current; throw new Error(req.example); }
     } else {
       const song = await decodeSong(req.payload);
       stop();
@@ -5037,11 +5210,11 @@ $('sharedRestore').addEventListener('click', async () => {
         try { attach(f.name, await fetchRepoFile(f.path), true, f.path); } catch { /* listed as missing */ }
       }
     }
-    showSharedNote(kept);
+    showKept();
     // a .mub / .vgm sample is the file opened, not the text
     sharedStatus = { text: t('sharedOpened', req.sample && openFile?.repoPath === SAMPLES_ROOT + req.sample ? openFile.name : sourceName), err: false };
   } catch (e) {
-    showSharedNote(kept);
+    showKept();
     sharedStatus = { text: t('sharedBad') + e.message, err: true };
   }
   if (req.view) setSplit(req.view);

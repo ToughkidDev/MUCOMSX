@@ -23,6 +23,12 @@ export function playsSomething(line) {
   return !!p && /[a-gr]|\*\d/.test(p.body.split(';')[0]);
 }
 
+// An "L" that is the loop point, not the last letter of a command's name (ML, yTL, ySL …):
+// those follow a capital letter, which no command that could stand before a loop point ends in.
+const loopPointAt = (body, i) => body[i] === 'L' && !/[A-Z]/.test(body[i - 1] || '');
+// A hexadecimal value ($8a): its digits are not notes.
+const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(i))[0].length : 0);
+
 // MML without what makes sound or takes time; macro calls are expanded the same way.
 function commandsOnly(body, macros, depth = 0) {
   let out = '';
@@ -34,6 +40,8 @@ function commandsOnly(body, macros, depth = 0) {
   while (i < body.length) {
     const c = body[i];
     if (c === ';') break;
+    const hex = hexAt(body, i);
+    if (hex) { out += body.slice(i, i + hex); i += hex; continue; }
     if (/[a-gr]/.test(c)) {
       i++;
       while (/[+\-#]/.test(body[i] || '')) i++;
@@ -43,8 +51,8 @@ function commandsOnly(body, macros, depth = 0) {
       const close = body.indexOf('}', i);
       i = close < 0 ? body.length : close + 1;
       length();
-    } else if (c === ']') { i++; while (/[0-9]/.test(body[i] || '')) i++; }
-    else if (c === '&' || c === '|' || c === '[' || c === '/' || c === 'L') i++;
+    } else if (c === ']') { i += /^\][ \t]*\d*/.exec(body.slice(i))[0].length; }   // with its count ("] 2" too)
+    else if (c === '&' || c === '|' || c === '[' || c === '/' || loopPointAt(body, i)) i++;
     else if (c === '*' && /\d/.test(body[i + 1] || '')) {
       const n = /^\d+/.exec(body.slice(i + 1))[0];
       i += 1 + n.length;
@@ -78,7 +86,7 @@ export function lineSnippet(text, from, to) {
     const body = p.body;
     for (let i = 0; i < body.length && body[i] !== ';'; i++) {
       if (body[i] === '{') { const close = body.indexOf('}', i); if (close > 0) i = close; continue; }
-      if ('[]/L'.includes(body[i])) list.push({ row, i: p.head.length + i, kind: body[i] });
+      if ('[]/'.includes(body[i]) || loopPointAt(body, i)) list.push({ row, i: p.head.length + i, kind: body[i] });
     }
     return line;
   });
@@ -95,7 +103,7 @@ export function lineSnippet(text, from, to) {
       else if (open.length) open.pop();
       else {
         // "]n" with no "[" before it: the count goes too.
-        const digits = /^\]\d*/.exec(out[m.row - 1].slice(m.i))[0].length;
+        const digits = /^\](?:[ \t]*\d+)?/.exec(out[m.row - 1].slice(m.i))[0].length;
         blank(m.row, m.i, digits);
       }
     }

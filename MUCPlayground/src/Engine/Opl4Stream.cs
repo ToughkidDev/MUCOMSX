@@ -45,10 +45,11 @@ public static class Opl4Mub
     }
 
     // mub: the song compiled as usual. Null and an error when it cannot be played.
-    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info)
-        => Build(mub, openFile, maxSeconds, out error, out info, out _);
+    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, byte[] source = null)
+        => Build(mub, openFile, maxSeconds, out error, out info, out _, source);
 
-    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline)
+    // source: the song's MUC text (Shift-JIS), for the tags of a MUB that does not carry them all.
+    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null)
     {
         info = ""; timeline = null;
         // The chips the song plays on show in a short run already.
@@ -181,7 +182,7 @@ public static class Opl4Mub
 
         // ---- sample block: what goes into the OPL4's RAM from 200000h ---------------------------------
         byte[] samples = SampleBlock(cv.Waves);
-        byte[] tags = TagBlock(mub);
+        byte[] tags = TagBlock(mub, source);
 
         byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
@@ -255,14 +256,22 @@ public static class Opl4Mub
     }
 
     // The song's tags (#title ...) as the usual MUB carries them: Shift-JIS text lines.
-    static byte[] TagBlock(byte[] mub)
+    // A packed msPb (0103 and later) carries its title only, and not as Shift-JIS: its tags are
+    // the '#' rows of the source's header (what the other MUBs carry), when the source is given.
+    static byte[] TagBlock(byte[] mub, byte[] source)
     {
         try
         {
             string magic = Encoding.ASCII.GetString(mub, 0, 4);
+            if (magic == "msPb" && source != null && string.CompareOrdinal(Encoding.ASCII.GetString(mub, 4, 4), "0103") >= 0)
+            {
+                byte[] header = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source);
+                if (header.Length > 0) return header;
+            }
             int at, size;
             if (magic == "MUC8" || magic == "MUB8") { at = BitConverter.ToInt32(mub, 0x0C); size = BitConverter.ToInt32(mub, 0x10); }
-            else if (magic == "muPb") { at = BitConverter.ToInt32(mub, 0x12); size = BitConverter.ToInt32(mub, 0x16); }
+            // (muPb, and MucoMSX's msPb for songs with MSX parts: the same directory start)
+            else if (magic == "muPb" || magic == "msPb") { at = BitConverter.ToInt32(mub, 0x12); size = BitConverter.ToInt32(mub, 0x16); }
             else return Array.Empty<byte>();
             if (at <= 0 || size <= 0 || at + size > mub.Length) return Array.Empty<byte>();
             return mub.AsSpan(at, size).ToArray();

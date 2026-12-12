@@ -37,7 +37,7 @@ if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
     if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_MUTE"), out int opl4Mute)) Opl4Converter.Mute = opl4Mute;
     if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_OPLL_LEVEL"), out int opl4Level)) Opl4Converter.OpllLevel = opl4Level;
     var osw = Stopwatch.StartNew();
-    byte[] stream = Opl4Mub.Build(r.Mub, Open, 1800, out string opl4Error, out string opl4Info);
+    byte[] stream = Opl4Mub.Build(r.Mub, Open, 1800, out string opl4Error, out string opl4Info, mubFile ? null : File.ReadAllBytes(path));
     Console.WriteLine($"opl4 tag {Opl4Mub.HasTag(MucEngine.ShiftJis.GetString(File.ReadAllBytes(path)))}, {osw.ElapsedMilliseconds} ms {opl4Error}");
     if (stream == null) return 1;
     Console.WriteLine("  " + opl4Info);

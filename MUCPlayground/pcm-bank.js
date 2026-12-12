@@ -110,9 +110,9 @@ export function readPcmBank(bytes) {
       const start = p;
       while (p < bytes.length && bytes[p]) p++;
       if (p + 8 > bytes.length) return null;
-      const name = decodeName(bytes.subarray(start, p));
+      const rawName = bytes.slice(start, p), name = decodeName(rawName);
       p += 2;
-      raw.push({ n: i + 1, name, volume: u16(bytes, p), st: u16(bytes, p + 2), ed: u16(bytes, p + 4) });
+      raw.push({ n: i + 1, name, rawName, volume: u16(bytes, p), st: u16(bytes, p + 2), ed: u16(bytes, p + 4) });
       p += 6;
     }
     const data = bytes.subarray(p);
@@ -121,7 +121,7 @@ export function readPcmBank(bytes) {
       if (!r.name && !r.ed) continue;
       const from = r.st * 4, to = Math.min(data.length, (r.ed + 1) * 4);
       if (from >= data.length || to <= from) continue;
-      entries.push({ n: r.n, name: r.name, volume: r.volume, adpcm: data.slice(from, to) });
+      entries.push({ n: r.n, name: r.name, rawName: r.rawName, volume: r.volume, adpcm: data.slice(from, to) });
     }
     return { format: 'mda', entries };
   }
@@ -146,13 +146,15 @@ export function readPcmBank(bytes) {
     // Entries may overlap, or run past the data (into RAM the chip has cleared).
     const adpcm = new Uint8Array((len & ~3) + 4);
     adpcm.set(data.subarray(st, st + adpcm.length));
-    entries.push({ n, name, volume: u16(bytes, at + 26), adpcm, extra: bytes.slice(at + 16, at + 26) });
+    entries.push({ n, name, rawName: nameBytes.slice(), volume: u16(bytes, at + 26), adpcm, extra: bytes.slice(at + 16, at + 26) });
   }
   return { format: 'mucom88', entries };
 }
 
-// A bank from entries [{ n, name, volume, adpcm, extra? }]; null when there are none.
+// A bank from entries [{ n, name, rawName?, volume, adpcm, extra? }]; null when there are none.
 // The driver plays each entry's data exactly.
+// rawName: the name's bytes as the entry was read. While the name is the one they spell, they
+// are written back as they are, so a Shift-JIS name (ｺｰﾗｽ …) stays; a new name is ASCII.
 export function writePcmBank(entries, format = 'mucom88') {
   const list = entries.filter((e) => e && e.adpcm && e.adpcm.length).sort((a, b) => a.n - b.n);
   if (!list.length) return null;
@@ -168,14 +170,19 @@ export function writePcmBank(entries, format = 'mucom88') {
     size += len;
     return { st, len };
   };
-  const name = (s) => { const t = cleanName(s); return t || HOLE; };
+  // (A 4-byte sample without a name would read back as an empty slot, "-" with length 0:
+  // it gets a name.)
+  const name = (e, n) => {
+    if (e.rawName && e.rawName.length && decodeName(e.rawName) === e.name) return [...e.rawName];
+    const t = cleanName(e.name);
+    return Array.from(t && !(t === HOLE && e.adpcm.length <= 4) ? t : e.adpcm.length <= 4 ? `PCM${n}` : HOLE, (c) => c.charCodeAt(0));
+  };
   if (format === 'mda') {
     const heads = [];
     for (let n = 1; n <= last + 1; n++) {
       const e = byN.get(n);
       const at = e ? place(e.adpcm) : null;
-      const nm = e ? name(e.name) : '';
-      heads.push([...Array.from(nm, (c) => c.charCodeAt(0)), 0, 3,
+      heads.push([...(e ? name(e, n) : []), 0, 3,
         ...le16(e?.volume ?? 0), ...le16(at ? at.st >> 2 : 0), ...le16(at ? (at.st + at.len - 1) >> 2 : 0)]);
     }
     const head = [0x6d, 0x64, 0x61, 0x20, ...le16(last), ...heads.flat()];
@@ -189,8 +196,7 @@ export function writePcmBank(entries, format = 'mucom88') {
   for (let n = 1; n <= last; n++) {
     const e = byN.get(n), at = (n - 1) * 32;
     heads.fill(0x20, at, at + 16);
-    const nm = e ? name(e.name) : HOLE;
-    for (let k = 0; k < nm.length; k++) heads[at + k] = nm.charCodeAt(k);
+    heads.set(e ? name(e, n).slice(0, 16) : [HOLE.charCodeAt(0)], at);
     if (e?.extra) heads.set(e.extra.subarray(0, 10), at + 16);
     heads.set(le16(e?.volume ?? 0), at + 26);
     if (e) {
@@ -211,7 +217,11 @@ const le16 = (v) => [v & 255, (v >> 8) & 255];
 export function putPcm(bytes, n, entry) {
   const bank = readPcmBank(bytes) || { format: 'mucom88', entries: [] };
   const list = bank.entries.filter((e) => e.n !== n);
-  if (entry) list.push({ ...entry, n });
+  // An entry given by name only keeps the bytes that name was read with in this bank
+  // (the entry itself when its name is not changed, or the one it was copied from).
+  const rawName = entry && !entry.rawName ? bank.entries.find((e) => e.n === n && e.name === entry.name)?.rawName
+    || bank.entries.find((e) => e.name === entry.name)?.rawName : null;
+  if (entry) list.push({ ...entry, ...(rawName ? { rawName } : {}), n });
   return writePcmBank(list, bank.format);
 }
 

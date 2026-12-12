@@ -278,7 +278,7 @@ public static partial class Interop
         if (!r.Ok) return null;
         if (!Opl4Mub.HasTag(text)) return r.Mub;
         // #opl4: the MUB is the register stream for the OPL4, the PSG and the SCC (msPs).
-        byte[] stream = Opl4Mub.Build(r.Mub, Open, Opl4Seconds, out string error, out _);
+        byte[] stream = Opl4Mub.Build(r.Mub, Open, Opl4Seconds, out string error, out _, MucEngine.ShiftJis.GetBytes(text));
         exportError = error ?? "";
         return stream;
     }
@@ -294,7 +294,7 @@ public static partial class Interop
         if (Opl4Mub.HasTag(text))
         {
             // #opl4: the VGM is what the song's MUB plays, on a YMF278B, an AY-3-8910 and an SCC.
-            byte[] stream = Opl4Mub.Build(r.Mub, Open, Math.Max(maxSeconds, 1), out string streamError, out _);
+            byte[] stream = Opl4Mub.Build(r.Mub, Open, Math.Max(maxSeconds, 1), out string streamError, out _, MucEngine.ShiftJis.GetBytes(text));
             byte[] opl4 = stream == null ? null : Opl4Mub.ToVgm(stream, out streamError);
             exportError = streamError ?? "";
             return opl4;
