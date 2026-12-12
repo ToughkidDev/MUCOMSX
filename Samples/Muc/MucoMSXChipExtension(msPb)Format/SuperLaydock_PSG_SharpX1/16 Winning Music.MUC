@@ -1,0 +1,24 @@
+#mucom88 1.7
+#title Super Laydock song 17 (PSG)
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E255,255,4,221,2,255}
+#*2{E255,255,8,202,3,255}
+#*3{E255,255,6,206,3,255}
+#*4{E255,255,8,224,5,255}
+
+MSXD t198 L o4 D81 *3 v15 P1 d%24 D60 *4 l%12 g D67 f+ *3 g%24 D81 d%24
+MSXD E255,255,6,198,2,255 e%36 D51 *4 a D60 *3 g%24 D51 *4 a b > D97 c < D51 b
+MSXD a D60 g D67 *3 f+%24 D81 e%24 d%24 D97 c%24 < D51 b%24 > D60 *4 g D51 a b
+MSXD a b a *3 b%24 D60 g%24 D51 a%24 b%24 > D97 c%24 *4 d c < D51 b a D60 g D67
+MSXD f+ D81 e d e D51 a D60 E255,255,2,244,1,255 g%96
+MSXE L o3 D47 *1 v13 P1 b%48 > D81 *2 d%24 < D47 b%24 > D89 *1 c%48 D81 d%48
+MSXE D70 e%48 D66 g%48 *2 f+%24 D47 a%24 D81 *1 d%48 D66 g%48 D81 *2 d%24 < D47
+MSXE b%24 > D70 *1 e%48 d+%48 D89 c%48 D66 f+%48 < D47 E255,255,2,226,1,255
+MSXE b%96
+MSXF L o3 D64 *1 v13 P1 g%48 *2 l%24 g g > D97 *1 c%48 < D64 g%48 > D97 c%48 *2
+MSXF c+ c+ D89 *1 d%48 < D64 g%48 g%48 *2 g g > D97 *1 c%48 c%48 < D58 a%48 >
+MSXF D89 d%48 < D64 *2 g > D89 d D68 *1 g%48

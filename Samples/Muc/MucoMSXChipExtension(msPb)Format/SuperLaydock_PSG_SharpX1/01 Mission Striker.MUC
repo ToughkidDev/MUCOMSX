@@ -1,0 +1,106 @@
+#mucom88 1.7
+#title Super Laydock song 01 (PSG)
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E255,255,8,224,5,255}
+#*2{E255,255,9,220,5,255}
+#*3{E255,255,8,202,3,255}
+#*4{E255,255,1,160,0,255}
+#*5{E255,255,6,206,3,255}
+#*6{E255,255,6,198,2,255}
+#*7{E255,255,3,199,1,255}
+#*8{E255,255,4,225,2,255}
+#*9{E255,255,7,210,3,255}
+#*10{E255,255,4,221,2,255}
+#*11{E255,255,8,203,3,255}
+#*12{E255,255,3,202,1,255}
+#*13{E255,255,0,255,0,255}
+#*14{E255,255,3,196,1,255}
+#*15{E255,255,2,244,1,255}
+#*16{E255,255,3,178,1,255}
+#*17{E255,255,9,220,0,255}
+
+MSXD t198 r%48 L o4 D60 *1 v15 P1 l%12 g D67 f+ g D81 *4 e%156 D60 *1 g D67 f+
+MSXD g D81 *4 e%156 D60 *1 g D67 f+ g D81 *4 e%156 D60 *1 g D67 f+ g *7 f+%60 r
+MSXD D47 *1 a r *7 b%60 D60 *1 g D67 f+ g D81 *4 e%108 *9 e%16 D67 f+%16 g%16
+MSXD *6 f+%36 D81 d%36 < D54 *15 a%96 > D97 *1 c D81 d e *5 d%24 *4 e%120 *1 e
+MSXD D60 g D47 a *4 b%168 *1 b b *6 b%36 *4 a%108 *9 a%16 b%16 > D97 c%16 < D60
+MSXD *6 b%36 g%36 D81 *12 e%84 *1 e D67 f+ *4 g%168 *1 g D47 a D67 *4 f+%204 *1
+MSXD g f+ g D81 *4 e%108 *9 e%16 D67 f+%16 g%16 *6 f+%36 D81 d%36 < D54 *15
+MSXD a%96 > D97 *1 c D81 d e *5 d%24 *4 e%120 *1 e D60 g D47 a *4 b%168 *1 b b
+MSXD *6 b%36 *4 a%108 *9 a%16 b%16 > D97 c%16 < D60 *6 b%36 g%36 D81 *12 e%84
+MSXD *1 e D67 f+ *12 g%72 D81 *1 e D67 f+ *12 g%72 *1 g D47 a *4 b%108 r *1 a r
+MSXD *7 b%60 > D97 *5 l%24 c r < D60 b r D47 *14 a%48 r%12 D81 *1 d%12 e%12
+MSXD d%12 D60 *5 b r D47 a r D60 *14 g%48 l%12 r *1 g D67 f+ D81 *4 e%108 < D54
+MSXD *9 a%16 > D97 c%16 D81 e%16 D60 *5 b%24 D47 a%24 D60 *15 g%96 r D67 *1 f+
+MSXD r *7 g%60 > D97 *5 l%24 c r < D60 b r D47 *14 a%48 r%12 D81 *1 d%12 e%12
+MSXD d%12 D60 *5 b r D47 a r D60 *14 g%48 l%12 r *1 g D67 f+ D81 *7 e%60 r D60
+MSXD *1 g D67 f+ D81 *7 e%60 r *1 d r *4 e%204
+MSXE r%24 o3 D54 *13 v15 P1 l%1 b a+ a D60 g+ g D63 f+ D70 f D74 e D81 d+ d D89
+MSXE c+ D97 c < D52 b D54 a+ a D58 g+ D62 g D68 f+ D70 f D74 e D81 d+ D83 d D89
+MSXE c+ D95 c L r%6 o4 D74 *2 v13 P1 l%12 g f+ g D83 *8 e%54 r > *1 v15 e r%24
+MSXE e r%42 < D74 *2 v13 g f+ g D83 *8 e%54 r%24 > *1 v15 e r%24 e r%30 < D74
+MSXE *2 v13 g f+ g D83 *8 e%54 r > *1 v15 e r%24 e r%42 < D74 *2 v13 g f+ g *8
+MSXE f+%54 r D83 *1 v15 e r D74 *7 f+%60 r%6 *2 v13 g f+ g D83 *8 e%54 r > *1
+MSXE v15 e r%30 < *3 v13 e%16 D74 f+%16 g%16 *11 f+%36 D89 d%36 < D60 *3 a%18
+MSXE r%24 o5 D89 *1 v15 d r%42 < D97 *2 v13 c D89 d D83 e D89 *3 d%24 D83 *8
+MSXE e%54 r > D89 *1 v15 c r%24 c r%6 < D83 *2 v13 e D74 g D54 a *16 b%90 r >
+MSXE *1 v15 g r%24 g r%18 < *2 v13 b b *11 b%36 *3 a%30 > *1 v15 b b *6 b%36
+MSXE D74 *9 a%18 < D54 *3 v13 a%16 b%16 > D89 c%16 < D54 *11 b%36 D74 g%36 D83
+MSXE *3 e%18 > D54 *6 v15 b%36 *5 g%30 < D83 *2 v13 e D74 f+ *10 g%66 > *1 v15
+MSXE e f+ D54 *12 g%78 < D74 *2 v13 g D54 a D74 *10 f+%66 > D54 *1 v15 g D74 a
+MSXE f+ < D83 *13 v12 l%6 e D74 f+ g D54 a b > D83 c+ d+ e D74 f+ D54 g D74 a
+MSXE D54 b > D83 c+ d+ e f+ r%6 o4 D74 *2 v13 l%12 g f+ g D83 *8 e%54 r > *1
+MSXE v15 e r%30 < *3 v13 e%16 D74 f+%16 g%16 *11 f+%36 D89 d%36 < D60 *3 a%18
+MSXE r%24 o5 D89 *1 v15 d r%42 < D97 *2 v13 c D89 d D83 e D89 *3 d%24 D83 *8
+MSXE e%54 r > D89 *1 v15 c r%24 c r%6 < D83 *2 v13 e D74 g D54 a *16 b%90 r >
+MSXE *1 v15 g r%24 g r%18 < *2 v13 b b *11 b%36 *3 a%30 > *1 v15 b b *6 b%36
+MSXE D74 *9 a%18 < D54 *3 v13 a%16 b%16 > D89 c%16 < D54 *11 b%36 D74 g%36 D83
+MSXE *3 e%18 > D54 *6 v15 b%36 *5 g%30 < D83 *2 v13 e D74 f+ *3 g%18 > *1 v15 e
+MSXE f+ D54 *5 g%30 < D83 *2 v13 e D74 f+ *3 g%18 > *1 v15 e f+ D54 *5 g%30 <
+MSXE D74 *2 v13 g D54 a *3 b%30 D83 *13 v12 l%6 e D74 f+ g D54 a b > D83 c+ d+
+MSXE e D74 f+ D54 g D74 a D54 b l%12 r < D83 *1 v15 e r D74 *7 f+%60 r%6 > D89
+MSXE *10 v13 c%48 < D54 b%48 a%48 r D89 *2 d D83 e D89 d D54 *10 b%48 a%48 D74
+MSXE g%48 r *2 g f+ D83 E255,255,2,228,1,255 e%108 < D60 *3 a%16 > D97 c%16 D83
+MSXE e%16 D54 b%24 a%24 D74 *16 g%90 r < D60 *1 v15 a r D54 *7 b%60 r%6 o5 D89
+MSXE *3 v13 l%24 c r < D54 b r *10 a%48 r%12 D89 *2 d%12 D83 e%12 D89 d%12 D54
+MSXE *3 b r a r D74 *10 g%48 l%12 r *2 g f+ D83 *3 e%18 *17 l%6 e D74 f+ g D54
+MSXE a *3 b%18 l%12 r D74 *2 g f+ D83 *3 e%18 D74 *17 l%6 f+ g D54 a b > D83 c+
+MSXE d+ *2 l%12 e o3 D70 f+ r D67 E255,255,1,110,0,255 g%204
+MSXF l%12 r o4 D97 E255,255,16,192,0,255 v15 w20 P2 c%6 c%6
+MSXF E255,255,16,192,7,255 c%24 L o2 D74 *1 v15 P1 l%12 e e > w20 P3 e < P1 e e
+MSXF e P3 e P1 e e > e < P3 e P1 e > e < e P3 e P1 e D95 c c > D97 P3 c < D95
+MSXF P1 c c c P3 c P1 c c c > D97 P3 c < D95 P1 c c > D97 c < D95 P3 c P1 c <
+MSXF D57 a a > D54 P3 a < D57 P1 a a a P3 a P1 a a > D54 a < D57 P3 a P1 a >
+MSXF D54 a < D57 a P3 a P1 a D51 b b > P3 b < P1 b b b P3 b P1 b b > b < P3 b >
+MSXF P1 b < b b P3 b P1 b > D74 e e > P3 e < P1 e e e P3 e P1 e e > e < P3 e P1
+MSXF e > e < e P3 e P1 e D83 d d > P3 d < P1 d d d P3 d P1 d d d > P3 d < P1 d
+MSXF d > d < P3 d P1 d D95 c c > D97 P3 c < D95 P1 c c c P3 c P1 c c > D97 c <
+MSXF D95 P3 c P1 c > D97 c < D95 c P3 c P1 c D62 g g > P3 g < P1 g g g P3 g P1
+MSXF g g > g < P3 g P1 g > g < g P3 g P1 g D70 f f > P3 f < P1 f f f P3 f P1 f
+MSXF f > f < P3 f P1 f > f < f P3 f P1 f D74 e e > P3 e < P1 e e e P3 e P1 e e
+MSXF > e < P3 e P1 e > e < e P3 e P1 e D95 c c > D97 P3 c < D95 P1 c c c P3 c
+MSXF P1 c c > D97 c < D95 P3 c P1 c > D97 c < D95 c P3 c P1 c D83 d d > P3 d <
+MSXF P1 d d d P3 d P1 d D81 d+ > d+ < P3 d+ P1 d+ > d+ < d+ P3 d+ P1 d+ D74 e e
+MSXF > P3 e < P1 e e e P3 e P1 e e > e < P3 e P1 e > e < e P3 e P1 e D83 d d >
+MSXF P3 d < P1 d d > d < P3 d P1 d d d > P3 d < P1 d d > d < P3 d P1 d D95 c c
+MSXF > D97 P3 c < D95 P1 c c c P3 c P1 c c > D97 c < D95 P3 c P1 c > D97 c <
+MSXF D95 c P3 c P1 c D62 g g > P3 g < P1 g g g P3 g P1 g g > g < P3 g P1 g > g
+MSXF < g P3 g P1 g D70 f f > P3 f < P1 f f f P3 f P1 f f > f < P3 f P1 f > f <
+MSXF f P3 f P1 f D74 e e > P3 e < P1 e e e P3 e P1 e e > e < P3 e P1 e > e < e
+MSXF P3 e P1 e D95 c c > D97 P3 c < D95 P1 c c c P3 c P1 c < D57 a > D54 a <
+MSXF D57 P3 a P1 a > D54 a < D57 a P3 a P1 a D51 b > b < P3 b P1 b > b < b P3 b
+MSXF P1 b b > b < P3 b > P1 b < b b P3 b P1 b > D95 c c > D97 P3 c < D95 P1 c c
+MSXF c > D97 P3 c < D95 P1 c > D81 d < D83 d P3 d > P1 d < d d P3 d P1 d D81 d+
+MSXF d+ > P3 d+ < P1 d+ d+ > d+ < P3 d+ P1 d+ > e < D74 e P3 e > P1 e < e e P3
+MSXF e P1 e D95 c > D97 c < D95 P3 c P1 c c c P3 c P1 c < D57 a > D54 a < D57
+MSXF P3 a P1 a D51 b > b < P3 b P1 b > D74 e > e < P3 e P1 e > e < e P3 e P1 e
+MSXF e > e < P3 e > P1 e < e e P3 e P1 e D95 c c > D97 P3 c < D95 P1 c c c >
+MSXF D97 P3 c < D95 P1 c > D81 d < D83 d P3 d > P1 d < d d P3 d P1 d D81 d+ d+
+MSXF > P3 d+ < P1 d+ d+ > d+ < P3 d+ P1 d+ > e < D74 e P3 e > P1 e < e e P3 e
+MSXF P1 e D95 c c > D97 P3 c < D95 P1 c c c P3 c P1 c D70 f f > P3 f < P1 f r
+MSXF D51 P3 b < P1 b > D74 P3 e *13 v10 P1 e%96 r *1 v15 e e e P3 e P1 e P3 e
+MSXF P1 e

@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Super Laydock song 07 (PSG)
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*5{E255,255,0,255,0,255}
+#*1{o4 D47 *5 v11 P1 b%24 D78 l%12 e D67 f+ g D47 a b > D89}
+#*2{c d%24 c%24 < D47 b%24 a%24 D60 g%24 D67 f+ D78 e%156 D47 b%24 D78 e D67}
+#*3{f+ g D47 a b > D89 c d%24 c%24 < D47 b%24 a%24 D60 g%24 D47 a b%156}
+#*4{*1 *2 *3}
+
+MSXD t198 L *4
+MSXE L o4 D59 *5 v9 P1 g%96 f+%96 D73 e%96 D89 c%96 D73 e%96 D59 f+%96 D73 d%96
+MSXE d+%96
+MSXF L o2 D74 E255,255,8,224,5,255 v15 P1 l%12 e e w20 P3 e P1 e e e P3 e P1 e
+MSXF D83 d d P3 d P1 d d d P3 d P1 d D95 c c P3 c P1 c c c P3 c P1 c < D57 a a
+MSXF P3 a P1 a a a P3 a P1 a > D95 c c P3 c P1 c c c P3 c P1 c D83 d d P3 d P1
+MSXF d d d P3 d P1 d < D51 b b P3 b P1 b b b P3 b P1 b > D80 d+ d+ P3 d+ P1 d+
+MSXF d+ d+ P3 d+ P1 d+
