@@ -612,7 +612,8 @@ public sealed class Opl4Converter
         Wave(0x50 + AdpcmChannel, Math.Max(0, Math.Min(127, (int)Math.Round(att / 0.375))) << 1 | 1);
     }
 
-    // The sample rate is 55466.67 Hz * delta-N / 65536; a wave plays at 44100 Hz * 2^octave * (1024 + F) / 1024.
+    // The sample rate is 55466.67 Hz * delta-N / 65536; a wave plays at 22050 Hz * 2^OCT * (1024 + F) / 1024
+    // (OCT 1 = 44100 Hz), so the octave computed against 44100 Hz is written plus one.
     void AdpcmPitch()
     {
         int dn = Math.Max(256, areg[0x0A] << 8 | areg[0x09]);
