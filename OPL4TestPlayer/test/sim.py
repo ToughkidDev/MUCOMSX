@@ -1,0 +1,166 @@
+"""Runs player.asm on an #opl4 stream MUB (msPs 0100) in a Z80 emulator with MSX timing.
+
+  python sim.py SONG.mub [--noldwait]
+
+What it models (SPEC.TXT, section 8):
+  - Z80 at 3.579545 MHz with the MSX's one wait state per M1 cycle (two for CB/ED/DD/FD
+    prefixed instructions), counted instruction by instruction
+  - the OPL4's busy and LD times as openMSX models them (src/sound/YMF278B.cc): FM register
+    select/write 56 master clocks, wave select/write 88 (registers 03h-06h: 28), wave number
+    (08h-1Fh) header load 10000; master clock 33.8688 MHz
+  - OPL4 timer-1 interrupts every (256 - T) x 80.78 us; D of them make a tick
+  - the mapper (port FDh puts a stream segment in page 1) and the SCC in page 2
+
+What it checks:
+  - every write the player makes equals what msps.py (the reference reader) reads from the
+    stream, in order and in the same tick (two passes for a song that repeats)
+  - no OPL4 write while the OPL4 is busy, and (with the LD wait) no wave write during LD
+
+What it measures: the T-states of every tick (all D interrupts of it) and of tick 0.
+"""
+import os, sys, struct
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import z80, msps
+
+Z = 3579545.0                                   # Z80 clock (Hz)
+OPL = 33868800.0                                # OPL4 master clock (Hz)
+CLK = lambda n: n * Z / OPL                     # OPL4 master clocks -> Z80 T-states
+FM_BUSY, WAVE_BUSY, MEM_BUSY, LOAD = CLK(56), CLK(88), CLK(28), CLK(10000)
+STEP_US = 2736 / OPL * 1e6                      # one OPL4 timer-1 step (80.78 us)
+PFX = {0xCB, 0xED, 0xDD, 0xFD}                  # opcodes with a second M1 cycle
+BUILD = os.path.join(HERE, 'build')
+
+
+def symbols(name):
+    sym = {}
+    for line in open(os.path.join(BUILD, name + '.sym')):
+        p = line.split()
+        if len(p) == 3: sym[p[0].lower()] = int(p[2].rstrip('Hh'), 16)
+    return sym
+
+
+def run(path, ldwait=True, verify=True):
+    name = 'player' if ldwait else 'player_noldwait'
+    SYM = symbols(name)
+    d, h = msps.read(path)
+    s = d[h['stream']:h['stream'] + h['stream_size']]
+    segs = [s[i:i + 16384].ljust(16384, b'\0') for i in range(0, len(s), 16384)]
+    loop = bool(h['flags'] & 1)
+
+    m = z80.Z80Machine()
+    mem = m.memory
+    m.set_memory_block(0xC000, open(os.path.join(BUILD, name + '.bin'), 'rb').read())
+    # the host's setup (SPEC.TXT, section 5): SCC+ handler, D, segment 0 in page 1
+    if h['flags'] & 8: m.set_memory_block(SYM['ports'] + 14, struct.pack('<H', SYM['psccp']))
+    mem[SYM['div']] = h['div']; mem[SYM['dcount']] = h['div']
+    m.set_memory_block(0x4000, segs[0])
+    m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irq']) + b'\0')    # call irq
+    m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')   # call tick
+    m.sp = 0xF000
+
+    st = dict(now=0.0, pre=0.0, ft0=0, busy=0.0, ld=0.0, latch=[0, 0, 0, 0], writes=[], tick=0,
+              viol=0, ldviol=0, reads=0, T=h['timer'])
+
+    def now():                                  # the time of an I/O or memory access in the current instruction
+        return st['pre'] + (m.frame_tick - st['ft0']) % 100000
+
+    def scc_reg(a):                             # memory address -> stream register number
+        if a >= 0xB800: return a - 0xB800
+        o = a - 0x9800
+        return o if o < 0x80 else (o + 0x20 if o < 0xE0 else 0xC0)
+
+    def out(port, v):
+        p = port & 0xFF; t = now()
+        if p in (0xC4, 0xC5, 0xC6, 0xC7, 0x7E, 0x7F) and t < st['busy']: st['viol'] += 1
+        if p in (0xC4, 0xC6):
+            st['latch'][p - 0xC4 >> 1] = v; st['busy'] = t + FM_BUSY
+        elif p in (0xC5, 0xC7):
+            r = st['latch'][p - 0xC5 >> 1]; st['writes'].append((st['tick'], p - 0xC5 >> 1, r, v)); st['busy'] = t + FM_BUSY
+            if p == 0xC5 and r == 2: st['T'] = v
+        elif p == 0x7E:
+            if t < st['ld']: st['ldviol'] += 1
+            st['latch'][2] = v; st['busy'] = t + WAVE_BUSY
+        elif p == 0x7F:
+            if t < st['ld']: st['ldviol'] += 1
+            r = st['latch'][2]; st['writes'].append((st['tick'], 2, r, v))
+            st['busy'] = t + (MEM_BUSY if 3 <= r <= 6 else WAVE_BUSY)
+            if 8 <= r <= 0x1F: st['ld'] = t + LOAD
+        elif p == 0xA0: st['latch'][3] = v
+        elif p == 0xA1: st['writes'].append((st['tick'], 3, st['latch'][3], v))
+        elif p == 0xFD: m.set_memory_block(0x4000, segs[v])
+
+    def inp(port):
+        p = port & 0xFF; t = now()
+        if p == 0xC4:
+            st['reads'] += 1
+            return (1 if t < st['busy'] else 0) | (2 if t < st['ld'] else 0)
+        return 0xFF
+
+    def wr(a, v):                               # page 2 is the SCC
+        st['writes'].append((st['tick'], 7, scc_reg(a), v))
+
+    m.set_output_callback(out); m.set_input_callback(inp); m.set_write_callback(wr)
+    m.mark_addrs(0x8000, 0x4000, m.WRITE_MARK)
+
+    def call(entry):
+        """Runs CALL irq / CALL tick at `entry` to its return. -> T-states, M1 waits included."""
+        m.pc = entry; stop = entry + 3; start = st['now']
+        while True:
+            st['pre'] = st['now'] + (2 if mem[m.pc] in PFX else 1)     # M1 waits come first
+            st['ft0'] = m.frame_tick
+            m.ticks_to_stop = 1; m.run()                               # one instruction
+            st['now'] = st['pre'] + (m.frame_tick - st['ft0']) % 100000
+            if m.pc == stop: return st['now'] - start
+
+    period = lambda: (256 - st['T']) * STEP_US * Z / 1e6     # T-states between two interrupts
+    first = call(0x0110)                                     # tick 0, before the timer runs
+    mem[SYM['dcount']] = mem[SYM['div']]                     # the host: D interrupts to tick 1 (tick 0 may change D)
+    st['tick'] = 1; wi = len(st['writes'])
+    nticks = h['ticks'] + (h['ticks'] - h['loop_tick'] if loop else 0)
+    clock = 0.0; ticks = []
+    while st['tick'] <= nticks:
+        D = mem[SYM['div']]; per = period(); Tnow = st['T']; spent = 0.0
+        for _ in range(D):
+            clock += per
+            st['now'] = max(st['now'], clock)                # a late handler delays the next one
+            spent += call(0x0100)
+        cnt = [0] * 8; wn = 0
+        for x in st['writes'][wi:]:
+            if not (x[1] == 0 and x[2] in (2, 4)): cnt[x[1]] += 1
+            if x[1] == 2 and 8 <= x[2] <= 0x1F: wn += 1
+        wi = len(st['writes'])
+        # (T-states, tick length, interrupt period, T, D, FM writes, wave writes, PSG writes, SCC writes, wave numbers)
+        ticks.append((spent, per * D, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn))
+        if mem[SYM['ended']]: break
+        st['tick'] += 1
+
+    ok = None
+    if verify:
+        want, tempo, *_ = msps.play(d, h, passes=2 if loop else 1)
+        own = lambda w: w[1] == 0 and w[2] in (2, 4)        # the player's timer writes: flag reset, F4h
+        assert not any(own(w) for w in want)
+        got = [w for w in st['writes'] if not own(w)][:len(want)]
+        ok = got == want
+        tw = [(w[0], w[3]) for w in st['writes'] if w[1] == 0 and w[2] == 2]
+        if [(t, v) for t, v, _ in tempo[1:]] != tw[:len(tempo) - 1]:
+            print('tempo differs:', tempo[1:4], tw[:3]); ok = False
+        if got != want:
+            i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
+            print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3])
+    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], reads=st['reads'], ok=ok,
+                nwrites=len(st['writes']), flags=h['flags'], T=h['timer'], D=h['div'])
+
+
+if __name__ == '__main__':
+    import time
+    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv)
+    ts = r['ticks']
+    print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],
+          '| wave writes during LD', r['ldviol'], '| status reads', r['reads'])
+    print('tick 0: %d T (%.2f ms)' % (r['first'], r['first'] / Z * 1000))
+    if ts:
+        w = max(ts, key=lambda x: x[0] / x[2])
+        print('ticks %d | worst tick %d T of a %d T interrupt period = %.1f%% (FM %d, wave %d, PSG %d, SCC %d writes, %d wave numbers)'
+              % (len(ts), w[0], w[2], 100 * w[0] / w[2], w[5], w[6], w[7], w[8], w[9]))
+        print('CPU over the song: %.2f%% | %.1f s' % (100 * sum(x[0] for x in ts) / sum(x[1] for x in ts), time.time() - t))

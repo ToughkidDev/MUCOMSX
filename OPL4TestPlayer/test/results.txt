@@ -1,0 +1,54 @@
+1451 songs; 0 errors
+writes same as the reader: Counter({True: 1450, False: 1})
+writes while busy (BUSY): 0 | with the LD wait, writes during LD: 0
+without the LD wait: songs that write during LD 730 writes 1968950
+
+== player that waits for LD after a wave number
+worst tick, % of one timer period: median 14.2, 90% 26.3, 99% 43.0, max 85.8
+  songs whose worst tick is over 25%: 178
+  songs whose worst tick is over 50%: 4
+  songs whose worst tick is over 75%: 1
+  songs whose worst tick is over 100%: 0
+worst tick in ms: median 2.27, max 6.45
+average CPU share over the song: median 1.85%, max 5.14%
+songs with ticks over one timer period: 0  ticks: 0
+songs with ticks over half a period: 4
+first tick (chip setup, before the timer): median 7.9 ms, max 19.7 ms
+heaviest songs (worst tick: T-states, period, %, T, D, FM writes, wave writes, PSG, SCC, wave numbers):
+   85.8%   23081 /  26892 T  T=163 D=1  FM 205 wave 20 PSG 5 SCC 0 wn 2  PC98/Black_Bird_Toritachi_no_Tooboe/08 Danbai.mub
+   73.3%   18221 /  24868 T  T=170 D=1  FM 188 wave 4 PSG 8 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/01 Karasutachi no Tooboe (Loop).mub
+   54.9%   15249 /  27759 T  T=160 D=1  FM 75 wave 30 PSG 6 SCC 0 wn 3  PC98/Black_Bird_Toritachi_no_Tooboe/18 Winer.mub
+   50.7%   14666 /  28916 T  T=156 D=1  FM 145 wave 7 PSG 10 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/21 Ending.mub
+   48.1%   11963 /  24868 T  T=170 D=1  FM 113 wave 4 PSG 9 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/07 Digital Beast.mub
+   46.5%   17355 /  37302 T  T=127 D=2  FM 151 wave 12 PSG 8 SCC 0 wn 1  MegaDrive/Shinobi3/20 - My Dear D.mub
+   46.0%   17297 /  37591 T  T=126 D=2  FM 114 wave 12 PSG 0 SCC 38 wn 1  X68000/Akumajou_Dracula/18 Mother Earth (Ending).mub
+   46.0%   15167 /  32964 T  T=142 D=1  FM 100 wave 20 PSG 14 SCC 0 wn 2  PC98/Black_Bird_Toritachi_no_Tooboe/19 Restoration Eimi.mub
+   45.2%   17775 /  39326 T  T=120 D=2  FM 109 wave 7 PSG 0 SCC 72 wn 1  Arcade/HauntedCastle_AkumajouDracula/05 Cross Your Heart (Stage 1 - Graveyard BGM).mub
+   44.9%   19225 /  42796 T  T=108 D=2  FM 91 wave 37 PSG 8 SCC 0 wn 4  YuzoKoshiro/Etrian_Odyssey/sq1_103.mub
+   44.3%   14215 /  32097 T  T=145 D=1  FM 89 wave 20 PSG 11 SCC 0 wn 2  PC98/Black_Bird_Toritachi_no_Tooboe/02 Striker.mub
+   43.7%   19465 /  44531 T  T=102 D=1  FM 180 wave 12 PSG 0 SCC 0 wn 1  X68000/Genocide2/41 Unused 02.mub
+
+== player without the LD wait
+worst tick, % of one timer period: median 13.4, 90% 25.0, 99% 37.9, max 78.4
+  songs whose worst tick is over 25%: 144
+  songs whose worst tick is over 50%: 3
+  songs whose worst tick is over 75%: 1
+  songs whose worst tick is over 100%: 0
+worst tick in ms: median 2.12, max 5.89
+average CPU share over the song: median 1.81%, max 5.14%
+songs with ticks over one timer period: 0  ticks: 0
+songs with ticks over half a period: 3
+first tick (chip setup, before the timer): median 7.8 ms, max 18.9 ms
+heaviest songs (worst tick: T-states, period, %, T, D, FM writes, wave writes, PSG, SCC, wave numbers):
+   78.4%   21093 /  26892 T  T=163 D=1  FM 205 wave 20 PSG 5 SCC 0 wn 2  PC98/Black_Bird_Toritachi_no_Tooboe/08 Danbai.mub
+   73.3%   18221 /  24868 T  T=170 D=1  FM 188 wave 4 PSG 8 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/01 Karasutachi no Tooboe (Loop).mub
+   50.7%   14666 /  28916 T  T=156 D=1  FM 145 wave 7 PSG 10 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/21 Ending.mub
+   48.8%   13546 /  27759 T  T=160 D=1  FM 139 wave 3 PSG 7 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/18 Winer.mub
+   48.1%   11963 /  24868 T  T=170 D=1  FM 113 wave 4 PSG 9 SCC 0 wn 0  PC98/Black_Bird_Toritachi_no_Tooboe/07 Digital Beast.mub
+   43.9%   16361 /  37302 T  T=127 D=2  FM 151 wave 12 PSG 8 SCC 0 wn 1  MegaDrive/Shinobi3/20 - My Dear D.mub
+   43.4%   16303 /  37591 T  T=126 D=2  FM 114 wave 12 PSG 0 SCC 38 wn 1  X68000/Akumajou_Dracula/18 Mother Earth (Ending).mub
+   42.7%   16781 /  39326 T  T=120 D=2  FM 109 wave 7 PSG 0 SCC 72 wn 1  Arcade/HauntedCastle_AkumajouDracula/05 Cross Your Heart (Stage 1 - Graveyard BGM).mub
+   41.5%   18471 /  44531 T  T=102 D=1  FM 180 wave 12 PSG 0 SCC 0 wn 1  X68000/Genocide2/41 Unused 02.mub
+   40.3%   15166 /  37591 T  T=126 D=2  FM 159 wave 4 PSG 0 SCC 0 wn 1  X68000/DetanaTwinbee/06 Gift of The Wind (Stage 1 BGM).mub
+   40.0%   12842 /  32097 T  T=145 D=1  FM 129 wave 7 PSG 5 SCC 0 wn 1  YuzoKoshiro/BOSCONIAN_YK2_MML/bos010.mub
+   40.0%   13179 /  32964 T  T=142 D=1  FM 100 wave 20 PSG 14 SCC 0 wn 2  PC98/Black_Bird_Toritachi_no_Tooboe/19 Restoration Eimi.mub

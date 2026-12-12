@@ -1,0 +1,21 @@
+  261.0 T   72.91 us  tick that plays a frame: prologue + E0h + its end (no reference open)
+  198.0 T   55.31 us  write group header, FM bank 0 (then 68 a pair)
+   68.0 T   19.00 us    one pair of FM bank 0
+  198.0 T   55.31 us  write group header, FM bank 1 (then 68 a pair)
+   68.0 T   19.00 us    one pair of FM bank 1
+  198.0 T   55.31 us  write group header, wave (not a wave number) (then 153 a pair)
+  153.0 T   42.74 us    one pair of wave (not a wave number)
+  198.0 T   55.31 us  write group header, PSG (then 68 a pair)
+   68.0 T   19.00 us    one pair of PSG
+  198.0 T   55.31 us  write group header, SCC (9800h) (then 86 a pair)
+   86.0 T   24.03 us    one pair of SCC (9800h)
+  198.0 T   55.31 us  write group header, SCC, frequency (A0h -> 9880h) (then 118 a pair)
+  118.0 T   32.97 us    one pair of SCC, frequency (A0h -> 9880h)
+   60.0 T   16.76 us    one pair of SCC+ (B800h)
+  994.0 T  277.69 us  wave number, then another wave write: the LD wait
+    7.0 T    1.96 us  F0h nn instead of E0h
+  211.0 T   58.95 us  F4h tt dd
+  263.0 T   73.47 us  F5h (next segment)
+  840.0 T  234.67 us  F1h with one unit: the call, and the return at its frame end
+  207.0 T   57.83 us  interrupt that ends in a tick with nothing to play (D = 1)
+   93.0 T   25.98 us  interrupt that only counts D down
