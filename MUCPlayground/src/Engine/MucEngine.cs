@@ -355,15 +355,59 @@ public sealed class MucPlayer
     public string ChipList { get; private set; } = "";
     public string Title { get; private set; } = "";
     public string Composer { get; private set; } = "";
-    public int LoopCount => native != null ? (int)Math.Min(int.MaxValue, native.LoopCounter)
+    public int LoopCount => opl4 != null && driver == null && native == null ? opl4.Loops : native != null ? (int)Math.Min(int.MaxValue, native.LoopCounter)
         : driver == null ? 0 : Math.Max(0, driver.GetNowLoopCounter());
 
     // Plays a fresh compile. With trace on, the driver is given the compiler's own data
     // (identical bytes) so it can report source positions in Trace.
-    public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true)
-        => Start(compiled.PlayMub ?? compiled.Mub, openFile, trace ? compiled.Data : null);
+    // opl4: a #opl4 song. It sounds as its stream MUB does, on an OPL4, the PSG and an SCC, while
+    // the driver runs beside it for the source positions.
+    public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false)
+    {
+        byte[] mub = compiled.PlayMub ?? compiled.Mub;
+        if (!Start(mub, openFile, trace ? compiled.Data : null)) return false;
+        return !opl4 || StartOpl4(mub, openFile);
+    }
 
     public bool Start(byte[] mub, Func<string, Stream> openFile) => Start(mub, openFile, null);
+
+    // ---- #opl4 ---------------------------------------------------------------------------------
+    // The stream being played (Opl4Play.cs): alone (a .mub that is a stream), or beside the song's
+    // own driver, whose chips then stay silent.
+    Opl4Playback opl4;
+    public bool Opl4 => opl4 != null;
+    // It plays drum tones of the OPL4's ROM, and there is none (MucEngine.Opl4Rom).
+    public bool Opl4RomMissing => opl4 != null && opl4.RomTones && !opl4.HasRom;
+    public bool Opl4RomTones => opl4 != null && opl4.RomTones;
+
+    bool StartOpl4(byte[] mub, Func<string, Stream> openFile)
+    {
+        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline);
+        if (stream == null) { Fail(error ?? "#opl4: the song cannot be converted."); return false; }
+        return UseOpl4(stream, timeline);
+    }
+
+    // How much of a #opl4 song that neither repeats nor ends is converted to be played.
+    const int Opl4Seconds = 1800;
+
+    bool UseOpl4(byte[] stream, Opl4Mub.Timeline timeline)
+    {
+        Opl4Playback p;
+        try { p = Opl4Playback.Open(stream, timeline, out string error); if (p == null) { Fail(error); return false; } }
+        catch (Exception e) { Fail(e.Message); return false; }
+        opl4 = p;
+        try { ChipLevels.Apply(p.Mds); } catch { }   // chip-levels.js, as for a VGM file
+        // The channel view and the oscilloscope show the chips that sound.
+        ChipLog.Clear();
+        p.Log = (command, port, address, value) => { if (vgm == null) { ChipLog.Add((int)frame); ChipLog.Add(command << 24 | (port & 0xff) << 16 | (address & 0xff) << 8 | (value & 0xff)); } };
+        Chips = (driver != null || native != null ? "#opl4: " : "") + p.Chips;
+        ChipList = p.ChipList;
+        visChips.Clear();
+        scope = new ChannelScope();
+        try { if (p.Ay != null) scope.AddAy8910(p.Ay); if (p.Scc != null) scope.AddScc(p.Scc); } catch { }
+        if (driver == null && native == null) { Title = p.Title; Composer = p.Composer; }
+        return true;
+    }
 
     bool Start(byte[] mub, Func<string, Stream> openFile, MmlDatum[] traced)
     {
@@ -371,12 +415,15 @@ public sealed class MucPlayer
         Stopped = false;
         Error = "";
         frame = 0;
+        opl4 = null;
         if (Opl4Mub.IsStream(mub))
         {
-            // A #opl4 song's MUB is a register stream for the OPL4 and the PSG, not a score this driver plays.
-            Error = "This .mub is a #opl4 register stream (msPs) for an MSX with an OPL4. It cannot be played here yet: save the song as .vgm to hear what it plays.";
-            Stopped = true;
-            return false;
+            // A #opl4 song's MUB: the register stream itself is played.
+            Trace.Clear(); lastPosition.Clear(); ChipLog.Clear(); VisLog.Clear(); visChips.Clear();
+            native?.Dispose();
+            native = null; packed = null; driver = null; mds = null; msx = null; mapper = null;
+            scope = null; opllChip = null; psgChip = null; sccChip = null;
+            return UseOpl4(mub, null);
         }
         Trace.Clear();
         lastPosition.Clear();
@@ -575,6 +622,7 @@ public sealed class MucPlayer
     // Interleaved stereo 16-bit; count is the number of shorts (two per frame).
     public int Render(short[] buffer, int offset, int count)
     {
+        if (opl4 != null) return opl4.Mds.Update(buffer, offset, count, OneFrame);
         if (mds == null) return 0;
         if (vgm != null || visChips.Count == 0) return mds.Update(buffer, offset, count, OneFrame);
         // In slices, so the level meters are sampled about every 12 ms.
@@ -612,7 +660,22 @@ public sealed class MucPlayer
 
     void OneFrame()
     {
-        if (Stopped || (driver == null && native == null)) return;
+        if (Stopped) return;
+        if (driver == null && native == null)
+        {
+            // a stream on its own
+            if (opl4 == null) return;
+            try
+            {
+                speedDue += Speed;
+                while (speedDue >= 1 && !opl4.Ended) { speedDue -= 1; opl4.Step(); }
+                if (ScopeOn) scope?.Capture(frame);
+                frame++;
+                if (opl4.Ended) { opl4.Silence(); Stopped = true; }
+            }
+            catch (Exception e) { Fail(e.Message); }
+            return;
+        }
         try
         {
             speedDue += vgm != null ? 1 : Speed;
@@ -620,6 +683,7 @@ public sealed class MucPlayer
             {
                 speedDue -= 1;
                 if (native != null) native.AdvanceSample(); else driver.Rendering();
+                opl4?.Step();
                 if (Status < 1) break;
             }
             // Ticks counts the ticks played: tick n of the score has just played when it becomes n + 1.
@@ -630,7 +694,7 @@ public sealed class MucPlayer
             }
             if (ScopeOn && vgm == null) scope?.Capture(frame);
             frame++;
-            if (Status < 1) { Silence(); Stopped = true; }
+            if (Status < 1) { opl4?.Silence(); Silence(); Stopped = true; }
         }
         catch (Exception e)
         {
@@ -640,8 +704,9 @@ public sealed class MucPlayer
 
     public void Stop()
     {
+        opl4?.Silence();
         if (native != null) { native.Dispose(); Stopped = true; return; }
-        if (driver == null) return;
+        if (driver == null) { if (opl4 != null) Stopped = true; return; }
         try { driver.MusicSTOP(); } catch { }
         Silence();
         Stopped = true;
@@ -650,6 +715,7 @@ public sealed class MucPlayer
     void Fail(string message)
     {
         Error = message;
+        opl4?.Silence();
         Silence();
         Stopped = true;
     }
@@ -794,7 +860,7 @@ public sealed class MucPlayer
 
     void Log(int command, int port, int address, int value)
     {
-        if (vgm != null) return;
+        if (vgm != null || opl4 != null) return;        // (#opl4: the log is the stream's chips')
         ChipLog.Add((int)frame);
         ChipLog.Add(command << 24 | (port & 0xff) << 16 | (address & 0xff) << 8 | (value & 0xff));
     }

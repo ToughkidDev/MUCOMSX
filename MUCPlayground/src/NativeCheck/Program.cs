@@ -12,12 +12,23 @@ Stream Open(string name)
 }
 
 var sw = Stopwatch.StartNew();
-CompileResult r = MucEngine.Compile(File.ReadAllBytes(path), Open, traceMsx: true);
-Console.WriteLine($"compile {sw.ElapsedMilliseconds} ms, ok={r.Ok}, mub={r.Mub?.Length}");
-foreach (var e in r.Errors) Console.WriteLine($"  error [{e.Code}] {e.Row}:{e.Col} {e.Text}");
-foreach (var w in r.Warnings) Console.WriteLine($"  warn  [{w.Code}] {w.Row}:{w.Col} {w.Text}");
-if (!r.Ok) return 1;
+// A .mub is played as the page plays an opened file (a #opl4 stream MUB too).
+bool mubFile = path.EndsWith(".mub", StringComparison.OrdinalIgnoreCase);
+CompileResult r = mubFile ? new CompileResult { Mub = File.ReadAllBytes(path) } : MucEngine.Compile(File.ReadAllBytes(path), Open, traceMsx: true);
+if (!mubFile)
+{
+    Console.WriteLine($"compile {sw.ElapsedMilliseconds} ms, ok={r.Ok}, mub={r.Mub?.Length}");
+    foreach (var e in r.Errors) Console.WriteLine($"  error [{e.Code}] {e.Row}:{e.Col} {e.Text}");
+    foreach (var w in r.Warnings) Console.WriteLine($"  warn  [{w.Code}] {w.Row}:{w.Col} {w.Text}");
+    if (!r.Ok) return 1;
+}
 if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.WriteAllBytes(mubPath, r.Mub);
+// OPL4_ROM=file: the OPL4's sample ROM; OPL4_PLAY=1: the song is played as its #opl4 stream sounds;
+// OPL4_PLAY_MUTE=bits: stream ports left out (1 FM, 4 wave, 8 PSG, 128 SCC); OPL4_PLAY_LEVEL=a,b,c: the level offsets of its OPL4, PSG and SCC (0.5 dB units).
+if (Environment.GetEnvironmentVariable("OPL4_ROM") is string romPath) MucEngine.Opl4Rom = File.ReadAllBytes(romPath);
+if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_PLAY_MUTE"), out int playMute)) Opl4Playback.MutePorts = playMute;
+if (Environment.GetEnvironmentVariable("OPL4_PLAY_LEVEL") is string playLevel) Opl4Playback.LevelOffset = playLevel.Split(',').Select(int.Parse).ToArray();
+bool opl4Play = Environment.GetEnvironmentVariable("OPL4_PLAY") != null;
 // OPL4_MUB=file: the song as the #opl4 stream MUB (msPs), whether or not it has the tag;
 // OPL4_VGM=file: that stream played back into a VGM.
 if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
@@ -66,7 +77,7 @@ if (Environment.GetEnvironmentVariable("CHVOL") is string chvol)
         if (ChannelMixer.TryParse(fields[0], out var c)) player.Mixer.SetVolume(c, int.Parse(fields[1]), int.Parse(fields[2]), int.Parse(fields[3]));
     }
 player.ScopeOn = Environment.GetEnvironmentVariable("SCOPE") != null;
-if (!player.Start(r, Open, Environment.GetEnvironmentVariable("NO_TRACE") == null)) { Console.WriteLine("start failed: " + player.Error); return 1; }
+if (!(mubFile ? player.Start(r.Mub, Open) : player.Start(r, Open, Environment.GetEnvironmentVariable("NO_TRACE") == null, opl4Play))) { Console.WriteLine("start failed: " + player.Error); return 1; }
 Console.WriteLine($"chips: {player.Chips}  title: {player.Title}");
 
 sw.Restart();

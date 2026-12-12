@@ -12,15 +12,28 @@ import { loadOpl4Rom } from './opl4-rom.js';
 const VGM_ENGINE = new URL(import.meta.url).searchParams.get('engine') === 'vgm';
 const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';
 
-// The VGM engine's OPL4 sample ROM when you have not opened your own yrw801.rom: the free
-// GM-compatible wave set (opl4/opl4-gm-free.rom, made from FluidR3Mono; see opl4/README.md).
-// Fetched as the engine starts; the browser caches it.
-const freeOpl4Rom = VGM_ENGINE
-  ? fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
-  : Promise.resolve(null);
+// The OPL4 sample ROM when you have not opened your own yrw801.rom: the free GM-compatible
+// wave set (opl4/opl4-gm-free.rom, made from FluidR3Mono; see opl4/README.md). The VGM engine
+// fetches it as it starts; the MUC engine when it first plays a #opl4 song or a #opl4 stream
+// MUB (wantOpl4Rom). The browser caches it.
+let freeOpl4Rom = null;
+function fetchFreeOpl4Rom() {
+  freeOpl4Rom ??= fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  return freeOpl4Rom;
+}
+if (VGM_ENGINE) fetchFreeOpl4Rom();
 async function useFreeOpl4Rom() {
-  const rom = await freeOpl4Rom;
+  const rom = await fetchFreeOpl4Rom();
   if (rom && E?.SetOpl4Rom) E.SetOpl4Rom(new Uint8Array(rom.slice(0)));
+}
+// MUC engine: before a #opl4 song (text) or a stream MUB (data) starts, the ROM its drum
+// tones are read from. False when playback was stopped or restarted while it was fetched.
+const NO_BYTES = new Uint8Array(0);
+async function wantOpl4Rom(text, data) {
+  if (VGM_ENGINE || !E.WantsOpl4Rom || !E.WantsOpl4Rom(text || '', data || NO_BYTES)) return true;
+  const mine = session;
+  await useFreeOpl4Rom();
+  return mine === session;
 }
 
 const SAMPLE_RATE = 44100;
@@ -49,7 +62,7 @@ async function boot(language) {
   if (E.SetOpl4Rom) {
     const rom = await loadOpl4Rom();
     if (rom) E.SetOpl4Rom(new Uint8Array(rom.data));
-    else await useFreeOpl4Rom();
+    else if (VGM_ENGINE) await useFreeOpl4Rom();
   }
   postMessage({ type: 'ready' });
 }
@@ -223,7 +236,7 @@ onmessage = async (event) => {
         break;
       case 'opl4Rom':   // opened or removed on the page: songs started after this use it
         if (m.data && m.data.byteLength) E.SetOpl4Rom?.(new Uint8Array(m.data));
-        else { E.SetOpl4Rom?.(new Uint8Array(0)); await useFreeOpl4Rom(); }
+        else { E.SetOpl4Rom?.(new Uint8Array(0)); if (VGM_ENGINE) await useFreeOpl4Rom(); }
         break;
       case 'compile': {
         stopPlayback();
@@ -231,13 +244,13 @@ onmessage = async (event) => {
         const result = JSON.parse(E.Compile(m.text));
         result.ms = Math.round(performance.now() - t);
         postMessage({ type: 'compiled', result, play: m.play });
-        if (result.ok && m.play) play(session, () => E.Start());
+        if (result.ok && m.play && await wantOpl4Rom(m.text, null)) play(session, () => E.Start());
         break;
       }
       case 'playFile': {
         stopPlayback();
         const data = new Uint8Array(m.data);
-        play(session, () => E.StartFile(data));
+        if (await wantOpl4Rom('', data)) play(session, () => E.StartFile(data));
         break;
       }
       case 'scope':
@@ -263,14 +276,16 @@ onmessage = async (event) => {
         stopPlayback();
         const result = JSON.parse(E.Compile(m.text));
         if (!result.ok) { postMessage({ type: 'renderDone', id: m.id, error: (result.errors || []).map((x) => (x.code ? x.code + ' ' : '') + (x.text || x.message || '')).join('; ') || 'compile error' }); break; }
-        renderSong(m.id, () => E.Start(), m.maxSeconds || 600);
+        if (await wantOpl4Rom(m.text, null)) renderSong(m.id, () => E.Start(), m.maxSeconds || 600);
+        else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
       case 'renderFile': {
         // a .mub (this engine) or a .vgm / .vgz (the VGM engine) as PCM, as renderSong does a MUC
         stopPlayback();
         const data = new Uint8Array(m.data);
-        renderSong(m.id, () => E.StartFile(data), m.maxSeconds || 600);
+        if (await wantOpl4Rom('', data)) renderSong(m.id, () => E.StartFile(data), m.maxSeconds || 600);
+        else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
       case 'export': {

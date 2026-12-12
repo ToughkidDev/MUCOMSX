@@ -223,8 +223,9 @@ export class ChannelView {
     this.title.hidden = true;
   }
 
-  // chips: [{ type, id, clock }]; others: names of chips that have no panel.
-  async start(chips, others = [], vgmData = null) {
+  // chips: [{ type, id, clock }]; others: names of chips that have no panel; faders: false
+  // when the engine's channel volumes do not reach what is playing.
+  async start(chips, others = [], vgmData = null, faders = true) {
     const session = ++this.session;
     this.events = [];
     this.index = 0;
@@ -245,7 +246,7 @@ export class ChannelView {
     this.stack.innerHTML = '';
     this.panels = [];
     // VGM files play on MDPlayer's own player, which has no per-channel volume.
-    const mixable = !this.vgm && !!this.onVolume;
+    const mixable = faders && !this.vgm && !!this.onVolume;
     for (const p of loaded) {
       const chip = new p.Cls(p.clock);
       const fb = new FrameBuffer(images[p.Cls.plane]);

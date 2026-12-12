@@ -31,7 +31,7 @@ import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
 import { lineSnippet, playsSomething, partLine } from './line-play.js';
-import { ChannelView, SCALES, DEFAULT_SCALE, gunzipIfNeeded } from './chview/channel-view.js';
+import { ChannelView, PANELS, SCALES, DEFAULT_SCALE, gunzipIfNeeded } from './chview/channel-view.js';
 import { installTouchTaps } from './touch-tap.js';
 import { Playlist } from './playlist.js';
 import { ChannelKeys } from './channel-keys.js';
@@ -216,7 +216,7 @@ const T = {
     mubPcmCancelled: 'The .mub was not saved.',
     mubPcmZipped: (zipName, mub, file) => `Saved ${zipName}: ${mub} without the PCM bank, and ${file}. Keep the two files in the same folder.`,
     exported: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`, exportFailed: 'Could not export: ',
-    exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Playing here still uses the song's own chips; Save VGM gives what this MUB plays.`,
+    exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Play, and this MUB opened here, sound as it does.`,
     followPart: (p) => `Part ${p} and what it plays now. Click: while playing, the text follows this part; click again to follow every part`, hintSuggest: 'suggestions', fontSize: 'Text', fontSizeTip: 'Editor text size',
     uiSize: 'Menus', uiSizeTip: 'Size of the menus, buttons and panels (100–200%; a narrow window allows less)',
     browse: 'Samples…', samplesTitle: 'Samples on GitHub', refresh: 'Refresh', search: 'Search songs…',
@@ -409,7 +409,7 @@ const T = {
     mubPcmCancelled: '.mub를 저장하지 않았습니다.',
     mubPcmZipped: (zipName, mub, file) => `${zipName} 저장: PCM 뱅크를 뺀 ${mub}와 ${file}. 두 파일을 같은 폴더에 두세요.`,
     exported: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`, exportFailed: '내보내지 못했습니다: ',
-    exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 여기서 재생은 아직 곡의 원래 칩으로 하며, VGM 저장을 하면 이 MUB가 내는 소리를 들을 수 있습니다.`,
+    exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
     followPart: (p) => `${p} 파트와 지금 연주하는 내용. 클릭하면 재생 중 텍스트가 이 파트를 따라가고, 다시 클릭하면 모든 파트를 따라갑니다`, hintSuggest: '명령 제안', fontSize: '글자', fontSizeTip: '에디터 글자 크기',
     uiSize: '메뉴', uiSizeTip: '메뉴, 버튼, 패널의 크기 (100–200%, 좁은 창에서는 덜 커짐)',
     browse: '샘플…', samplesTitle: 'GitHub의 샘플', refresh: '새로 고침', search: '곡 검색…',
@@ -602,7 +602,7 @@ const T = {
     mubPcmCancelled: '.mubを保存しませんでした。',
     mubPcmZipped: (zipName, mub, file) => `${zipName}を保存: PCMバンクを除いた${mub}と${file}。2つのファイルを同じフォルダに置いてください。`,
     exported: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`, exportFailed: '書き出せませんでした: ',
-    exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。ここでの再生はまだ曲の元のチップで、VGM保存でこのMUBの音を聴けます。`,
+    exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
     followPart: (p) => `${p}パートと今演奏している内容。クリックすると再生中テキストがこのパートを追い、もう一度クリックで全パートを追います`, hintSuggest: 'コマンド候補', fontSize: '文字', fontSizeTip: 'エディタの文字サイズ',
     uiSize: 'メニュー', uiSizeTip: 'メニュー・ボタン・パネルの大きさ（100–200%、狭いウィンドウでは控えめ）',
     browse: 'サンプル…', samplesTitle: 'GitHubのサンプル', refresh: '再読み込み', search: '曲を検索…',
@@ -1606,7 +1606,7 @@ function kindOf(name, data) {
   if (/\.mgs$/i.test(name) || (magic.startsWith('MGS') && isMgs(new Uint8Array(data)))) return 'muc';
   if (/\.mdx$/i.test(name)) return 'muc';
   if (magic === 'Vgm ' || (b[0] === 0x1f && b[1] === 0x8b)) return 'vgm';
-  if (/^(MUB8|MUC8|muPb|msPb)$/.test(magic)) return 'mub';
+  if (/^(MUB8|MUC8|muPb|msPb|msPs)$/.test(magic)) return 'mub';
   if (/\.muc$/i.test(name)) return 'muc';
   if (/\.(vgm|vgz)$/i.test(name)) return 'vgm';
   if (/\.mub$/i.test(name)) return 'mub';
@@ -2352,7 +2352,8 @@ function onEngineMessage(m, source) {
       if (!playingName) setStatus(`${playingRows ? t('playingLines', ...playingRows) : t('playing')} · ${statusEl.textContent}`);
       // MucoMSX's MUBPLAY: a .mub whose #pcm file is not there plays without its ADPCM part
       if (m.info.missingPcm) setStatus(t('pcmNotFound', m.info.missingPcm), true);
-      if (!opl4Rom && /YMF278B|OPL4/i.test(m.info.chips || '')) setStatus(t('opl4RomFree'));
+      // (the MUC engine says whether a #opl4 song plays tones of the ROM; a VGM is not looked into)
+      if (!opl4Rom && (source === 'vgm' ? /YMF278B|OPL4/i.test(m.info.chips || '') : m.info.opl4RomTones)) setStatus(t('opl4RomFree'));
       if (ctx && ctx.state !== 'running') waitForClick();
       playing = true;
       updateLinePlay();
@@ -3730,7 +3731,11 @@ function startChannelView(m, source) {
   else {
     // The MUC engine names SCC+ in its description; the chip list says K051649 either way.
     const plus = /SCC\+/.test(m.info.chips || '');
-    channelView.start(parseChipList(m.info.chipList).map((c) => (c.type === 'K051649' && plus ? { ...c, label: 'K052539' } : c)));
+    const list = parseChipList(m.info.chipList);
+    // A #opl4 song or stream MUB plays on an OPL4 (no panel: named beside the others), and the
+    // faders, which are the song's own chips', do nothing to it.
+    channelView.start(list.map((c) => (c.type === 'K051649' && plus ? { ...c, label: 'K052539' } : c)),
+      list.filter((c) => !PANELS[c.type]).map((c) => c.type), null, !m.info.opl4);
   }
 }
 

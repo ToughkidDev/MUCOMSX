@@ -11,7 +11,7 @@ namespace MucPlayground;
 public static class Opl4Mub
 {
     public const int SegmentSize = 16384, HeaderSize = 64, MaxDepth = 4;
-    const double TimerUnit = 2736.0 / 33868800;             // the OPL4's FM timer 1 counts in steps of 80.78 us
+    public const double TimerUnit = 2736.0 / 33868800;             // the OPL4's FM timer 1 counts in steps of 80.78 us
 
     // A line that starts with #opl4 (the tag takes no value).
     public static bool HasTag(string text)
@@ -35,10 +35,22 @@ public static class Opl4Mub
         reg = (256 - count) & 255;
     }
 
+    // When the song's own driver wrote what each tick of its stream holds: samples (44100 Hz) from
+    // the start. A stream played on these times runs beside the driver (the stream's own ticks
+    // are the OPL4 timer's, a fraction of a percent off).
+    public sealed class Timeline
+    {
+        public long[] TickAt;           // by tick; ticks past its end are at End
+        public long LoopAt = -1, End;   // where the second pass starts, and where the log ends
+    }
+
     // mub: the song compiled as usual. Null and an error when it cannot be played.
     public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info)
+        => Build(mub, openFile, maxSeconds, out error, out info, out _);
+
+    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline)
     {
-        info = "";
+        info = ""; timeline = null;
         // The chips the song plays on show in a short run already.
         byte[] log = MucPlayer.ExportVgm(mub, openFile, 1, out error);
         if (log == null) return null;
@@ -50,8 +62,9 @@ public static class Opl4Mub
         log = MucPlayer.ExportVgm(mub, openFile, maxSeconds, out error);
         if (log == null) return null;
         bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
-        List<Opl4Converter.Tick> ticks = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks);
+        List<Opl4Converter.Tick> ticks = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks, out long loopAt, out long end);
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
+        timeline = new Timeline { TickAt = ticks.Select(t => t.At).ToArray(), LoopAt = loopAt, End = end };
         Opl4Converter cv = new();
         List<int> restore = cv.Run(ticks, loopTick);
 
@@ -307,7 +320,28 @@ public static class Opl4Mub
         return -1;
     }
 
-    // The stream as a VGM for a YMF278B and an AY-3-8910: what the MUB holds, to listen to.
+    // A stream SCC register as the VGM's (and this engine's) port and address: waveform (SCC+: its
+    // own five), frequency, volume, enable, deformation.
+    public static void SccPort(int reg, bool plus, out int port, out int addr)
+    {
+        port = reg < 0xA0 ? plus ? 4 : 0 : reg < 0xAA ? 1 : reg < 0xAF ? 2 : reg == 0xAF ? 3 : 5;
+        addr = reg < 0xA0 ? reg : reg < 0xAA ? reg - 0xA0 : reg < 0xAF ? reg - 0xAA : 0;
+    }
+
+    public static void Tags(byte[] d, out string title, out string composer)
+    {
+        title = ""; composer = "";
+        int tagAt = BitConverter.ToInt32(d, 0x28), tagSize = BitConverter.ToInt32(d, 0x2C);
+        if (tagAt <= 0 || tagSize <= 0 || tagAt + tagSize > d.Length) return;
+        foreach (string line in MucEngine.ShiftJis.GetString(d, tagAt, tagSize).Split('\n'))
+        {
+            string t = line.Trim('\r', ' ', '\0');
+            if (t.StartsWith("#title ", StringComparison.OrdinalIgnoreCase)) title = t[7..].Trim();
+            if (t.StartsWith("#composer ", StringComparison.OrdinalIgnoreCase)) composer = t[10..].Trim();
+        }
+    }
+
+    // The stream as a VGM for a YMF278B, an AY-3-8910 and an SCC: what the MUB holds, to listen to.
     public static byte[] ToVgm(byte[] d, out string error)
     {
         MemoryStream body = new();
@@ -333,8 +367,7 @@ public static class Opl4Mub
             else if (port == 7)
             {
                 // back to the VGM's ports: SCC+ waveform, frequency, volume, enable, deformation
-                int vport = reg < 0xA0 ? 4 : reg < 0xAA ? 1 : reg < 0xAF ? 2 : reg == 0xAF ? 3 : 5;
-                int addr = reg < 0xA0 ? reg : reg < 0xAA ? reg - 0xA0 : reg < 0xAF ? reg - 0xAA : 0;
+                SccPort(reg, (d[0x08] & 8) != 0, out int vport, out int addr);
                 body.Write(new[] { (byte)0xD2, (byte)vport, (byte)addr, (byte)val });
             }
         }, (tick, reg, div) => { WaitTo(tick); perTick = (256 - reg) * div * TimerUnit * 44100; },
@@ -343,15 +376,7 @@ public static class Opl4Mub
         WaitTo(ticks);
         body.WriteByte(0x66);
 
-        string title = "", composer = "";
-        int tagAt = BitConverter.ToInt32(d, 0x28), tagSize = BitConverter.ToInt32(d, 0x2C);
-        if (tagAt > 0 && tagSize > 0)
-            foreach (string line in MucEngine.ShiftJis.GetString(d, tagAt, tagSize).Split('\n'))
-            {
-                string t = line.Trim('\r', ' ', '\0');
-                if (t.StartsWith("#title ", StringComparison.OrdinalIgnoreCase)) title = t[7..].Trim();
-                if (t.StartsWith("#composer ", StringComparison.OrdinalIgnoreCase)) composer = t[10..].Trim();
-            }
+        Tags(d, out string title, out string composer);
         MemoryStream text = new();
         foreach (string f in new[] { title, title, "", "", "MSX (MoonSound)", "", composer, composer, "", "MUCPlayground", "" })
         {

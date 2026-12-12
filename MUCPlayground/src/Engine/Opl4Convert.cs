@@ -25,7 +25,8 @@ public sealed class Opl4Converter
     {
         public List<int> In = new();
         public List<int> Out = new();       // stream port << 16 | register << 8 | value
-        public double Period = -1;          // seconds a tick lasts from this tick on, when it changed
+        public double Period = -1;
+        public long At;                 // the sample (44100 Hz) the tick's writes happened at          // seconds a tick lasts from this tick on, when it changed
     }
 
     public const int PortFm0 = 0, PortFm1 = 1, PortWave = 2, PortPsg = 3, PortScc = 7;
@@ -887,31 +888,39 @@ public sealed class Opl4Converter
     // ---- the chip log (the engine's VGM export) as ticks ------------------------------------------
     // The driver runs once per YM2608 Timer-B period, or once per frame when the song has no
     // YM2608; every write carries the sample it happened at.
-    public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks)
+    public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks) => ReadLog(vgm, out loopTick, out endTicks, out _, out _);
+
+    // loopAt: the sample the second pass starts at (-1: none); end: the sample the log ends at.
+    public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks, out long loopAt, out long end)
     {
-        List<Tick> ticks = new(); int loopAt = -1; endTicks = 1;
+        List<Tick> ticks = new(); int loopIndex = -1; endTicks = 1;
         int total = BitConverter.ToInt32(vgm, 0x18), loopOff = BitConverter.ToInt32(vgm, 0x1C), gd3 = BitConverter.ToInt32(vgm, 0x14);
-        int end = gd3 != 0 ? 0x14 + gd3 : vgm.Length, lo = loopOff != 0 ? 0x1C + loopOff : -1;
+        int stop = gd3 != 0 ? 0x14 + gd3 : vgm.Length, lo = loopOff != 0 ? 0x1C + loopOff : -1;
         bool timed = BitConverter.ToUInt32(vgm, 0x48) != 0;
         int p = 0x34 + BitConverter.ToInt32(vgm, 0x34);
         long t = 0, last = 0, loopT = -1; int nb = 0; Tick cur = null;
         double Period() => (timed ? (256 - nb) * TimerBUnit : VsyncPeriod) * 44100;
         void Add(int w)
         {
-            if (cur == null) { cur = new Tick(); ticks.Add(cur); last = t; }
+            if (cur == null) { cur = new Tick { At = t }; ticks.Add(cur); last = t; }
             else if (t != last)
             {
                 int gap = (int)Math.Round((t - last) / Period());
                 if (gap >= 1)
                 {
-                    if (loopT >= 0 && loopAt < 0) loopAt = ticks.Count;
-                    for (int i = 1; i < gap; i++) ticks.Add(new Tick());
-                    cur = new Tick(); ticks.Add(cur); last = t;
+                    for (int i = 1; i < gap; i++)
+                    {
+                        long between = last + (long)Math.Round(i * Period());
+                        if (loopT >= 0 && loopIndex < 0 && between >= loopT) loopIndex = ticks.Count;
+                        ticks.Add(new Tick { At = between });
+                    }
+                    if (loopT >= 0 && loopIndex < 0) loopIndex = ticks.Count;
+                    cur = new Tick { At = t }; ticks.Add(cur); last = t;
                 }
             }
             cur.In.Add(w);
         }
-        while (p < end)
+        while (p < stop)
         {
             if (p == lo) loopT = t;
             int c = vgm[p];
@@ -935,7 +944,8 @@ public sealed class Opl4Converter
             else break;
         }
         if (cur != null) endTicks = Math.Max(1, (int)Math.Round((total - last) / Period()));
-        loopTick = loopAt >= ticks.Count ? -1 : loopAt;
+        loopTick = loopIndex >= ticks.Count ? -1 : loopIndex;
+        loopAt = loopTick >= 0 ? loopT : -1; end = Math.Max(total, ticks.Count > 0 ? ticks[^1].At + 1 : 0);
         if (!timed && ticks.Count > 0) ticks[0].Period = VsyncPeriod;
         return ticks;
     }

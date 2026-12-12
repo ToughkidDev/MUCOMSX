@@ -69,8 +69,18 @@ public static partial class Interop
         player = null;
         CompileResult r = MucEngine.Compile(MucEngine.ShiftJis.GetBytes(text ?? ""), Open, traceMsx: true);
         compiled = r.Ok ? r : null;
+        compiledOpl4 = r.Ok && Opl4Mub.HasTag(text);
         return Describe(r, text);
     }
+
+    // The compiled song has #opl4: it is played as its stream MUB sounds (MucPlayer.Start).
+    static bool compiledOpl4;
+
+    // Whether playing this needs the OPL4's sample ROM set first (SetOpl4Rom): a MUC text with
+    // #opl4, or a stream MUB. (Only songs with ROM drum tones read it, known once converted.)
+    [JSExport]
+    public static bool WantsOpl4Rom(string text, byte[] file)
+        => MucEngine.Opl4Rom == null && (file != null && file.Length > 0 ? Opl4Mub.IsStream(file) : Opl4Mub.HasTag(text ?? ""));
 
     // Compiles for errors and warnings only, while typing. Leaves the playing song alone.
     [JSExport]
@@ -123,6 +133,9 @@ public static partial class Interop
             w.WriteString("title", player.Title);
             w.WriteString("composer", player.Composer);
             w.WriteString("missingPcm", ok ? player.Notice : "");
+            w.WriteBoolean("opl4", ok && player.Opl4);
+            w.WriteBoolean("opl4RomTones", ok && player.Opl4RomTones);
+            w.WriteBoolean("opl4RomMissing", ok && player.Opl4RomMissing);
         });
     }
 
@@ -131,7 +144,7 @@ public static partial class Interop
     {
         player = new MucPlayer { Speed = speed, ScopeOn = scopeOn };
         ApplyChannelVolumes(player);
-        bool ok = compiled != null && player.Start(compiled, Open);
+        bool ok = compiled != null && player.Start(compiled, Open, true, compiledOpl4);
         return Json(w =>
         {
             w.WriteBoolean("ok", ok);
@@ -142,6 +155,9 @@ public static partial class Interop
             w.WriteString("title", player.Title);
             w.WriteString("composer", player.Composer);
             w.WriteString("missingPcm", ok ? player.Notice : "");
+            w.WriteBoolean("opl4", ok && player.Opl4);
+            w.WriteBoolean("opl4RomTones", ok && player.Opl4RomTones);
+            w.WriteBoolean("opl4RomMissing", ok && player.Opl4RomMissing);
         });
     }
 
@@ -293,7 +309,9 @@ public static partial class Interop
     [JSExport]
     public static byte[] ExportVgmFile(byte[] mub, int maxSeconds)
     {
-        byte[] vgm = MucPlayer.ExportVgm(mub, Open, maxSeconds, out string error);
+        string error;
+        // (a #opl4 stream MUB: what it plays)
+        byte[] vgm = Opl4Mub.IsStream(mub) ? Opl4Mub.ToVgm(mub, out error) : MucPlayer.ExportVgm(mub, Open, maxSeconds, out error);
         exportError = error ?? "";
         return vgm;
     }
