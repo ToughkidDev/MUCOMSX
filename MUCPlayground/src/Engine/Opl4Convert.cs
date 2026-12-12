@@ -208,6 +208,11 @@ public sealed class Opl4Converter
         }
         o = new List<int>();
         if (atLoop != null) Restore(atLoop);
+        // The PSG and the SCC are written only when they sound: their header bits (chips 2, 5) then
+        // say whether the stream writes to them at all, and a song that only sets one up stays off it.
+        bool Silent(int w) => (w >> 16) switch { PortPsg => !UsesPsg, PortScc => !UsesScc, _ => false };
+        foreach (Tick t in ticks) t.Out.RemoveAll(Silent);
+        o.RemoveAll(Silent);
         return o;
     }
 
