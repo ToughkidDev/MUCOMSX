@@ -29,6 +29,15 @@ if (Environment.GetEnvironmentVariable("OPL4_ROM") is string romPath) MucEngine.
 if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_PLAY_MUTE"), out int playMute)) Opl4Playback.MutePorts = playMute;
 if (Environment.GetEnvironmentVariable("OPL4_PLAY_LEVEL") is string playLevel) Opl4Playback.LevelOffset = playLevel.Split(',').Select(int.Parse).ToArray();
 bool opl4Play = Environment.GetEnvironmentVariable("OPL4_PLAY") != null;
+// The chip levels the page uses (MUCPlayground/chip-levels.js), or CHIP_LEVELS="YM2608 SSG=-4;…"
+// ("" for none), so a render here sounds as in the browser.
+{
+    string levelsFile = Path.Combine(AppContext.BaseDirectory, "chip-levels.js");
+    string spec = Environment.GetEnvironmentVariable("CHIP_LEVELS") ?? (File.Exists(levelsFile)
+        ? string.Join(";", System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(levelsFile), @"^\s*'([^']+)'\s*:\s*(-?\d+)", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value + "=" + m.Groups[2].Value))
+        : "");
+    Console.WriteLine("chip levels: " + (ChipLevels.Set(spec) is var taken && taken != "" ? taken : "none"));
+}
 // OPL4_MUB=file: the song as the #opl4 stream MUB (msPs), whether or not it has the tag;
 // OPL4_VGM=file: that stream played back into a VGM.
 if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
@@ -58,15 +67,6 @@ if (Environment.GetEnvironmentVariable("VGM_OUT") is string vgmPath)
     if (vgm != null) File.WriteAllBytes(vgmPath, vgm);
 }
 
-// The chip levels the page uses (MUCPlayground/chip-levels.js), or CHIP_LEVELS="YM2608 SSG=-4;…"
-// ("" for none), so a render here sounds as in the browser.
-{
-    string levelsFile = Path.Combine(AppContext.BaseDirectory, "chip-levels.js");
-    string spec = Environment.GetEnvironmentVariable("CHIP_LEVELS") ?? (File.Exists(levelsFile)
-        ? string.Join(";", System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(levelsFile), @"^\s*'([^']+)'\s*:\s*(-?\d+)", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value + "=" + m.Groups[2].Value))
-        : "");
-    Console.WriteLine("chip levels: " + (ChipLevels.Set(spec) is var taken && taken != "" ? taken : "none"));
-}
 MucPlayer player = new();
 if (Environment.GetEnvironmentVariable("SPEED") is string speedText) player.Speed = double.Parse(speedText);
 // CHVOL=YM2608:0:0:-192,AY8910:0:1:-24 (chip:id:channel:volume, MDPlayer's mixer units of 0.5 dB, -192 off)
@@ -74,7 +74,7 @@ if (Environment.GetEnvironmentVariable("CHVOL") is string chvol)
     foreach (string item in chvol.Split(',', StringSplitOptions.RemoveEmptyEntries))
     {
         string[] fields = item.Split(':');
-        if (ChannelMixer.TryParse(fields[0], out var c)) player.Mixer.SetVolume(c, int.Parse(fields[1]), int.Parse(fields[2]), int.Parse(fields[3]));
+        if (ChannelMixer.TryParse(fields[0], out var c)) player.SetChannelVolume(c, int.Parse(fields[1]), int.Parse(fields[2]), int.Parse(fields[3]));
     }
 player.ScopeOn = Environment.GetEnvironmentVariable("SCOPE") != null;
 if (!(mubFile ? player.Start(r.Mub, Open) : player.Start(r, Open, Environment.GetEnvironmentVariable("NO_TRACE") == null, opl4Play))) { Console.WriteLine("start failed: " + player.Error); return 1; }

@@ -6,7 +6,8 @@
 // the song as written, 35/43 of the way along as frmMixer2 splits its travel): from -32
 // (-16 dB) to +20 (+10 dB), and below -32 OFF (-192 for the engine). Dragging rests at 0 for
 // a couple of pixels; the small key right of each fader puts it back to 0. The engine
-// applies the faders to the registers the song writes.
+// applies the faders to the registers the song writes (for a #opl4 song or a stream MUB, to
+// the registers of the OPL4, the PSG and the SCC it plays on).
 
 import { images } from './draw.js';
 
@@ -30,6 +31,10 @@ export const ROWS = {
   YM2413: [...range(9, (c) => [8 + c * 8, c, '']), ...['BD', 'SD', 'TOM', 'CYM', 'HH'].map((l, i) => [80 + i * 8, 9 + i, l])],
   AY8910: range(3, (c) => [8 + c * 8, c, '']),
   K051649: range(5, (c) => [8 + c * 8, c, '']),
+  // The panel's FM rows are in pair order (1 4 2 5 3 6 7 8 9, then the second register port);
+  // the engine counts FM 1-18 as 0-17, and the 24 wave channels after them.
+  YMF278B: [...range(18, (r) => [8 + r * 8, Math.floor(r / 9) * 9 + [0, 3, 1, 4, 2, 5, 6, 7, 8][r % 9], '']),
+    ...range(24, (n) => [160 + n * 8, 18 + n, ''])],
 };
 
 // rFader's vertical tiles, turned clockwise once (as MixerVisualizer blits them).

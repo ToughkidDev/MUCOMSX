@@ -102,6 +102,8 @@ public sealed class Opl4Converter
 
     // MSX-MUSIC (YM2413)
     readonly int[] lreg = new int[0x40];
+    // The OPL4 FM channels (1-18, as the channel view numbers them) the YM2413 plays on (7-9: its rhythm).
+    public string OpllChannels => string.Join(" ", oplOf.Where(x => x >= 0).Select(x => (x >> 4) * 9 + (x & 15) + 1).Concat(opllRhythm ? new[] { 7, 8, 9 } : new int[0]).OrderBy(x => x));
     readonly int[] oplOf = { -1, -1, -1, -1, -1, -1, -1, -1, -1 };  // its channel -> bank << 4 | OPL channel
     bool opllRhythm;
     // What the song uses (found before converting): which chips' channels need an OPL channel.
@@ -113,6 +115,66 @@ public sealed class Opl4Converter
     readonly int[] scc = new int[0x100];
 
     public int Headroom { get; private set; }       // FM mixed down by this many 3 dB steps
+
+    // ---- the balance of the chips ------------------------------------------------------------
+    // The stream is to sound as the page plays the song, and the page plays a song's chips at
+    // the levels of chip-levels.js (ChipLevels): the YM2608's SSG 6 dB under its FM, and the
+    // MSX's own chips 10 dB down in a song that also plays the YM2608. The stream's chips have
+    // no such rule (it plays on an OPL4, a PSG and an SCC), so the levels go into what is
+    // written: how far the PSG (the SSG parts, or the MSX's PSG parts), the SCC and the YM2413
+    // stand under the YM2608's FM there, in dB.
+    // Besides, the YM2608's FM, converted, comes out 3 dB under the PSG and the SCC, register
+    // for register (measured on 13 songs of Samples/Muc, each part against the original's:
+    // SCC 2.0 to 3.7 dB, MSX PSG 3.0 and 3.1, SSG 2.9 to 3.9 and one 5.4), and the wave
+    // channels are set against that FM: in a song with a YM2608 the PSG, the SCC and the
+    // YM2413 come down by that as well.
+    const double FmUnder = 3.0;
+    // The song plays a YM2608 (its chip list has one).
+    public bool Opna;
+    double ssgDown, psgDown, sccDown, opllDown;     // dB, for this song
+    public string Balance { get; private set; } = "";
+    void SetBalance()
+    {
+        if (!Opna) return;
+        var playing = new[] { MDSound.MDSound.enmInstrumentType.YM2608, MDSound.MDSound.enmInstrumentType.YM2413,
+            MDSound.MDSound.enmInstrumentType.AY8910, MDSound.MDSound.enmInstrumentType.K051649 };
+        double L(MDSound.MDSound.enmInstrumentType kind, string part = "") => ChipLevels.Level(kind, part, playing) / 2.0;
+        double opna = L(MDSound.MDSound.enmInstrumentType.YM2608), fm = opna + L(MDSound.MDSound.enmInstrumentType.YM2608, "FM");
+        double Down(double level) => Math.Max(0, fm - level + FmUnder);
+        ssgDown = Down(opna + L(MDSound.MDSound.enmInstrumentType.YM2608, "SSG"));
+        psgDown = Down(L(MDSound.MDSound.enmInstrumentType.AY8910));
+        sccDown = Down(L(MDSound.MDSound.enmInstrumentType.K051649));
+        opllDown = Down(L(MDSound.MDSound.enmInstrumentType.YM2413));
+        bool psgPlays = nativePsg || ssgPlays, opllPlays = opllRhythm || usedOpll.Any(x => x);
+        if (!usedFm.Any(x => x) && !wavePlays)
+        {
+            // Nothing of the YM2608's FM, rhythm or ADPCM to stand under: only the levels between
+            // the chips that do play count, and the loudest of them is written as it is.
+            double least = new[] { psgPlays ? nativePsg ? psgDown : ssgDown : 99, sccPlays ? sccDown : 99, opllPlays ? opllDown : 99 }.Min();
+            if (least == 99) least = 0;
+            ssgDown = Math.Max(0, ssgDown - least); psgDown = Math.Max(0, psgDown - least);
+            sccDown = Math.Max(0, sccDown - least); opllDown = Math.Max(0, opllDown - least);
+        }
+        var said = new List<string>();
+        if (psgPlays && (nativePsg ? psgDown : ssgDown) > 0) said.Add($"PSG -{(nativePsg ? psgDown : ssgDown):0.#} dB");
+        if (sccPlays && sccDown > 0) said.Add($"SCC -{sccDown:0.#} dB");
+        if (opllPlays && opllDown > 0) said.Add($"MSX-MUSIC -{opllDown:0.#} dB");
+        Balance = string.Join(", ", said);
+    }
+    bool sccPlays, wavePlays;
+    // A PSG volume register, `down` dB quieter (3 dB a step); a channel on the hardware envelope
+    // cannot be turned down, and one that sounds does not fall silent.
+    static int PsgDown(int val, double down)
+    {
+        if ((val & 0x10) != 0) return 0x10;
+        int v = val & 15;
+        return v == 0 ? 0 : Math.Max(1, v - (int)Math.Round(down / 3));
+    }
+    // The SCC: its volume has 15 linear steps, too few to turn it down by much, so the waveforms
+    // are written smaller instead (their 8 bits leave room), and only what is beyond 24 dB goes
+    // to the volume.
+    const double SccWaveDown = 24;
+    double SccDown => 3 * Headroom + sccDown;
     public bool UsesFm, UsesPsg, UsesAdpcm, UsesRhythm, UsesScc, UsesOpll;
     public int Notes, DroppedSamples, LongSamples, DroppedPsgNotes, DroppedOpll, LostHelpers;
 
@@ -436,7 +498,7 @@ public sealed class Opl4Converter
         else if (reg <= 10)
         {
             if ((val & 0x1F) != 0) UsesPsg = true;
-            Put(reg, (val & 0x10) != 0 ? 0x10 : Math.Max(0, (val & 15) - Headroom));
+            Put(reg, PsgDown(val, 3 * Headroom + ssgDown));
         }
         else if (reg <= 12)
         {
@@ -619,16 +681,19 @@ public sealed class Opl4Converter
                     if (reg >= 0x20 && reg <= 0x28 && (val & 0x10) != 0) usedOpll[reg - 0x20] = true;
                 }
                 else if (port == 3 && reg >= 8 && reg <= 10 && (val & 0x1F) != 0) nativePsg = true;
+                else if (port == 6 && (val & 15) != 0) sccPlays = true;
                 if (port == 0 && reg >= 8 && reg <= 10 && (val & 0x1F) != 0) ssgPlays = true;
                 if (port == 1 && reg <= 0x10)
                 {
                     AdpcmWrite(reg, val, false);
+                    if (adPlaying) wavePlays = true;
                     if (adPlaying && (reg == 0x00 || reg == 0x0B)) need = Math.Max(need, AdpcmNeed());
                 }
                 else if (port == 0 && reg >= 0x10 && reg < 0x20)
                 {
                     if (reg != 0x10) { rreg[reg] = val; continue; }
                     if ((val & 0x80) != 0) continue;
+                    if ((val & 0x3F) != 0) wavePlays = true;
                     // The cymbal, hi-hat and tom tones are far quieter than the OPNA's; they do not decide.
                     foreach (int i in new[] { 0, 1, 5 })
                         if ((val & 1 << i) != 0) need = Math.Max(need, RhythmNeed(i));
@@ -667,7 +732,8 @@ public sealed class Opl4Converter
             if (hasH[c]) taken[h] = true; else if (usedFm[c] && needH[c] == 2) LostHelpers++;
         }
         UsesOpll = opllRhythm || usedOpll.Any(x => x);
-        opllLevel = usedFm.Any(x => x) ? 8 : 4;
+        SetBalance();
+        opllLevel = 4 + (int)Math.Round(opllDown / 0.75);
     }
 
     // ---- MSX-MUSIC (YM2413) -> OPL4 FM ----------------------------------------------------------
@@ -691,9 +757,8 @@ public sealed class Opl4Converter
     // F-number: 9 bits at 3579545/72 Hz against the OPL's 10 bits at 33868800/684 Hz.
     const double OpllK = 2 * (3579545 / 72.0) / OplFs;
     // Total level steps (0.75 dB) added to a YM2413 carrier. Measured in this engine: carrier for
-    // carrier the OPL4's FM comes out 3 dB above the YM2413 against the PSG and the SCC, and the
-    // YM2608's FM, converted, 3 dB under them. So the YM2413 follows the YM2608's FM when the song
-    // has both (8 steps), else the PSG and the SCC (4 steps).
+    // carrier the OPL4's FM comes out 3 dB above the YM2413 against the PSG and the SCC (4 steps);
+    // in a song with a YM2608 its level under the YM2608's FM comes on top (opllDown).
     int opllLevel = 4;
     // For measuring: steps added to that.
     public static int OpllLevel = 0;
@@ -773,7 +838,7 @@ public sealed class Opl4Converter
         else if (reg >= 8 && reg <= 10)
         {
             if ((val & 0x1F) != 0) UsesPsg = true;
-            val = (val & 0x10) != 0 ? 0x10 : Math.Max(0, (val & 15) - Headroom);
+            val = PsgDown(val, 3 * Headroom + psgDown);
         }
         else if (reg > 13) return;
         if (reg == 13 || psg[reg] != val) Psg(reg, val);
@@ -788,10 +853,11 @@ public sealed class Opl4Converter
         if (reg > 0xC0 || (vport == 1 && addr > 9) || (vport == 2 && addr > 4) || ((vport == 0 || vport == 4) && addr > 0x9F)) return;
         if (reg >= 0xAA && reg <= 0xAE)
         {
-            // the FM is mixed down for the waves' sake (3 dB a step): the SCC's volume, which is linear, follows
+            // the FM is mixed down for the waves' sake (3 dB a step) and the SCC follows, with its own level (SccDown)
             val &= 15;
-            if (val != 0) { UsesScc = true; val = Math.Max(1, (int)(val * Math.Pow(10, -3 * Headroom / 20.0) + 0.5)); }
+            if (val != 0) { UsesScc = true; val = Math.Max(1, (int)(val * Math.Pow(10, -Math.Max(0, SccDown - SccWaveDown) / 20.0) + 0.5)); }
         }
+        else if (reg < 0xA0) val = (int)Math.Round((sbyte)val * Math.Pow(10, -Math.Min(SccDown, SccWaveDown) / 20.0)) & 255;
         bool frequency = reg >= 0xA0 && reg <= 0xA9;    // written again as the song does: it can restart the wave
         if (!frequency && scc[reg] == val) return;
         scc[reg] = val; o.Add(PortScc << 16 | reg << 8 | val);

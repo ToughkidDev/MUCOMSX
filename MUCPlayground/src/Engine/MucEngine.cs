@@ -317,6 +317,14 @@ public sealed class MucPlayer
     // The channel view's per-channel faders (ChannelMixer): applied to what the emulators
     // get; the chip log and VGM export keep the song's own values.
     public readonly ChannelMixer Mixer = new();
+    readonly Dictionary<(ChannelMixer.Chip, int, int), int> faders = new();
+    // A fader: for the song's own chips, and for the chips a #opl4 stream sounds on.
+    public void SetChannelVolume(ChannelMixer.Chip chip, int id, int channel, int volume)
+    {
+        faders[(chip, id, channel)] = volume;
+        Mixer.SetVolume(chip, id, channel, volume);
+        opl4?.Mixer.SetVolume(chip, id, channel, volume);
+    }
 
     // Playback speed (0.25–2): the driver's timers run this many steps per output sample,
     // so the tempo changes and the pitch does not. Exports always run at 1.
@@ -396,6 +404,7 @@ public sealed class MucPlayer
         try { p = Opl4Playback.Open(stream, timeline, out string error); if (p == null) { Fail(error); return false; } }
         catch (Exception e) { Fail(e.Message); return false; }
         opl4 = p;
+        foreach (var ((chip, id, channel), volume) in faders) p.Mixer.SetVolume(chip, id, channel, volume);
         try { ChipLevels.Apply(p.Mds); } catch { }   // chip-levels.js, as for a VGM file
         // The channel view and the oscilloscope show the chips that sound.
         ChipLog.Clear();

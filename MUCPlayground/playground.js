@@ -252,7 +252,7 @@ const T = {
     dropPlaylist: 'Drop on the playlist to add · anywhere else to add and play · a folder adds all its songs', split: 'Split', splitOff: 'One view', splitSide: 'Two views, side by side',
     splitStack: 'Two views, one above the other', zoom: 'Size', zoomFit: 'Fit',
     cvEmpty: 'Play a song to see its chips here, as in MDPlayer.', cvOther: 'No channel view for: ',
-    cvMixerTip: 'Channel volume (MUC and .mub), in MDPlayer4Mac\'s mixer units (0.5 dB steps): from -32 (-16 dB) to +20 (+10 dB), with OFF below -32; 0 is the song\'s own level, 35/43 of the way along as in MDPlayer. Drag a fader along its channel row: it rests at 0 for a moment on the way through. The key at the right puts that fader back to 0; the wheel moves it 0.5 dB; click the number to switch the channel off and on; double-click a fader for 0, or VOL for every channel of the chip. It works on the registers the song writes (FM: the carriers\' TL; SSG / PSG / OPLL / SCC: their volume; rhythm, ADPCM: their level), so louder goes only as far as a register can and a channel on the SSG hardware envelope can only be switched off. Kept for the next songs; saved .mub / .vgm files are not changed.',
+    cvMixerTip: 'Channel volume (MUC and .mub), in MDPlayer4Mac\'s mixer units (0.5 dB steps): from -32 (-16 dB) to +20 (+10 dB), with OFF below -32; 0 is the song\'s own level, 35/43 of the way along as in MDPlayer. Drag a fader along its channel row: it rests at 0 for a moment on the way through. The key at the right puts that fader back to 0; the wheel moves it 0.5 dB; click the number to switch the channel off and on; double-click a fader for 0, or VOL for every channel of the chip. It works on the registers the song writes (FM: the carriers\' TL; SSG / PSG / OPLL / SCC: their volume; rhythm, ADPCM: their level; a #opl4 song or stream MUB: the OPL4\'s FM and wave channels, the PSG and the SCC it plays on), so louder goes only as far as a register can and a channel on the SSG hardware envelope can only be switched off. Kept for the next songs; saved .mub / .vgm files are not changed.',
     cvMixerResetTip: 'RESET VOL: every channel volume of every chip back to 0, the song\'s own level, including channels switched OFF. The Volume slider in the toolbar is not changed.',
     recovered: (n) => `Attached ${n} again from the Samples folder.`,
   },
@@ -450,7 +450,7 @@ const T = {
     dropPlaylist: '플레이리스트 위에 놓으면 추가 · 다른 곳에 놓으면 추가하고 연주 · 폴더는 안의 곡을 모두 추가', split: '분할', splitOff: '하나로 보기', splitSide: '좌우로 나눠 보기',
     splitStack: '위아래로 나눠 보기', zoom: '크기', zoomFit: '화면 맞춤',
     cvEmpty: '곡을 재생하면 MDPlayer처럼 칩별 채널이 여기에 표시됩니다.', cvOther: '채널 뷰가 없는 칩: ',
-    cvMixerTip: '채널 볼륨 (MUC, .mub), MDPlayer4Mac 믹서 단위(0.5 dB): -32(-16 dB) ~ +20(+10 dB), -32 아래는 OFF. 0이 곡 원래 음량이고 MDPlayer처럼 이동 거리의 35/43 지점에 있습니다. 채널 행의 페이더를 좌우로 끌면 0을 지날 때 살짝 걸립니다. 오른쪽 버튼은 그 페이더를 0으로 되돌립니다. 휠로 0.5 dB씩, 숫자를 클릭하면 그 채널을 끄고 켭니다. 페이더를 더블클릭하면 0, VOL을 더블클릭하면 그 칩의 모든 채널이 0으로 돌아갑니다. 곡이 쓰는 레지스터에 적용되므로 (FM은 캐리어 TL, SSG / PSG / OPLL / SCC는 볼륨, 리듬·ADPCM은 레벨) 키우는 쪽은 레지스터가 허용하는 만큼만 커지고, SSG 하드웨어 엔벨로프 채널은 끄기만 됩니다. 다음 곡에도 유지되고, 저장하는 .mub / .vgm 파일은 바뀌지 않습니다.',
+    cvMixerTip: '채널 볼륨 (MUC, .mub), MDPlayer4Mac 믹서 단위(0.5 dB): -32(-16 dB) ~ +20(+10 dB), -32 아래는 OFF. 0이 곡 원래 음량이고 MDPlayer처럼 이동 거리의 35/43 지점에 있습니다. 채널 행의 페이더를 좌우로 끌면 0을 지날 때 살짝 걸립니다. 오른쪽 버튼은 그 페이더를 0으로 되돌립니다. 휠로 0.5 dB씩, 숫자를 클릭하면 그 채널을 끄고 켭니다. 페이더를 더블클릭하면 0, VOL을 더블클릭하면 그 칩의 모든 채널이 0으로 돌아갑니다. 곡이 쓰는 레지스터에 적용되므로 (FM은 캐리어 TL, SSG / PSG / OPLL / SCC는 볼륨, 리듬·ADPCM은 레벨. #opl4 곡과 스트림 MUB는 실제로 울리는 OPL4의 FM·웨이브 채널과 PSG, SCC) 키우는 쪽은 레지스터가 허용하는 만큼만 커지고, SSG 하드웨어 엔벨로프 채널은 끄기만 됩니다. 다음 곡에도 유지되고, 저장하는 .mub / .vgm 파일은 바뀌지 않습니다.',
     cvMixerResetTip: 'RESET VOL: 모든 칩의 모든 채널 볼륨을 곡 원래 음량인 0으로 되돌립니다. OFF로 끈 채널도 다시 켜집니다. 툴바의 음량 슬라이더는 바뀌지 않습니다.',
     recovered: (n) => `${n}을(를) Samples 폴더에서 다시 첨부했습니다.`,
   },
@@ -648,7 +648,7 @@ const T = {
     dropPlaylist: 'プレイリストの上なら追加 · ほかの場所なら追加して演奏 · フォルダは中の曲をすべて追加', split: '分割', splitOff: '1画面', splitSide: '左右に分割',
     splitStack: '上下に分割', zoom: 'サイズ', zoomFit: '画面に合わせる',
     cvEmpty: '曲を再生すると、MDPlayerのようにチップごとのチャンネルがここに表示されます。', cvOther: 'チャンネルビューのないチップ: ',
-    cvMixerTip: 'チャンネル音量（MUC、.mub）、MDPlayer4Macのミキサー単位（0.5 dB）: -32（-16 dB）〜+20（+10 dB）、-32の下はOFF。0が曲本来の音量で、MDPlayerと同じく移動幅の35/43の位置です。チャンネル行のフェーダーを左右にドラッグすると0で少し引っかかります。右のボタンでそのフェーダーを0に戻します。ホイールで0.5 dBずつ、数字をクリックでそのチャンネルをオフ・オン。フェーダーのダブルクリックで0、VOLのダブルクリックでそのチップの全チャンネルが0に戻ります。曲が書くレジスタに効くため（FMはキャリアのTL、SSG / PSG / OPLL / SCCは音量、リズム・ADPCMはレベル）、大きくする方はレジスタが許す分だけで、SSGハードウェアエンベロープのチャンネルはオフだけできます。次の曲にも残り、保存する.mub / .vgmファイルは変わりません。',
+    cvMixerTip: 'チャンネル音量（MUC、.mub）、MDPlayer4Macのミキサー単位（0.5 dB）: -32（-16 dB）〜+20（+10 dB）、-32の下はOFF。0が曲本来の音量で、MDPlayerと同じく移動幅の35/43の位置です。チャンネル行のフェーダーを左右にドラッグすると0で少し引っかかります。右のボタンでそのフェーダーを0に戻します。ホイールで0.5 dBずつ、数字をクリックでそのチャンネルをオフ・オン。フェーダーのダブルクリックで0、VOLのダブルクリックでそのチップの全チャンネルが0に戻ります。曲が書くレジスタに効くため（FMはキャリアのTL、SSG / PSG / OPLL / SCCは音量、リズム・ADPCMはレベル。#opl4の曲とストリームMUBは実際に鳴るOPL4のFM・ウェーブチャンネルとPSG、SCC）、大きくする方はレジスタが許す分だけで、SSGハードウェアエンベロープのチャンネルはオフだけできます。次の曲にも残り、保存する.mub / .vgmファイルは変わりません。',
     cvMixerResetTip: 'RESET VOL: 全チップの全チャンネル音量を曲本来の音量である0に戻します。OFFにしたチャンネルも戻ります。ツールバーの音量スライダーは変わりません。',
     recovered: (n) => `${n}をSamplesフォルダーから再び添付しました。`,
   },
@@ -3875,10 +3875,10 @@ function startChannelView(m, source) {
     // The MUC engine names SCC+ in its description; the chip list says K051649 either way.
     const plus = /SCC\+/.test(m.info.chips || '');
     const list = parseChipList(m.info.chipList);
-    // A chip without a panel is named beside the others. The faders are the song's own chips':
-    // they do nothing to a #opl4 song or stream MUB, which plays on other chips.
+    // A chip without a panel is named beside the others. The faders are for the chips that
+    // sound: a #opl4 song's or stream MUB's OPL4, PSG and SCC.
     channelView.start(list.map((c) => (c.type === 'K051649' && plus ? { ...c, label: 'K052539' } : c)),
-      list.filter((c) => !PANELS[c.type]).map((c) => c.type), null, !m.info.opl4);
+      list.filter((c) => !PANELS[c.type]).map((c) => c.type));
   }
 }
 

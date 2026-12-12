@@ -188,13 +188,13 @@ public static partial class Interop
     public static void SetChannelVolume(string chip, int id, int channel, int volume)
     {
         channelVolumes[(chip, id, channel)] = volume;
-        if (player != null && ChannelMixer.TryParse(chip, out var c)) player.Mixer.SetVolume(c, id, channel, volume);
+        if (player != null && ChannelMixer.TryParse(chip, out var c)) player.SetChannelVolume(c, id, channel, volume);
     }
 
     static void ApplyChannelVolumes(MucPlayer p)
     {
         foreach (var ((chip, id, channel), att) in channelVolumes)
-            if (ChannelMixer.TryParse(chip, out var c)) p.Mixer.SetVolume(c, id, channel, att);
+            if (ChannelMixer.TryParse(chip, out var c)) p.SetChannelVolume(c, id, channel, att);
     }
 
     // Renders up to `frames` stereo frames as little-endian 16-bit PCM. An empty result means the song ended.

@@ -32,6 +32,8 @@ public sealed class Opl4Playback
     // (rendered both ways, the samples are the same). For measuring: offsets of the OPL4, the
     // PSG and the SCC, in 0.5 dB steps.
     public static int[] LevelOffset = { 0, 0, 0 };
+    // The channel view's faders (ChannelMixer): the OPL4's FM and wave channels, the PSG's and the SCC's.
+    public readonly ChannelMixer Mixer = new();
 
     // d: the msPs file. timeline: the song's own times (null: the stream's ticks, as an MSX plays it).
     public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error)
@@ -98,6 +100,9 @@ public sealed class Opl4Playback
         if (sampleAt > 0 && sampleSize > 0 && sampleAt + sampleSize <= d.Length)
             p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)sampleSize, d, (uint)sampleAt);
         p.Chips = string.Join(" + ", names); p.ChipList = string.Join(";", list);
+        p.Mixer.Sink(ChannelMixer.Chip.Opl4, (id, port, a, v) => p.Mds.WriteYMF278B(0, (byte)port, (byte)a, (byte)v));
+        p.Mixer.Sink(ChannelMixer.Chip.Psg, (id, port, a, v) => p.Mds.WriteAY8910(0, (byte)a, (byte)v));
+        p.Mixer.Sink(ChannelMixer.Chip.Scc, (id, port, a, v) => { p.Mds.WriteK051649(0, port * 2, (byte)a); p.Mds.WriteK051649(0, port * 2 + 1, (byte)v); });
         return p;
     }
 
@@ -122,14 +127,15 @@ public sealed class Opl4Playback
         if (port <= 2)
         {
             if (port < 2) fm[port][reg] = val; else wave[reg] = val;
-            Mds.WriteYMF278B(0, (byte)port, (byte)reg, (byte)val);
+            Mds.WriteYMF278B(0, (byte)port, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opl4, 0, port, reg, val));
+            Mixer.After(ChannelMixer.Chip.Opl4, 0, port, reg);
             Log?.Invoke(0xD0, port, reg, val);
         }
-        else if (port == 3) { Mds.WriteAY8910(0, (byte)reg, (byte)val); Log?.Invoke(0xA0, 0, reg, val); }
+        else if (port == 3) { Mds.WriteAY8910(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Psg, 0, 0, reg, val)); Log?.Invoke(0xA0, 0, reg, val); }
         else if (port == 7)
         {
             Opl4Mub.SccPort(reg, plus, out int vport, out int addr);
-            Mds.WriteK051649(0, vport * 2, (byte)addr); Mds.WriteK051649(0, vport * 2 + 1, (byte)val);
+            Mds.WriteK051649(0, vport * 2, (byte)addr); Mds.WriteK051649(0, vport * 2 + 1, (byte)Mixer.Adjust(ChannelMixer.Chip.Scc, 0, vport, addr, val));
             Log?.Invoke(0xD2, vport, addr, val);
         }
     }

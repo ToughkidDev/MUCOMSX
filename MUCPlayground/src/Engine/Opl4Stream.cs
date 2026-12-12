@@ -66,7 +66,7 @@ public static class Opl4Mub
         List<Opl4Converter.Tick> ticks = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks, out long loopAt, out long end);
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
         timeline = new Timeline { TickAt = ticks.Select(t => t.At).ToArray(), LoopAt = loopAt, End = end };
-        Opl4Converter cv = new();
+        Opl4Converter cv = new() { Opna = BitConverter.ToUInt32(log, 0x48) != 0 };
         List<int> restore = cv.Run(ticks, loopTick);
 
         // ---- frames: what one tick writes, then how many ticks until the next ----------------
@@ -208,7 +208,7 @@ public static class Opl4Mub
             + $"{totalTicks} ticks, {n} frames ({ids.Count} different), {references} references (depth {deepest}), "
             + $"most writes in a tick {maxWrites}, first tick {ticks[0].Out.Count}; FM notes {cv.Notes}, RAM waves {cv.Waves.Count}, FM mix -{cv.Headroom * 3} dB"
             + (loopUnit >= 0 ? $"; repeats from tick {frameTick[loopFrame]} ({restore.Count} writes to get back)" : "; ends")
-            + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "")
+            + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" + (cv.OpllChannels != "" ? $" (FM {cv.OpllChannels})" : "") : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "") + (cv.Balance != "" ? "; with the YM2608: " + cv.Balance : "")
             + (cv.DroppedPsgNotes > 0 ? $"; the MSX PSG parts are left out (the PSG plays the YM2608's SSG parts; {cv.DroppedPsgNotes} notes)" : "")
             + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
             + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")

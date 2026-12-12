@@ -53,6 +53,16 @@ public static class ChipLevels
         return string.Join(";", taken);
     }
 
+    // The level set for a chip (part "") or one of its parts in a song that plays the chips
+    // `playing`, as Apply would set it: the last entry that counts, 0 without one.
+    public static int Level(Kind kind, string part, ICollection<Kind> playing)
+    {
+        int level = 0;
+        foreach (var (k, p, volume, with) in levels)
+            if (k == kind && p == part && (with is not Kind w || playing.Contains(w))) level = volume;
+        return level;
+    }
+
     public static void Apply(MDSound.MDSound mds)
     {
         var playing = Kinds(mds).ToHashSet();
