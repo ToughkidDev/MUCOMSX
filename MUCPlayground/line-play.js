@@ -42,6 +42,10 @@ function commandsOnly(body, macros, depth = 0) {
     if (c === ';') break;
     const hex = hexAt(body, i);
     if (hex) { out += body.slice(i, i + hex); i += hex; continue; }
+    if (c === '"') {   // a voice by name (@"psg003"): its letters are not notes
+      const close = body.indexOf('"', i + 1), end = close < 0 ? body.length : close + 1;
+      out += body.slice(i, end); i = end; continue;
+    }
     if (/[a-gr]/.test(c)) {
       i++;
       while (/[+\-#]/.test(body[i] || '')) i++;
@@ -86,6 +90,7 @@ export function lineSnippet(text, from, to) {
     const body = p.body;
     for (let i = 0; i < body.length && body[i] !== ';'; i++) {
       if (body[i] === '{') { const close = body.indexOf('}', i); if (close > 0) i = close; continue; }
+      if (body[i] === '"') { const close = body.indexOf('"', i + 1); if (close > 0) i = close; continue; }
       if ('[]/'.includes(body[i]) || loopPointAt(body, i)) list.push({ row, i: p.head.length + i, kind: body[i] });
     }
     return line;
