@@ -22,6 +22,9 @@ if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.Write
 // OPL4_VGM=file: that stream played back into a VGM.
 if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
 {
+    // OPL4_MUTE=bits: chips left out (1 YM2608, 2 YM2413, 4 MSX PSG, 8 SCC); OPL4_OPLL_LEVEL=n: the YM2413's level offset.
+    if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_MUTE"), out int opl4Mute)) Opl4Converter.Mute = opl4Mute;
+    if (int.TryParse(Environment.GetEnvironmentVariable("OPL4_OPLL_LEVEL"), out int opl4Level)) Opl4Converter.OpllLevel = opl4Level;
     var osw = Stopwatch.StartNew();
     byte[] stream = Opl4Mub.Build(r.Mub, Open, 1800, out string opl4Error, out string opl4Info);
     Console.WriteLine($"opl4 tag {Opl4Mub.HasTag(MucEngine.ShiftJis.GetString(File.ReadAllBytes(path)))}, {osw.ElapsedMilliseconds} ms {opl4Error}");

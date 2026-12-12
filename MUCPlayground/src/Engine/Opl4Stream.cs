@@ -12,7 +12,6 @@ public static class Opl4Mub
 {
     public const int SegmentSize = 16384, HeaderSize = 64, MaxDepth = 4;
     const double TimerUnit = 2736.0 / 33868800;             // the OPL4's FM timer 1 counts in steps of 80.78 us
-    const double TimerBUnit = 2304.0 / 7987200;             // the YM2608's Timer B: 288.46 us
 
     // A line that starts with #opl4 (the tag takes no value).
     public static bool HasTag(string text)
@@ -27,10 +26,10 @@ public static class Opl4Mub
 
     public static bool IsStream(byte[] d) => d != null && d.Length >= HeaderSize && d[0] == 'm' && d[1] == 's' && d[2] == 'P' && d[3] == 's';
 
-    // The OPL4 timer-1 register value and the number of its interrupts that make one tick of this Timer-B value.
-    static void TimerFor(int timerB, out int reg, out int div)
+    // The OPL4 timer-1 register value and the number of its interrupts that make one tick of this length (seconds).
+    static void TimerFor(double period, out int reg, out int div)
     {
-        double target = (256 - timerB) * TimerBUnit / TimerUnit;
+        double target = period / TimerUnit;
         div = Math.Max(1, Math.Min(16, (int)Math.Ceiling(target / 256)));
         int count = Math.Max(1, Math.Min(256, (int)Math.Round(target / div)));
         reg = (256 - count) & 255;
@@ -43,15 +42,14 @@ public static class Opl4Mub
         // The chips the song plays on show in a short run already.
         byte[] log = MucPlayer.ExportVgm(mub, openFile, 1, out error);
         if (log == null) return null;
-        if (BitConverter.ToUInt32(log, 0x48) == 0 || (BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0
-            || BitConverter.ToUInt32(log, 0x10) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0
-            || BitConverter.ToUInt32(log, 0x74) != 0 || BitConverter.ToUInt32(log, 0x9C) != 0)
+        if ((BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0)
         {
-            error = "#opl4: only songs for one YM2608 (channels A-K) can be converted so far.";
+            error = "#opl4: songs for a second YM2608, a YM2610 or a YM2151 cannot be converted.";
             return null;
         }
         log = MucPlayer.ExportVgm(mub, openFile, maxSeconds, out error);
         if (log == null) return null;
+        bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
         List<Opl4Converter.Tick> ticks = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks);
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
         Opl4Converter cv = new();
@@ -59,18 +57,19 @@ public static class Opl4Mub
 
         // ---- frames: what one tick writes, then how many ticks until the next ----------------
         List<byte[]> frames = new(); List<int> frameTick = new();
-        int loopFrame = -1, timerB = ticks[0].TimerB >= 0 ? ticks[0].TimerB : 200, maxWrites = 0;
-        TimerFor(timerB, out int firstReg, out int firstDiv);
+        int loopFrame = -1, maxWrites = 0;
+        double period = ticks[0].Period > 0 ? ticks[0].Period : 56 * Opl4Converter.TimerBUnit;
+        TimerFor(period, out int firstReg, out int firstDiv);
         List<(int tick, byte[] body)> bodies = new();
         for (int i = 0; i < ticks.Count; i++)
         {
             Opl4Converter.Tick t = ticks[i];
-            bool tempo = i > 0 && t.TimerB >= 0 && t.TimerB != timerB;
-            if (t.TimerB >= 0) timerB = t.TimerB;
+            bool tempo = i > 0 && t.Period > 0 && t.Period != period;
+            if (t.Period > 0) period = t.Period;
             if (t.Out.Count == 0 && !tempo && i != 0 && i != loopTick) continue;
             MemoryStream b = new();
             Groups(b, t.Out);
-            if (tempo) { TimerFor(timerB, out int reg, out int div); b.WriteByte(0xF4); b.WriteByte((byte)reg); b.WriteByte((byte)div); }
+            if (tempo) { TimerFor(period, out int reg, out int div); b.WriteByte(0xF4); b.WriteByte((byte)reg); b.WriteByte((byte)div); }
             if (i > 0) maxWrites = Math.Max(maxWrites, t.Out.Count);
             bodies.Add((i, b.ToArray()));
         }
@@ -175,8 +174,9 @@ public static class Opl4Mub
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
         Encoding.ASCII.GetBytes("msPs0100").CopyTo(file, 0);
-        file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | (cv.UsesRhythm ? 4 : 0));
-        file[0x09] = (byte)((cv.UsesFm ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0));
+        file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | (cv.UsesRhythm ? 4 : 0) | (cv.UsesScc && sccPlus ? 8 : 0)
+            | (ticks[0].Period == Opl4Converter.VsyncPeriod ? 0x10 : 0));
+        file[0x09] = (byte)((cv.UsesFm || cv.UsesOpll ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0) | (cv.UsesScc ? 0x20 : 0));
         file[0x0A] = (byte)firstReg; file[0x0B] = (byte)firstDiv;
         U32(0x0C, totalTicks);
         U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
@@ -194,6 +194,10 @@ public static class Opl4Mub
             + $"{totalTicks} ticks, {n} frames ({ids.Count} different), {references} references (depth {deepest}), "
             + $"most writes in a tick {maxWrites}, first tick {ticks[0].Out.Count}; FM notes {cv.Notes}, RAM waves {cv.Waves.Count}, FM mix -{cv.Headroom * 3} dB"
             + (loopUnit >= 0 ? $"; repeats from tick {frameTick[loopFrame]} ({restore.Count} writes to get back)" : "; ends")
+            + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "")
+            + (cv.DroppedPsgNotes > 0 ? $"; the MSX PSG parts are left out (the PSG plays the YM2608's SSG parts; {cv.DroppedPsgNotes} notes)" : "")
+            + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
+            + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
             + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
             + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) cut at 65536 samples" : "");
         return file;
@@ -326,6 +330,13 @@ public static class Opl4Mub
             WaitTo(tick);
             if (port <= 2) body.Write(new[] { (byte)0xD0, (byte)port, (byte)reg, (byte)val });
             else if (port == 3) body.Write(new[] { (byte)0xA0, (byte)reg, (byte)val });
+            else if (port == 7)
+            {
+                // back to the VGM's ports: SCC+ waveform, frequency, volume, enable, deformation
+                int vport = reg < 0xA0 ? 4 : reg < 0xAA ? 1 : reg < 0xAF ? 2 : reg == 0xAF ? 3 : 5;
+                int addr = reg < 0xA0 ? reg : reg < 0xAA ? reg - 0xA0 : reg < 0xAF ? reg - 0xAA : 0;
+                body.Write(new[] { (byte)0xD2, (byte)vport, (byte)addr, (byte)val });
+            }
         }, (tick, reg, div) => { WaitTo(tick); perTick = (256 - reg) * div * TimerUnit * 44100; },
         tick => { WaitTo(tick); loopSample = written; loopOffset = body.Length; }, out int ticks, out error);
         if (error != null) return null;
@@ -357,6 +368,7 @@ public static class Opl4Mub
         U32(0x34, headerSize - 0x34);
         U32(0x60, 33868800);
         if ((d[0x09] & 4) != 0) U32(0x74, VgmWriter.PsgClock);
+        if ((d[0x09] & 0x20) != 0) U32(0x9C, VgmWriter.SccClock | ((d[0x08] & 8) != 0 ? 0x8000_0000u : 0));
         b.CopyTo(file, headerSize);
         int g = headerSize + b.Length;
         Encoding.ASCII.GetBytes("Gd3 ").CopyTo(file, g); U32(g + 4, 0x100); U32(g + 8, text.Length);

@@ -1,13 +1,17 @@
 namespace MucPlayground;
 
-// What `#opl4` does to a song: the YM2608's register writes, tick by tick, become writes for
-// an OPL4 (YMF278B) and the MSX's PSG.
+// What `#opl4` does to a song: the chips' register writes, tick by tick, become writes for
+// an OPL4 (YMF278B) and the MSX's own PSG and SCC.
 //
-//   FM 1-6   -> OPL4 FM. Each channel has one 4-operator channel (two 2-operator channels, which
-//               can also run as a plain pair) and one of the six remaining 2-operator channels.
-//   SSG      -> the MSX PSG, periods rescaled for its clock.
-//   ADPCM    -> an OPL4 wave channel playing the sample from the OPL4's RAM (the sample block).
-//   Rhythm   -> six OPL4 wave channels playing drum tones of the OPL4's ROM.
+//   YM2608 FM 1-6 -> OPL4 FM. Each channel has one 4-operator channel (two 2-operator channels,
+//                    which can also run as a plain pair) and, while one is free, one of the six
+//                    remaining 2-operator channels.
+//   YM2608 SSG    -> the MSX PSG, periods rescaled for its clock.
+//   YM2608 ADPCM  -> an OPL4 wave channel playing the sample from the OPL4's RAM (the sample block).
+//   YM2608 rhythm -> six OPL4 wave channels playing drum tones of the OPL4's ROM.
+//   MSX-MUSIC     -> OPL4 FM: one 2-operator channel each, its rhythm on the OPL's own rhythm mode.
+//   MSX PSG, SCC  -> as they are. (There is one PSG: a song's MSX PSG parts are left out when
+//                    it has YM2608 SSG parts.)
 //
 // The numbers below were measured in the emulators this engine plays with (fmgen's OPNA, MAME's
 // YMF262 inside the YMF278B): the same total level and feedback values sound the same, an OPL
@@ -15,15 +19,18 @@ namespace MucPlayground;
 // 33868800/684 Hz.
 public sealed class Opl4Converter
 {
-    // One driver tick: the OPNA writes that happened in it (port << 16 | register << 8 | value).
+    // One driver tick: the writes that happened in it (source << 16 | register << 8 | value).
+    // Sources: 0, 1 the YM2608's ports, 2 the YM2413, 3 the MSX PSG, 4-9 the SCC (VGM ports 0-5).
     public sealed class Tick
     {
         public List<int> In = new();
         public List<int> Out = new();       // stream port << 16 | register << 8 | value
-        public int TimerB = -1;             // the OPNA Timer-B value from this tick on, when it changed
+        public double Period = -1;          // seconds a tick lasts from this tick on, when it changed
     }
 
-    public const int PortFm0 = 0, PortFm1 = 1, PortWave = 2, PortPsg = 3;
+    public const int PortFm0 = 0, PortFm1 = 1, PortWave = 2, PortPsg = 3, PortScc = 7;
+    public const double TimerBUnit = 2304.0 / 7987200;         // the YM2608's Timer B counts in steps of 288.46 us
+    public const double VsyncPeriod = 228.0 * 262 / 3579545;   // songs for the MSX's own chips run once per frame
     public const int AdpcmChannel = 23, RhythmChannel = 17;     // wave channels 17-22: BD SD TOP HH TOM RIM
     public const int FirstRamWave = 384, MaxRamWaves = 128;
 
@@ -92,13 +99,25 @@ public sealed class Opl4Converter
     readonly int[] rreg = new int[0x20];
     int rkey;
 
+    // MSX-MUSIC (YM2413)
+    readonly int[] lreg = new int[0x40];
+    readonly int[] oplOf = { -1, -1, -1, -1, -1, -1, -1, -1, -1 };  // its channel -> bank << 4 | OPL channel
+    bool opllRhythm;
+    // What the song uses (found before converting): which chips' channels need an OPL channel.
+    readonly bool[] usedFm = new bool[6], usedOpll = new bool[9], hasH = new bool[6];
+    readonly bool[] lkey = new bool[9];
+    readonly int[] needH = new int[6], scanAlg = new int[6];        // how much a channel's voices want its helper: 0, 1, 2
+    bool nativePsg, ssgPlays;
+    readonly int[] npsg = new int[16];
+    readonly int[] scc = new int[0x100];
+
     public int Headroom { get; private set; }       // FM mixed down by this many 3 dB steps
-    public bool UsesFm, UsesPsg, UsesAdpcm, UsesRhythm;
-    public int Notes, DroppedSamples, LongSamples;
+    public bool UsesFm, UsesPsg, UsesAdpcm, UsesRhythm, UsesScc, UsesOpll;
+    public int Notes, DroppedSamples, LongSamples, DroppedPsgNotes, DroppedOpll, LostHelpers;
 
     public Opl4Converter()
     {
-        Array.Fill(fm, -1); Array.Fill(psg, -1); Array.Fill(wave, -1);
+        Array.Fill(fm, -1); Array.Fill(psg, -1); Array.Fill(wave, -1); Array.Fill(scc, -1);
         for (int i = 0x18; i < 0x1E; i++) rreg[i] = 0xC0;
     }
 
@@ -114,7 +133,14 @@ public sealed class Opl4Converter
             if (i == loopTick) atLoop = Snapshot();
             Tick t = ticks[i]; o = t.Out;
             if (i == 0) Setup();
-            foreach (int w in t.In) OpnWrite(w >> 16, (w >> 8) & 255, w & 255, t);
+            foreach (int w in t.In)
+            {
+                int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (src < 2) { if ((Mute & 1) == 0 || (src == 0 && reg == 0x26)) OpnWrite(src, reg, val, t); }
+                else if (src == 2) { if ((Mute & 2) == 0) OpllWrite(reg, val); }
+                else if (src == 3) { if ((Mute & 4) == 0) PsgWrite(reg, val); }
+                else if ((Mute & 8) == 0) SccWrite(src - 4, reg, val);
+            }
             Flush();
         }
         o = new List<int>();
@@ -148,11 +174,15 @@ public sealed class Opl4Converter
     // ---- OPNA side --------------------------------------------------------------------------
     void OpnWrite(int port, int reg, int val, Tick t)
     {
-        if (port == 0 && reg < 0x10) { SsgWrite(reg, val); return; }
+        if (port == 0 && reg < 0x10)
+        {
+            if (!nativePsg) SsgWrite(reg, val); else ssg[reg] = val;
+            return;
+        }
         if (port == 0 && reg >= 0x10 && reg < 0x20) { RhythmWrite(reg, val); return; }
         if (port == 1 && reg <= 0x10) { AdpcmWrite(reg, val, true); return; }
         if (port == 0 && reg == 0x22) { lfo = val & 15; for (int i = 0; i < 6; i++) dirty[i] = true; return; }
-        if (port == 0 && reg == 0x26) { if (t != null) t.TimerB = val; return; }
+        if (port == 0 && reg == 0x26) { if (t != null) t.Period = (256 - val) * TimerBUnit; return; }
         if (port == 0 && reg == 0x28)
         {
             int c = val & 7;
@@ -325,8 +355,8 @@ public sealed class Opl4Converter
         }
 
         Op S1 = k.ops[0], S2 = k.ops[1], S3 = k.ops[2], S4 = k.ops[3];
-        int fbk = k.fb, alg = k.alg; bool useH = false;
-        if (alg <= 1)
+        int fbk = k.fb, alg = k.alg; bool useH = false, hp = hasH[c];
+        if (alg <= 1 || (alg <= 3 && !hp))
         {
             Chan(A, S1, S2, fbk, 0, group: k.ops); Chan(B, S3, S4, 0, 0, true);                 // 1 -> 2 -> 3 -> 4
         }
@@ -349,22 +379,43 @@ public sealed class Opl4Converter
         }
         else if (alg == 5)      // S1 -> S2, S1 -> S3, S1 -> S4
         {
-            if (pair) { Chan(A, S1, S2, fbk, 0, tune: S2); Chan(B, S1, S3, fbk, 0, tune: S3); Chan(H, S1, S4, fbk, 0, tune: S4); }
-            else { Chan(A, S1, S2, 0, 0, group: new[] { S1, S2, S3 }); Chan(B, S1, S3, 0, 1, true); Chan(H, S1, S4, 0, 0); }
-            useH = true;
+            // Without a third channel: two carriers that differ only in level sound as one, louder;
+            // if there are none such the quietest carrier is left out.
+            Op c1 = S2, c2 = S3; int t1 = 0, t2 = 0;
+            if (!hp)
+            {
+                Op[] cs = { S2, S3, S4 };
+                bool Same(Op x, Op y) => x.ml == y.ml && x.dt == y.dt && x.ks == y.ks && x.ar == y.ar && x.dr == y.dr && x.sr == y.sr && x.sl == y.sl && x.rr == y.rr && x.am == y.am;
+                int Sum(Op x, Op y) => -(int)Math.Round(20 * Math.Log10(1 + Math.Pow(10, -(y.tl - x.tl) * 0.75 / 20)) / 0.75);
+                int i = 0, j = 1;
+                if (Same(S2, S3)) { i = 0; j = 1; } else if (Same(S2, S4)) { i = 0; j = 2; } else if (Same(S3, S4)) { i = 1; j = 2; } else i = -1;
+                if (i >= 0)
+                {
+                    Op loud = cs[i].tl <= cs[j].tl ? cs[i] : cs[j], other = cs[3 - i - j];
+                    c1 = loud; c2 = other; t1 = Sum(loud, loud == cs[i] ? cs[j] : cs[i]);
+                }
+                else
+                {
+                    Op quiet = S4.tl >= S3.tl && S4.tl >= S2.tl ? S4 : S3.tl >= S2.tl ? S3 : S2;
+                    c1 = quiet == S2 ? S3 : S2; c2 = quiet == S4 ? S3 : S4; if (c1 == c2) c2 = S4;
+                }
+            }
+            if (pair) { Chan(A, S1, c1, fbk, 0, t2: t1, tune: c1); Chan(B, S1, c2, fbk, 0, t2: t2, tune: c2); if (hp) Chan(H, S1, S4, fbk, 0, tune: S4); }
+            else { Chan(A, S1, c1, 0, 0, t2: t1, group: new[] { S1, c1, c2 }); Chan(B, S1, c2, 0, 1, true, t2: t2); if (hp) Chan(H, S1, S4, 0, 0); }
+            useH = hp;
         }
         else if (alg == 6)      // (S1->S2) + S3 + S4
         {
             if (pair)
             {
                 Chan(A, S1, S2, fbk, 0, tune: S2);
-                if (St(S3, k) != St(S4, k)) { Chan(B, S3, null, 0, 1, tune: S3); Chan(H, S4, null, 0, 1, tune: S4); useH = true; }
+                if (hp && St(S3, k) != St(S4, k)) { Chan(B, S3, null, 0, 1, tune: S3); Chan(H, S4, null, 0, 1, tune: S4); useH = true; }
                 else Chan(B, S3, S4, 0, 1, tune: S3);
             }
             else { Chan(A, S3, S1, 0, 1, group: k.ops); Chan(B, S2, S4, 0, 1, true); }          // 1 + (2 -> 3) + 4
         }
         else { Chan(A, S1, S2, fbk, 1, tune: S1); Chan(B, S3, S4, 0, 1, tune: S3); }           // four carriers
-        if (!useH) Unused(H);
+        if (hp && !useH) Unused(H);
         return pair ? 0 : 1;
     }
 
@@ -554,6 +605,20 @@ public sealed class Opl4Converter
             foreach (int w in t.In)
             {
                 int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == 0 && reg == 0x28 && (val & 0xF0) != 0 && (val & 3) != 3)
+                {
+                    int c = (val & 3) + ((val & 4) != 0 ? 3 : 0), alg = scanAlg[c];
+                    usedFm[c] = true; needH[c] = Math.Max(needH[c], alg == 2 || alg == 3 || alg == 5 ? 2 : alg == 6 ? 1 : 0);
+                }
+                else if (port < 2 && reg >= 0xB0 && reg <= 0xB2) scanAlg[port * 3 + reg - 0xB0] = val & 7;
+                else if (port == 2)
+                {
+                    reg &= 0x3F;
+                    if (reg == 0x0E && (val & 0x20) != 0 && (val & 0x1F) != 0) opllRhythm = true;
+                    if (reg >= 0x20 && reg <= 0x28 && (val & 0x10) != 0) usedOpll[reg - 0x20] = true;
+                }
+                else if (port == 3 && reg >= 8 && reg <= 10 && (val & 0x1F) != 0) nativePsg = true;
+                if (port == 0 && reg >= 8 && reg <= 10 && (val & 0x1F) != 0) ssgPlays = true;
                 if (port == 1 && reg <= 0x10)
                 {
                     AdpcmWrite(reg, val, false);
@@ -573,6 +638,162 @@ public sealed class Opl4Converter
         for (int i = 0x18; i < 0x1E; i++) rreg[i] = 0xC0;
         memAddr = 0; startAddr = 0; stopAddr = 0x40; adPlaying = false; adWave = -1;
         // The waves stay: the second pass finds them again by their addresses.
+
+        // OPL channels. A YM2608 channel that plays has channels k and k+3 of its bank; the YM2413's
+        // rhythm is the OPL's (channels 6-8 of bank 0); its other channels take what is free, first
+        // what no YM2608 channel's voices would use; what is left of channels 6-8 helps the YM2608
+        // channel of the same bank and number.
+        // There is one PSG: it is the YM2608's SSG part's when the song has one, and the song's MSX
+        // PSG parts are then left out.
+        if (ssgPlays) nativePsg = false;
+        bool[] taken = new bool[18];
+        for (int c = 0; c < 6; c++) if (usedFm[c]) taken[c / 3 * 9 + c % 3] = taken[c / 3 * 9 + c % 3 + 3] = true;
+        if (opllRhythm) taken[6] = taken[7] = taken[8] = true;
+        int[] order = { 15, 16, 17, 6, 7, 8, 0, 3, 1, 4, 2, 5, 9, 12, 10, 13, 11, 14 };
+        for (int j = 0; j < 9; j++)
+        {
+            if (!usedOpll[j] || (opllRhythm && j >= 6)) continue;
+            int Cost(int x) => x % 9 >= 6 && usedFm[x / 9 * 3 + x % 9 - 6] ? needH[x / 9 * 3 + x % 9 - 6] : 0;
+            int at = -1;
+            for (int i = 0; i < order.Length; i++) if (!taken[order[i]] && (at < 0 || Cost(order[i]) < Cost(order[at]))) at = i;
+            if (at < 0) { DroppedOpll++; continue; }
+            taken[order[at]] = true; oplOf[j] = order[at] / 9 << 4 | order[at] % 9;
+        }
+        for (int c = 0; c < 6; c++)
+        {
+            int h = c / 3 * 9 + c % 3 + 6;
+            hasH[c] = usedFm[c] && !taken[h];
+            if (hasH[c]) taken[h] = true; else if (usedFm[c] && needH[c] == 2) LostHelpers++;
+        }
+        UsesOpll = opllRhythm || usedOpll.Any(x => x);
+        opllLevel = usedFm.Any(x => x) ? 8 : 4;
+    }
+
+    // ---- MSX-MUSIC (YM2413) -> OPL4 FM ----------------------------------------------------------
+    // The same operators as the OPL's, so a voice goes over register for register. Its instrument
+    // ROM (and the three rhythm voices), as this engine's YM2413 has them.
+    static readonly byte[][] OpllRom =
+    {
+        new byte[8],
+        new byte[] { 0x71, 0x61, 0x1e, 0x17, 0xd0, 0x78, 0x00, 0x17 }, new byte[] { 0x13, 0x41, 0x1a, 0x0d, 0xd8, 0xf7, 0x23, 0x13 },
+        new byte[] { 0x13, 0x01, 0x99, 0x00, 0xf2, 0xc4, 0x21, 0x23 }, new byte[] { 0x11, 0x61, 0x0e, 0x07, 0x8d, 0x64, 0x70, 0x27 },
+        new byte[] { 0x32, 0x21, 0x1e, 0x06, 0xe1, 0x76, 0x01, 0x28 }, new byte[] { 0x31, 0x22, 0x16, 0x05, 0xe0, 0x71, 0x00, 0x18 },
+        new byte[] { 0x21, 0x61, 0x1d, 0x07, 0x82, 0x81, 0x11, 0x07 }, new byte[] { 0x33, 0x21, 0x2d, 0x13, 0xb0, 0x70, 0x00, 0x07 },
+        new byte[] { 0x61, 0x61, 0x1b, 0x06, 0x64, 0x65, 0x10, 0x17 }, new byte[] { 0x41, 0x61, 0x0b, 0x18, 0x85, 0xf0, 0x81, 0x07 },
+        new byte[] { 0x33, 0x01, 0x83, 0x11, 0xea, 0xef, 0x10, 0x04 }, new byte[] { 0x17, 0xc1, 0x24, 0x07, 0xf8, 0xf8, 0x22, 0x12 },
+        new byte[] { 0x61, 0x50, 0x0c, 0x05, 0xd2, 0xf5, 0x40, 0x42 }, new byte[] { 0x01, 0x01, 0x55, 0x03, 0xe9, 0x90, 0x03, 0x02 },
+        new byte[] { 0x41, 0x41, 0x89, 0x03, 0xf1, 0xe4, 0xc0, 0x13 },
+        new byte[] { 0x01, 0x01, 0x18, 0x0f, 0xdf, 0xf8, 0x6a, 0x6d },     // bass drum
+        new byte[] { 0x01, 0x01, 0x00, 0x00, 0xc8, 0xd8, 0xa7, 0x68 },     // hi-hat (modulator) / snare drum (carrier)
+        new byte[] { 0x05, 0x01, 0x00, 0x00, 0xf8, 0xaa, 0x59, 0x55 },     // tom-tom (modulator) / top cymbal (carrier)
+    };
+    // F-number: 9 bits at 3579545/72 Hz against the OPL's 10 bits at 33868800/684 Hz.
+    const double OpllK = 2 * (3579545 / 72.0) / OplFs;
+    // Total level steps (0.75 dB) added to a YM2413 carrier. Measured in this engine: carrier for
+    // carrier the OPL4's FM comes out 3 dB above the YM2413 against the PSG and the SCC, and the
+    // YM2608's FM, converted, 3 dB under them. So the YM2413 follows the YM2608's FM when the song
+    // has both (8 steps), else the PSG and the SCC (4 steps).
+    int opllLevel = 4;
+    // For measuring: steps added to that.
+    public static int OpllLevel = 0;
+    // For measuring: chips left out of the conversion (1 YM2608, 2 YM2413, 4 MSX PSG, 8 SCC).
+    public static int Mute = 0;
+    static int Ksl(int v) => (v == 1 ? 2 : v == 2 ? 1 : v) << 6;       // the OPL has 1.5 and 3 dB/octave the other way round
+    int Vol(int v) => Math.Max(0, Math.Min(63, (v & 15) * 4 + opllLevel + OpllLevel));
+
+    void OpllWrite(int reg, int val)
+    {
+        reg &= 0x3F; lreg[reg] = val;
+        if (reg < 8) { for (int j = 0; j < 9; j++) if (lreg[0x30 + j] >> 4 == 0) OpllChannel(j); }
+        else if (reg == 0x0E) { if (opllRhythm) { OpllDrums(); Globals(); } }
+        else if (reg >= 0x10 && (reg & 15) < 9) OpllChannel(reg & 15);
+    }
+
+    void OpllPitch(int j, int key, out int lo, out int hi)
+    {
+        int f9 = lreg[0x10 + j] | (lreg[0x20 + j] & 1) << 8, blk = (lreg[0x20 + j] >> 1) & 7;
+        double x = f9 * OpllK;
+        while (x >= 1023.5 && blk < 7) { x /= 2; blk++; }
+        int f = Math.Min(1023, (int)(x + 0.5));
+        lo = f & 255; hi = key | blk << 2 | f >> 8;
+    }
+
+    void OpllChannel(int j)
+    {
+        if (opllRhythm && j >= 6) { OpllDrums(); return; }
+        if (oplOf[j] < 0) return;
+        int b = oplOf[j] >> 4, c = oplOf[j] & 15, r = c % 3 + 8 * (c / 3), inst = lreg[0x30 + j] >> 4;
+        byte[] v = inst == 0 ? Array.ConvertAll(lreg[..8], x => (byte)x) : OpllRom[inst];
+        bool key = (lreg[0x20 + j] & 0x10) != 0;
+        // Released, the YM2413 falls at rate 5 with the sustain bit, else at the voice's rate (a held
+        // voice) or at 7 (a percussive one); the OPL has the one release rate, set to suit.
+        int rr = key || (v[1] & 0x20) != 0 ? v[7] & 15 : 7;
+        if (!key && (lreg[0x20 + j] & 0x20) != 0) rr = 5;
+        d.Clear();
+        d[b << 8 | 0x20 + r] = v[0]; d[b << 8 | 0x23 + r] = v[1];
+        d[b << 8 | 0x40 + r] = Ksl(v[2] >> 6) | (v[2] & 0x3F); d[b << 8 | 0x43 + r] = Ksl(v[3] >> 6) | Vol(lreg[0x30 + j]);
+        d[b << 8 | 0x60 + r] = v[4]; d[b << 8 | 0x63 + r] = v[5];
+        // (its modulator does not release at all: it stays where it is)
+        d[b << 8 | 0x80 + r] = key ? v[6] : v[6] & 0xF0; d[b << 8 | 0x83 + r] = (v[7] & 0xF0) | rr;
+        d[b << 8 | 0xE0 + r] = (v[3] >> 3) & 1; d[b << 8 | 0xE3 + r] = (v[3] >> 4) & 1;
+        d[b << 8 | 0xC0 + c] = 0x30 | (v[3] & 7) << 1;
+        OpllPitch(j, key ? 0x20 : 0, out int lo, out int hi);
+        d[b << 8 | 0xA0 + c] = lo; d[b << 8 | 0xB0 + c] = hi;
+        if (key && !lkey[j]) Notes++;
+        lkey[j] = key;
+        Emit(d);
+    }
+
+    // Rhythm: the OPL's rhythm mode has the same five drums on the same operators (channels 6-8 of bank 0).
+    void OpllDrums()
+    {
+        byte[] bd = OpllRom[16], hs = OpllRom[17], tc = OpllRom[18];
+        d.Clear();
+        void Put(int r, int a, int tl, int ad, int sr, int w) { d[0x20 + r] = a; d[0x40 + r] = tl; d[0x60 + r] = ad; d[0x80 + r] = sr; d[0xE0 + r] = w; }
+        Put(0x10, bd[0], Ksl(bd[2] >> 6) | (bd[2] & 0x3F), bd[4], bd[6], (bd[3] >> 3) & 1);
+        Put(0x13, bd[1], Ksl(bd[3] >> 6) | Vol(lreg[0x36]), bd[5], bd[7], (bd[3] >> 4) & 1);
+        Put(0x11, hs[0], Vol(lreg[0x37] >> 4), hs[4], hs[6], 0); Put(0x14, hs[1], Vol(lreg[0x37]), hs[5], hs[7], 0);
+        Put(0x12, tc[0], Vol(lreg[0x38] >> 4), tc[4], tc[6], 0); Put(0x15, tc[1], Vol(lreg[0x38]), tc[5], tc[7], 0);
+        d[0xC6] = 0x30 | (bd[3] & 7) << 1; d[0xC7] = 0x30; d[0xC8] = 0x30;
+        for (int j = 6; j < 9; j++) { OpllPitch(j, 0, out int lo, out int hi); d[0xA0 + j] = lo; d[0xB0 + j] = hi; }
+        Emit(d);
+    }
+
+    // ---- the MSX's own PSG and SCC: as they are -------------------------------------------------
+    void PsgWrite(int reg, int val)
+    {
+        reg &= 15;
+        if (!nativePsg)                                 // the PSG is the YM2608's SSG part's
+        {
+            if (reg >= 8 && reg <= 10 && (val & 0x1F) != 0 && (npsg[reg] & 0x1F) == 0) DroppedPsgNotes++;
+            npsg[reg] = val; return;
+        }
+        if (reg == 7) val = (val & 0x3F) | 0x80;        // bits 7, 6: the MSX's I/O port directions
+        else if (reg >= 8 && reg <= 10)
+        {
+            if ((val & 0x1F) != 0) UsesPsg = true;
+            val = (val & 0x10) != 0 ? 0x10 : Math.Max(0, (val & 15) - Headroom);
+        }
+        else if (reg > 13) return;
+        if (reg == 13 || psg[reg] != val) Psg(reg, val);
+    }
+
+    // Stream registers are the SCC+'s: 00h-9Fh five waveforms, A0h-A9h frequencies, AAh-AEh volumes,
+    // AFh channel enable, C0h deformation. vport: the VGM's port (waveform, frequency, volume,
+    // enable, SCC+ waveform, deformation).
+    void SccWrite(int vport, int addr, int val)
+    {
+        int reg = vport switch { 0 or 4 => addr, 1 => 0xA0 + addr, 2 => 0xAA + addr, 3 => 0xAF, _ => 0xC0 };
+        if (reg > 0xC0 || (vport == 1 && addr > 9) || (vport == 2 && addr > 4) || ((vport == 0 || vport == 4) && addr > 0x9F)) return;
+        if (reg >= 0xAA && reg <= 0xAE)
+        {
+            // the FM is mixed down for the waves' sake (3 dB a step): the SCC's volume, which is linear, follows
+            val &= 15;
+            if (val != 0) { UsesScc = true; val = Math.Max(1, (int)(val * Math.Pow(10, -3 * Headroom / 20.0) + 0.5)); }
+        }
+        bool frequency = reg >= 0xA0 && reg <= 0xA9;    // written again as the song does: it can restart the wave
+        if (!frequency && scc[reg] == val) return;
+        scc[reg] = val; o.Add(PortScc << 16 | reg << 8 | val);
     }
 
     // ---- output -------------------------------------------------------------------------------
@@ -586,8 +807,9 @@ public sealed class Opl4Converter
 
     void Globals()
     {
-        bool deepV = ch.Any(k => k.pms >= 4), deepA = ch.Any(k => k.ams >= 2);
-        Emit(new Dictionary<int, int> { [0x104] = four, [0x0BD] = (deepA ? 0x80 : 0) | (deepV ? 0x40 : 0) });
+        // The YM2413's vibrato and tremolo are the OPL's deep ones.
+        bool deepV = UsesOpll || ch.Any(k => k.pms >= 4), deepA = UsesOpll || ch.Any(k => k.ams >= 2);
+        Emit(new Dictionary<int, int> { [0x104] = four, [0x0BD] = (deepA ? 0x80 : 0) | (deepV ? 0x40 : 0) | (opllRhythm ? lreg[0x0E] & 0x3F : 0) });
     }
 
     void SetFour(int c, int on)
@@ -605,7 +827,7 @@ public sealed class Opl4Converter
     {
         for (int c = 0; c < 6; c++)
         {
-            if (!dirty[c]) continue;
+            if (!dirty[c] || !usedFm[c]) continue;        // a channel that never plays keeps no OPL channels
             Ch k = ch[c];
             if (retrig[c] || (offNow[c] && !k.key))
             {
@@ -623,8 +845,8 @@ public sealed class Opl4Converter
 
     int[] Snapshot()
     {
-        int[] s = new int[0x200 + 16 + 0x100];
-        fm.CopyTo(s, 0); psg.CopyTo(s, 0x200); wave.CopyTo(s, 0x210);
+        int[] s = new int[0x200 + 16 + 0x100 + 0x100];
+        fm.CopyTo(s, 0); psg.CopyTo(s, 0x200); wave.CopyTo(s, 0x210); scc.CopyTo(s, 0x310);
         return s;
     }
 
@@ -654,35 +876,54 @@ public sealed class Opl4Converter
             if (r >= 0x68 && r < 0x80 && wave[r] != -1) v = (v & 0x7F) | (wave[r] & 0x80);
             Wave(r, v);
         }
+        for (int r = 0; r <= 0xC0; r++)
+        {
+            int v = s[0x310 + r];
+            if (v == -1 || v == scc[r]) continue;
+            scc[r] = v; o.Add(PortScc << 16 | r << 8 | v);
+        }
     }
 
-    // ---- the OPNA log (the engine's VGM export) as ticks -------------------------------------------
-    // The driver runs once per Timer-B period and every write carries the sample it happened at.
+    // ---- the chip log (the engine's VGM export) as ticks ------------------------------------------
+    // The driver runs once per YM2608 Timer-B period, or once per frame when the song has no
+    // YM2608; every write carries the sample it happened at.
     public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks)
     {
-        List<Tick> ticks = new(); loopTick = -1; endTicks = 1;
+        List<Tick> ticks = new(); int loopAt = -1; endTicks = 1;
         int total = BitConverter.ToInt32(vgm, 0x18), loopOff = BitConverter.ToInt32(vgm, 0x1C), gd3 = BitConverter.ToInt32(vgm, 0x14);
         int end = gd3 != 0 ? 0x14 + gd3 : vgm.Length, lo = loopOff != 0 ? 0x1C + loopOff : -1;
+        bool timed = BitConverter.ToUInt32(vgm, 0x48) != 0;
         int p = 0x34 + BitConverter.ToInt32(vgm, 0x34);
         long t = 0, last = 0, loopT = -1; int nb = 0; Tick cur = null;
-        double Period() => (256 - nb) * 2304.0 / 7987200 * 44100;
+        double Period() => (timed ? (256 - nb) * TimerBUnit : VsyncPeriod) * 44100;
+        void Add(int w)
+        {
+            if (cur == null) { cur = new Tick(); ticks.Add(cur); last = t; }
+            else if (t != last)
+            {
+                int gap = (int)Math.Round((t - last) / Period());
+                if (gap >= 1)
+                {
+                    if (loopT >= 0 && loopAt < 0) loopAt = ticks.Count;
+                    for (int i = 1; i < gap; i++) ticks.Add(new Tick());
+                    cur = new Tick(); ticks.Add(cur); last = t;
+                }
+            }
+            cur.In.Add(w);
+        }
         while (p < end)
         {
             if (p == lo) loopT = t;
             int c = vgm[p];
             if (c == 0x56 || c == 0x57)
             {
-                if (cur == null || t != last)
-                {
-                    int gap = cur == null ? 0 : Math.Max(1, (int)Math.Round((t - last) / Period()));
-                    if (loopT >= 0 && loopTick < 0) loopTick = ticks.Count;
-                    for (int i = 1; i < gap; i++) ticks.Add(new Tick());
-                    cur = new Tick(); ticks.Add(cur); last = t;
-                }
-                cur.In.Add((c - 0x56) << 16 | vgm[p + 1] << 8 | vgm[p + 2]);
+                Add((c - 0x56) << 16 | vgm[p + 1] << 8 | vgm[p + 2]);
                 if (c == 0x56 && vgm[p + 1] == 0x26) nb = vgm[p + 2];
                 p += 3;
             }
+            else if (c == 0x51) { Add(2 << 16 | vgm[p + 1] << 8 | vgm[p + 2]); p += 3; }
+            else if (c == 0xA0) { Add(3 << 16 | (vgm[p + 1] & 0x7F) << 8 | vgm[p + 2]); p += 3; }
+            else if (c == 0xD2) { if (vgm[p + 1] < 6) Add((4 + vgm[p + 1]) << 16 | vgm[p + 2] << 8 | vgm[p + 3]); p += 4; }
             else if ((c >= 0x51 && c <= 0x5F) || (c >= 0xA0 && c <= 0xBF)) p += 3;
             else if (c >= 0xC0 && c <= 0xDF) p += 4;
             else if (c == 0x61) { t += BitConverter.ToUInt16(vgm, p + 1); p += 3; }
@@ -694,7 +935,8 @@ public sealed class Opl4Converter
             else break;
         }
         if (cur != null) endTicks = Math.Max(1, (int)Math.Round((total - last) / Period()));
-        if (loopTick >= ticks.Count) loopTick = -1;
+        loopTick = loopAt >= ticks.Count ? -1 : loopAt;
+        if (!timed && ticks.Count > 0) ticks[0].Period = VsyncPeriod;
         return ticks;
     }
 }
