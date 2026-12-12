@@ -445,7 +445,7 @@ Shared PSG effect table (prepare ?W0 above):
   the complete period. Later ?i2 steps retain its low byte and pack level in
   the high nibble, period high bits in the low nibble. ?a2,3 compensates +2.
 
-Run matching current COM builds:
+Run:
   MUC2MUB SCORE.MUC SCORE.MUB
   MUCPLAY SCORE.MUC /N
   MUBPLAY SCORE.MUB /N
@@ -453,7 +453,7 @@ Run matching current COM builds:
   MUCPLAY /COMPILE
   MUCPLAY /MUB SAVED.MUB
   MUCPLAY /RELEASE
-Current IBCOM5 builds require each COM and its matching MXR from the same build:
+Each COM needs its matching MXR from the same release:
   MUC2MUB.COM + MUC2MUB.MXR
   MUCPLAY.COM + MUCPLAY.MXR
   MUBPLAY.COM + MUBPLAY.MXR
@@ -463,7 +463,7 @@ assets retain their existing rules. New files need the updated players.
 
 Format and limits
   Ordinary notation selects PN5 (msPb0109 / mixed010A) automatically.
-  Explicit-?u-only scores retain PN1..4 and the existing 3F MUB bytes.
+  Explicit-?u-only scores keep their PN1..4 format and bytes.
   PN1 keeps its original SCC CH4/5 sharing; PN2 uses five independent waves
   on SCC+. Ordinary SCC shares CH4/5, so the last upload wins for both.
   New musical objects, including waves, are at most 4096 bytes; MUC source
@@ -476,11 +476,11 @@ Format and limits
 
 Memory (2026-10-23)
   Total compiled music DATA: 96KiB (98304 bytes), six output banks.
-  Separate extension-code banks; current occupancy is reported by the build map.
+  Separate extension-code banks.
   Legacy SCC voice cache uses another bank, allocated only when needed.
   COM startup packing and PN1/PN2 code sharing finish before playback;
   neither mechanism compresses musical DATA or inserts Z80 code in the MUB.
-  Each IBCOM5 COM loads its matching MXR executable modules at startup.
+  Each COM loads its matching MXR executable modules at startup.
   Playback ticks do not read executable code from disk.
 
 Optional source-driver state and frame policies

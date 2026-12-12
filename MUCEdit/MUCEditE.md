@@ -25,6 +25,10 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 - **Running from MM:** MUCEDIT can be started directly from MM (Multi Mente) with RETURN on `MUCEDIT.COM`, and returns to MM when it ends. Compile, Play and Export inside the editor work as usual.
 - **512 KiB mappers:** Play (F1→3) after compiling a song no longer fails with "Not enough mapper memory to start."
 
+### 2026-12-12: MUCPLAY changes apply (v1.5.3-Stable)
+
+- MUCEDIT itself is unchanged. MUCPLAY, which compiles, plays and exports MUBs for it, changed, so these apply: up to 96 FM voices per song instead of 32 (error 4 at the 97th), `@255` in an FM part is error 1, the `#pcm` and other tags in packed-format MUBs, fewer MSX PSG writes, and play that waits for parts without a loop point (`L`). A song with more than 32 voices is compiled from the start, not with the quick recompile, when F1→2 compiles it again. See the [release notes](../shared/docs/RELEASE_NOTES.md).
+
 > Limits: MUC input 65,536 bytes (MUC2MUB/MUCPLAY), normalized editing 60,000 bytes (MUCEDIT), music DATA 98,304 bytes. Page streams: OPNA 59,546 / native MSX 59,106 bytes. Minimum mapper: 512KiB. Headers, tags and PCM are separate from music DATA.
 
 
@@ -672,7 +676,7 @@ External files are specified in the header.
 #voice VOICE.DAT
 ```
 
-At present, a single song can use at most 32 distinct FM voices. Distinguish the voice number itself from "how many kinds of voice this song used."
+At present, a single song can use at most 96 distinct FM voices (from v1.5.3-Stable; earlier versions allow 32). Distinguish the voice number itself from "how many kinds of voice this song used."
 
 A basic voice definition written directly in the source has this structure.
 
@@ -905,10 +909,10 @@ The following describes the current diagnostic codes. The same code can have sev
 | Code | Reason shown | Typical triggers and what to check |
 |---:|---|---|
 | 0 | Syntax error / missing number | A required number is missing. Example: `A l` |
-| 1 | Invalid parameter | The argument form or numeric range is inappropriate. Example: `A q100000 c` |
+| 1 | Invalid parameter | The argument form or numeric range is inappropriate. Examples: `A q100000 c`, `@255` in an FM part |
 | 2 | Repeat end without matching start | `]2` used without a `[` |
 | 3 | Unclosed repeat/loop | A `[` was opened and never closed |
-| 4 | Too many voices (maximum 32) | More than 32 distinct FM voices used in one song |
+| 4 | Too many voices (maximum 96) | More than 96 distinct FM voices used in one song |
 | 5 | Octave out of range (o1..o8) | Outside the explicit octave range, as with `o0` or `o9` |
 | 6 | Note length out of range | No valid length can be produced, as with `l0`. Also check things like `l129` under C128 |
 | 7 | Invalid loop escape | A `/` outside a repeat, a duplicate escape in the same repeat, and so on |
@@ -1093,7 +1097,7 @@ A normal launch does not auto-recover an old RET just because one exists. `/R` i
 | Macro body | Up to 1023 bytes |
 | Macro call nesting | Up to 8 levels |
 | Repeat nesting | Up to 16 levels |
-| Distinct FM voices used | Up to 32 |
+| Distinct FM voices used | Up to 96 |
 | Compiled song data | Up to 98,304 bytes. Not the same as the total MUB file size including PCM |
 
 ### 23.1 Four document banks and auxiliary workspace

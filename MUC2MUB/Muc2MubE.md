@@ -31,6 +31,12 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 
 - **A macro call before the first extension command:** a song with chip extension commands did not compile and reported "Syntax error / missing number" when, reading its MSX chip rows and SCC rows from the top, a macro call (`*n`) came before the first extension command (`?` or `@` followed by a letter): for example, a song whose SCC rows only call macros and stand above the MSX chip rows that use extension commands. This is corrected. The MUB of a song that compiled before is unchanged.
 
+### 2026-12-12: 96 FM voices, `@255` error, tags of packed-format MUBs (v1.5.3-Stable)
+
+- **96 FM voices:** a song can use up to 96 distinct FM voices instead of 32. The 97th voice gives error 4 `Too many voices (maximum 96)`. Play a MUB with 33 or more voices with MUBPLAY, MUCPLAY, MUBScope or MUCScope of v1.5.3-Stable or later. The MUB of a song with 32 voices or fewer is unchanged.
+- **`@255` is an error:** `@255` in an FM part is error 1 `Invalid parameter`. Earlier versions could not tell this number from an empty voice slot, and another voice sounded in its place.
+- **Tags of packed-format MUBs:** a MUB in a packed note format (msPb0103 to 010A) now carries the `#pcm`, `#composer`, `#author` and `#comment` tags. Earlier versions dropped them, so such a MUB made without `/P` could not find its PCM file when played. Compile it again; the music data is the same.
+
 > Limits: MUC input 65,536 bytes (MUC2MUB/MUCPLAY), normalized editing 60,000 bytes (MUCEDIT), music DATA 98,304 bytes. Page streams: OPNA 59,546 / native MSX 59,106 bytes. Minimum mapper: 512KiB. Headers, tags and PCM are separate from music DATA.
 
 
@@ -480,7 +486,7 @@ The first two values are FB and ALG, and the next four lines are each operator's
 
 MUC2MUB applies inline definitions to the voice area and then puts the FM voices actually used into the result. Each voice used is serialized as 25 bytes of parameters. It does not paste the whole external library into the MUB.
 
-A single song can use at most 32 FM voices. This limit does not mean "voice numbers must be 32 or less"; it is a limit on the number of distinct FM voices the song actually registers and uses.
+A single song can use at most 96 FM voices (from v1.5.3-Stable; earlier versions allow 32). Play a MUB with 33 or more voices with the players of v1.5.3-Stable or later. This limit does not mean "voice numbers must be 96 or less"; it is a limit on the number of distinct FM voices the song actually registers and uses.
 
 Not every faulty inline definition is detected as a clear error. Keep the count, order and numbering of the values correct, and follow up with actual playback or a comparison against the original DATA.
 
@@ -595,7 +601,7 @@ For this part you need to keep several different sizes distinct.
 | Macro body | Up to 1023 bytes |
 | Repeat nesting | Up to 16 levels |
 | Macro call nesting | Up to 8 levels |
-| FM voices used in one song | Up to 32 |
+| FM voices used in one song | Up to 96 |
 
 A line of 1024 bytes or more stops compilation with error 17. This counts bytes, not displayed columns.
 
@@ -724,10 +730,10 @@ Below is the complete classification of the current diagnostic messages. The exa
 | Code | Message on screen | Cause and what to check |
 |---|---|---|
 | 0 | `Syntax error / missing number` | Uninterpretable syntax, or a required number missing. Check the parameters of the preceding command |
-| 1 | `Invalid parameter` | A value inappropriate for that command. Check for excessively large numbers, signs and value ranges |
+| 1 | `Invalid parameter` | A value inappropriate for that command. Check for excessively large numbers, signs and value ranges. `@255` in an FM part also gives this error |
 | 2 | `Repeat end without matching start` | `]` used with no corresponding `[` |
 | 3 | `Unclosed repeat/loop` | A repeat opened with `[` was not closed before the channel ended |
-| 4 | `Too many voices (maximum 32)` | More than 32 FM voices used. Tidy up the voices actually in use |
+| 4 | `Too many voices (maximum 96)` | More than 96 FM voices used. Tidy up the voices actually in use |
 | 5 | `Octave out of range (o1..o8)` | Octave outside the supported range. Check the flow of `o`, `<` and `>` |
 | 6 | `Note length out of range` | An invalid note length. Check especially for `l0`, zero, or lengths that cannot be computed |
 | 7 | `Invalid loop escape` | A `/` outside a repeat, or a duplicate escape marker in the same repeat |

@@ -47,6 +47,13 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 
 - **Ties and vibrato across a block:** in a song that uses chip extension commands (`?IU` and the like), an MSX-MUSIC row that ties (`&`) into a note of another block (`c& g`: the block changes between f+ and g), or whose `M` vibrato crosses that boundary, sounded in the wrong octave. Earlier versions rewrote only the low F-number byte while a note was held and sent the block on key-on and key-off only. The block is now sent whenever it changes, with the key held. Songs without extension commands already played correctly and are unchanged. MUB files are the same, and MUBs made earlier play correctly with this version.
 
+### 2026-12-12: 96 FM voices, MSX PSG writes, end of repeats (v1.5.3-Stable)
+
+- **96 FM voices:** MUBs with 33 or more voices (up to 96) play. The first 32 voices stay in memory as before; voice 33 and later are read from the song data when needed. The player uses no more memory than before.
+- **Fewer MSX PSG writes:** MSXD, MSXE and MSXF rows without `?` extension commands send both bytes of a pitch in one go and do not send an unchanged volume again. The sound is the same and the tick takes less time at 3.58 MHz. More ticks fit in the buffer filled before playing, so a long song may start a little later (up to about 6 seconds).
+- **Faster LFO on PSG rows:** with the change above, the software LFO (`M`) of these rows costs less each time it moves (the pitch goes in one go, with no work when it has not changed). In a song whose three PSG rows keep their LFOs moving, the tick at 3.58 MHz went from 105% to 70% of the tick interval on average. The LFO of FM and OPNA SSG parts is unchanged.
+- **Parts without `L` are waited for:** when `/L<n>` or play-once reaches its count while a part without a loop point (`L`) is still playing, the song goes on until that part ends. A jingle whose tempo part alone loops no longer stops in less than a second.
+
 > Limits: MUC input 65,536 bytes (MUC2MUB/MUCPLAY), normalized editing 60,000 bytes (MUCEDIT), music DATA 98,304 bytes. Page streams: OPNA 59,546 / native MSX 59,106 bytes. Minimum mapper: 512KiB. Headers, tags and PCM are separate from music DATA.
 
 
@@ -169,7 +176,7 @@ On MSX2 or later and on turbo R, the start of the song is computed ahead and sto
 
 While a song is playing, **press an ordinary key such as ESC or space** and it stops and returns to DOS. ESC is not the only key that works. Do not rely on key operations that produce no character input, such as pressing only Shift or Ctrl.
 
-With no option given, it plays once by default and exits. A song with a repeat section ends at that section's repeat boundary, and a song without one ends when every channel has finished playing.
+With no option given, it plays once by default and exits. A song with a repeat section ends at that section's repeat boundary, and a song without one ends when every channel has finished playing. Parts without an `L` that are still playing when the last pass ends are waited for: the loops go on until the last such part ends (for example a jingle whose music has no `L` while only a tempo part loops).
 
 There are currently no pause, resume, seek, or per-channel mute features. To hear it from the beginning again, stop it and run the same command once more.
 
@@ -324,7 +331,7 @@ The current runtime does not meet the required DOS2 conditions. Check that you b
 
 ### I get `ERROR: YM2608 (Makoto) not detected.`
 
-Makoto was not detected. On real hardware, check the cartridge connection; in openMSXTK, check that the Makoto extension is actually inserted.
+Makoto was not detected. On real hardware, check the cartridge connection; in openMSX, check that the Makoto extension is actually inserted.
 
 Inserting only MegaFlashROM SCC+ SD does not add Makoto. The two extensions play different roles.
 

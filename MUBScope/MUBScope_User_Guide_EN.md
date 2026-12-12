@@ -162,7 +162,7 @@ The default is **ONCE**. MUB8 and supported muPb/msPb MUB files are playable. Us
 
 1. PCM embedded in the MUB.
 2. Otherwise, the file named by the MUB's `#pcm` tag, looked up in the MUB's directory and uploaded to the OPNA. The file name in the tag must be an 8.3 name. For a tag whose stem is over 8 characters, such as `schemepcm.bin`, the file is not looked up and step 3 applies (earlier versions cut the name to its first 8 characters and opened `SCHEMEPC.BIN`). Compile such a MUB again with the tag and the file renamed to 8.3, or build it with the PCM inside.
-3. If that file is missing too, only the ADPCM part stays silent for that song; the other parts play normally. The previous song's PCM is never played instead.
+3. If that file is missing too, only the ADPCM part stays silent for that song; the other parts play normally. The previous song's PCM is never played instead. A song that does not use the K (ADPCM) part shows no `NO PCM FILE` either (from v1.5.3-Stable).
 
 On MSX2 or later with a MAKOTO, the player computes the start of the song ahead and fills one memory segment (16KB) before playback starts, so sound can take a moment to begin after you open a song; pressing a key during the fill starts playback at once. It keeps computing ahead while playing, so a short burst of display work does not delay the sound. If computing ahead cannot keep up, that song switches to direct output and keeps playing. Some native MSX scores use direct output from the start.
 
@@ -209,7 +209,7 @@ On a normal Z80, `F10`, `F`, `V`, `Tab`, `Shift+Tab` and `Ctrl+Tab` are not avai
 
 The MSX key click is turned off during playback so that key sounds do not mix with the music. Your key-click setting is restored when the program exits.
 
-`F`, `I`, `V`, `C` and `D` accept either case. Held keys do not auto-repeat; each press is entered once. List and page movement also move one line (one page) per press. Arrow keys repeat in the skin picker.
+`F`, `I`, `V`, `C` and `D` accept either case. Held keys do not auto-repeat; each press is entered once. List and page movement also move one line (one page) per press. Arrow keys repeat in the skin picker. Keys pressed while a song is loading are dropped when the load ends (`Esc` is kept; from v1.5.3-Stable). Press the key again once the song has started.
 
 **F10 in openMSX:** load the supplied `openmsx-designs.tcl` at startup to bind the PC keyboard's `F10`, `Shift+F10`, `Ctrl+Tab` and `Shift+Tab`. If using album `.command`/TCL launchers, start through those launchers. If F10 does not work, send `Shift+F5` or `Ctrl+L` to the MSX.
 
@@ -284,7 +284,7 @@ Press `Esc` or `Tab` in the full list, info or mixer to return to playback. Arro
 
 The extra ONCE traversal starts at the song's loop point, not at the beginning of the intro. It uses the already loaded song data. Pressing `7` updates both the mode label and the toolbar mode icon. LOOP also uses the already prepared song data.
 
-When the parts of a song loop with different lengths or from different points, one traversal is complete when every looping part has come round once. The part that comes round last decides the traversal.
+When the parts of a song loop with different lengths or from different points, one traversal is complete when every looping part has come round once. The part that comes round last decides the traversal. If a part without a loop is still playing at that point, the song goes on until that part ends before the next song starts (from v1.5.3-Stable).
 
 ### Pause, stop and fade
 
@@ -456,7 +456,7 @@ Even on the faster CPUs, a large song can fall slightly behind just after it sta
 
 ### A MUB with many FM voices cannot be opened
 
-The current playback loader supports an FM voice table of up to 32 entries. muPb/msPb files exceeding that limit produce a load error. A supported extension does not guarantee support for every file size or voice count.
+The playback loader supports an FM voice table of up to 96 entries (from v1.5.3-Stable; earlier versions allow 32). The first 32 stay in memory and the others are read from the song data during playback. muPb/msPb files exceeding that limit produce a load error. A supported extension does not guarantee support for every file size or voice count.
 
 ## Five-channel SCC scores
 
