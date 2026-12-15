@@ -258,10 +258,12 @@ public static class Opl4Mub
                 for (int i = 0; i < pcm.Length; i++) b.WriteByte((byte)To8(pcm[i]));
                 continue;
             }
+            // 12 bits, as the OPL4 reads them (openMSX, ymfm): the first sample's low 4 bits
+            // in the middle byte's low nibble, the second's in its high nibble.
             for (int i = 0; i + 1 < pcm.Length; i += 2)
             {
                 int x = (pcm[i] >> 4) & 0xFFF, y = (pcm[i + 1] >> 4) & 0xFFF;
-                b.WriteByte((byte)(x >> 4)); b.WriteByte((byte)((x & 15) << 4 | (y & 15))); b.WriteByte((byte)(y >> 4));
+                b.WriteByte((byte)(x >> 4)); b.WriteByte((byte)((y & 15) << 4 | (x & 15))); b.WriteByte((byte)(y >> 4));
             }
         }
         byte[] image = b.ToArray();

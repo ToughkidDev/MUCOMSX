@@ -20,7 +20,7 @@ let freeOpl4Rom = null;
 let romLoaded = false;   // the engine has a ROM (yours or the free set)
 function fetchFreeOpl4Rom() {
   if (freeOpl4Rom) return freeOpl4Rom;
-  const asked = freeOpl4Rom = fetch(new URL('./opl4/opl4-gm-free.rom', import.meta.url))
+  const asked = freeOpl4Rom = fetch(new URL('./opl4/opl4-gm-free.rom?v=20261215', import.meta.url))
     .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   // A fetch that failed is not kept: the next song that needs the ROM asks again.
   asked.then((rom) => { if (!rom && freeOpl4Rom === asked) freeOpl4Rom = null; });

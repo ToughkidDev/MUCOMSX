@@ -234,7 +234,9 @@ def pack12(y):
     s &= 0xFFFF
     a, b = s[0::2], s[1::2]
     out = np.empty(len(a) * 3, np.uint8)
-    out[0::3] = a >> 8; out[1::3] = (a & 0xF0) | ((b >> 4) & 0x0F); out[2::3] = b >> 8
+    # The OPL4's layout (as openMSX and ymfm read it): the first sample's low 4 bits in the
+    # middle byte's low nibble, the second's in its high nibble.
+    out[0::3] = a >> 8; out[1::3] = ((a >> 4) & 0x0F) | (b & 0xF0); out[2::3] = b >> 8
     return out.tobytes()
 
 def main(sf_path, table_path, out_path, report_path=None):

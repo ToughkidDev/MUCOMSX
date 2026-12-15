@@ -9,7 +9,7 @@
 set -euo pipefail
 
 MDP4MAC_REPO=https://github.com/ToughkidDev/MDPlayer4Mac.git
-MDP4MAC_COMMIT=4483a5ecda14defb8f1ca5052a2ab149972a87d1   # v0.3.8
+MDP4MAC_COMMIT=9cf08c600d4a6a13131f6003b8c1d06cd4ee6c46   # v0.3.8 + the OPL4 12-bit nibble order
 
 here="$(cd "$(dirname "$0")" && pwd)"
 playground="$(dirname "$here")"

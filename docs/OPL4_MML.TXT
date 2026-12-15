@@ -176,9 +176,9 @@ OPL4 채널과 태그 (OP3, WAV, #opl3voice, #opl4wav) — 명세 초안
     * Furnace의 12비트 샘플 배치(두 샘플에 3바이트: 첫 샘플의 상위 8비트, 두 샘플의
       하위 4비트를 한 바이트에, 둘째 샘플의 상위 8비트)는 openMSX와 ymfm의 OPL4
       배치와 같습니다. 실제 YRW801 ROM의 12비트 웨이브 319개 중 309개가 이 배치로
-      읽을 때 더 매끄러웠으므로 실기의 배치로 봅니다. 하위 4비트를 놓는 자리가 이와
-      반대인 구현(MDSound, Opl4Stream.SampleBlock)이 있으므로 맞출 일이 남았습니다
-      (10절).
+      읽을 때 더 매끄러웠으므로 실기의 배치로 봅니다. MUCOMSX 변환기
+      (Opl4Stream.SampleBlock), 무료 ROM(opl4-gm-free.rom), MDPlayer4Mac의 MDSound도
+      2026-12-15에 이 배치로 맞췄습니다 (그 전에는 하위 4비트 자리가 반대).
 
 
 4. OP3 음색 정의 (#opl3voice 파일) [안]
@@ -424,8 +424,5 @@ OPL4 채널과 태그 (OP3, WAV, #opl3voice, #opl4wav) — 명세 초안
   - OPNA와 OPL4가 함께 있는 MSX의 실제 구성(카트리지, I/O 주소)과 두 칩 사이의
     음량 균형.
   - ROM GM 악기 표의 라이선스.
-  - 12비트 샘플 배치 (3.4절): openMSX, ymfm, Furnace의 배치가 실기와 같다고 보고
-    있으나 실기에서 재지는 않았습니다. MUCOMSX 변환기(Opl4Stream.SampleBlock)와
-    무료 ROM(opl4-gm-free.rom)과 MDSound는 하위 4비트 자리가 반대이며, 아직
-    고치지 않았습니다 (12비트 값의 하위 4비트만 달라 최대 -48 dBFS 정도의 차이).
-    #opl4bits가 8비트로 넣은 웨이브는 이 차이와 상관없습니다.
+  - 12비트 샘플 배치 (3.4절): openMSX, ymfm, Furnace의 배치를 실기와 같다고 보고 변환기,
+    무료 ROM, MDSound를 그 배치로 맞췄으나 (2026-12-15) 실기에서 재지는 않았습니다.
