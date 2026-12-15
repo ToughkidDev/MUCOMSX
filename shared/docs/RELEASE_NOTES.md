@@ -2,17 +2,82 @@
 
 2026-10-13 업데이트 안내(기록): [한국어](RELEASE_UPDATE_261013.md) · [English](RELEASE_UPDATE_261013.en.md) · [日本語](RELEASE_UPDATE_261013.ja.md)
 
-**MucoMSX v1.5.1-Stable (2026-12-01)**: 아래 "MucoMSX v1.5.1-Stable" 절이 v1.5-Stable 이후의 변경입니다. 바뀐 프로그램은 MUBPLAY·MUCPLAY·MUC2MUB·MUBScope·MUCScope이고, MUCEDIT·MUCVIEW는 그대로입니다. 이전 판에서 컴파일되던 곡의 MUB 파일도 그대로입니다.
+**MucoMSX v1.5.3-Stable (2026-12-12)**: 아래 "MucoMSX v1.5.3-Stable" 절이 v1.5.1-Stable 이후의 변경입니다. 바뀐 프로그램은 MUBPLAY·MUCPLAY·MUC2MUB·MUBScope·MUCScope입니다. MUCEDIT·MUCVIEW는 그대로이지만 MUCPLAY로 컴파일·연주하므로 변경이 함께 적용됩니다.
 
-**MucoMSX v1.5.1-Stable (2026-12-01)**: the section "MucoMSX v1.5.1-Stable" below lists the changes since v1.5-Stable. MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed; MUCEDIT and MUCVIEW are the same, and so is the MUB file of every song that compiled before.
+**MucoMSX v1.5.3-Stable (2026-12-12)**: the section "MucoMSX v1.5.3-Stable" below lists the changes since v1.5.1-Stable. MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed. MUCEDIT and MUCVIEW are the same, but they compile and play through MUCPLAY, so the changes apply to them too.
 
-**MucoMSX v1.5.1-Stable（2026-12-01）**：下の「MucoMSX v1.5.1-Stable」節がv1.5-Stable以降の変更です。変わったプログラムはMUBPLAY・MUCPLAY・MUC2MUB・MUBScope・MUCScopeで、MUCEDIT・MUCVIEWはそのままです。以前の版でコンパイルできた曲のMUBファイルも変わりません。
+**MucoMSX v1.5.3-Stable（2026-12-12）**：下の「MucoMSX v1.5.3-Stable」節がv1.5.1-Stable以降の変更です。変わったプログラムはMUBPLAY・MUCPLAY・MUC2MUB・MUBScope・MUCScopeです。MUCEDIT・MUCVIEWはそのままですが、MUCPLAYでコンパイル・演奏するので変更が一緒に適用されます。
+
+**MucoMSX v1.5.1-Stable은 2026-12-01에 게시되었습니다.** 아래 "MucoMSX v1.5.1-Stable" 절이 v1.5-Stable 이후의 변경입니다. 바뀐 프로그램은 MUBPLAY·MUCPLAY·MUC2MUB·MUBScope·MUCScope이고, MUCEDIT·MUCVIEW는 그대로입니다. 이전 판에서 컴파일되던 곡의 MUB 파일도 그대로입니다. [v1.5.1-Stable 업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable)
+
+**MucoMSX v1.5.1-Stable was published on 2026-12-01.** The section "MucoMSX v1.5.1-Stable" below lists the changes since v1.5-Stable. MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed; MUCEDIT and MUCVIEW are the same, and so is the MUB file of every song that compiled before. [v1.5.1-Stable update guide](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable)
+
+**MucoMSX v1.5.1-Stableは2026-12-01に公開されました。**下の「MucoMSX v1.5.1-Stable」節がv1.5-Stable以降の変更です。変わったプログラムはMUBPLAY・MUCPLAY・MUC2MUB・MUBScope・MUCScopeで、MUCEDIT・MUCVIEWはそのままです。以前の版でコンパイルできた曲のMUBファイルも変わりません。[v1.5.1-Stable更新案内](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable)
 
 **MucoMSX v1.5-Stable은 2026-11-22에 게시되었습니다.** 아래 "MucoMSX v1.5-Stable" 절부터 "2026-11-22 업데이트" 절까지의 내용이 모두 v1.5-Stable에 들어 있습니다. 절 제목의 날짜는 그 내용이 만들어진 날입니다. [v1.5-Stable 업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
 
 **MucoMSX v1.5-Stable was published on 2026-11-22.** It contains everything from the section "MucoMSX v1.5-Stable" up to "2026-11-22 업데이트" below. The dates in the section titles are the dates of the work. [v1.5-Stable update guide](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
 
 **MucoMSX v1.5-Stableは2026-11-22に公開されました。**下の「MucoMSX v1.5-Stable」節から「2026-11-22 업데이트」節までの内容がすべてv1.5-Stableに入っています。節の見出しの日付は作業日です。[v1.5-Stable更新案内](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable)
+
+## MucoMSX v1.5.3-Stable — v1.5.1-Stable(2026-12-01 게시) 이후 변경 (2026-12-12): FM 음색 96개, `@255` 오류, MSX PSG 쓰기 줄임, `L` 없는 파트를 기다리는 반복 종료, 묶음 형식 MUB의 태그
+
+v1.5.1-Stable(2026-12-01 게시) 뒤의 변경으로, v1.5.3-Stable(2026-12-12)에 들어 있습니다. 바뀐 프로그램은
+MUBPLAY, MUCPLAY, MUC2MUB, MUBScope, MUCScope입니다. MUCEDIT과 MUCVIEW는 그대로이지만, MUCPLAY로 컴파일·연주하므로 아래 변경이 함께 적용됩니다.
+
+한 곡에서 쓸 수 있는 서로 다른 FM 음색이 32개에서 96개로 늘었습니다. 97번째 음색을 쓰면 오류 4 "Too many voices (maximum 96)"가 납니다. 이전 판은 33번째 음색에서 같은 오류(maximum 32)로 멈췄습니다. 연주기는 앞 32개 음색을 이전처럼 메모리에 두고, 33번째부터는 필요할 때 곡 데이터에서 읽어 씁니다(최근에 쓴 8개는 따로 보관). 그래서 연주기가 쓰는 메모리는 늘지 않았습니다. MUB의 음색 표와 머리 정보는 mucomDotNET과 같은 배치입니다. 음색이 33개 이상인 MUB는 v1.5.3-Stable 이상의 MUBPLAY·MUCPLAY·MUBScope·MUCScope로 연주하세요. 음색이 32개 이하인 곡의 MUB는 이전과 같습니다. 음색이 32개를 넘는 곡은 MUCEDIT·MUCVIEW에서 다시 컴파일할 때 빠른 재컴파일 대신 처음부터 컴파일합니다. (MUC2MUB, MUCPLAY, MUCScope의 컴파일러와 MUBPLAY, MUCPLAY, MUBScope, MUCScope의 연주기)
+
+FM 파트의 `@255`는 이제 오류 1 "Invalid parameter"입니다. 이전 판은 `@255`를 빈 음색 칸과 구분하지 못해 그 자리에서 다른 음색이 울렸습니다. 쓰려는 음색은 다른 번호로 정의해 쓰세요. GitHub 저장소의 샘플 `MegaDrive/ThunderForce4`의 "45 - Omake 7"은 `@255`를 써서 이 판에서는 컴파일되지 않습니다. (MUC2MUB, MUCPLAY, MUCScope)
+
+`?` 확장 명령을 쓰지 않는 MSXD·MSXE·MSXF 줄(OPNA SSG와 같은 명령으로 MSX PSG를 울리는 줄)의 칩 쓰기를 줄였습니다. 음높이의 두 바이트를 한 번에 보내고, 이미 들어 있는 것과 같은 음량 값은 다시 보내지 않습니다. 틱마다의 PSG 레지스터 상태를 이전 판과 비교해 소리가 같은 것을 확인했습니다. PSG 쓰기가 많은 곡은 3.58MHz에서 틱 처리 시간이 3분의 1쯤 줄었습니다(예: 틱 간격 대비 평균 105% → 70%). MUBPLAY와 MUCPLAY는 연주 전에 출력 버퍼를 바이트 기준으로 채우는데, 틱당 쓰기가 줄면 버퍼에 더 많은 틱이 들어갑니다. 그래서 짧은 곡은 조금 일찍, 긴 곡은 조금 늦게 첫 음이 나옵니다(MSX2+ 5.37MHz에서 최대 6초쯤 늦음). (2026-12-08; MUBPLAY, MUCPLAY, MUBScope, MUCScope)
+
+이 변경으로 같은 줄의 소프트웨어 LFO(`M`) 처리가 빨라졌습니다. LFO는 움직일 때마다 음높이를 다시 쓰는데, 이전 판은 그 두 바이트를 따로 계산해 보냈고, 이제는 한 번에 보내며 값이 앞과 같으면 계산을 건너뜁니다. 위의 105% → 70%는 PSG 세 줄이 LFO를 계속 움직이는 곡에서 잰 값입니다. FM 파트와 OPNA SSG 파트의 LFO는 이전과 같습니다. (2026-12-08; MUBPLAY, MUCPLAY, MUBScope, MUCScope)
+
+`/L<n>`이나 한 번 재생(`/L`을 주지 않음)에서 반복 횟수를 채웠을 때, 반복점(`L`)이 없는 파트가 아직 연주 중이면 그 파트가 끝날 때까지 연주한 뒤 끝냅니다. 이전 판은 반복하는 파트가 횟수를 채우면 바로 끝냈습니다. 그래서 음악 파트에는 `L`이 없고 빠르기만 담은 파트만 짧게 반복하는 징글 같은 곡이 1초도 안 돼 끝났습니다. MUBScope·MUCScope의 ONCE도 같은 규칙이고, 페이지로 나뉜 곡도 같습니다. (2026-12-09; MUBPLAY, MUCPLAY, MUBScope, MUCScope)
+
+MUC2MUB와 MUCPLAY가 묶음 음표 형식(msPb0103~010A)으로 MUB를 만들 때, 태그 영역에 `#title`·`#driver`·`#CarrierCorrection`만 남기고 `#pcm`·`#composer`·`#author`·`#comment`를 빼던 문제를 고쳤습니다. PCM을 넣지 않고(`/P` 없이) 만든 이런 MUB는 연주할 때 PCM 파일을 찾지 못해 ADPCM 파트가 소리를 내지 않았습니다. 다시 컴파일하면 태그가 들어갑니다. 음악 데이터는 같고 태그 영역만 달라집니다. MUCEDIT·MUCVIEW의 MUB 내보내기(MUCPLAY 사용)도 함께 고쳐집니다. (2026-12-09; MUC2MUB, MUCPLAY)
+
+MUBScope는 K(ADPCM) 파트를 쓰지 않는 곡에서 `#pcm` 파일을 찾지 못해도 "NO PCM FILE"을 표시하지 않습니다. (2026-12-09; MUBScope)
+
+MUBScope는 곡을 불러오는 동안(디스크 읽기, PCM 올리기, 연주 준비) 누른 키를 불러오기가 끝날 때 버립니다. 이전 판은 그동안 쌓인 키를 곡이 시작된 뒤 차례로 처리해서, 3.58MHz Z80에서는 키를 누르고 한참 뒤에 다음 곡이 열리거나 새 곡이 멈추기도 했습니다. `Esc`는 버리지 않습니다. 곡이 시작된 뒤에 키를 다시 누르세요. (2026-12-11; MUBScope)
+
+These changes come after v1.5.1-Stable (published 2026-12-01) and are included in v1.5.3-Stable (2026-12-12).
+MUBPLAY, MUCPLAY, MUC2MUB, MUBScope and MUCScope changed. MUCEDIT and MUCVIEW are the same, but they compile and play through MUCPLAY, so the changes below apply to them too.
+
+A song can now use up to 96 distinct FM voices instead of 32. The 97th voice gives error 4 "Too many voices (maximum 96)"; earlier versions stopped with the same error (maximum 32) at the 33rd. The players keep the first 32 voices in memory as before and read voice 33 and later from the song data when it is needed (the last 8 used are kept aside), so the players use no more memory than before. The voice table and header of the MUB are laid out as in mucomDotNET. Play a MUB with 33 or more voices with MUBPLAY, MUCPLAY, MUBScope or MUCScope of v1.5.3-Stable or later. The MUB of a song with 32 voices or fewer is unchanged. A song with more than 32 voices is compiled from the start, not with the quick recompile, when MUCEDIT or MUCVIEW compiles it again. (The compilers of MUC2MUB, MUCPLAY and MUCScope, and the players of MUBPLAY, MUCPLAY, MUBScope and MUCScope)
+
+`@255` in an FM part is now error 1 "Invalid parameter". Earlier versions could not tell `@255` from an empty voice slot, and another voice sounded in its place. Define the voice under another number. The sample `MegaDrive/ThunderForce4` "45 - Omake 7" in the GitHub repository uses `@255` and does not compile with this version. (MUC2MUB, MUCPLAY and MUCScope)
+
+MSXD, MSXE and MSXF rows without `?` extension commands (rows that play the MSX PSG with the OPNA SSG commands) write less to the chip: both bytes of a pitch are sent in one go, and a volume equal to the one already in the chip is not sent again. The PSG register state at every tick was compared with the previous version and is the same, so the sound does not change. In songs with many PSG writes the tick takes about a third less time at 3.58 MHz (for example 105% → 70% of the tick interval on average). MUBPLAY and MUCPLAY fill their output buffer by bytes before they play, so with fewer writes per tick more ticks fit in the buffer: short songs start a little sooner and long songs a little later (up to about 6 seconds later on an MSX2+ at 5.37 MHz). (2026-12-08; MUBPLAY, MUCPLAY, MUBScope and MUCScope)
+
+This also makes the software LFO (`M`) of these rows faster. The LFO writes the pitch again every time it moves; earlier versions worked out and sent its two bytes separately, and now they go in one go, with no work at all when the value has not changed. The 105% → 70% above was measured on a song whose three PSG rows keep their LFOs moving. The LFO of FM parts and OPNA SSG parts is the same as before. (2026-12-08; MUBPLAY, MUCPLAY, MUBScope and MUCScope)
+
+When `/L<n>` or play-once (no `/L`) reaches its count while a part without a loop point (`L`) is still playing, the song now goes on until that part ends. Earlier versions stopped as soon as the looping parts reached the count, so a jingle whose music parts have no `L` while only its tempo part loops in short steps stopped in less than a second. ONCE in MUBScope and MUCScope follows the same rule, and so do songs split into pages. (2026-12-09; MUBPLAY, MUCPLAY, MUBScope and MUCScope)
+
+When MUC2MUB and MUCPLAY wrote a MUB in a packed note format (msPb0103 to 010A), they kept only `#title`, `#driver` and `#CarrierCorrection` in the tag area and dropped `#pcm`, `#composer`, `#author` and `#comment`. Such a MUB made without the PCM inside (without `/P`) could not find its PCM file when played, and the ADPCM part stayed silent. Compile it again to get the tags; the music data is the same and only the tag area changes. MUB export from MUCEDIT and MUCVIEW (through MUCPLAY) is corrected with it. (2026-12-09; MUC2MUB and MUCPLAY)
+
+MUBScope no longer shows "NO PCM FILE" for a song that does not use the K (ADPCM) part when its `#pcm` file is missing. (2026-12-09; MUBScope)
+
+MUBScope now drops the keys pressed while a song is loading (disk read, PCM upload, player setup) when the load ends. Earlier versions handled the keys stored up in that time one after another once the song had started, so on a 3.58 MHz Z80 the next song could open, or the new song stop, long after the key was pressed. `Esc` is kept. Press the key again once the song has started. (2026-12-11; MUBScope)
+
+v1.5.1-Stable（2026-12-01公開）より後の変更で、v1.5.3-Stable（2026-12-12）に入っています。変わったプログラムは
+MUBPLAY、MUCPLAY、MUC2MUB、MUBScope、MUCScopeです。MUCEDITとMUCVIEWはそのままですが、MUCPLAYでコンパイル・演奏するので下の変更が一緒に適用されます。
+
+1曲で使える異なるFM音色を32個から96個に増やしました。97個目の音色を使うとエラー4「Too many voices (maximum 96)」になります。以前の版は33個目で同じエラー（maximum 32）になっていました。演奏プログラムは最初の32音色をこれまでどおりメモリーに置き、33個目からは必要なときに曲データから読みます（最近使った8個は別に保持）。そのため演奏プログラムが使うメモリーは増えていません。MUBの音色表とヘッダーはmucomDotNETと同じ配置です。音色が33個以上のMUBはv1.5.3-Stable以降のMUBPLAY・MUCPLAY・MUBScope・MUCScopeで演奏してください。音色が32個以下の曲のMUBは以前と同じです。音色が32個を超える曲は、MUCEDIT・MUCVIEWで再コンパイルするとき、高速再コンパイルではなく最初からコンパイルします。（MUC2MUB・MUCPLAY・MUCScopeのコンパイラーと、MUBPLAY・MUCPLAY・MUBScope・MUCScopeの演奏部）
+
+FMパートの`@255`はエラー1「Invalid parameter」になりました。以前の版は`@255`を空の音色欄と区別できず、その場所で別の音色が鳴っていました。使いたい音色は別の番号で定義してください。GitHubリポジトリのサンプル`MegaDrive/ThunderForce4`の「45 - Omake 7」は`@255`を使っているため、この版ではコンパイルできません。（MUC2MUB・MUCPLAY・MUCScope）
+
+`?`拡張コマンドを使わないMSXD・MSXE・MSXF行（OPNA SSGと同じコマンドでMSX PSGを鳴らす行）のチップ書き込みを減らしました。音の高さの2バイトを一度に送り、すでに入っているのと同じ音量値は送り直しません。ティックごとのPSGレジスター状態を以前の版と比べ、音が同じであることを確認しました。PSGの書き込みが多い曲では、3.58MHzでのティック処理時間がおよそ3分の1減りました（例：ティック間隔に対して平均105% → 70%）。MUBPLAYとMUCPLAYは演奏前に出力バッファーをバイト単位で満たすため、ティックあたりの書き込みが減るとバッファーに入るティックが増えます。そのため短い曲は少し早く、長い曲は少し遅く最初の音が出ます（MSX2+ 5.37MHzで最大6秒ほど遅くなります）。（2026-12-08、MUBPLAY・MUCPLAY・MUBScope・MUCScope）
+
+この変更で、同じ行のソフトウェアLFO（`M`）の処理が速くなりました。LFOは動くたびに音の高さを書き直しますが、以前の版はその2バイトを別々に計算して送っていました。今は一度に送り、値が前と同じなら計算を省きます。上の105% → 70%は、PSGの3行がLFOを動かし続ける曲で測った値です。FMパートとOPNA SSGパートのLFOは以前と同じです。（2026-12-08、MUBPLAY・MUCPLAY・MUBScope・MUCScope）
+
+`/L<n>`や1回再生（`/L`なし）で反復回数に達したとき、ループ位置（`L`）のないパートがまだ演奏中なら、そのパートが終わるまで演奏してから終わります。以前の版はループするパートが回数に達するとすぐ終わっていました。そのため、音楽パートに`L`がなく、テンポだけのパートだけが短く繰り返すジングルのような曲が1秒もたたずに終わっていました。MUBScope・MUCScopeのONCEも同じ規則で、ページに分かれた曲も同じです。（2026-12-09、MUBPLAY・MUCPLAY・MUBScope・MUCScope）
+
+MUC2MUBとMUCPLAYが圧縮音符形式（msPb0103〜010A）でMUBを作るとき、タグ領域に`#title`・`#driver`・`#CarrierCorrection`だけを残し、`#pcm`・`#composer`・`#author`・`#comment`を落としていた問題を直しました。PCMを入れずに（`/P`なしで）作ったこのようなMUBは、演奏時にPCMファイルを見つけられず、ADPCMパートが鳴りませんでした。再コンパイルするとタグが入ります。音楽データは同じで、タグ領域だけが変わります。MUCEDIT・MUCVIEWのMUB書き出し（MUCPLAYを使用）も一緒に直ります。（2026-12-09、MUC2MUB・MUCPLAY）
+
+MUBScopeは、K（ADPCM）パートを使わない曲では`#pcm`ファイルが見つからなくても「NO PCM FILE」を表示しません。（2026-12-09、MUBScope）
+
+MUBScopeは、曲を読み込んでいる間（ディスク読み込み、PCM転送、演奏準備）に押したキーを、読み込みが終わったときに捨てます。以前の版はその間にたまったキーを曲が始まった後に順に処理していたため、3.58MHzのZ80ではキーを押してからしばらくして次の曲が開いたり、新しい曲が止まったりしました。`Esc`は捨てません。曲が始まってからキーを押し直してください。（2026-12-11、MUBScope）
 
 ## MucoMSX v1.5.1-Stable — v1.5-Stable(2026-11-22 게시) 이후 변경 (2026-12-01): MSX-MUSIC 줄의 타이·비브라토 음높이, PSG 음량, MUBScope·MUCScope의 채널 표시와 드럼 표시, 매크로를 먼저 부르는 MSX 칩·SCC 줄의 컴파일 오류
 
@@ -397,7 +462,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 - OPNA 문법 OPLL 파트의 첫 음이 늦게 들리던 문제, SSG·SCC 타이 음에서 LFO가 다시 시작되던 문제를 고쳤습니다.
 - SCC 파형(`#sccvoice` 파일·인라인 파형)을 쓰는 일부 곡이 메모리가 있는데도 "Mapper unavailable" 오류로 실패하거나 컴파일이 끝나지 않던 문제를 고쳤습니다(예: `MSX_All_Chips`, City pop demo, ARG011).
 - 컴파일 중 Ctrl-STOP을 눌러도 정상 프롬프트나 MUCEDIT로 돌아옵니다. MUCEDIT에서 Ç·ü·é 같은 문자와 CP932 문자를 입력할 수 있고, `MEDSAVE.BAK`·`MEDSAVE.$$$`가 남아 있으면 이름을 바꾸라고 알려 줍니다. 줄바꿈 없이 1,023바이트를 넘는 줄은 code 17, `#pcm`의 빈 값은 경고로 처리합니다.
-- 복귀 명령으로 되도는 네이티브 곡(예: GOFER MUS0042)도 `/L<n>` 뒤에 끝납니다.
+- 복귀 명령으로 되도는 네이티브 곡도 `/L<n>` 뒤에 끝납니다.
 - 실행기 MUCOMSXE.COM (2026-11-15에 넣었고 2026-11-19에 뺌): MM(Multi Mente) 같은 파일 관리자에서 `.MUC`·`.MUB`를 MUCPLAY·MUBPLAY로 여는 실행기였습니다. 지금은 도구가 MM에서 바로 실행되므로 패키지와 문서에서 뺐습니다. 위 "2026-11-18 업데이트"의 "MM에서 바로 실행"을 보세요.
 - MSX1 지원 (2026-11-15): MUBPLAY·MUCPLAY·MUC2MUB는 MSX1에서도 동작합니다(MSX-DOS2 또는 Nextor와 512KiB 이상 매퍼 필요). 60Hz MSX1에서 SCC를 쓰는 곡이 "An exception occurred."로 바로 끝나던 문제를 고쳤습니다. MUCEDIT는 80컬럼 화면이 필요해 MSX2 이상에서 동작하며, MSX1에서는 "MUCEDIT: MSX2 required."를 보여 주고 바로 끝납니다.
 - 40컬럼 메시지 (2026-11-15): DOS 프롬프트에 나오는 메시지를 한 줄 36자 이하로 다듬어, MSX1의 40컬럼 화면에서도 줄이 넘치지 않습니다. 그래서 일부 오류·경고 문구가 짧아졌습니다(예: `Error: not enough mapper memory.`, `Bad channel prefix (use A-K+space)`).
@@ -424,7 +489,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 - Fixed: a PCM-less song playing the previous song's PCM; the missing channel end after OPNA `!`; compilation never finishing for songs with `#sccvoice`, a title and OPNA parts; MUCPLAY failing to start some msPb0102 songs on turbo R; the late first note of OPLL parts written in OPNA syntax; LFO restarting on tied SSG/SCC notes.
 - Fixed songs that use SCC waves (a `#sccvoice` file or inline waves) failing with "Mapper unavailable" although memory was free, or never finishing compilation (for example `MSX_All_Chips`, the City pop demo, ARG011).
 - Ctrl-STOP during compilation now returns to the prompt or to MUCEDIT. MUCEDIT accepts characters such as Ç, ü, é and CP932 text, and asks you to rename a leftover `MEDSAVE.BAK` or `MEDSAVE.$$$`. A line longer than 1,023 bytes without a line break gives code 17; an empty `#pcm` value is a warning.
-- Native songs that loop through a return command (for example GOFER MUS0042) also end after `/L<n>`.
+- Native songs that loop through a return command also end after `/L<n>`.
 - Launcher MUCOMSXE.COM (added on 2026-11-15, removed on 2026-11-19): it opened `.MUC` and `.MUB` files with MUCPLAY and MUBPLAY from file managers such as MM (Multi Mente). The tools now start directly from MM, so the launcher and its manual are no longer in the packages. See "Running from MM" in the 2026-11-18 update above.
 - MSX1 support (2026-11-15): MUBPLAY, MUCPLAY and MUC2MUB also run on an MSX1 (MSX-DOS2 or Nextor and at least 512 KiB of mapper RAM). Songs that use SCC no longer end at once with "An exception occurred." on a 60 Hz MSX1. MUCEDIT needs an 80-column screen and runs on an MSX2 or later; on an MSX1 it shows "MUCEDIT: MSX2 required." and ends at once.
 - 40-column messages (2026-11-15): messages at the DOS prompt fit in 36 characters per line, so they no longer wrap on the 40-column screen of an MSX1. Some error and warning texts became shorter (for example `Error: not enough mapper memory.` and `Bad channel prefix (use A-K+space)`).
@@ -451,7 +516,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 - 修正：PCMのない曲で前の曲のPCMが鳴る問題、OPNAの`!`でチャンネル終端が抜ける問題、`#sccvoice`とタイトル・OPNAパートを含む曲のコンパイルが終わらない問題、turbo RでMUCPLAYが一部のmsPb0102曲を開始できない問題、OPNA文法のOPLLパートの最初の音が遅れる問題、SSG・SCCのタイでLFOがやり直される問題。
 - SCC波形（`#sccvoice`ファイル・インライン波形）を使う一部の曲が、メモリに空きがあるのに"Mapper unavailable"で失敗したり、コンパイルが終わらなかったりする問題を修正しました（例: `MSX_All_Chips`、City pop demo、ARG011）。
 - コンパイル中にCtrl-STOPを押しても、プロンプトやMUCEDITへ正常に戻ります。MUCEDITでÇ・ü・éなどの文字とCP932文字を入力でき、`MEDSAVE.BAK`・`MEDSAVE.$$$`が残っていると名前の変更を促します。改行なしで1,023バイトを超える行はcode 17、`#pcm`の空の値は警告になります。
-- 戻り命令で繰り返すネイティブ曲（例: GOFER MUS0042）も`/L<n>`のあとに終わります。
+- 戻り命令で繰り返すネイティブ曲も`/L<n>`のあとに終わります。
 - 起動ツールMUCOMSXE.COM（2026-11-15に追加、2026-11-19に削除）：MM（Multi Mente）などのファイル管理ソフトから`.MUC`・`.MUB`をMUCPLAY・MUBPLAYで開くツールでした。現在はツールをMMから直接起動できるため、パッケージと文書から外しました。上の「2026-11-18の更新」の「MMからの直接起動」を参照してください。
 - MSX1対応（2026-11-15）：MUBPLAY・MUCPLAY・MUC2MUBはMSX1でも動作します（MSX-DOS2またはNextorと512KiB以上のマッパーが必要）。60HzのMSX1でSCCを使う曲が「An exception occurred.」ですぐに終了する問題を直しました。MUCEDITは80桁画面が必要なためMSX2以上で動作し、MSX1では「MUCEDIT: MSX2 required.」を表示してすぐに終了します。
 - 40桁メッセージ（2026-11-15）：DOSプロンプトに出るメッセージを1行36文字以内に整え、MSX1の40桁画面でも行があふれないようにしました。そのため一部のエラー・警告の文言が短くなりました（例：`Error: not enough mapper memory.`、`Bad channel prefix (use A-K+space)`）。

@@ -277,7 +277,7 @@ Press `Esc` or `Tab` in the full list, info or mixer to return to playback. Arro
 
 The extra ONCE traversal starts at the song's loop point, not at the beginning of the intro. It uses the already loaded song data. Pressing `7` updates both the mode label and the toolbar mode icon. LOOP also uses the loaded result and never recompiles the MUC on each repetition.
 
-When the parts of a song loop with different lengths or from different points, one traversal is complete when every looping part has come round once. The part that comes round last decides the traversal.
+When the parts of a song loop with different lengths or from different points, one traversal is complete when every looping part has come round once. The part that comes round last decides the traversal. If a part without a loop is still playing at that point, the song goes on until that part ends before the next song starts (from v1.5.3-Stable).
 
 ### Pause, stop and fade
 
@@ -534,7 +534,7 @@ Even on the faster CPUs, a large song can fall slightly behind just after it sta
 
 ### A compiled song has too many FM voices
 
-The playback loader supports up to 32 entries in the compiled FM voice table. A muPb/msPb result exceeding that limit produces a load error. Even a small source can exceed the supported voice count.
+The playback loader supports up to 96 entries in the compiled FM voice table (from v1.5.3-Stable; earlier versions allow 32). A 97th voice gives the compile error `code 4 Too many voices (maximum 96)`. Even a small source can exceed the supported voice count.
 
 ### Source size and driver mode
 

@@ -48,6 +48,14 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 
 - **A macro call before the first extension command:** a song with chip extension commands did not compile and reported "Syntax error / missing number" when, reading its MSX chip rows and SCC rows from the top, a macro call (`*n`) came before the first extension command (`?` or `@` followed by a letter): for example, a song whose SCC rows only call macros and stand above the MSX chip rows that use extension commands. This is corrected. The MUB of a song that compiled before is unchanged.
 
+### 2026-12-12: 96 FM voices, `@255` error, MSX PSG writes, end of repeats, tags of packed-format MUBs (v1.5.3-Stable)
+
+- **Compiling:** a song can use up to 96 distinct FM voices instead of 32 (the 97th gives error 4 `Too many voices (maximum 96)`). `@255` in an FM part is error 1 `Invalid parameter`. A MUB exported in a packed note format (msPb0103 to 010A) now carries the `#pcm`, `#composer`, `#author` and `#comment` tags. A song with more than 32 voices is compiled from the start, not with the quick recompile, when it is compiled again.
+- **96 FM voices:** MUBs with 33 or more voices (up to 96) play. The first 32 voices stay in memory as before; voice 33 and later are read from the song data when needed. The player uses no more memory than before.
+- **Fewer MSX PSG writes:** MSXD, MSXE and MSXF rows without `?` extension commands send both bytes of a pitch in one go and do not send an unchanged volume again. The sound is the same and the tick takes less time at 3.58 MHz. More ticks fit in the buffer filled before playing, so a long song may start a little later (up to about 6 seconds).
+- **Faster LFO on PSG rows:** with the change above, the software LFO (`M`) of these rows costs less each time it moves (the pitch goes in one go, with no work when it has not changed). In a song whose three PSG rows keep their LFOs moving, the tick at 3.58 MHz went from 105% to 70% of the tick interval on average. The LFO of FM and OPNA SSG parts is unchanged.
+- **Parts without `L` are waited for:** when `/L<n>` or play-once reaches its count while a part without a loop point (`L`) is still playing, the song goes on until that part ends. A jingle whose tempo part alone loops no longer stops in less than a second.
+
 > Limits: MUC input 65,536 bytes (MUC2MUB/MUCPLAY), normalized editing 60,000 bytes (MUCEDIT), music DATA 98,304 bytes. Page streams: OPNA 59,546 / native MSX 59,106 bytes. Minimum mapper: 512KiB. Headers, tags and PCM are separate from music DATA.
 
 
@@ -363,7 +371,7 @@ Repeat playback is not the same as re-running the whole song file from the begin
 
 A song with no loop ends when all channels finish. Adding `/L0` does not make a loopless song replay infinitely from the beginning on its own.
 
-The repeat count follows the channels that have an `L` loop point. Native MSX scores (msPb0103–0109) have no MUCOM88 `L` loop point; each channel jumps back on its own. For these songs repeats are counted per channel, and the n-th pass ends when every active channel has repeated at least n times. The channel with the longest repeat therefore sets one pass, and a channel still playing without repeating is waited for. A song whose channels all end by themselves stops at its end.
+The repeat count follows the channels that have an `L` loop point. Native MSX scores (msPb0103–0109) have no MUCOM88 `L` loop point; each channel jumps back on its own. For these songs repeats are counted per channel, and the n-th pass ends when every active channel has repeated at least n times. The channel with the longest repeat therefore sets one pass, and a channel still playing without repeating is waited for. A song whose channels all end by themselves stops at its end. Parts without an `L` that are still playing when the last pass ends are waited for: the loops go on until the last such part ends (for example a jingle whose music has no `L` while only a tempo part loops).
 
 ### Stopping partway through
 

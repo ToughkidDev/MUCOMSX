@@ -450,15 +450,15 @@ PSG 효과 표 공유 예 (?W0를 먼저 정의):
   레벨과 하위 4비트 주기를 한 바이트에 넣습니다. ?a2,3이 packed의 +2를 보정합니다.
 
 실행:
-  MUC2MUB 3F.MUC 3F.MUB
-  MUCPLAY 3F.MUC /N
-  MUBPLAY 3F.MUB /N
-  MUCPLAY /LOAD 3F.MUC
+  MUC2MUB SCORE.MUC SCORE.MUB
+  MUCPLAY SCORE.MUC /N
+  MUBPLAY SCORE.MUB /N
+  MUCPLAY /LOAD SCORE.MUC
   MUCPLAY /COMPILE
   MUCPLAY /MUB SAVED.MUB
   MUCPLAY /RELEASE
 
-현재 IBCOM5 빌드는 각 COM과 같은 빌드의 MXR을 한 쌍으로 사용합니다.
+각 COM은 같은 판의 MXR과 한 쌍으로 사용합니다.
   MUC2MUB.COM + MUC2MUB.MXR
   MUCPLAY.COM + MUCPLAY.MXR
   MUBPLAY.COM + MUBPLAY.MXR
@@ -479,7 +479,7 @@ SCCVOICE.DAT 같은 악보가 참조하는 음색 자료는 기존 방식대로 
 
 현재 범위:
   일반 표기는 PN5(msPb0109 / OPNA 혼합010A)를 자동 선택합니다.
-  ?u만 사용하는 기존 악보는 PN1..4와 기존 3F MUB 바이트를 유지합니다.
+  ?u만 사용하는 기존 악보는 PN1..4의 형식과 바이트를 유지합니다.
   PN1의 원본 SCC CH4/CH5 파형 공유와 기존 SCC+ 독립 파형 악보는 유지합니다.
   PN2는 SCC+에서 5개 파형을 독립 제어합니다. 일반 SCC에서 4/5번은 하드웨어가
   공유하므로 둘이 파형을 바꾸면 마지막 업로드가 공유 파형을 결정합니다.
@@ -493,7 +493,7 @@ SCCVOICE.DAT 같은 악보가 참조하는 음색 자료는 기존 방식대로 
 
 2026-10-23 메모리 배치
 - 컴파일 음악 DATA: 96KiB(98,304바이트), 출력 뱅크 6개.
-- 확장 코드는 별도 뱅크에 배치합니다. 현재 사용량은 빌드 맵으로 확인합니다.
+- 확장 코드는 별도 뱅크에 배치합니다.
 - PN2는 공통 PN1 코드 구간을 재사용하는 설치 데이터로 저장해 중복을 줄입니다.
   이 설치 과정은 연주 시작 전이며 MUB에 Z80 코드를 넣는 방식이 아닙니다.
 - 기존 SCC 음색 캐시: 코드와 분리한 전용 뱅크를 필요한 경우에 할당.

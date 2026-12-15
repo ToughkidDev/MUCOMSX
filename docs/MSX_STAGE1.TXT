@@ -10,7 +10,7 @@
 VF는 OPLL도 포함하는 MSX 전역입니다. 전체 목록·단위·범위는
 MSX_MML_KO.TXT / MSX_MML_EN.TXT / MSX_MML_JA.TXT를 확인하십시오.
 
-호환 부록 — 종전 한 글자 표기로 적은 상세 설명 및 과거 검증 기록
+호환 부록 — 종전 한 글자 표기로 적은 상세 설명
 
 MucoMSX MSX 칩 확장 — 엔벌로프·초기 목표·부호 있는 디튠
 
@@ -105,7 +105,7 @@ PN1..4의 형식과 바이트를 유지하며 stage1 효과는 PN4 / 0107·0108�
 새 오브젝트도 4KiB, MUB DATA도 96KiB 제한을 유지한다.
 
 실행 파일과 메모리
-현재 IBCOM5 빌드는 각 COM과 같은 빌드의 대응 MXR이 필요하다.
+각 COM은 같은 판의 대응 MXR이 필요하다.
 MUC2MUB.COM + MUC2MUB.MXR
 MUCPLAY.COM + MUCPLAY.MXR
 MUBPLAY.COM + MUBPLAY.MXR

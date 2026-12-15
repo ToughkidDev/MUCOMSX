@@ -1,0 +1,112 @@
+#mucom88 1.7
+#title Super Laydock song 04
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, FM board)
+#pcm SLAYDOCK.BIN
+#CarrierCorrection Yes
+
+  @0:{
+  4, 0
+   31,  7,  7,  9,  2, 27,  3,  6,  7
+   31,  6,  6,  9,  1, 42,  3,  5,  7
+   26,  9,  4,  9,  1, 21,  2,  0,  7
+   31,  8,  4,  9,  3, 11,  2,  1,  0,"" }
+  @4:{
+  3, 5
+   31, 18,  0, 15,  2, 40,  3,  5,  7
+   28,  4,  0, 15,  0, 16,  0,  8,  5
+   30, 15,  0, 15,  0, 16,  0,  3,  7
+   30, 15,  0, 15,  0,  6,  0,  1,  0,"" }
+  @5:{
+  7, 2
+   20,  6,  0,  4,  3, 27,  2,  2,  1
+   14, 31,  0,  3,  0, 30,  0,  2,  1
+   20,  6,  0,  4,  2, 35,  2,  4,  7
+   14,  8,  0,  8,  1,  7,  1,  6,  0,"" }
+  @6:{
+  4, 0
+   31,  7,  7,  9,  2, 27,  3,  6,  7
+   31,  6,  6,  9,  1, 42,  3,  5,  7
+   26,  9,  4,  9,  1, 21,  2,  0,  7
+   31,  8,  4,  9,  3, 11,  2,  1,  0,"" }
+
+#*1{l%24 r a g a > c < a g a r a g a > c < a g f%96 > c%255&c%57 < b > c d <}
+#*2{g%48 r g a b e%48 r g+ a b > d c%255&c%33 c+ d e d%120 < a > c%48 < b%96}
+#*3{r b > c d < g%120 r g r a%120 r a g f+%48 g+ f+ g+ f+%48 r g+%48 a g+ a b}
+#*4{> c%48 d%120 r d+%48 e%216}
+#*5{*1 *2 *3 *4}
+#*6{c < b g > c < b g f%48 d d%48 e%120 > c < b g > c < b g f%48 d d%48 e%48}
+#*7{f+ g+ b}
+#*8{*6 *7}
+#*9{> c%96 < b%96 a%96 > c%96 f%96 c%48 f%48 e%96 d%96}
+#*10{*8 *9 *8 > c%96 < b%96 > d%96 c%96 c < b g+ e f+ g+%48 a%200}
+#*11{p3 @2 D28189 o1 c p1 @1 o1 c p3 @8 o1 c p1 @1 o1 c p3 @2 o1 c p1 @1 o1 c}
+#*12{p3 @8 o1 c p1 @1 o1 c}
+#*13{*11 *12}
+#*14{p3 @2 D28189 o1 c p1 @1 o1 c p3 @8 o1 c p1 @1 o1 c o1 c p1 @5 o1 c p3 @7}
+#*15{o1 c p2 @4 o1 c}
+#*16{*14 *15}
+#*17{p1 @1 D28189 o1 c o1 c p3 @8 o1 c @2 o1 c p1 @1 o1 c o1 c p3 @8 o1 c @2}
+#*18{o1 c}
+#*19{*17 *18}
+#*20{p3 @2 D28189 o1 c p1 @1 o1 c p3 @8 o1 c p1 @1 o1 c p3 @2 o1 c p1 @5}
+#*21{o1 c%3 o1 c%21 p3 @7 o1 c%3 o1 c%21 p2 @4 o1 c%3 o1 c%21}
+#*22{*20 *21}
+#*23{l%12 p1 @5 D28189 o1 c%6 o1 c%6 o1 c o1 c o1 c p3 @7 o1 c%6 o1 c%6 o1 c}
+#*24{o1 c o1 c p2 @4 o1 c%6 o1 c%6 o1 c o1 c o1 c @6 o1 c%6 o1 c%6 o1 c o1 c}
+#*25{o1 c l%24 p3 @8 o1 c o1 c p1 @1 o1 c p3 @8 o1 c p1 @1 o1 c p2 @4 o1 c%3}
+#*26{o1 c%9 o1 c%12 p1 @5 o1 c%3 o1 c%9 @4 o1 c%12 p2 o1 c%3 o1 c%9 o1 c%12}
+#*27{*23 *24 *25 *26}
+
+A K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+A v12 p3 MF0 L l%48 o4 v12 p3 MF0 t231 M22,3,2,4 MF1 D-3 l%24 @4 v12 o4 *5 @5
+A v13 o4 *10 r%12 r%5
+B K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+B v12 p3 MF0 L l%48 o4 v12 p3 MF0 MF1 D5 l%24 p1 @4 v11 o4 r%8 *5 r%4 @5 v12 o4
+B *10 r%5
+C K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+C v12 p3 MF0 L l%48 o4 v12 p3 MF0 D11 l%24 p2 @4 v11 o4 r%16 *5 @5 v12 o4 *10
+C r%1
+H K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+H v12 p3 L l%48 o4 v12 p3 D-3 l%12 p1 @6 v12 o5 [ c%24 c c ]8 < [ a%24 a a ]8 [
+H b%24 b b ]8 > [ c%24 c c ]8 < [ f%24 f f ]4 [ b%24 b b ]4 [ g%24 g g ]4 [
+H a%24 a a ]4 > [ d%24 d d ]4 < [ g+%24 g+ g+ ]4 [ a%24 a a ]4 [ g+%24 g+ g+ ]4
+H l%12 [ b b b b b b b b b b b b b b b b f%24 f%48 g+%24 > g+ g+ g+ g+ g+%48 <
+H b b b b b b b b b b b b b b b b f%24 f%48 g+%24 > g+ g+ g+ g+ g+%48 < / a%24
+H a a a%24 a a a%24 a a a%24 a a f%24 f f f%24 f f f%24 f f f%24 f f b%24 b b
+H b%24 b b b%24 b b b%24 b b b%24 b b b%24 b b b%24 b b b%24 b b ]2 a%24 a a
+H a%24 a a a%24 a a a%24 a a f%24 f f f%24 f f f%24 f f f%24 f f g+%24 g+ g+
+H g+%24 g+ g+ g+%24 g+ g+ g+%24 g+ g+ a%24 a a a%24 a a a%24 a a a a a a r%1
+I K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+I v12 p3 L l%48 o4 v12 p3 D-3 l%12 p2 @6 v12 o5 [ e%24 e e ]8 [ c%24 c c ]8 [
+I d%24 d d ]8 [ e%24 e e ]8 < [ a%24 a a ]4 > [ d%24 d d ]4 < [ b%24 b b ]4 > [
+I c%24 c c ]4 [ f%24 f f ]4 < [ b%24 b b ]4 > [ c%24 c c ]4 < [ b%24 b b ]4 >
+I l%12 [ d d d d d d d d d d d d d d d d < a%24 a%48 b%24 > b b b b b%48 d d d
+I d d d d d d d d d d d d d < a%24 a%48 b%24 > b b b b b%48 / c%24 c c c%24 c c
+I c%24 c c c%24 c c < a%24 a a a%24 a a a%24 a a a%24 a a > d%24 d d d%24 d d
+I d%24 d d d%24 d d d%24 d d d%24 d d d%24 d d d%24 d d ]2 c%24 c c c%24 c c
+I c%24 c c c%24 c c < a%24 a a a%24 a a a%24 a a a%24 a a b%24 b b b%24 b b
+I b%24 b b b%24 b b > c%24 c c c%24 c c c%24 c c c c c c r%1
+J K3 vm1,0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76 D-3 l%48 o4
+J v12 p3 L l%48 o4 v12 p3 D-3 l%24 @0 v13 o3 a > a < a > a < a > a < a > a%12
+J a%12 < a > a < a > a < a > a < a > a%12 a%12 < f > f < f > f < f > f < f >
+J f%12 f%12 < f > f < f > f < f > f < f%12 f%12 > f%12 f%12 < g > g < g > g < g
+J > g < g > g%12 g%12 < g+ > g+ < g+ > g+ < g+ > g+ < g+ > g+%12 g+%12 < a > a
+J < a > a < a > a < a > a%12 a%12 < a > a < a > a < a > a < a%12 a%12 > a%12
+J a%12 < d > d < d > d < d > d < d > d%12 d%12 < g > g < g > g < g > g < g >
+J g%12 g%12 < e > e < e > e < e > e < e > e%12 e%12 < f > f < f > f < f > f <
+J f%12 f%12 > f%12 f%12 < b > b < b > b < b > b < b > b%12 b%12 < e > e < e > e
+J < e > e < e > e%12 e%12 < f > f < f > f < f > f < f > f%12 f%12 < e > e < e >
+J e < e > e < e%12 e%12 > e%12 e%12 < [ g g g g g g g g d d%48 e%48 e e e g g g
+J g g g g g d d%48 e%48 e e e / f f f f f f f f d d d d d d d d g g g g g g g g
+J g+ g+ g+ g+ g+ g+ g+ g+ ]2 f f f f f f f f d d d d d d d d e e e e e e%48
+J a%48 > a g a e g a g r%1
+K o1 l%48 v86 L l%48 v86 l%24 v177 [ *13 *13 *13 *16 ]2 *13 *13 *13 *16 *19 p1
+K @1 D28189 o1 c o1 c p3 @8 o1 c @2 o1 c @8 o1 c o1 c p1 @1 o1 c p3 @8 o1 c *19
+K *22 [ *27 *27 / *13 *13 *13 *22 ]2 *13 *16 p3 @2 D28189 o1 c o1 c @8 o1 c @2
+K o1 c @8 o1 c o1 c @2 o1 c @8 o1 c p1 @2 o1 c o1 c p3 @8 o1 c l%12 p1 @5
+K o1 c%6 o1 c%6 o1 c p2 @4 o1 c o1 c p1 @5 o1 c p3 @4 o1 c @15 o1 c%24 @4 o1 c
+K o1 c r%1
+G @8 l%48 v19 L l%48 v19 l%12 v23 [ c c c c c c c c c c c c c c c c ]16 [ c c c
+G c c c c c c c c c c c c c ]16 r%1

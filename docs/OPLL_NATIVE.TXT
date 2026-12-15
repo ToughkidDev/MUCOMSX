@@ -10,9 +10,9 @@
 VF는 OPLL도 포함하는 MSX 전역입니다. 전체 목록·단위·범위는
 MSX_MML_KO.TXT / MSX_MML_EN.TXT / MSX_MML_JA.TXT를 확인하십시오.
 
-호환 부록 — 종전 한 글자 표기로 적은 상세 설명 및 과거 검증 기록
+호환 부록 — 종전 한 글자 표기로 적은 상세 설명
 
-MUCOMSX native OPLL MML — F-1 Spirit 3D Special Opening Disk study
+MUCOMSX native OPLL MML
 
 접두사
 MSX 전용 문자 명령은 ?를 권장합니다. 기존 @문자는 같은 MUB를 만드는
@@ -100,53 +100,24 @@ B800..BFFF다. 코드 영역은 최대 10,240바이트로 제한하며 악보·�
 VGM 저장에서는 Page1의 파일 쓰기 코드와 버퍼를 유지해 전송한다.
 시작 시 COM 실행 코드를 펼칠 때만 BSD-3-Clause ZX0를 사용한다.
 
-검증 기록
-validation/f1-opll-20261023_134913/ 에 원본 디스크 지문, 실제 부팅한
-드라이버 RAM 비교, 원본/새 엔진 레지스터 비교, 복원 MUC/MUB 및
-네이티브 연속 검사 보고서가 있다. 실패한 중간 검사도 보존한다.
-원본 PSG 부분은 오프닝 곡에서 종료 표식뿐이다. 이 곡의 OPLL/리듬
-구조를 복원했으며 게임 효과음/곡 전환 우선순위까지 옮긴 것은 아니다.
-
 실행 예
-MUC2MUB F1OPEN.MUC F1OPEN.MUB
-MUCPLAY F1OPEN.MUC /N /L0
-MUBPLAY F1OPEN.MUB /N /L0
+MUC2MUB SONG.MUC SONG.MUB
+MUCPLAY SONG.MUC /N /L0
+MUBPLAY SONG.MUB /N /L0
 연주 중 키를 누르면 종료한다. 각 COM과 같은 빌드의 MXR이 필요하다.
-유한 예제 OLTEST의 MUB 저장은 기존 세션 명령을 사용한다.
-MUCPLAY /LOAD OLTEST.MUC
+MUB 저장은 세션 명령을 사용한다.
+MUCPLAY /LOAD SONG.MUC
 MUCPLAY /COMPILE
-MUCPLAY /MUB OLTEST.MUB
+MUCPLAY /MUB SONG.MUB
 MUCPLAY /RELEASE
-MUBPLAY OLTEST.MUB /L1 은 한 번 연주한다(VGM 출력은 2026-10-30에 없어졌다).
-
-원본 복원 범위
-원본 오프닝 ID3의 OPLL 음표/효과 스트림 1,633바이트와 드럼 피치
-6바이트를 보존한다. 곡 설정/포인터 23바이트, 비활성 PSG 종료 표식
-3바이트까지 포함하면 추출한 곡별 데이터는 1,665바이트다.
-PN3 오브젝트 1,802바이트에는 기존 포맷 호환 헤더와 디렉터리가
-포함된다. 전체 MUB는 2,348바이트, 재생성 MUC는 6,440바이트다.
-원본 게임 전용의 피치/효과 테이블 모드, 전체 페이드와 효과음 우선순위
-제어는 이번 MML 명령 범위에 포함하지 않는다. 유효하지 않은 바이트는
-실행 중 검사로 종료한다. OPNA의 기존 FM/SSG 효과 처리는 유지한다.
-
-앞선 PN3 연주 검사 기록 (native-complete, 2026-10-23)
-openMSX Panasonic FS-A1WX, MegaFlashROM SCC+ SD, MAKOTO,
-일반 Z80 3,579,545Hz, 실제 mapper 512KiB, 새 32MiB FAT16 SD.
-두 플레이어의 오프닝 각 4,001틱 출력 9,711건이 원본과 순서/값 일치.
-진행 중 측정 3,999틱의 최대 14.995ms / 예산 16.689ms, 초과 0회.
-시작 준비 때의 초기 틱 약 29.7ms는 진행 중 측정과 별도로 기록한다.
-기존 3F MUB 3,034바이트는 동일하며 최대 15.337ms, 초과 0회.
-OPLL+리듬+SCC+PSG+OPNA 예제 최대 13.895ms, 초과 0회.
-전체 14개 연주 경로와 MUC 세션/MUB VGM 저장을 한 부팅에서 검사했다.
-세션 검사까지 포함한 mapper 최대 사용 432KiB, 종료 시 모두 반환했다.
-이는 에뮬레이터의 CPU/칩 검사이며 실물 MSX 기기에서 측정한 값은 아니다.
+MUBPLAY SONG.MUB /L1 은 한 번 연주한다(VGM 출력은 2026-10-30에 없어졌다).
 
 확장 갱신
 채널 이름은 OPNA와 일치하도록 MSXG=리듬, MSXH/I/J=멜로디4/5/6으로
 정리했다. 앞선 잘못된 별칭으로 작성한 OPLL 예제는 이름을 교정해야 한다.
 기존 MUB는 채널 이름을 저장하지 않으므로 재생 대상이 달라지지 않는다.
 새 엔벌로프·초기 목표·signed 디튠과 실행 모듈 배치는 MSX_STAGE1.TXT를
-참고한다. 위 PN3 연주 검사는 해당 검증본의 기록이다.
+참고한다.
 
 원본 드라이버의 OPLL/PSG 제어 보강 (PN6)
   compact OPLL 선율의 ?KT번호[,시작]은 12개 F-number(1..1023)를 선택합니다.

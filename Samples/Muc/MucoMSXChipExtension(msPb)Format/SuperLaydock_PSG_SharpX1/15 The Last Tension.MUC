@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title Super Laydock song 15 (PSG)
+#composer Shigeru Tomita
+#author ToughkidCST
+#comment Super Laydock (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*18{E255,255,4,221,2,255}
+#*19{E255,255,6,198,2,255}
+#*20{E255,255,8,203,3,255}
+#*21{E255,255,3,199,1,255}
+#*22{E255,255,8,224,5,255}
+#*1{o4 D47 *19 v15 P1 a%36 > D89 *21 c%60 <}
+#*2{D47 *19 b%36 *21 a+%60 D81}
+#*3{*19 e%36 D61 *21 g%60 D68}
+#*4{*19 f+%36 *21 f%60 *19}
+#*5{f%36 D81 *21 d%60 D47 *19 a%36 D68}
+#*6{E255,255,3,196,1,255 g+%48 D61 E255,255,3,202,1,255 g%84 D68}
+#*7{*22 l%12 f D81 E255,255,2,240,1,255 e%102}
+#*8{*1 *2 *3 *4 *5 *6 *7}
+#*9{o4 D55 *20 v13 P1 a%36 > D89 *18 c%60 <}
+#*10{D69 *20 b%36 D55 *18 a+%60 D89}
+#*11{*20 e%36 D69 *18 g%60}
+#*12{*20 f+%36 D76 *18 f%60}
+#*13{*20 f%36 D89 *18 d%60 D55}
+#*14{*20 a%36 D69 *18 g+%48}
+#*15{E255,255,3,166,1,255 g%84 D76 E255,255,9,220,5,255 l%12 f D89}
+#*16{E255,255,2,224,1,255 e%102}
+#*17{*9 *10 *11 *12 *13 *14 *15 *16}
+
+MSXD t198 L *8 r%6
+MSXE L r%6 *17
+MSXF L o2 D54 *22 v15 P1 l%12 a a w20 P3 a P1 a a > a < P3 a > P1 a < a a P3 a
+MSXF P1 a a > a < P3 a > P1 a < D74 e e P3 e P1 e e > e < P3 e > P1 e < e e P3
+MSXF e P1 e e > e < P3 e > P1 e < D83 d d P3 d P1 d d > d < P3 d > P1 d < d d
+MSXF P3 d P1 d d > d < P3 d > P1 d < D62 g g P3 g P1 g g > g < P3 g > P1 g <
+MSXF D57 g+ g+ P3 g+ P1 g+ g+ > g+ < P3 g+ > P1 g+
