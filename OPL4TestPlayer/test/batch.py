@@ -20,6 +20,7 @@ def one(rel):
         ts = r['ticks']
         wi = max(range(len(ts)), key=lambda i: ts[i][0] / ts[i][2]) if ts else None
         out[key] = dict(ok=r['ok'], viol=r['viol'], ldviol=r['ldviol'], first=round(r['first']), n=len(ts), flags=r['flags'],
+                        maps=r['maps'], cpuT=sum(x[0] for x in ts), lenT=sum(x[1] for x in ts),
                         worst=[round(x, 1) if isinstance(x, float) else x for x in ts[wi]] if ts else None,
                         mean=sum(x[0] for x in ts) / sum(x[1] for x in ts) if ts else 0,
                         over1=sum(1 for x in ts if x[0] > x[2]), over50=sum(1 for x in ts if x[0] > 0.5 * x[2]),

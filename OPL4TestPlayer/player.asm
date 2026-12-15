@@ -15,8 +15,8 @@
 ;   pasmo --equ NOLDWAIT=1 --bin player.asm player_noldwait.bin
 ;
 ; Memory, as the test set it up:
-;   0C000h-0C1C2h  this code          (page 3)
-;   0D000h-0D01Bh  the variables      (page 3)
+;   0C000h-0C245h  this code          (page 3; the slots at 0C000h must be page aligned)
+;   0D000h-0D01Ch  the variables      (page 3)
 ;   4000h-7FFFh    the stream's current 16 KB segment (page 1, mapper port FDh)
 ;   8000h-BFFFh    the SCC cartridge   (page 2, its slot selected all the time)
 ;
@@ -25,7 +25,8 @@
 ;   tick  - one tick; call it once before the timer runs to play tick 0 (the
 ;           chips' setup) and, in VSYNC mode (header flag bit 4), once a frame
 ; Both return with RET. They change AF, BC, DE, HL (not IX, IY, the shadow
-; registers). They use at most 8 bytes of stack.
+; registers). They use at most 6 bytes of stack. The code changes itself
+; (next writes the slot's address into its JP), so it must be in RAM.
 ; =============================================================================
 
         IF DEFINED NOLDWAIT      ; pasmo --equ NOLDWAIT=1 ...
@@ -41,6 +42,64 @@ PSGP    equ 0A0h                ; PSG: A0h register, A1h data
 MAPPER1 equ 0FDh                ; memory mapper, page 1 (4000h-7FFFh)
 
         org 0C000h
+
+; -----------------------------------------------------------------------------
+; The write group slots, one per port (16 bytes each, from 0C000h: next jumps
+; to slots + port * 16 with B = 2 x pairs (the bytes) and HL at the first
+; register). Ports 0, 1 and 3 are written right here: OUTI writes (HL) to port C
+; and counts B down, and C goes between the register port
+; and the data port (one above it); the second OUTI of a pair sets Z when B
+; reaches 0. No BUSY check: on a 3.58 MHz Z80 the next OUT comes later than the
+; OPL4's busy time (1.7 us FM, 2.6 us wave); the test checked every write.
+; -----------------------------------------------------------------------------
+slots:
+        ld c,OPLFM0+1           ; port 0: OPL4 FM bank 0 (C4h register, C5h data)
+fm0l:   dec c
+        outi
+        inc c
+        outi
+        jr nz,fm0l
+        jp next
+        ds slots+16-$
+        ld c,OPLFM1+1           ; port 1: OPL4 FM bank 1 (C6h, C7h)
+fm1l:   dec c
+        outi
+        inc c
+        outi
+        jr nz,fm1l
+        jp next
+        ds slots+32-$
+        jp pwave                ; port 2: OPL4 wave
+        ds slots+48-$
+        ld c,PSGP+1             ; port 3: PSG (A0h, A1h)
+psgl:   dec c
+        outi
+        inc c
+        outi
+        jr nz,psgl
+        jp next
+        ds slots+64-$
+        halt                    ; port 4 (reserved)
+        ds slots+80-$
+        halt                    ; port 5 (reserved)
+        ds slots+96-$
+        halt                    ; port 6 (reserved)
+        ds slots+112-$
+sccslot:
+        jp pscc                 ; port 7: SCC. The host makes it JP psccp for an SCC+ (header flag bit 3)
+        ds slots+128-$
+        halt                    ; ports 8 to 0Dh (reserved)
+        ds slots+144-$
+        halt
+        ds slots+160-$
+        halt
+        ds slots+176-$
+        halt
+        ds slots+192-$
+        halt
+        ds slots+208-$
+        halt
+        ds slots+224-$
 
 ; -----------------------------------------------------------------------------
 ; irq: one OPL4 timer-1 interrupt. Resets the timer flags (FM register 04h =
@@ -72,75 +131,37 @@ tick:   ld hl,(wait)
         ld hl,(ptr)             ; HL = the stream (in page 1) from here on
 
 ; next: one command. 00h-DFh is a write group (port in the high nibble, pairs-1
-; in the low nibble), E0h-FFh a control command.
+; in the low nibble), E0h-FFh a control command. A write group jumps to the
+; port's 16-byte slot in the block at 0C000h (slot = port * 16), with B = the
+; group's bytes (2 x pairs).
 next:   ld a,(hl)
         inc hl
         cp 0E0h
         jp nc,ctrl
         ld c,a
+        and 0F0h
+        ld (slot+1),a           ; the slot's low byte (the block is page aligned)
+        ld a,c
         and 0Fh
         inc a
-        ld b,a                  ; B = pairs (1..16)
-        ld a,c
-        rrca
-        rrca
-        rrca
-        and 1Eh                 ; A = port * 2
-        ld e,a
-        ld d,0
-        push hl
-        ld hl,ports
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        ex (sp),hl              ; the handler's address on the stack, HL = stream again
-        ret                     ; jump to the handler
-
-; Port handlers: B pairs of (register, value) at HL. Each ends with JP next.
-; No BUSY check: on a 3.58 MHz Z80 the next OUT comes later than the OPL4's
-; busy time (1.7 us FM, 2.6 us wave); the test checked every write.
-
-pfm0:   ld a,(hl)               ; port 0: OPL4 FM bank 0
-        inc hl
-        out (OPLFM0),a
-        ld a,(hl)
-        inc hl
-        out (OPLFM0+1),a
-        djnz pfm0
-        jp next
-
-pfm1:   ld a,(hl)               ; port 1: OPL4 FM bank 1
-        inc hl
-        out (OPLFM1),a
-        ld a,(hl)
-        inc hl
-        out (OPLFM1+1),a
-        djnz pfm1
-        jp next
-
-ppsg:   ld a,(hl)               ; port 3: PSG
-        inc hl
-        out (PSGP),a
-        ld a,(hl)
-        inc hl
-        out (PSGP+1),a
-        djnz ppsg
-        jp next
+        add a,a
+        ld b,a                  ; B = bytes (2..32)
+slot:   jp slots
 
 ; port 2: OPL4 wave. Writing a wave number (registers 08h-1Fh) starts the load
 ; of the wave's header (about 300 us, status bit 1 = LD). With LDMASK = 0FFh
 ; the player remembers that (ldwait) and, before its next wave register write,
 ; reads the status (port C4h) until LD is 0. FM, PSG and SCC writes go on
 ; meanwhile.
-pwave:  ld a,(ldwait)
+pwave:  srl b                   ; B = pairs
+        ld a,(ldwait)
+        ld e,a                  ; E = ldwait while the group lasts
+pwl:    ld a,e
         or a
         jr z,pw1
 ldpoll: in a,(OPLFM0)
         and 2
         jr nz,ldpoll
-        ld (ldwait),a           ; A = 0
 pw1:    ld a,(hl)
         inc hl
         out (OPLWAV),a
@@ -153,22 +174,25 @@ pw1:    ld a,(hl)
         cp 18h
         sbc a,a                 ; A = FFh when the register was 08h..1Fh
         and LDMASK
-        ld (ldwait),a
-        djnz pwave
+        ld e,a
+        djnz pwl
+        ld (ldwait),a           ; (A = E)
         jp next
 
 ; port 7: SCC. The stream's register numbers are the SCC+'s (00h-9Fh five
 ; waveforms, A0h-A9h frequencies, AAh-AEh volumes, AFh enable, C0h deformation).
-psccp:  ld e,(hl)               ; SCC+ (header flag bit 3): B800h + register
+psccp:  srl b                   ; SCC+ (header flag bit 3): B800h + register.
+        ld c,b
+        ld b,0                  ; BC = pairs; LDI copies the value and counts BC
+        ld d,0B8h               ; down (P/V = 0 when it reaches 0)
+psccp1: ld e,(hl)
         inc hl
-        ld d,0B8h
-        ld a,(hl)
-        inc hl
-        ld (de),a
-        djnz psccp
+        ldi
+        jp pe,psccp1
         jp next
 
-pscc:   ld a,(hl)               ; SCC: 00h-7Fh at 9800h+, A0h-AFh at 9880h+, C0h at 98E0h
+pscc:   srl b                   ; SCC: 00h-7Fh at 9800h+, A0h-AFh at 9880h+, C0h at 98E0h
+psc1:   ld a,(hl)
         inc hl                  ; (80h-9Fh, the fifth waveform, has no place: see SPEC.TXT 7.6)
         cp 0A0h
         jr c,ps1
@@ -182,7 +206,7 @@ ps1:    ld e,a
         ld a,(hl)
         inc hl
         ld (de),a
-        djnz pscc
+        djnz psc1
         jp next
 
 pbad:   halt                    ; a reserved port or command: the stream is broken
@@ -203,7 +227,7 @@ ctrl:   cp 0F0h
         jp nz,pbad
         ld a,(seg)              ; F5h: go on at the start of the next segment
         inc a
-        call map
+        call map1
         ld hl,4000h
         jp next
 
@@ -249,33 +273,22 @@ ccall:  ld a,(hl)               ; F1h ss ll hh cc: play cc+1 units at (ss, hhll)
         ld c,(hl)
         inc hl
         push de                 ; the target address
-        push af                 ; the target segment
-        ld a,(depth)            ; DE = stk + depth * 4
-        add a,a
-        add a,a
-        ld e,a
-        ld d,0
-        push hl
-        ld hl,stk
-        add hl,de
-        ex de,hl
-        pop hl
-        ld a,(seg)              ; entry: segment, return address (2), units left
-        ld (de),a
-        inc de
-        ld a,l
-        ld (de),a
-        inc de
-        ld a,h
-        ld (de),a
-        inc de
+        ex de,hl                ; DE = the return address
+        ld b,a                  ; B = the target segment
+        ld hl,(stkp)            ; the new entry: segment, return address (2), units left
+        ld a,(seg)
+        ld (hl),a
+        inc hl
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        inc hl
         ld a,c
         inc a                   ; cc + 1 (cc = FFh gives 0, which counts 256)
-        ld (de),a
-        ld a,(depth)
-        inc a
-        ld (depth),a
-        pop af
+        ld (hl),a
+        inc hl
+        ld (stkp),hl
+        ld a,b
         call map
         pop hl
         ld de,4000h
@@ -294,50 +307,45 @@ frame:  ld (wait),de
 
 ; unw: a frame is a unit. Count it off the innermost reference; a reference
 ; whose units are all played returns to after its F1h, and that return is in
-; turn one unit of the reference around it.
-unw:    ld a,(depth)
-        or a
-        jr z,done
+; turn one unit of the reference around it. (stk must not cross a 256-byte
+; boundary: the empty test compares the low byte of stkp only.)
+unw:    ld a,(stkp)
+        cp stk and 0FFh
+        jr z,done               ; no reference open
+        ld de,(stkp)
+        dec de                  ; DE = the innermost entry's units left
+        ld a,(de)
         dec a
-        add a,a
-        add a,a
-        ld e,a
-        ld d,0
-        push hl
-        ld hl,stk+3
-        add hl,de
-        dec (hl)
-        pop hl                  ; (POP keeps the flags of DEC)
+        ld (de),a
         jr nz,done
-        ld hl,stk
-        add hl,de
-        ld a,(hl)
-        inc hl
-        ld e,(hl)
-        inc hl
+        ex de,hl                ; close it: HL = its units left
+        dec hl
         ld d,(hl)
-        push de
+        dec hl
+        ld e,(hl)               ; DE = its return address
+        dec hl
+        ld (stkp),hl            ; HL = the entry, now free
+        ld a,(hl)
+        ex de,hl                ; HL = the return address (in page 1)
         call map
-        pop hl
-        ld a,(depth)
-        dec a
-        ld (depth),a
         jr unw
 done:   ld (ptr),hl
         ret
 
-; map: segment A of the stream into page 1. Changes A, C.
-map:    ld (seg),a
+; map: segment A of the stream into page 1. Changes A, C. Does nothing when
+; that segment is there already (seg): the host keeps page 1 as the player left
+; it between calls (SPEC.TXT, section 7.2).
+map:    ld c,a
+        ld a,(seg)
+        cp c
+        ret z
+        ld a,c
+map1:   ld (seg),a              ; map1: A is not the segment there now (F5h)
         ld c,a
         ld a,(base)
         add a,c
         out (MAPPER1),a
         ret
-
-; Port handlers by port number 0..15. The host puts psccp in entry 7 when the
-; header's flag bit 3 (SCC+) is set.
-ports:  dw pfm0, pfm1, pwave, ppsg, pbad, pbad, pbad, pscc
-        dw pbad, pbad, pbad, pbad, pbad, pbad, pbad, pbad
 
 ; -----------------------------------------------------------------------------
 ; Variables. The host sets them before the first call (SPEC.TXT, section 5).
@@ -347,10 +355,10 @@ wait:   dw 1                    ; ticks until the next frame (1: the next call p
 ptr:    dw 4000h                ; where the next frame starts (in page 1)
 seg:    db 0                    ; the stream segment in page 1
 base:   db 0                    ; the mapper segment that holds stream segment 0
-depth:  db 0                    ; references open (0..4)
 dcount: db 1                    ; interrupts left before the next tick
 div:    db 1                    ; D: interrupts a tick (header 0Bh, then F4h)
 ldwait: db 0                    ; nonzero: a wave number was written, wait for LD
 ended:  db 0                    ; 1 after F3h
 loops:  db 0                    ; F2h passed (the song's loops)
+stkp:   dw stk                  ; the next free entry of stk (stk: no reference open)
 stk:    ds 16                   ; 4 entries: segment, return address (2), units left

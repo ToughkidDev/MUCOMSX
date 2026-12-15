@@ -18,6 +18,10 @@ def show(key, title):
     print('worst tick in ms: median %.2f, max %.2f' % (st.median(us), us[-1]))
     mean = sorted(r[key]['mean'] * 100 for r in rows if r[key].get('worst'))
     print('average CPU share over the song: median %.2f%%, max %.2f%%' % (st.median(mean), mean[-1]))
+    if all('cpuT' in r[key] for r in rows if r[key].get('worst')):
+        R = [r[key] for r in rows if r[key].get('worst')]
+        print('all songs: player CPU %.1f s over %.2f hours of music (ticks after tick 0); mapper writes %d'
+              % (sum(x['cpuT'] for x in R) / MHz / 1e6, sum(x['lenT'] for x in R) / MHz / 1e6 / 3600, sum(x['maps'] for x in R)))
     print('songs with ticks over one timer period:', sum(1 for r in rows if r[key].get('over1')), ' ticks:', sum(r[key].get('over1', 0) for r in rows))
     print('songs with ticks over half a period:', sum(1 for r in rows if r[key].get('over50')))
     fst = sorted(r[key]['first'] / MHz / 1000 for r in rows if 'first' in r[key])

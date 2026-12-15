@@ -1,21 +1,22 @@
-  261.0 T   72.91 us  tick that plays a frame: prologue + E0h + its end (no reference open)
-  198.0 T   55.31 us  write group header, FM bank 0 (then 68 a pair)
-   68.0 T   19.00 us    one pair of FM bank 0
-  198.0 T   55.31 us  write group header, FM bank 1 (then 68 a pair)
-   68.0 T   19.00 us    one pair of FM bank 1
-  198.0 T   55.31 us  write group header, wave (not a wave number) (then 153 a pair)
-  153.0 T   42.74 us    one pair of wave (not a wave number)
-  198.0 T   55.31 us  write group header, PSG (then 68 a pair)
-   68.0 T   19.00 us    one pair of PSG
-  198.0 T   55.31 us  write group header, SCC (9800h) (then 86 a pair)
+  264.0 T   73.75 us  tick that plays a frame: prologue + E0h + its end (no reference open)
+  114.0 T   31.85 us  write group header, FM bank 0 (then 59 a pair)
+   59.0 T   16.48 us    one pair of FM bank 0
+  114.0 T   31.85 us  write group header, FM bank 1 (then 59 a pair)
+   59.0 T   16.48 us    one pair of FM bank 1
+  160.0 T   44.70 us  write group header, wave (not a wave number) (then 135 a pair)
+  135.0 T   37.71 us    one pair of wave (not a wave number)
+  114.0 T   31.85 us  write group header, PSG (then 59 a pair)
+   59.0 T   16.48 us    one pair of PSG
+  127.0 T   35.48 us  write group header, SCC (9800h) (then 86 a pair)
    86.0 T   24.03 us    one pair of SCC (9800h)
-  198.0 T   55.31 us  write group header, SCC, frequency (A0h -> 9880h) (then 118 a pair)
+  127.0 T   35.48 us  write group header, SCC, frequency (A0h -> 9880h) (then 118 a pair)
   118.0 T   32.97 us    one pair of SCC, frequency (A0h -> 9880h)
-   60.0 T   16.76 us    one pair of SCC+ (B800h)
-  994.0 T  277.69 us  wave number, then another wave write: the LD wait
+   44.0 T   12.29 us    one pair of SCC+ (B800h)
+ 1013.0 T  283.00 us  wave number, then another wave write: the LD wait
     7.0 T    1.96 us  F0h nn instead of E0h
   211.0 T   58.95 us  F4h tt dd
   263.0 T   73.47 us  F5h (next segment)
-  840.0 T  234.67 us  F1h with one unit: the call, and the return at its frame end
+  614.0 T  171.53 us  F1h with one unit: the call, and the return at its frame end
+  734.0 T  205.05 us    the same, the unit in another segment (two mapper writes)
   207.0 T   57.83 us  interrupt that ends in a tick with nothing to play (D = 1)
    93.0 T   25.98 us  interrupt that only counts D down

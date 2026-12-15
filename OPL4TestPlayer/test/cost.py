@@ -53,6 +53,8 @@ rows.append(('F5h (next segment)', measure(seg0 + bytes([0xE0]) + END)['first'] 
 # F1h to a unit of one frame, then back: F1 00 lo hi 00 ; ... ; target: E0
 call = bytes([0xF1, 0, 8, 0, 0, 0xE0]) + END + bytes([0xE0])
 rows.append(('F1h with one unit: the call, and the return at its frame end', measure(call)['first'] - base))
+far = (bytes([0xF1, 1, 0, 0, 0, 0xE0]) + END).ljust(16384, b'\0') + bytes([0xE0])     # the unit in the next segment
+rows.append(('  the same, the unit in another segment (two mapper writes)', measure(far)['first'] - base))
 idle1 = measure(bytes([0xE0, 0xF0, 0xFF]) + END, ticks=300)['ticks']
 idle2 = measure(bytes([0xE0, 0xF0, 0xFF]) + END, D=2, ticks=300)['ticks']
 rows.append(('interrupt that ends in a tick with nothing to play (D = 1)', idle1[5][0]))

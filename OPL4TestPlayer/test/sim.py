@@ -52,15 +52,17 @@ def run(path, ldwait=True, verify=True):
     mem = m.memory
     m.set_memory_block(0xC000, open(os.path.join(BUILD, name + '.bin'), 'rb').read())
     # the host's setup (SPEC.TXT, section 5): SCC+ handler, D, segment 0 in page 1
-    if h['flags'] & 8: m.set_memory_block(SYM['ports'] + 14, struct.pack('<H', SYM['psccp']))
+    if h['flags'] & 8:                          # SCC+: the port 7 slot jumps to psccp (older players: the ports table)
+        m.set_memory_block(SYM['sccslot'] + 1 if 'sccslot' in SYM else SYM['ports'] + 14, struct.pack('<H', SYM['psccp']))
     mem[SYM['div']] = h['div']; mem[SYM['dcount']] = h['div']
+    base = mem[SYM['base']]                    # the mapper segment of stream segment 0 (as assembled)
     m.set_memory_block(0x4000, segs[0])
     m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irq']) + b'\0')    # call irq
     m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')   # call tick
     m.sp = 0xF000
 
     st = dict(now=0.0, pre=0.0, ft0=0, busy=0.0, ld=0.0, latch=[0, 0, 0, 0], writes=[], tick=0,
-              viol=0, ldviol=0, reads=0, T=h['timer'])
+              viol=0, ldviol=0, reads=0, maps=0, T=h['timer'])
 
     def now():                                  # the time of an I/O or memory access in the current instruction
         return st['pre'] + (m.frame_tick - st['ft0']) % 100000
@@ -88,7 +90,7 @@ def run(path, ldwait=True, verify=True):
             if 8 <= r <= 0x1F: st['ld'] = t + LOAD
         elif p == 0xA0: st['latch'][3] = v
         elif p == 0xA1: st['writes'].append((st['tick'], 3, st['latch'][3], v))
-        elif p == 0xFD: m.set_memory_block(0x4000, segs[v])
+        elif p == 0xFD: m.set_memory_block(0x4000, segs[v - base]); st['maps'] += 1
 
     def inp(port):
         p = port & 0xFF; t = now()
@@ -118,20 +120,21 @@ def run(path, ldwait=True, verify=True):
     mem[SYM['dcount']] = mem[SYM['div']]                     # the host: D interrupts to tick 1 (tick 0 may change D)
     st['tick'] = 1; wi = len(st['writes'])
     nticks = h['ticks'] + (h['ticks'] - h['loop_tick'] if loop else 0)
-    clock = 0.0; ticks = []
+    clock = 0.0; ticks = []; maps0 = st['maps']
     while st['tick'] <= nticks:
         D = mem[SYM['div']]; per = period(); Tnow = st['T']; spent = 0.0
         for _ in range(D):
             clock += per
             st['now'] = max(st['now'], clock)                # a late handler delays the next one
             spent += call(0x0100)
-        cnt = [0] * 8; wn = 0
+        cnt = [0] * 8; wn = 0; maps = st['maps'] - maps0; maps0 = st['maps']
         for x in st['writes'][wi:]:
             if not (x[1] == 0 and x[2] in (2, 4)): cnt[x[1]] += 1
             if x[1] == 2 and 8 <= x[2] <= 0x1F: wn += 1
         wi = len(st['writes'])
-        # (T-states, tick length, interrupt period, T, D, FM writes, wave writes, PSG writes, SCC writes, wave numbers)
-        ticks.append((spent, per * D, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn))
+        # (T-states, tick length, interrupt period, T, D, FM writes, wave writes, PSG writes, SCC writes, wave numbers,
+        #  mapper writes)
+        ticks.append((spent, per * D, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn, maps))
         if mem[SYM['ended']]: break
         st['tick'] += 1
 
@@ -149,7 +152,7 @@ def run(path, ldwait=True, verify=True):
             i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3])
     return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], reads=st['reads'], ok=ok,
-                nwrites=len(st['writes']), flags=h['flags'], T=h['timer'], D=h['div'])
+                nwrites=len(st['writes']), maps=st['maps'], flags=h['flags'], T=h['timer'], D=h['div'])
 
 
 if __name__ == '__main__':
