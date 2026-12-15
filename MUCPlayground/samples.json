@@ -1125,6 +1125,49 @@
   ]
  },
  {
+  "name": "SuperLaydock_OPNA_SharpX1",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/SuperLaydock_OPNA_SharpX1/",
+  "songs": [
+   "01 Mission Striker.MUC",
+   "01b Mission Striker (Alternate Mix).MUC",
+   "02 Menu.MUC",
+   "03 Asteroid Belt.MUC",
+   "04 Battle Ship.MUC",
+   "05 The Terror Space.MUC",
+   "06 Counterattack of 'Vritra'.MUC",
+   "07 Over to Soleil.MUC",
+   "08 Bi-Sha-Mo-N-Te-N.MUC",
+   "09 Dangerous Warp.MUC",
+   "10 Tako San to Dandan.MUC",
+   "11 Heat Rock.MUC",
+   "12 Crash! Crash!.MUC",
+   "13 Into the Defence Line.MUC",
+   "14 In the Defence Line.MUC",
+   "15 The Last Tension.MUC",
+   "16 Winning Music.MUC",
+   "17 Password.MUC"
+  ]
+ },
+ {
+  "name": "SuperLaydock_PSG_SharpX1",
+  "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/SuperLaydock_PSG_SharpX1/",
+  "songs": [
+   "01 Mission Striker.MUC",
+   "03 Asteroid Belt.MUC",
+   "05 The Terror Space.MUC",
+   "06 Counterattack of 'Vritra'.MUC",
+   "07 Over to Soleil.MUC",
+   "08 Bi-Sha-Mo-N-Te-N.MUC",
+   "09 Dangerous Warp.MUC",
+   "10 Tako San to Dandan.MUC",
+   "11 Heat Rock.MUC",
+   "13 Into the Defence Line.MUC",
+   "14 In the Defence Line.MUC",
+   "15 The Last Tension.MUC",
+   "16 Winning Music.MUC"
+  ]
+ },
+ {
   "name": "Treasure_of_Usas",
   "dir": "../Samples/Muc/MucoMSXChipExtension(msPb)Format/Treasure_of_Usas/",
   "songs": [

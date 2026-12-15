@@ -49,7 +49,7 @@ const TEXT = {
   from: { en: 'start', ko: '시작', ja: '開始' },
   to: { en: 'end', ko: '끝', ja: '終了' },
   sampleInfo: { en: (n, kb) => `${n} samples, ${kb} KB in RAM`, ko: (n, kb) => `${n}샘플, RAM ${kb} KB`, ja: (n, kb) => `${n}サンプル、RAM ${kb} KB` },
-  tooLong: { en: 'Longer than 65,536 samples: the OPL4 cannot play it whole (cut when applied).', ko: '65,536샘플보다 깁니다: OPL4는 다 내지 못합니다 (적용할 때 자름).', ja: '65,536サンプルより長い: OPL4では全部鳴らせません（適用時に切る）。' },
+  tooLong: { en: 'Longer than 65,535 samples: the OPL4 cannot play it whole (cut when applied).', ko: '65,535샘플보다 깁니다: OPL4는 다 내지 못합니다 (적용할 때 자름).', ja: '65,535サンプルより長い: OPL4では全部鳴らせません（適用時に切る）。' },
   map: { en: 'Sample map', ko: '샘플 맵', ja: 'サンプルマップ' },
   mapTip: { en: 'Which sample each range of notes plays (Furnace\'s sample map); shift transposes', ko: '음역마다 칠 샘플 (Furnace의 샘플 맵). 이조는 음높이를 옮김', ja: '音域ごとに鳴らすサンプル（Furnaceのサンプルマップ）。移調で音程をずらす' },
   init: { en: 'Other notes', ko: '그 밖의 음', ja: 'その他の音' },

@@ -95,7 +95,7 @@ public sealed class Opl4Converter
     int adWave = -1, adGain;                        // the playing sample's wave and the gain it was stored with (0.01 dB)
     readonly Dictionary<long, int> waveOf = new();  // start, stop, repeat -> index into Waves
     // Noise: the ADPCM's own rounding noise in the stored wave (mean square, in the units of Pcm).
-    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; public double Noise; }
+    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; public double Noise; public double Rate = 1; }
     public readonly List<RamWave> Waves = new();
     // Rhythm
     readonly int[] rreg = new int[0x20];
@@ -527,9 +527,8 @@ public sealed class Opl4Converter
         int from = (int)(startAddr >> 4), to = (int)(stopAddr >> 4);
         if (to <= from || Waves.Count >= MaxRamWaves) { if (to > from) DroppedSamples++; waveOf[key] = -1; return -1; }
         int n = (to - from) * 2, tail = repeat ? 0 : 4;
-        if (n > 65536 - tail) { n = 65536 - tail; LongSamples++; }
-        short[] pcm = new short[(n + tail + 1) & ~1];
-        int x = 0, step = 127, peak = 1;
+        double[] s = new double[n];
+        int x = 0, step = 127;
         double steps = 0;
         for (int i = 0; i < n; i++)
         {
@@ -538,17 +537,53 @@ public sealed class Opl4Converter
             steps += (double)step * step;
             x = Math.Max(-32768, Math.Min(32767, x + AdStep[nib] * step / 8));
             step = Math.Max(127, Math.Min(24576, step * AdScale[nib] / 64));
-            pcm[i] = (short)x; peak = Math.Max(peak, Math.Abs(x));
+            s[i] = x;
         }
+        // The ADPCM steps by step / 4 (the difference is an odd number of step / 8): its rounding
+        // noise is about (step / 4)^2 / 12.
+        double noise = n > 0 ? steps / n / 16 / 12 : 0;
+        // A wave holds at most MaxWaveSamples (its last sample at most 65534: at 65535 the OPL4's
+        // 16-bit position runs over to 0 before it meets the end and the wave starts again).
+        // A longer sample is made into fewer samples that play faster, so it is all there.
+        double rate = 1;
+        int fit = MaxWaveSamples - 1 - tail;
+        if (n > fit) { rate = (double)fit / n; s = Resample(s, fit, repeat); n = fit; noise *= rate; LongSamples++; }
+        short[] pcm = new short[(n + tail + 1) & ~1];
+        double peak = 1;
+        for (int i = 0; i < n; i++) peak = Math.Max(peak, Math.Abs(s[i]));
         // Stored as loud as it goes (at most 24 dB up); the channel's level takes the gain back.
         double g = Math.Min(32000.0 / peak, 15.85);
-        for (int i = 0; i < n; i++) pcm[i] = (short)Math.Round(pcm[i] * g);
-        // The ADPCM steps by step / 4 (the difference is an odd number of step / 8): its rounding
-        // noise is about (step / 4)^2 / 12, and the gain scales it with the samples.
-        double noise = n > 0 ? steps / n / 16 / 12 * g * g : 0;
-        Waves.Add(new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)), Noise = noise });
+        for (int i = 0; i < n; i++) pcm[i] = (short)Math.Max(-32768, Math.Min(32767, Math.Round(s[i] * g)));
+        Waves.Add(new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)), Noise = noise * g * g, Rate = rate });
         waveOf[key] = Waves.Count - 1;
         return Waves.Count - 1;
+    }
+
+    // The most samples a RAM wave has (even, for the 12-bit pairs).
+    public const int MaxWaveSamples = 65534;
+
+    // The samples made into m (m < s.Length): low-passed below the new half rate (a Blackman-
+    // windowed sinc, 16 zero crossings a side), read in between. A repeating sample wraps around.
+    static double[] Resample(double[] s, int m, bool wrap)
+    {
+        int n = s.Length; double q = (double)n / m, fc = 0.5 / q * 0.97, half = 16 / (2 * fc);
+        double[] o = new double[m];
+        for (int j = 0; j < m; j++)
+        {
+            double c = j * q, sum = 0, wsum = 0;
+            int lo = (int)Math.Ceiling(c - half), hi = (int)Math.Floor(c + half);
+            for (int k = lo; k <= hi; k++)
+            {
+                double t = k - c, u = t / half;
+                double w = 0.42 + 0.5 * Math.Cos(Math.PI * u) + 0.08 * Math.Cos(2 * Math.PI * u);
+                double a = 2 * fc * t, h = (a == 0 ? 1 : Math.Sin(Math.PI * a) / (Math.PI * a)) * w;
+                int i = k;
+                if (i < 0 || i >= n) { if (!wrap) { wsum += h; continue; } i = ((i % n) + n) % n; }
+                sum += s[i] * h; wsum += h;
+            }
+            o[j] = wsum != 0 ? sum / wsum : 0;
+        }
+        return o;
     }
 
     // How far above total level 0 the playing sample would have to be (dB; negative: it fits).
@@ -618,12 +653,13 @@ public sealed class Opl4Converter
         Wave(0x50 + AdpcmChannel, Math.Max(0, Math.Min(127, (int)Math.Round(att / 0.375))) << 1 | 1);
     }
 
-    // The sample rate is 55466.67 Hz * delta-N / 65536; a wave plays at 22050 Hz * 2^OCT * (1024 + F) / 1024
+    // The sample rate is 55466.67 Hz * delta-N / 65536 (times the wave's Rate when it was made
+    // into fewer samples); a wave plays at 22050 Hz * 2^OCT * (1024 + F) / 1024
     // (OCT 1 = 44100 Hz), so the octave computed against 44100 Hz is written plus one.
     void AdpcmPitch()
     {
         int dn = Math.Max(256, areg[0x0A] << 8 | areg[0x09]);
-        double r = OpnFs * dn / 65536 / 44100.0; int oct = 0;
+        double r = OpnFs * dn / 65536 / 44100.0 * Waves[adWave].Rate; int oct = 0;
         while (r >= 2) { r /= 2; oct++; }
         while (r < 1) { r *= 2; oct--; }
         int fn = (int)Math.Round((r - 1) * 1024);

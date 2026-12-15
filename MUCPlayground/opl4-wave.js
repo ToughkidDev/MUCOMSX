@@ -20,7 +20,7 @@
 export const ENV_FIELDS = ['AR', 'D1R', 'DL', 'D2R', 'RR', 'RC'];
 export const LFO_FIELDS = ['LFO', 'VIB', 'AM'];
 export const LIMIT = { AR: 15, D1R: 15, DL: 15, D2R: 15, RR: 15, RC: 15, LFO: 7, VIB: 7, AM: 7 };
-export const MAX_SAMPLE = 65536;       // the header's end address is 16 bits
+export const MAX_SAMPLE = 65535;       // the last sample at most 65534: at 65535 the OPL4's 16-bit position runs over to 0 before it meets the end
 export const LFO_HZ = [0.168, 2.019, 3.196, 4.206, 5.215, 5.888, 6.224, 7.066];
 export const VIB_CENTS = [0, 3.4, 5.1, 6.8, 10.1, 20.2, 40.1, 79.3];
 export const AM_DB = [0, 1.78, 2.91, 3.66, 4.41, 5.91, 7.41, 11.91];
@@ -323,8 +323,8 @@ export function listenWaveMub(inst, notes, { tl = 0, pan = 0, tail = 1500 } = {}
   let at = 0x600;
   inst.samples.forEach((s, i) => {
     const bits = s.bits === 8 ? 8 : 16;
-    const len = Math.min(s.data.length, MAX_SAMPLE - 1);
     const loop = s.loopStart >= 0 && s.loopEnd > s.loopStart;
+    const len = Math.min(s.data.length, loop ? MAX_SAMPLE : MAX_SAMPLE - 1);
     // once through: a silent sample after the end loops on itself
     const end = loop ? Math.min(s.loopEnd, len) : len + 1;
     const loopAt = loop ? s.loopStart : len;

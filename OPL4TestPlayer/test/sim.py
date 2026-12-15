@@ -141,13 +141,20 @@ def run(path, ldwait=True, verify=True):
     ok = None
     if verify:
         want, tempo, *_ = msps.play(d, h, passes=2 if loop else 1)
-        own = lambda w: w[1] == 0 and w[2] in (2, 4)        # the player's timer writes: flag reset, F4h
-        assert not any(own(w) for w in want)
+        # Timer 1 (FM 02h) and its flags (04h) are compared apart: the player resets the flags at
+        # every interrupt and writes 02h for F4h; the stream writes 02h one interrupt before a
+        # change (a write group at the end of the tick before, after that tick's F4h).
+        own = lambda w: w[1] == 0 and w[2] in (2, 4)
+        assert not any(w[1] == 0 and w[2] == 4 for w in want)
+        want02 = [(w[0], w[3]) for w in want if own(w)]
+        want = [w for w in want if not own(w)]
         got = [w for w in st['writes'] if not own(w)][:len(want)]
         ok = got == want
         tw = [(w[0], w[3]) for w in st['writes'] if w[1] == 0 and w[2] == 2]
-        if [(t, v) for t, v, _ in tempo[1:]] != tw[:len(tempo) - 1]:
-            print('tempo differs:', tempo[1:4], tw[:3]); ok = False
+        exp = sorted([(t, 0, v) for t, v, _ in tempo[1:]] + [(t, 1, v) for t, v in want02])
+        exp = [(t, v) for t, _, v in exp]
+        if exp != tw[:len(exp)]:
+            print('timer writes differ:', exp[:4], tw[:4]); ok = False
         if got != want:
             i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3])

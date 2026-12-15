@@ -74,20 +74,49 @@ public static class Opl4Mub
         int loopFrame = -1, maxWrites = 0;
         double period = ticks[0].Period > 0 ? ticks[0].Period : 56 * Opl4Converter.TimerBUnit;
         TimerFor(period, out int firstReg, out int firstDiv);
-        List<(int tick, byte[] body)> bodies = new();
+        int totalTicks = ticks.Count - 1 + endTicks;
+        // The timer register and D each tick goes on with (after its F4h), and which ticks change them.
+        int[] regAt = new int[ticks.Count], divAt = new int[ticks.Count]; bool[] tempoAt = new bool[ticks.Count];
         for (int i = 0; i < ticks.Count; i++)
         {
             Opl4Converter.Tick t = ticks[i];
-            bool tempo = i > 0 && t.Period > 0 && t.Period != period;
+            tempoAt[i] = i > 0 && t.Period > 0 && t.Period != period;
             if (t.Period > 0) period = t.Period;
-            if (t.Out.Count == 0 && !tempo && i != 0 && i != loopTick) continue;
+            if (i == 0) { regAt[0] = firstReg; divAt[0] = firstDiv; }
+            else if (tempoAt[i]) TimerFor(period, out regAt[i], out divAt[i]);
+            else { regAt[i] = regAt[i - 1]; divAt[i] = divAt[i - 1]; }
+        }
+        // The OPL4's timer takes a new value at its next overflow: an interval that has begun runs
+        // with the value it began with, whatever the tick writes. So a player that only writes
+        // F4h's T would come an interval late after each change. The stream therefore also writes
+        // FM register 02h itself (a write group after the tick's F4h), with the values that make
+        // the ticks come when F4h means them to: the timer is followed here interval by interval.
+        // With D = 1 the next interval is already running, so the tick writes the one after it;
+        // with D > 1 the tick's later intervals make up for the first (over two ticks). A change at
+        // tick 1 cannot be written ahead (the player sets the timer up after tick 0): the timer
+        // starts with tick 1's value instead, so tick 1 comes that much later and the intervals
+        // after it are right.
+        if (ticks.Count > 1 && tempoAt[1]) { firstReg = regAt[1]; firstDiv = divAt[1]; }
+        int[] hwReg = Schedule(ticks.Count, totalTicks, loopTick, firstReg, firstDiv, regAt, divAt, tempoAt);
+        Dictionary<int, int> early = new();
+        for (int k = 1; k < totalTicks; k++)
+        {
+            int before = k < ticks.Count && tempoAt[k] ? regAt[k] : hwReg[k - 1];
+            if (hwReg[k] != before) early[k] = hwReg[k];
+        }
+        List<(int tick, byte[] body)> bodies = new();
+        for (int i = 0; i < Math.Max(ticks.Count, totalTicks); i++)
+        {
+            bool real = i < ticks.Count, pre = early.TryGetValue(i, out int preReg);
+            List<int> outs = real ? ticks[i].Out : new List<int>();
+            if (outs.Count == 0 && !(real && tempoAt[i]) && i != 0 && i != loopTick && !pre) continue;
             MemoryStream b = new();
-            Groups(b, t.Out);
-            if (tempo) { TimerFor(period, out int reg, out int div); b.WriteByte(0xF4); b.WriteByte((byte)reg); b.WriteByte((byte)div); }
-            if (i > 0) maxWrites = Math.Max(maxWrites, t.Out.Count);
+            Groups(b, outs);
+            if (real && tempoAt[i]) { b.WriteByte(0xF4); b.WriteByte((byte)regAt[i]); b.WriteByte((byte)divAt[i]); }
+            if (pre) { b.WriteByte(0x00); b.WriteByte(0x02); b.WriteByte((byte)preReg); }
+            if (i > 0) maxWrites = Math.Max(maxWrites, outs.Count + (pre ? 1 : 0));
             bodies.Add((i, b.ToArray()));
         }
-        int totalTicks = ticks.Count - 1 + endTicks;
         for (int k = 0; k < bodies.Count; k++)
         {
             int wait = (k + 1 < bodies.Count ? bodies[k + 1].tick : totalTicks) - bodies[k].tick;
@@ -213,7 +242,7 @@ public static class Opl4Mub
             + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
             + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
             + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
-            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) cut at 65536 samples" : "")
+            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) longer than {Opl4Converter.MaxWaveSamples} samples made into fewer samples that play faster" : "")
             + (waves8 > 0 ? $"; {waves8} of the {cv.Waves.Count} RAM waves in 8 bits" : "")
             + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
         return file;
@@ -222,6 +251,68 @@ public static class Opl4Mub
     struct Unit { public int Start, Frames, Depth, Size, Target, Count; }
 
     // Writes as groups: (port << 4 | pairs - 1), then that many register, value pairs.
+    // The timer 1 value (FM 02h) to leave after each tick, so that the OPL4's ticks come when the
+    // stream's F4h values mean them to (see Build). Periods are in timer steps (256 - value).
+    static int[] Schedule(int n, int total, int loopTick, int firstReg, int firstDiv, int[] regAt, int[] divAt, bool[] tempoAt)
+    {
+        static int P(int reg) => 256 - reg;
+        int RegAt(int k) => k < n ? regAt[k] : regAt[n - 1];
+        int DivAt(int k) => k < n ? divAt[k] : divAt[n - 1];
+        bool loops = loopTick > 0 && loopTick < n;
+        // The tick after the last is the loop tick again: its own F4h, or what the song ends with
+        // (the song goes on in the tempo it ended in until the loop sets another, as its driver
+        // does; the last tick leaves the value for that).
+        int RegNext(int k) => k < total ? RegAt(k) : loops && tempoAt[loopTick] ? regAt[loopTick] : RegAt(total - 1);
+        int DivNext(int k) => k < total ? DivAt(k) : loops && tempoAt[loopTick] ? divAt[loopTick] : DivAt(total - 1);
+        long[] ideal = new long[total + 2];
+        ideal[1] = (long)P(firstReg) * firstDiv;
+        for (int k = 1; k <= total; k++) ideal[k + 1] = ideal[k] + (long)P(RegNext(k)) * DivNext(k);
+        int[] w = new int[Math.Max(1, total)];
+        w[0] = P(firstReg);                       // the player writes the header's T after tick 0
+        long t = ideal[Math.Min(1, total)]; int run = w[0];   // when tick k comes, and the interval it begins
+        // A song that repeats plays its loop the same on every pass when it comes to the loop tick
+        // with the tempo's own value both times (not one in the middle of making up for an
+        // error): the tick before the loop tick and the last tick leave that value, and the
+        // tick before each of them makes up for it, so that the next tick still comes on time.
+        // That value is the loop tick's tempo when it sets one, else the tempo each pass comes
+        // there in (which may differ: the driver keeps the tempo a song ends in).
+        Dictionary<int, int> pinAt = new();
+        if (loops)
+        {
+            if (loopTick - 1 >= 1) pinAt[loopTick - 1] = tempoAt[loopTick] ? P(regAt[loopTick]) : P(RegAt(loopTick - 1));
+            if (total - 1 >= 1 && total - 1 != loopTick - 1) pinAt[total - 1] = tempoAt[loopTick] ? P(regAt[loopTick]) : P(RegAt(total - 1));
+        }
+        for (int k = 1; k < total; k++)
+        {
+            int d = DivNext(k), want;
+            if (pinAt.TryGetValue(k, out int v)) want = v;
+            else if (pinAt.TryGetValue(k + 1, out v) && DivNext(k + 1) >= 2)
+                want = (int)Math.Round((double)(ideal[k + 2] - t - run - (long)(DivNext(k + 1) - 1) * v) / d);
+            else if (d >= 2 && DivNext(k + 1) == 1)
+            {
+                // The value also begins the next tick's single interval, which then cannot be
+                // changed: the error is shared between this tick and the next.
+                double c = t + run - ideal[k + 1], p = ideal[k + 2] - ideal[k + 1];
+                want = (int)Math.Round((p - 2 * c) / (2 * d - 1));
+            }
+            else if (d >= 2)
+            {
+                // Half way: the tick's error and the first interval's are made up over this tick
+                // and the next, so that the value comes back to the tempo's own within two ticks
+                // (making it all up at once would leave the values swinging about it).
+                double pk = P(RegNext(k)), e = t - ideal[k], r = run - pk;
+                want = (int)Math.Round(pk - (e + r) / d);
+            }
+            else want = DivNext(k + 1) == 1 ? (int)(ideal[k + 2] - (t + run)) : P(RegNext(k + 1));
+            want = Math.Max(1, Math.Min(256, want));
+            w[k] = want;
+            t += run + (long)(d - 1) * want; run = want;
+        }
+        int[] reg = new int[w.Length];
+        for (int k = 0; k < w.Length; k++) reg[k] = (256 - w[k]) & 255;
+        return reg;
+    }
+
     static void Groups(Stream b, List<int> writes)
     {
         for (int i = 0; i < writes.Count;)
@@ -235,7 +326,8 @@ public static class Opl4Mub
     }
 
     // 128 wave headers of 12 bytes (waves 384-511), then the samples: 12 bits each (3 bytes a
-    // pair) or 8 bits each. bits: 12, 8, or 0 to choose for each wave (Fits8).
+    // pair) or 8 bits each. bits: 12, 8, or 0 to choose for each wave (Fits8). A wave whose bytes
+    // are already there (the same, or the start of a longer wave's) points at them.
     static byte[] SampleBlock(List<Opl4Converter.RamWave> waves, int bits, out int waves8)
     {
         waves8 = 0;
@@ -243,33 +335,54 @@ public static class Opl4Mub
         MemoryStream b = new();
         b.Write(new byte[Opl4Converter.MaxRamWaves * 12]);
         byte[] headers = new byte[Opl4Converter.MaxRamWaves * 12];
+        List<(int At, int Format, byte[] Body)> written = new();
         string stats = Environment.GetEnvironmentVariable("OPL4_WAVE_STATS");
         for (int w = 0; w < waves.Count; w++)
         {
-            short[] pcm = waves[w].Pcm; int at = 0x200000 + (int)b.Length, last = pcm.Length - 1, loop = waves[w].Loop;
+            short[] pcm = waves[w].Pcm; int last = pcm.Length - 1, loop = waves[w].Loop;
             bool eight = bits == 8 || bits == 0 && Fits8(waves[w]);
             if (stats != null)
                 File.AppendAllText(stats, $"{pcm.Length} {waves[w].Noise:F2} {Error8(pcm):F2} {(eight ? 8 : 12)}\n");
-            new byte[] { (byte)((eight ? 0x00 : 0x40) | ((at >> 16) & 0x3F)), (byte)(at >> 8), (byte)at, (byte)(loop >> 8), (byte)loop,
+            byte[] body = eight ? Body8(pcm) : Body12(pcm);
+            if (eight) waves8++;
+            int format = eight ? 0x00 : 0x40, at = -1;
+            foreach (var x in written)
+                if (x.Format == format && x.Body.Length >= body.Length && x.Body.AsSpan(0, body.Length).SequenceEqual(body)) { at = x.At; break; }
+            if (at < 0)
+            {
+                at = 0x200000 + (int)b.Length;
+                b.Write(body);
+                written.Add((at, format, body));
+            }
+            new byte[] { (byte)(format | ((at >> 16) & 0x3F)), (byte)(at >> 8), (byte)at, (byte)(loop >> 8), (byte)loop,
                 (byte)((last ^ 0xFFFF) >> 8), (byte)(last ^ 0xFFFF), 0x00, 0xF0, 0x00, 0x0F, 0x00 }.CopyTo(headers, w * 12);
-            if (eight)
-            {
-                waves8++;
-                for (int i = 0; i < pcm.Length; i++) b.WriteByte((byte)To8(pcm[i]));
-                continue;
-            }
-            // 12 bits, as the OPL4 reads them (openMSX, ymfm): the first sample's low 4 bits
-            // in the middle byte's low nibble, the second's in its high nibble.
-            for (int i = 0; i + 1 < pcm.Length; i += 2)
-            {
-                int x = (pcm[i] >> 4) & 0xFFF, y = (pcm[i + 1] >> 4) & 0xFFF;
-                b.WriteByte((byte)(x >> 4)); b.WriteByte((byte)((y & 15) << 4 | (x & 15))); b.WriteByte((byte)(y >> 4));
-            }
         }
         byte[] image = b.ToArray();
         headers.CopyTo(image, 0);
         return image;
     }
+
+    static byte[] Body8(short[] pcm)
+    {
+        byte[] o = new byte[pcm.Length];
+        for (int i = 0; i < pcm.Length; i++) o[i] = (byte)To8(pcm[i]);
+        return o;
+    }
+
+    // 12 bits, as the OPL4 reads them (openMSX, ymfm): the first sample's low 4 bits in the middle
+    // byte's low nibble, the second's in its high nibble. Rounded to the nearest 12-bit step.
+    static byte[] Body12(short[] pcm)
+    {
+        byte[] o = new byte[pcm.Length / 2 * 3];
+        for (int i = 0, j = 0; i + 1 < pcm.Length; i += 2, j += 3)
+        {
+            int x = To12(pcm[i]) & 0xFFF, y = To12(pcm[i + 1]) & 0xFFF;
+            o[j] = (byte)(x >> 4); o[j + 1] = (byte)((y & 15) << 4 | (x & 15)); o[j + 2] = (byte)(y >> 4);
+        }
+        return o;
+    }
+
+    static int To12(int v) => Math.Max(-2048, Math.Min(2047, (v + 8) >> 4));
 
     // #opl4bits 8, 12 or auto (the default): how the RAM waves are stored. (OPL4_WAVE_BITS, when
     // set, overrides it: for comparing.)
@@ -297,11 +410,18 @@ public static class Opl4Mub
         return pcm.Length > 0 ? e / pcm.Length : 0;
     }
 
-    // A wave goes in 8 bits when what they lose is small beside the noise the ADPCM already has:
-    // the noise rises by at most Fits8Db.
-    public const double Fits8Db = 1.0;
+    // A wave goes in 8 bits when what they lose is small beside the noise the ADPCM already has
+    // (the noise rises by at most Fits8Db), and the wave stays Min8Snr dB above what 8 bits lose
+    // (the ADPCM's noise falls with the sound; that of 8 bits does not, so a wave that is mostly
+    // a quiet tail would hiss in 8 bits although its average noise allows them).
+    public const double Fits8Db = 1.0, Min8Snr = 30;
     static bool Fits8(Opl4Converter.RamWave w)
-        => w.Noise > 0 && 10 * Math.Log10(1 + Error8(w.Pcm) / w.Noise) <= Fits8Db;
+    {
+        double e = Error8(w.Pcm), p = 0;
+        foreach (short v in w.Pcm) p += (double)v * v;
+        p /= Math.Max(1, w.Pcm.Length);
+        return w.Noise > 0 && 10 * Math.Log10(1 + e / w.Noise) <= Fits8Db && (e == 0 || 10 * Math.Log10(p / e) >= Min8Snr);
+    }
 
     // The song's tags (#title ...) as the usual MUB carries them: Shift-JIS text lines.
     // A packed msPb (0103 and later) carries its title only, and not as Shift-JIS: its tags are
