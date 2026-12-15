@@ -134,6 +134,12 @@ OPL4 채널과 태그 (OP3, WAV, #opl3voice, #opl4wav) — 명세 초안
   #pcm(K 채널의 ADPCM)은 지금처럼 K 채널 전용입니다. #opl4 곡에서만 OPL4 RAM으로
   변환되고, #opl4가 없는 곡에서는 OPNA의 ADPCM RAM에 그대로 올라갑니다 (8.2절).
 
+  #opl4bits 8 | 12 | auto [구현, 2026-12-15]: #opl4 곡에서 K 채널의 ADPCM을 OPL4
+  RAM에 넣을 때의 비트 수. auto(기본)는 웨이브마다 8비트로 넣어도 ADPCM이 원래
+  가진 잡음이 1 dB 넘게 늘지 않을 때만 8비트로 넣습니다 (docs/OPL4_STREAM_MUB.TXT
+  4절. Samples/Muc에서 웨이브의 84%, 샘플 합계 -26%). #opl4wav의 wav에는 쓰이지
+  않습니다 (위의 저장 형식).
+
 3.4 Furnace 악기 파일(.fui) [안]
 
   Furnace(github.com/tildearrow/furnace)의 형식 문서 papers/newIns.md를 보고 판독기를
@@ -422,3 +428,4 @@ OPL4 채널과 태그 (OP3, WAV, #opl3voice, #opl4wav) — 명세 초안
     있으나 실기에서 재지는 않았습니다. MUCOMSX 변환기(Opl4Stream.SampleBlock)와
     무료 ROM(opl4-gm-free.rom)과 MDSound는 하위 4비트 자리가 반대이며, 아직
     고치지 않았습니다 (12비트 값의 하위 4비트만 달라 최대 -48 dBFS 정도의 차이).
+    #opl4bits가 8비트로 넣은 웨이브는 이 차이와 상관없습니다.

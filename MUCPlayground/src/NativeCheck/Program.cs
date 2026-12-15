@@ -2,6 +2,35 @@ using System.Diagnostics;
 using MucPlayground;
 
 // usage: NativeCheck <song.muc> <out.wav> [seconds]
+//        NativeCheck --album-pack <album.mua> <folder>   (the folder's .mub files, by their path in it)
+//        NativeCheck --album-unpack <album.mua> <folder>
+if (args.Length == 3 && args[0] == "--album-pack")
+{
+    string root = Path.GetFullPath(args[2]);
+    var songs = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+        .Where(f => f.EndsWith(".mub", StringComparison.OrdinalIgnoreCase))
+        .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal)
+        .Select(f => (f, File.ReadAllBytes(Path.Combine(root, f)))).ToList();
+    byte[] album = Opl4Album.Pack(songs);
+    File.WriteAllBytes(args[1], album);
+    long before = songs.Sum(x => (long)x.Item2.Length);
+    Console.WriteLine($"album {songs.Count} songs, {BitConverter.ToUInt16(album, 0x0A)} waves: {before} -> {album.Length} bytes");
+    return 0;
+}
+if (args.Length == 3 && args[0] == "--album-unpack")
+{
+    byte[] album = File.ReadAllBytes(args[1]);
+    for (int i = 0; i < Opl4Album.Count(album); i++)
+    {
+        byte[] song = Opl4Album.Song(album, i, out string error);
+        if (song == null) { Console.WriteLine(error); return 1; }
+        string to = Path.Combine(args[2], Opl4Album.Name(album, i));
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(to)));
+        File.WriteAllBytes(to, song);
+    }
+    Console.WriteLine($"{Opl4Album.Count(album)} songs");
+    return 0;
+}
 string path = args[0];
 double seconds = args.Length > 2 ? double.Parse(args[2]) : 60;
 string dir = Path.GetDirectoryName(Path.GetFullPath(path));

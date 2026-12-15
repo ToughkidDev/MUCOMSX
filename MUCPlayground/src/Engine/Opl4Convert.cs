@@ -94,7 +94,8 @@ public sealed class Opl4Converter
     bool adPlaying;
     int adWave = -1, adGain;                        // the playing sample's wave and the gain it was stored with (0.01 dB)
     readonly Dictionary<long, int> waveOf = new();  // start, stop, repeat -> index into Waves
-    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; }
+    // Noise: the ADPCM's own rounding noise in the stored wave (mean square, in the units of Pcm).
+    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; public double Noise; }
     public readonly List<RamWave> Waves = new();
     // Rhythm
     readonly int[] rreg = new int[0x20];
@@ -529,10 +530,12 @@ public sealed class Opl4Converter
         if (n > 65536 - tail) { n = 65536 - tail; LongSamples++; }
         short[] pcm = new short[(n + tail + 1) & ~1];
         int x = 0, step = 127, peak = 1;
+        double steps = 0;
         for (int i = 0; i < n; i++)
         {
             int at = (from + (i >> 1)) & 0x3FFFF;
             int nib = (i & 1) == 0 ? ram[at] >> 4 : ram[at] & 15;
+            steps += (double)step * step;
             x = Math.Max(-32768, Math.Min(32767, x + AdStep[nib] * step / 8));
             step = Math.Max(127, Math.Min(24576, step * AdScale[nib] / 64));
             pcm[i] = (short)x; peak = Math.Max(peak, Math.Abs(x));
@@ -540,7 +543,10 @@ public sealed class Opl4Converter
         // Stored as loud as it goes (at most 24 dB up); the channel's level takes the gain back.
         double g = Math.Min(32000.0 / peak, 15.85);
         for (int i = 0; i < n; i++) pcm[i] = (short)Math.Round(pcm[i] * g);
-        Waves.Add(new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)) });
+        // The ADPCM steps by step / 4 (the difference is an odd number of step / 8): its rounding
+        // noise is about (step / 4)^2 / 12, and the gain scales it with the samples.
+        double noise = n > 0 ? steps / n / 16 / 12 * g * g : 0;
+        Waves.Add(new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)), Noise = noise });
         waveOf[key] = Waves.Count - 1;
         return Waves.Count - 1;
     }

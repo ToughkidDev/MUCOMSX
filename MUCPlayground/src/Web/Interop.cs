@@ -70,11 +70,13 @@ public static partial class Interop
         CompileResult r = MucEngine.Compile(MucEngine.ShiftJis.GetBytes(text ?? ""), Open, traceMsx: true);
         compiled = r.Ok ? r : null;
         compiledOpl4 = r.Ok && Opl4Mub.HasTag(text);
+        compiledSource = compiledOpl4 ? MucEngine.ShiftJis.GetBytes(text) : null;
         return Describe(r, text);
     }
 
     // The compiled song has #opl4: it is played as its stream MUB sounds (MucPlayer.Start).
     static bool compiledOpl4;
+    static byte[] compiledSource;
 
     // Whether playing this needs the OPL4's sample ROM set first (SetOpl4Rom): a MUC text with
     // #opl4, or a stream MUB. (Only songs with ROM drum tones read it, known once converted.)
@@ -144,7 +146,7 @@ public static partial class Interop
     {
         player = new MucPlayer { Speed = speed, ScopeOn = scopeOn };
         ApplyChannelVolumes(player);
-        bool ok = compiled != null && player.Start(compiled, Open, true, compiledOpl4);
+        bool ok = compiled != null && player.Start(compiled, Open, true, compiledOpl4, compiledSource);
         return Json(w =>
         {
             w.WriteBoolean("ok", ok);

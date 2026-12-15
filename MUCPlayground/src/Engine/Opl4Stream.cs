@@ -181,8 +181,8 @@ public static class Opl4Mub
         if (stream.Length > 255 * SegmentSize) { error = "#opl4: the song is too long for the stream format."; return null; }
 
         // ---- sample block: what goes into the OPL4's RAM from 200000h ---------------------------------
-        byte[] samples = SampleBlock(cv.Waves);
         byte[] tags = TagBlock(mub, source);
+        byte[] samples = SampleBlock(cv.Waves, WaveBits(tags), out int waves8);
 
         byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
@@ -214,6 +214,7 @@ public static class Opl4Mub
             + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
             + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
             + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) cut at 65536 samples" : "")
+            + (waves8 > 0 ? $"; {waves8} of the {cv.Waves.Count} RAM waves in 8 bits" : "")
             + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
         return file;
     }
@@ -233,18 +234,30 @@ public static class Opl4Mub
         }
     }
 
-    // 128 wave headers of 12 bytes (waves 384-511), then the samples, 12 bits each (3 bytes a pair).
-    static byte[] SampleBlock(List<Opl4Converter.RamWave> waves)
+    // 128 wave headers of 12 bytes (waves 384-511), then the samples: 12 bits each (3 bytes a
+    // pair) or 8 bits each. bits: 12, 8, or 0 to choose for each wave (Fits8).
+    static byte[] SampleBlock(List<Opl4Converter.RamWave> waves, int bits, out int waves8)
     {
+        waves8 = 0;
         if (waves.Count == 0) return Array.Empty<byte>();
         MemoryStream b = new();
         b.Write(new byte[Opl4Converter.MaxRamWaves * 12]);
         byte[] headers = new byte[Opl4Converter.MaxRamWaves * 12];
+        string stats = Environment.GetEnvironmentVariable("OPL4_WAVE_STATS");
         for (int w = 0; w < waves.Count; w++)
         {
             short[] pcm = waves[w].Pcm; int at = 0x200000 + (int)b.Length, last = pcm.Length - 1, loop = waves[w].Loop;
-            new byte[] { (byte)(0x40 | ((at >> 16) & 0x3F)), (byte)(at >> 8), (byte)at, (byte)(loop >> 8), (byte)loop,
+            bool eight = bits == 8 || bits == 0 && Fits8(waves[w]);
+            if (stats != null)
+                File.AppendAllText(stats, $"{pcm.Length} {waves[w].Noise:F2} {Error8(pcm):F2} {(eight ? 8 : 12)}\n");
+            new byte[] { (byte)((eight ? 0x00 : 0x40) | ((at >> 16) & 0x3F)), (byte)(at >> 8), (byte)at, (byte)(loop >> 8), (byte)loop,
                 (byte)((last ^ 0xFFFF) >> 8), (byte)(last ^ 0xFFFF), 0x00, 0xF0, 0x00, 0x0F, 0x00 }.CopyTo(headers, w * 12);
+            if (eight)
+            {
+                waves8++;
+                for (int i = 0; i < pcm.Length; i++) b.WriteByte((byte)To8(pcm[i]));
+                continue;
+            }
             for (int i = 0; i + 1 < pcm.Length; i += 2)
             {
                 int x = (pcm[i] >> 4) & 0xFFF, y = (pcm[i + 1] >> 4) & 0xFFF;
@@ -255,6 +268,38 @@ public static class Opl4Mub
         headers.CopyTo(image, 0);
         return image;
     }
+
+    // #opl4bits 8, 12 or auto (the default): how the RAM waves are stored. (OPL4_WAVE_BITS, when
+    // set, overrides it: for comparing.)
+    static int WaveBits(byte[] tags)
+    {
+        string forced = Environment.GetEnvironmentVariable("OPL4_WAVE_BITS");
+        string text = forced != null ? "#opl4bits " + forced : Encoding.ASCII.GetString(tags);
+        foreach (string line in text.Split('\n'))
+        {
+            string t = line.Trim();
+            if (!t.StartsWith("#opl4bits", StringComparison.OrdinalIgnoreCase)) continue;
+            string v = t.Substring(9).Split(';')[0].Trim();
+            return v == "8" ? 8 : v == "12" ? 12 : 0;
+        }
+        return 0;
+    }
+
+    static int To8(int v) => Math.Max(-128, Math.Min(127, (int)Math.Round(v / 256.0, MidpointRounding.AwayFromZero)));
+
+    // Mean square of what 8 bits lose (in the units of the 16-bit samples).
+    static double Error8(short[] pcm)
+    {
+        double e = 0;
+        foreach (short v in pcm) { double d = v - To8(v) * 256; e += d * d; }
+        return pcm.Length > 0 ? e / pcm.Length : 0;
+    }
+
+    // A wave goes in 8 bits when what they lose is small beside the noise the ADPCM already has:
+    // the noise rises by at most Fits8Db.
+    public const double Fits8Db = 1.0;
+    static bool Fits8(Opl4Converter.RamWave w)
+        => w.Noise > 0 && 10 * Math.Log10(1 + Error8(w.Pcm) / w.Noise) <= Fits8Db;
 
     // The song's tags (#title ...) as the usual MUB carries them: Shift-JIS text lines.
     // A packed msPb (0103 and later) carries its title only, and not as Shift-JIS: its tags are

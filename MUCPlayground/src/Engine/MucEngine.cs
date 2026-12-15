@@ -369,12 +369,13 @@ public sealed class MucPlayer
     // Plays a fresh compile. With trace on, the driver is given the compiler's own data
     // (identical bytes) so it can report source positions in Trace.
     // opl4: a #opl4 song. It sounds as its stream MUB does, on an OPL4, the PSG and an SCC, while
-    // the driver runs beside it for the source positions.
-    public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false)
+    // the driver runs beside it for the source positions. source: the MUC (Shift-JIS), for the
+    // tags a packed MUB does not carry (#opl4bits).
+    public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false, byte[] source = null)
     {
         byte[] mub = compiled.PlayMub ?? compiled.Mub;
         if (!Start(mub, openFile, trace ? compiled.Data : null)) return false;
-        return !opl4 || StartOpl4(mub, openFile);
+        return !opl4 || StartOpl4(mub, openFile, source);
     }
 
     public bool Start(byte[] mub, Func<string, Stream> openFile) => Start(mub, openFile, null);
@@ -388,9 +389,9 @@ public sealed class MucPlayer
     public bool Opl4RomMissing => opl4 != null && opl4.RomTones && !opl4.HasRom;
     public bool Opl4RomTones => opl4 != null && opl4.RomTones;
 
-    bool StartOpl4(byte[] mub, Func<string, Stream> openFile)
+    bool StartOpl4(byte[] mub, Func<string, Stream> openFile, byte[] source)
     {
-        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline);
+        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline, source);
         if (stream == null) { Fail(error ?? "#opl4: the song cannot be converted."); return false; }
         return UseOpl4(stream, timeline);
     }
