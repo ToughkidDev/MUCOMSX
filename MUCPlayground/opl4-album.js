@@ -61,7 +61,7 @@ export function albumSongs(data) {
 // file is kept whole.
 function pieces(f) {
   const v = new DataView(f.buffer, f.byteOffset, f.byteLength);
-  if (f.length < 64 || String.fromCharCode(...f.subarray(0, 8)) !== 'msPs0100') return null;
+  if (f.length < 64 || !['msPs0100', 'msPs0101'].includes(String.fromCharCode(...f.subarray(0, 8)))) return null;
   const blockAt = v.getUint32(0x20, true), blockSize = v.getUint32(0x24, true);
   if (blockAt <= 0 || blockSize <= HEADERS || blockAt + blockSize > f.length) return null;
   const starts = new Set();

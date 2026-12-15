@@ -1,17 +1,18 @@
-"""msPs 0100 reader, written from the format description (not from the C# code)."""
+"""msPs 0100/0101 reader, written from the format description (not from the C# code)."""
 import struct
 SEG = 16384
 def read(path):
     d = open(path, 'rb').read()
-    assert d[:8] == b'msPs0100', d[:8]
+    assert d[:8] in (b'msPs0100', b'msPs0101'), d[:8]
     h = dict(flags=d[8], chips=d[9], timer=d[10], div=d[11])
     h['ticks'], h['loop_tick'] = struct.unpack_from('<II', d, 0x0C)
     h['loop_seg'], h['segs'], h['loop_addr'] = struct.unpack_from('<BBH', d, 0x14)
     (h['stream'], h['stream_size'], h['samples'], h['sample_size'], h['tags'], h['tag_size']) = struct.unpack_from('<6I', d, 0x18)
     h['max_writes'], h['first_writes'] = struct.unpack_from('<HH', d, 0x30); h['depth'], h['waves'], h['mix'] = d[0x34], d[0x35], d[0x36]
     return d, h
-def play(d, h, passes=1):
-    """-> writes [(tick, port, reg, val)], tempo [(tick, timer, div)], loop tick seen, end tick, deepest stack"""
+def play(d, h, passes=1, nexts=None):
+    """-> writes [(tick, port, reg, val)], tempo [(tick, timer, div)], loop tick seen, end tick, deepest stack.
+    nexts (a list): gets the F6h values [(tick, timer)] (written at the interrupt before the next tick)"""
     s = d[h['stream']:h['stream'] + h['stream_size']]
     pos = 0; tick = 0; out = []; tempo = [(0, h['timer'], h['div'])]; stack = []; deepest = 0; seen = None; n = 0
     looppos = h['loop_seg'] * SEG + h['loop_addr']
@@ -40,4 +41,7 @@ def play(d, h, passes=1):
         elif c == 0xF3: assert not stack; return out, tempo, seen, tick, deepest
         elif c == 0xF4: tempo.append((tick, s[pos + 1], s[pos + 2])); pos += 3
         elif c == 0xF5: pos = (pos // SEG + 1) * SEG
+        elif c == 0xF6:
+            if nexts is not None: nexts.append((tick, s[pos + 1]))
+            pos += 2
         else: raise SystemExit('bad command %02x at %d' % (c, pos))

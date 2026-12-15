@@ -18,7 +18,7 @@ public static class Opl4Album
     static int[] Pieces(byte[] f, out int blockAt, out int blockSize)
     {
         blockAt = 0; blockSize = 0;
-        if (!Opl4Mub.IsStream(f) || Encoding.ASCII.GetString(f, 4, 4) != "0100") return null;
+        if (!Opl4Mub.IsStream(f) || Encoding.ASCII.GetString(f, 4, 4) is not ("0100" or "0101")) return null;
         blockAt = BitConverter.ToInt32(f, 0x20); blockSize = BitConverter.ToInt32(f, 0x24);
         if (blockAt <= 0 || blockSize <= WaveHeaders || (long)blockAt + blockSize > f.Length) return null;
         SortedSet<int> starts = new();

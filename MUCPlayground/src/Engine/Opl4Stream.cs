@@ -87,23 +87,15 @@ public static class Opl4Mub
             else { regAt[i] = regAt[i - 1]; divAt[i] = divAt[i - 1]; }
         }
         // The OPL4's timer takes a new value at its next overflow: an interval that has begun runs
-        // with the value it began with, whatever the tick writes. So a player that only writes
-        // F4h's T would come an interval late after each change. The stream therefore also writes
-        // FM register 02h itself (a write group after the tick's F4h), with the values that make
-        // the ticks come when F4h means them to: the timer is followed here interval by interval.
-        // With D = 1 the next interval is already running, so the tick writes the one after it;
-        // with D > 1 the tick's later intervals make up for the first (over two ticks). A change at
-        // tick 1 cannot be written ahead (the player sets the timer up after tick 0): the timer
-        // starts with tick 1's value instead, so tick 1 comes that much later and the intervals
-        // after it are right.
-        if (ticks.Count > 1 && tempoAt[1]) { firstReg = regAt[1]; firstDiv = divAt[1]; }
-        int[] hwReg = Schedule(ticks.Count, totalTicks, loopTick, firstReg, firstDiv, regAt, divAt, tempoAt);
+        // with the value it began with, whatever the tick writes. A player that only wrote F4h's T
+        // would come an interval late after each change. So the tick before a change carries F6h
+        // with the new T, which the player writes at the interrupt just before the next tick (with
+        // D = 1 right after this tick; with D > 1 at this tick's last interrupt): every interval of
+        // the changed tick then runs with it. A song that repeats and sets a tempo at its loop tick
+        // has it on its last tick too, for the passes after the first.
         Dictionary<int, int> early = new();
-        for (int k = 1; k < totalTicks; k++)
-        {
-            int before = k < ticks.Count && tempoAt[k] ? regAt[k] : hwReg[k - 1];
-            if (hwReg[k] != before) early[k] = hwReg[k];
-        }
+        for (int k = 1; k < ticks.Count; k++) if (tempoAt[k]) early[k - 1] = regAt[k];
+        if (loopTick > 0 && loopTick < ticks.Count && tempoAt[loopTick]) early[totalTicks - 1] = regAt[loopTick];
         List<(int tick, byte[] body)> bodies = new();
         for (int i = 0; i < Math.Max(ticks.Count, totalTicks); i++)
         {
@@ -113,7 +105,7 @@ public static class Opl4Mub
             MemoryStream b = new();
             Groups(b, outs);
             if (real && tempoAt[i]) { b.WriteByte(0xF4); b.WriteByte((byte)regAt[i]); b.WriteByte((byte)divAt[i]); }
-            if (pre) { b.WriteByte(0x00); b.WriteByte(0x02); b.WriteByte((byte)preReg); }
+            if (pre) { b.WriteByte(0xF6); b.WriteByte((byte)preReg); }
             if (i > 0) maxWrites = Math.Max(maxWrites, outs.Count + (pre ? 1 : 0));
             bodies.Add((i, b.ToArray()));
         }
@@ -216,7 +208,7 @@ public static class Opl4Mub
         byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
-        Encoding.ASCII.GetBytes("msPs0100").CopyTo(file, 0);
+        Encoding.ASCII.GetBytes("msPs0101").CopyTo(file, 0);
         file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | (cv.UsesRhythm ? 4 : 0) | (cv.UsesScc && sccPlus ? 8 : 0)
             | (ticks[0].Period == Opl4Converter.VsyncPeriod ? 0x10 : 0));
         file[0x09] = (byte)((cv.UsesFm || cv.UsesOpll ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0) | (cv.UsesScc ? 0x20 : 0));
@@ -251,68 +243,6 @@ public static class Opl4Mub
     struct Unit { public int Start, Frames, Depth, Size, Target, Count; }
 
     // Writes as groups: (port << 4 | pairs - 1), then that many register, value pairs.
-    // The timer 1 value (FM 02h) to leave after each tick, so that the OPL4's ticks come when the
-    // stream's F4h values mean them to (see Build). Periods are in timer steps (256 - value).
-    static int[] Schedule(int n, int total, int loopTick, int firstReg, int firstDiv, int[] regAt, int[] divAt, bool[] tempoAt)
-    {
-        static int P(int reg) => 256 - reg;
-        int RegAt(int k) => k < n ? regAt[k] : regAt[n - 1];
-        int DivAt(int k) => k < n ? divAt[k] : divAt[n - 1];
-        bool loops = loopTick > 0 && loopTick < n;
-        // The tick after the last is the loop tick again: its own F4h, or what the song ends with
-        // (the song goes on in the tempo it ended in until the loop sets another, as its driver
-        // does; the last tick leaves the value for that).
-        int RegNext(int k) => k < total ? RegAt(k) : loops && tempoAt[loopTick] ? regAt[loopTick] : RegAt(total - 1);
-        int DivNext(int k) => k < total ? DivAt(k) : loops && tempoAt[loopTick] ? divAt[loopTick] : DivAt(total - 1);
-        long[] ideal = new long[total + 2];
-        ideal[1] = (long)P(firstReg) * firstDiv;
-        for (int k = 1; k <= total; k++) ideal[k + 1] = ideal[k] + (long)P(RegNext(k)) * DivNext(k);
-        int[] w = new int[Math.Max(1, total)];
-        w[0] = P(firstReg);                       // the player writes the header's T after tick 0
-        long t = ideal[Math.Min(1, total)]; int run = w[0];   // when tick k comes, and the interval it begins
-        // A song that repeats plays its loop the same on every pass when it comes to the loop tick
-        // with the tempo's own value both times (not one in the middle of making up for an
-        // error): the tick before the loop tick and the last tick leave that value, and the
-        // tick before each of them makes up for it, so that the next tick still comes on time.
-        // That value is the loop tick's tempo when it sets one, else the tempo each pass comes
-        // there in (which may differ: the driver keeps the tempo a song ends in).
-        Dictionary<int, int> pinAt = new();
-        if (loops)
-        {
-            if (loopTick - 1 >= 1) pinAt[loopTick - 1] = tempoAt[loopTick] ? P(regAt[loopTick]) : P(RegAt(loopTick - 1));
-            if (total - 1 >= 1 && total - 1 != loopTick - 1) pinAt[total - 1] = tempoAt[loopTick] ? P(regAt[loopTick]) : P(RegAt(total - 1));
-        }
-        for (int k = 1; k < total; k++)
-        {
-            int d = DivNext(k), want;
-            if (pinAt.TryGetValue(k, out int v)) want = v;
-            else if (pinAt.TryGetValue(k + 1, out v) && DivNext(k + 1) >= 2)
-                want = (int)Math.Round((double)(ideal[k + 2] - t - run - (long)(DivNext(k + 1) - 1) * v) / d);
-            else if (d >= 2 && DivNext(k + 1) == 1)
-            {
-                // The value also begins the next tick's single interval, which then cannot be
-                // changed: the error is shared between this tick and the next.
-                double c = t + run - ideal[k + 1], p = ideal[k + 2] - ideal[k + 1];
-                want = (int)Math.Round((p - 2 * c) / (2 * d - 1));
-            }
-            else if (d >= 2)
-            {
-                // Half way: the tick's error and the first interval's are made up over this tick
-                // and the next, so that the value comes back to the tempo's own within two ticks
-                // (making it all up at once would leave the values swinging about it).
-                double pk = P(RegNext(k)), e = t - ideal[k], r = run - pk;
-                want = (int)Math.Round(pk - (e + r) / d);
-            }
-            else want = DivNext(k + 1) == 1 ? (int)(ideal[k + 2] - (t + run)) : P(RegNext(k + 1));
-            want = Math.Max(1, Math.Min(256, want));
-            w[k] = want;
-            t += run + (long)(d - 1) * want; run = want;
-        }
-        int[] reg = new int[w.Length];
-        for (int k = 0; k < w.Length; k++) reg[k] = (256 - w[k]) & 255;
-        return reg;
-    }
-
     static void Groups(Stream b, List<int> writes)
     {
         for (int i = 0; i < writes.Count;)
@@ -413,8 +343,10 @@ public static class Opl4Mub
     // A wave goes in 8 bits when what they lose is small beside the noise the ADPCM already has
     // (the noise rises by at most Fits8Db), and the wave stays Min8Snr dB above what 8 bits lose
     // (the ADPCM's noise falls with the sound; that of 8 bits does not, so a wave that is mostly
-    // a quiet tail would hiss in 8 bits although its average noise allows them).
-    public const double Fits8Db = 1.0, Min8Snr = 30;
+    // a quiet tail would hiss in 8 bits although its average noise allows them). The floor is 33 dB:
+    // measured against the decoded ADPCM itself (over the part that sounds, with the gain fitted)
+    // a wave comes out up to about 2 dB under this estimate, and 30 dB there is the aim.
+    public const double Fits8Db = 1.0, Min8Snr = 33;
     static bool Fits8(Opl4Converter.RamWave w)
     {
         double e = Error8(w.Pcm), p = 0;
@@ -453,7 +385,7 @@ public static class Opl4Mub
     public static int Play(byte[] d, Action<int, int, int, int> write, Action<int, int, int> tempo, Action<int> atLoop, out int ticks, out string error)
     {
         error = null; ticks = 0;
-        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) != "0100") { error = "Not an msPs 0100 file."; return -1; }
+        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) is not ("0100" or "0101")) { error = "Not an msPs 0100 or 0101 file."; return -1; }
         int stream = BitConverter.ToInt32(d, 0x18), size = BitConverter.ToInt32(d, 0x1C);
         bool loops = (d[0x08] & 1) != 0;
         int loopPos = d[0x14] * SegmentSize + BitConverter.ToUInt16(d, 0x16), loopTick = -1;
@@ -490,6 +422,7 @@ public static class Opl4Mub
                 case 0xF3: ticks = tick; return -1;
                 case 0xF4: tempo?.Invoke(tick, d[stream + pos + 1], d[stream + pos + 2]); pos += 3; break;
                 case 0xF5: pos = (pos / SegmentSize + 1) * SegmentSize; break;
+                case 0xF6: pos += 2; break;   // the timer's next value (only for a player that runs on the OPL4's timer)
                 default: error = $"Unknown command {c:X2}h at {pos}."; return -1;
             }
         }

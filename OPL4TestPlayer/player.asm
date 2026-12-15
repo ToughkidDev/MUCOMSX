@@ -1,5 +1,5 @@
 ; =============================================================================
-; OPL4 test player: the core of a Z80 player for #opl4 stream MUBs (msPs 0100)
+; OPL4 test player: the core of a Z80 player for #opl4 stream MUBs (msPs 0101; 0100 too)
 ;
 ; This is the routine the timing test ran (test/sim.py). It is not a whole MSX
 ; program: it plays a stream that is already in memory, one call per OPL4
@@ -15,8 +15,8 @@
 ;   pasmo --equ NOLDWAIT=1 --bin player.asm player_noldwait.bin
 ;
 ; Memory, as the test set it up:
-;   0C000h-0C245h  this code          (page 3; the slots at 0C000h must be page aligned)
-;   0D000h-0D01Ch  the variables      (page 3)
+;   0C000h-0C277h  this code          (page 3; the slots at 0C000h must be page aligned)
+;   0D000h-0D01Eh  the variables      (page 3)
 ;   4000h-7FFFh    the stream's current 16 KB segment (page 1, mapper port FDh)
 ;   8000h-BFFFh    the SCC cartridge   (page 2, its slot selected all the time)
 ;
@@ -24,6 +24,7 @@
 ;   irq   - call on every OPL4 timer-1 interrupt; every D-th call plays a tick
 ;   tick  - one tick; call it once before the timer runs to play tick 0 (the
 ;           chips' setup) and, in VSYNC mode (header flag bit 4), once a frame
+;   start - call once right after starting the timer (after tick 0)
 ; Both return with RET. They change AF, BC, DE, HL (not IX, IY, the shadow
 ; registers). They use at most 6 bytes of stack. The code changes itself
 ; (next writes the slot's address into its JP), so it must be in RAM.
@@ -105,7 +106,10 @@ sccslot:
 ; irq: one OPL4 timer-1 interrupt. Resets the timer flags (FM register 04h =
 ; 80h: this clears the IRQ, the timer keeps running), counts the interrupt off,
 ; and every D-th one plays a tick. dcount is set again after the tick, so that
-; a D the tick changed (F4h) counts from the next tick on.
+; a D the tick changed (F4h) counts from the next tick on. The interrupt just
+; before a tick (with D = 1 the tick's own, after it) writes the timer value a
+; F6h left (wpend): the timer takes it at its next overflow, so every interval
+; of the next tick runs with it.
 ; -----------------------------------------------------------------------------
 irq:    ld a,4
         out (OPLFM0),a
@@ -113,11 +117,35 @@ irq:    ld a,4
         out (OPLFM0+1),a
         ld hl,dcount
         dec (hl)
-        ret nz
-        call tick
+        jr z,irqt
+        ld a,(hl)
+        dec a
+        ret nz                  ; not the interrupt before a tick
+        jr wpend
+irqt:   call tick
         ld a,(div)
         ld (dcount),a
+        dec a
+        ret nz
+
+; wpend: FM register 02h = the value of the last F6h, once.
+wpend:  ld hl,pflag
+        ld a,(hl)
+        or a
+        ret z
+        ld (hl),0
+        ld a,2
+        out (OPLFM0),a
+        ld a,(pend)
+        out (OPLFM0+1),a
         ret
+
+; start: call once right after the host starts the timer (after tick 0): with
+; D = 1 the next interrupt is already a tick, so tick 0's F6h is written now.
+start:  ld a,(dcount)
+        dec a
+        ret nz
+        jr wpend
 
 ; -----------------------------------------------------------------------------
 ; tick: counts the wait down; when it reaches 0, plays the next frame.
@@ -223,6 +251,8 @@ ctrl:   cp 0F0h
         cp 0F4h
         jp c,cend               ; F3h
         jp z,ctempo             ; F4h tt dd
+        cp 0F6h
+        jr z,cnext
         cp 0F5h
         jp nz,pbad
         ld a,(seg)              ; F5h: go on at the start of the next segment
@@ -238,6 +268,13 @@ cend:   dec hl                  ; F3h: the end. Stays on the F3h; wait = FFFFh;
         ld a,1
         ld (ended),a
         ret
+
+cnext:  ld a,(hl)               ; F6h tt: FM register 02h = tt at the interrupt
+        inc hl                  ; before the next tick (wpend)
+        ld (pend),a
+        ld a,1
+        ld (pflag),a
+        jp next
 
 ctempo: ld a,2                  ; F4h tt dd: timer 1 = tt (FM register 02h),
         out (OPLFM0),a          ; dd interrupts make a tick from the next tick on
@@ -359,6 +396,8 @@ dcount: db 1                    ; interrupts left before the next tick
 div:    db 1                    ; D: interrupts a tick (header 0Bh, then F4h)
 ldwait: db 0                    ; nonzero: a wave number was written, wait for LD
 ended:  db 0                    ; 1 after F3h
+pflag:  db 0                    ; 1: an F6h value waits to be written (pend)
+pend:   db 0                    ; that value (FM register 02h)
 loops:  db 0                    ; F2h passed (the song's loops)
 stkp:   dw stk                  ; the next free entry of stk (stk: no reference open)
 stk:    ds 16                   ; 4 entries: segment, return address (2), units left

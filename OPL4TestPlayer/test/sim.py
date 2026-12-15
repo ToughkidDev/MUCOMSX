@@ -1,4 +1,4 @@
-"""Runs player.asm on an #opl4 stream MUB (msPs 0100) in a Z80 emulator with MSX timing.
+"""Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) in a Z80 emulator with MSX timing.
 
   python sim.py SONG.mub [--noldwait]
 
@@ -8,13 +8,17 @@ What it models (SPEC.TXT, section 8):
   - the OPL4's busy and LD times as openMSX models them (src/sound/YMF278B.cc): FM register
     select/write 56 master clocks, wave select/write 88 (registers 03h-06h: 28), wave number
     (08h-1Fh) header load 10000; master clock 33.8688 MHz
-  - OPL4 timer-1 interrupts every (256 - T) x 80.78 us; D of them make a tick
+  - OPL4 timer-1 interrupts every (256 - T) x 80.78 us; D of them make a tick. The timer takes
+    the value in FM 02h at each overflow (openMSX EmuTimer): an interval runs with the value
+    written before it began
   - the mapper (port FDh puts a stream segment in page 1) and the SCC in page 2
 
 What it checks:
   - every write the player makes equals what msps.py (the reference reader) reads from the
     stream, in order and in the same tick (two passes for a song that repeats)
   - no OPL4 write while the OPL4 is busy, and (with the LD wait) no wave write during LD
+  - the timer writes (F4h's T, F6h's value at the interrupt before the next tick), and the tick
+    times against what F4h means (worst tick and worst drift, ms)
 
 What it measures: the T-states of every tick (all D interrupts of it) and of tick 0.
 """
@@ -59,6 +63,7 @@ def run(path, ldwait=True, verify=True):
     m.set_memory_block(0x4000, segs[0])
     m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irq']) + b'\0')    # call irq
     m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')   # call tick
+    m.set_memory_block(0x0120, bytes([0xCD]) + struct.pack('<H', SYM['start']) + b'\0')  # call start
     m.sp = 0xF000
 
     st = dict(now=0.0, pre=0.0, ft0=0, busy=0.0, ld=0.0, latch=[0, 0, 0, 0], writes=[], tick=0,
@@ -115,35 +120,42 @@ def run(path, ldwait=True, verify=True):
             st['now'] = st['pre'] + (m.frame_tick - st['ft0']) % 100000
             if m.pc == stop: return st['now'] - start
 
-    period = lambda: (256 - st['T']) * STEP_US * Z / 1e6     # T-states between two interrupts
+    step = STEP_US * Z / 1e6                                 # T-states a timer step
     first = call(0x0110)                                     # tick 0, before the timer runs
     mem[SYM['dcount']] = mem[SYM['div']]                     # the host: D interrupts to tick 1 (tick 0 may change D)
+    st['T'] = h['timer']; run = h['timer']                   # the host loads the header's T and starts the timer
+    st['tick'] = 0; call(0x0120)                             # start
     st['tick'] = 1; wi = len(st['writes'])
     nticks = h['ticks'] + (h['ticks'] - h['loop_tick'] if loop else 0)
-    clock = 0.0; ticks = []; maps0 = st['maps']
+    clock = 0.0; ticks = []; maps0 = st['maps']; at = [0.0]
     while st['tick'] <= nticks:
-        D = mem[SYM['div']]; per = period(); Tnow = st['T']; spent = 0.0
-        for _ in range(D):
-            clock += per
+        D = mem[SYM['div']]; spent = 0.0; begin = clock; Tnow = run
+        k = st['tick']
+        for i in range(D):
+            clock += (256 - run) * step; run = st['T']       # the overflow reloads with what 02h holds now
             st['now'] = max(st['now'], clock)                # a late handler delays the next one
+            st['tick'] = k if i == D - 1 else k - 1          # writes before the tick belong to the tick before
             spent += call(0x0100)
+        at.append(clock)
         cnt = [0] * 8; wn = 0; maps = st['maps'] - maps0; maps0 = st['maps']
         for x in st['writes'][wi:]:
             if not (x[1] == 0 and x[2] in (2, 4)): cnt[x[1]] += 1
             if x[1] == 2 and 8 <= x[2] <= 0x1F: wn += 1
         wi = len(st['writes'])
+        per = (clock - begin) / D
         # (T-states, tick length, interrupt period, T, D, FM writes, wave writes, PSG writes, SCC writes, wave numbers,
         #  mapper writes)
-        ticks.append((spent, per * D, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn, maps))
+        ticks.append((spent, clock - begin, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn, maps))
         if mem[SYM['ended']]: break
         st['tick'] += 1
 
-    ok = None
+    ok = None; worst = drift = 0.0
     if verify:
-        want, tempo, *_ = msps.play(d, h, passes=2 if loop else 1)
+        nexts = []
+        want, tempo, *_ = msps.play(d, h, passes=2 if loop else 1, nexts=nexts)
         # Timer 1 (FM 02h) and its flags (04h) are compared apart: the player resets the flags at
-        # every interrupt and writes 02h for F4h; the stream writes 02h one interrupt before a
-        # change (a write group at the end of the tick before, after that tick's F4h).
+        # every interrupt, writes 02h for F4h in the tick, and an F6h value at the interrupt before
+        # the next tick (recorded with the tick it came in). 0100 files may write 02h in a group.
         own = lambda w: w[1] == 0 and w[2] in (2, 4)
         assert not any(w[1] == 0 and w[2] == 4 for w in want)
         want02 = [(w[0], w[3]) for w in want if own(w)]
@@ -151,14 +163,24 @@ def run(path, ldwait=True, verify=True):
         got = [w for w in st['writes'] if not own(w)][:len(want)]
         ok = got == want
         tw = [(w[0], w[3]) for w in st['writes'] if w[1] == 0 and w[2] == 2]
-        exp = sorted([(t, 0, v) for t, v, _ in tempo[1:]] + [(t, 1, v) for t, v in want02])
+        exp = sorted([(t, 0, v) for t, v, _ in tempo[1:]] + [(t, 1, v) for t, v in want02] + [(t, 2, v) for t, v in nexts])
         exp = [(t, v) for t, _, v in exp]
         if exp != tw[:len(exp)]:
             print('timer writes differ:', exp[:4], tw[:4]); ok = False
         if got != want:
             i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3])
-    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], reads=st['reads'], ok=ok,
+        # the tick times F4h means: tick k to k+1 = (256 - T) x D steps, T and D after tick k's F4h
+        T, Dv = h['timer'], h['div']; x = 0.0; ideal = [0.0]; byt = {}
+        for t, tt, dd in tempo[1:]: byt.setdefault(t, []).append((tt, dd))
+        for t, tt, dd in byt.get(0, []): Dv = dd
+        for k in range(1, len(at)):
+            x += (256 - T) * Dv * step; ideal.append(x)
+            for tt, dd in byt.get(k, []): T, Dv = tt, dd
+        ms = 1000 / Z
+        worst = max((abs((at[k] - at[k - 1]) - (ideal[k] - ideal[k - 1])) * ms for k in range(1, len(at))), default=0)
+        drift = max((abs(at[k] - ideal[k]) * ms for k in range(len(at))), default=0)
+    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], reads=st['reads'], ok=ok, worst=worst, drift=drift,
                 nwrites=len(st['writes']), maps=st['maps'], flags=h['flags'], T=h['timer'], D=h['div'])
 
 
@@ -168,7 +190,7 @@ if __name__ == '__main__':
     ts = r['ticks']
     print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],
           '| wave writes during LD', r['ldviol'], '| status reads', r['reads'])
-    print('tick 0: %d T (%.2f ms)' % (r['first'], r['first'] / Z * 1000))
+    print('tick 0: %d T (%.2f ms) | tick times against F4h: worst tick %.3f ms, worst drift %.3f ms' % (r['first'], r['first'] / Z * 1000, r['worst'], r['drift']))
     if ts:
         w = max(ts, key=lambda x: x[0] / x[2])
         print('ticks %d | worst tick %d T of a %d T interrupt period = %.1f%% (FM %d, wave %d, PSG %d, SCC %d writes, %d wave numbers)'

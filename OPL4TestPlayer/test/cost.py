@@ -48,6 +48,10 @@ one_wn = measure(group(2, [0x50, 0x08]) + bytes([0xE0]) + END)['first'] - base  
 rows.append(('wave number, then another wave write: the LD wait', two_wn - one_wn))
 rows.append(('F0h nn instead of E0h', measure(bytes([0xF0, 3]) + END)['first'] - base))
 rows.append(('F4h tt dd', measure(bytes([0xF4, 60, 1, 0xE0]) + END)['first'] - base))
+rows.append(('F6h tt (the command)', measure(bytes([0xF6, 60, 0xE0]) + END)['first'] - base))
+with6 = measure(bytes([0xE0, 0xF6, 60, 0xE0, 0xF0, 0xFF]) + END, D=2, ticks=300)['ticks']
+without6 = measure(bytes([0xE0, 0xE0, 0xF0, 0xFF]) + END, D=2, ticks=300)['ticks']
+rows.append(('  its write at the interrupt before the next tick (wpend, D = 2)', with6[1][0] - without6[1][0]))
 seg0 = bytes([0xF5]).ljust(16384, b'\0')
 rows.append(('F5h (next segment)', measure(seg0 + bytes([0xE0]) + END)['first'] - base))
 # F1h to a unit of one frame, then back: F1 00 lo hi 00 ; ... ; target: E0
