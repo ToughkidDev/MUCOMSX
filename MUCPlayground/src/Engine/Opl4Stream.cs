@@ -213,7 +213,8 @@ public static class Opl4Mub
             + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
             + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
             + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
-            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) cut at 65536 samples" : "");
+            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) cut at 65536 samples" : "")
+            + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
         return file;
     }
 
