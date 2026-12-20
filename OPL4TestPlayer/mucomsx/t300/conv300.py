@@ -119,8 +119,8 @@ def level(ticks, per, lim=0.20):
                     if cost(ticks[j] + [x]) <= cap[j] or j == i + 2: ticks[j].insert(0, x); break
     return moved
 
-# the direct track player's cost of a tick (fitted to sim300: 235,132 ticks of 40 songs)
-CT, CF, CW = 170, 1181, 95.6
+# the direct track player's cost of a tick (fitted to sim300: 1,179,938 ticks of the 212-song sample)
+CT, CF, CW = 333, 996, 95.7
 def stagger(ticks, per, loop, lim=0.20):
     """Where the frame (1/59.94 s, or the ticks covering it) passes lim of its time, whole channels'
     writes of that tick (FM, SSG, PSG, SCC, MSX-MUSIC; the channel with the most writes first) wait
@@ -163,18 +163,26 @@ def stagger(ticks, per, loop, lim=0.20):
 def encode_body(kind, ws):
     """ws: [(rel, v)] or ('key', n) / ('mode', m) / ((p, r), v) for the common track -> bytes."""
     b = bytearray(); i = 0
+    def wave(j):
+        r = ws[j][0]
+        if kind == K_SCC: return r == 0 and j + 32 <= len(ws) and [x[0] for x in ws[j:j + 32]] == list(range(32))
+        return kind == K_COM and isinstance(r, tuple) and r[0] == 7 and r[1] % 32 == 0 and r[1] < 0xA0 and j + 32 <= len(ws) \
+            and [x[0] for x in ws[j:j + 32]] == [(7, r[1] + q) for q in range(32)]
     while i < len(ws):
         rel, v = ws[i]
+        # a whole SCC waveform (32 bytes in order): 90h, its first register, the 32 values
+        if wave(i):
+            b += bytes([0x90, rel if kind == K_SCC else rel[1]]) + bytes(x[1] for x in ws[i:i + 32]); i += 32; continue
         if rel == 'key': b.append(0x80 | v); i += 1; continue
         if rel == 'mode': b += bytes([0xF7, v]); i += 1; continue
         if kind == K_COM:
             p, r = rel; k = 1
-            while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p: k += 1
+            while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p and not wave(i + k): k += 1
             b.append(COMPORT[p] << 4 | (k - 1))
             for x in range(k): b += bytes([ws[i + x][0][1], ws[i + x][1]])
         else:
             k = 1
-            while k < 64 and i + k < len(ws) and isinstance(ws[i + k][0], int): k += 1
+            while k < 64 and i + k < len(ws) and isinstance(ws[i + k][0], int) and not wave(i + k): k += 1
             b.append(k - 1)
             for x in range(k): b += bytes([ws[i + x][0], ws[i + x][1]])
         i += k

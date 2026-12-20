@@ -30,26 +30,35 @@ def run(path, secs=1e9, verify=True):
     m = z80.Z80Machine(); mem = m.memory
     m.set_memory_block(0xC000, open(os.path.join(HERE, 'player300.bin'), 'rb').read())
     sccp = bool(h['flags'] & 8)
-    if sccp: m.set_memory_block(SYM['csccv'] + 1, struct.pack('<H', SYM['hsccp']))
-    # the host's setup: track blocks, waits
+    if sccp: m.set_memory_block(SYM['csccv'] + 1, struct.pack('<H', SYM['hsccpl']))
+    else: m.set_memory_block(SYM['csccw'] + 1, struct.pack('<H', SYM['sccws']))
+    # the host's setup: a stream of one segment skips the segment code; track blocks, waits
+    if len(segs) == 1:                                       # (segment 0 mapped by the host)
+        mem[SYM['seg']] = 0; m.set_memory_block(0x4000, segs[0])
+        mem[SYM['pseg'] + 1] = (SYM['pl1'] - SYM['pseg'] - 2) & 255
+        mem[SYM['sseg'] + 1] = (SYM['ins'] - SYM['sseg'] - 2) & 255
+        mem[SYM['map']] = 0xC9
     TRK = 0xD100
-    mem[SYM['ntrk']] = h['ntracks']; mem[SYM['seg']] = 0xFF; mem[SYM['base']] = 0
+    mem[SYM['ntrk']] = h['ntracks']; mem[SYM['seg']] = 0 if len(segs) == 1 else 0xFF; mem[SYM['base']] = 0
+    m.set_memory_block(0xD800, bytes(1024)); mem[SYM['nbyte']] = (h['ntracks'] + 7) // 8
     for i, (k, c, sg, lo, hi) in enumerate(h['tracks']):
         b = bytearray(32)
-        b[0] = 1                                              # wait: the first tick plays
-        hnd = {K_COM: 'hfm0', K_FM: 'hfm0' if c < 3 else 'hfm1', K_SSG: 'hssg', K_RHY: 'hfm0', K_ADP: 'hfm1',
-               K_PSG: 'hpsg', K_SCC: 'hsccp' if sccp else 'hscc', K_OPLL: 'hopl', K_OPLR: 'hopl'}[k]
-        struct.pack_into('<H', b, 1, SYM[hnd])
-        if k == K_FM: b[3] = c % 3; b[5] = CODEOF[c]
-        if k in (K_SSG, K_PSG): b[3] = c; b[4] = 2 * c
-        if k == K_OPLL: b[3] = c
-        if k == K_SCC: b[3] = 32 * c; b[4] = 2 * c
-        struct.pack_into('<H', b, 6, 0x4000 + lo + 256 * hi); b[8] = sg
-        b[9] = 1 if k == K_COM else 0
+        hnd = {K_COM: 'cgrp', K_FM: 'hfm0' if c < 3 else 'hfm1', K_SSG: 'hssg', K_RHY: 'hfm0', K_ADP: 'hfm1',
+               K_PSG: 'hpsg', K_SCC: 'hsccc' if sccp else 'hscc', K_OPLL: 'hopl', K_OPLR: 'hopl'}[k]
+        b[0] = 0; b[1] = 0                                   # slot 0, no rounds: plays at tick 0
+        struct.pack_into('<H', b, 2, 0x4000 + lo + 256 * hi); b[4] = sg; b[5] = 14
+        struct.pack_into('<H', b, 6, SYM[hnd])
+        if k == K_FM: b[8] = c % 3; b[10] = CODEOF[c]
+        if k in (K_SSG, K_PSG): b[8] = c; b[9] = 2 * c
+        if k == K_OPLL: b[8] = c
+        if k == K_SCC: b[8] = 32 * c; b[9] = (SYM['scct'] >> 8) + c if sccp else 2 * c
+        b[11] = 1 if k == K_COM else 0
+        b[12] = i >> 3; b[13] = 1 << (i & 7); b[30] = 0xD8 + (i >> 3)
         m.set_memory_block(TRK + 32 * i, bytes(b))
-        lsg, lad, lw = h['loops'][i]                          # loop table: address, segment, wait low, high
-        hi = (lw - 1) >> 8; lo = (lw - 256 * hi) & 255
-        m.set_memory_block(SYM["loopt"] + 6 * i, bytes([(0x4000 + lad) & 255, (0x4000 + lad) >> 8, lsg, lo, hi, 0]))
+        mem[0xD800 + 256 * (i >> 3)] |= 1 << (i & 7)         # wheel slot 0
+        lsg, lad, lw = h['loops'][i]                          # loop table: address, segment, D low, rounds, D = 0
+        D = lw - 1
+        m.set_memory_block(SYM['loopt'] + 6 * i, bytes([(0x4000 + lad) & 255, (0x4000 + lad) >> 8, lsg, D & 255, ((D - 1) >> 8) if D else 0, 1 if D == 0 else 0]))
     m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irqb']) + b'\0')
     m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')
     m.sp = 0xF000

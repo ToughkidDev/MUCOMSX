@@ -51,6 +51,12 @@ def play(d, h, passes=1, maxticks=None):
                     p = COMPORTS[(c >> 3) & 7]; n = (c & 7) + 1
                     for i in range(n): out.append((tick, p, s[pos + 1 + 2 * i], s[pos + 2 + 2 * i]))
                     pos += 1 + 2 * n
+                elif c == 0x90:
+                    st0 = s[pos + 1]
+                    for i in range(32):
+                        if t['kind'] == K_COM: out.append((tick, 7, st0 + i, s[pos + 2 + i]))
+                        else: out.append((tick,) + actual(t['kind'], t['c'], st0 + i, s[pos + 2 + i]))
+                    pos += 34
                 elif c < 0x90:
                     assert t['kind'] == K_FM
                     out.append((tick, 4, 0x28, (c & 15) << 4 | CODEOF[t['c']])); pos += 1
