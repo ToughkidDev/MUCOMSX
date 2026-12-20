@@ -7,12 +7,14 @@ play); while the file is over LIMIT x the MUB size, one step more, the better of
 else the most bytes saved per expected frame load added (conv300's cost model, after the stagger).
 A song whose size can't be met (over the limit with every channel split) puts the load first: of
 all the groupings tried, the smallest whose expected frame load is within 20%, else the lightest.
+A song within the size but expected over the ceiling (45%) takes the smallest grouping tried within
+it, else the lightest.
   python adaptive.py in0200.mub out0300.mub mub_bytes [limit] [--stagger] [--nochip]"""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import conv300
 
-def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20):
+def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20, cap=0.45):
     d, h = conv300.msps.read(src); w, *_ = conv300.msps.play(d, h, passes=1)
     cnt = collections.Counter(); chipof = {}
     for t, p, r, v in w:
@@ -44,6 +46,9 @@ def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20):
         light = [x for x in hist if x[0]['est'] <= lim]
         if light: res, CS, SP = min(light, key=lambda x: x[0]['size'])
         else: res, CS, SP = min(hist, key=lambda x: x[0]['est'])
+    elif res['est'] > cap:                                # within the size but over the ceiling: back to the
+        under = [x for x in hist if x[0]['est'] <= cap]   #  smallest grouping tried within it (else the lightest)
+        res, CS, SP = min(under, key=lambda x: x[0]['size']) if under else min(hist, key=lambda x: x[0]['est'])
     res = build(CS, SP)                                   # (dst holds the last grouping tried)
     res.update(split=len(SP), chiptracks=len(CS), channels=len(chans), steps=steps, ratio=res['size'] / mub)
     return res
