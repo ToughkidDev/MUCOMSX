@@ -30,4 +30,5 @@ t300/  msPs 0300 (트랙 형식) 시제품. docs/MUCOMSX_GAME_BGM_DESIGN.TXT 8�
   msps300.py   0300 판독기,  check300.py  변환기가 뜻한 쓰기와 판독기 비교
   player300.asm  Z80 트랙 재생기,  sim300.py  시뮬레이터,  prof300.py  루틴별 시간
   player300a.asm, sim300a.py  미리 풀어 두기 재생기와 시뮬레이터 (설계서 8.5: 쓰지 않기로 함)
+  dictsize.py, phrasesize.py  버린 두 배치의 크기 어림 (조각 사전: Danbai 48 KB, 고정 블록 악구: 78~112 KB)
   준비: pasmo --bin player300.asm player300.bin player300.sym (player300a도 같게)
