@@ -119,6 +119,47 @@ def level(ticks, per, lim=0.20):
                     if cost(ticks[j] + [x]) <= cap[j] or j == i + 2: ticks[j].insert(0, x); break
     return moved
 
+# the direct track player's cost of a tick (fitted to sim300: 235,132 ticks of 40 songs)
+CT, CF, CW = 170, 1181, 95.6
+def stagger(ticks, per, loop, lim=0.20):
+    """Where the frame (1/59.94 s, or the ticks covering it) passes lim of its time, whole channels'
+    writes of that tick (FM, SSG, PSG, SCC, MSX-MUSIC; the channel with the most writes first) wait
+    one tick: the channel must have no writes in the next tick, and nothing moves onto or off the
+    loop tick or the last tick. Writes moved once do not move again. -> notes delayed, ms each"""
+    N = len(ticks); fr = Z * FR; moved = set(); delays = []
+    def tcost(ws):
+        tr = {track_any(p, r, v)[0] for p, r, v in ws}
+        return CT + CF * len(tr) + CW * len(ws) if ws else CT
+    cost = [tcost(t) for t in ticks]
+    def worst_window(i):
+        # the heaviest window of ticks ending at i that covers a frame
+        acc = 0.0; span = 0.0; j = i
+        while j >= 0:
+            acc += cost[j]; span += per[j] * Z
+            if span >= fr: break
+            j -= 1
+        return acc / max(span, fr)
+    for i in range(1, N - 1):
+        if i + 1 == loop or i == loop: continue
+        while worst_window(i) > lim:
+            nxt = {track_of(p, r, v)[0] for p, r, v in ticks[i + 1]}
+            by = collections.defaultdict(list)
+            for x in ticks[i]:
+                k = track_of(*x)[0]
+                if k[0] in (K_FM, K_SSG, K_PSG, K_SCC, K_OPLL) and k not in nxt and (i, x) not in moved:
+                    by[k].append(x)
+            if not by: break
+            k = max(by, key=lambda k: len(by[k]))
+            xs = [x for x in ticks[i] if track_of(*x)[0] == k]
+            ticks[i] = [x for x in ticks[i] if track_of(*x)[0] != k]
+            ticks[i + 1] = xs + ticks[i + 1]
+            for x in xs: moved.add((i + 1, x))
+            cost[i] = tcost(ticks[i]); cost[i + 1] = tcost(ticks[i + 1])
+            if any(track_of(*x)[1] == 'key' and x[2] & 0xF0 for x in xs) or any(x[0] == 6 and 0x20 <= x[1] <= 0x28 and x[2] & 0x10 for x in xs) \
+               or any(x[0] in (3, 4) and 8 <= x[1] <= 10 and x[2] for x in xs) or any(x[0] == 7 and 0xAA <= x[1] <= 0xAE and x[2] for x in xs):
+                delays.append(per[i] * 1000)
+    return delays
+
 def encode_body(kind, ws):
     """ws: [(rel, v)] or ('key', n) / ('mode', m) / ((p, r), v) for the common track -> bytes."""
     b = bytearray(); i = 0
@@ -139,7 +180,7 @@ def encode_body(kind, ws):
         i += k
     return bytes(b)
 
-def build(src, dst, do_level=False, screen=False):
+def build(src, dst, do_level=False, screen=False, do_stagger=False):
     d, h = msps.read(src)
     assert d[:8] == b'msPs0200'
     w, *_ = msps.play(d, h, passes=1)
@@ -154,6 +195,7 @@ def build(src, dst, do_level=False, screen=False):
         for p, r, v in ticks[t]:
             if p == 4 and r == 0x26 and not h['flags'] & 0x10: nb = v
     moved = level(ticks, per) if do_level and not screen else 0
+    delays = stagger(ticks, per, loop) if do_stagger and not screen else []
     if screen:
         at = [0.0]
         for x in per: at.append(at[-1] + x)
@@ -266,11 +308,12 @@ def build(src, dst, do_level=False, screen=False):
     struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
     open(dst, 'wb').write(out)
     pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per), open(dst + '.expect', 'wb'))
-    return dict(size=len(out), stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved)
+    return dict(size=len(out), stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
+                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0)
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if '--chip' in sys.argv: GROUP = 'chip'
     for x in sys.argv:
         if x.startswith('--minsave='): MINSAVE = int(x.split('=')[1])
-    print(build(a[0], a[1], '--level' in sys.argv, '--screen' in sys.argv))
+    print(build(a[0], a[1], '--level' in sys.argv, '--screen' in sys.argv, '--stagger' in sys.argv))
