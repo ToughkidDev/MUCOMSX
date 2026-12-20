@@ -6,8 +6,8 @@
 ; others in table order. A frame is write groups and short commands, ended by a wait.
 ;
 ;   00h-3Fh  n+1 pairs (register relative to the track's channel, value)
-;   40h-7Fh  common track: 01pppnnn, nnn+1 pairs to port ppp (PSG, YM2608 0, YM2608 1,
-;            MSX-MUSIC, SCC), absolute registers
+;   00h-7Fh  in the common track: 0pppnnnn, nnnn+1 pairs to port ppp (PSG, YM2608 0,
+;            YM2608 1, MSX-MUSIC, SCC), absolute registers
 ;   80h-8Fh  FM track: key, YM2608 28h = (low nibble << 4) | the channel's code
 ;   E0h-EFh, F0h nn   the frame ends; the track's next frame comes 1-16 / nn+1 ticks on
 ;   F1h ss ll hh cc   reference: play cc+1 units at (ss, hhll), then come back (4 deep)
@@ -102,6 +102,10 @@ play:   inc hl
         inc hl
         ld b,(hl)
         inc hl
+        inc hl
+        ld a,(hl)               ; T_COM: the command loop of the common track
+        ld (iscom),a
+        dec hl
         ld a,(hl)               ; its segment
         ld hl,seg
         cp (hl)
@@ -116,40 +120,35 @@ pl1:    ld h,b
 ; next: one command (HL = the stream in page 1)
 next:   ld a,(hl)
         inc hl
+        cp 80h
+        jr nc,next1
+        ld c,a
+        ld a,(iscom)
+        or a
+        jr nz,cgrp
+        ld a,c
         cp 40h
         jr c,grp
-        cp 80h
-        jr c,cgrp
-        cp 90h
-        jr c,key
+        halt                    ; 40h-7Fh in a channel track: broken
+next1:  cp 90h
+        jp c,key
         jp ctrl
 
 grp:    inc a
         ld b,a                  ; B = pairs
 hjp:    jp 0                    ; the track's handler (set by play)
 
-; 40h-7Fh (common track): 01pppnnn
-cgrp:   ld c,a
-        and 7
+; 00h-7Fh (common track, C = the byte): 0pppnnnn. The handlers' offsets (D, E) are 0 there.
+cgrp:   ld a,c
+        and 0Fh
         inc a
         ld b,a                  ; B = pairs
         ld a,c
         rrca
-        rrca
-        and 0Eh                 ; ppp x 2
-        push hl
-        ld hl,ctab
-        add a,l
-        ld l,a
-        jr nc,cg1
-        inc h
-cg1:    ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        ex (sp),hl              ; (the D, E offsets of the common track are 0)
-        ret
-ctab:   dw hpsg, hfm0, hfm1, hopl, hscc0
+        rrca                    ; ppp x 4 (bits 6-4 -> 4-2)
+        and 1Ch
+        ld (cgjp+1),a
+cgjp:   jp ctab                 ; (ctab is page aligned: the low byte is ppp x 4)
 
 ; 80h-8Fh: key. YM2608 28h = slots << 4 | the channel's code.
 key:    and 0Fh
@@ -556,6 +555,19 @@ map:    push hl
 map1:   pop hl
         ret
 
+; the common track's ports (4 bytes each, page aligned)
+        org 0C500h
+ctab:   jp hpsg
+        nop
+        jp hfm0
+        nop
+        jp hfm1
+        nop
+        jp hopl
+        nop
+csccv:  jp hscc0                ; the host makes it hsccp for an SCC+
+        nop
+
 ; ---- variables ----
         org 0D000h
 ntrk:   db 0                    ; tracks
@@ -567,3 +579,4 @@ mode27: db 0                    ; the YM2608's 27h mode bits
 kcode:  db 0                    ; the playing FM track's code in 28h
 cur:    dw 0                    ; the playing track's block
 wh:     db 0                    ; the wait's high part, for save
+iscom:  db 0                    ; 1 while the common track plays

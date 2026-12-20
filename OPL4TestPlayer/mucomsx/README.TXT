@@ -26,6 +26,8 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
 
 t300/  msPs 0300 (트랙 형식) 시제품. docs/MUCOMSX_GAME_BGM_DESIGN.TXT 8절.
   conv300.py   0200 스트림 -> 0300 (--level 부하 고르기, --minsave=n 참조 기준, --chip 칩 단위)
+  adaptive.py  곡마다 묶음 고르기 (공통 트랙 하나에서 시작해 크기가 3배를 넘으면 채널을 떼어 냄)
   msps300.py   0300 판독기,  check300.py  변환기가 뜻한 쓰기와 판독기 비교
   player300.asm  Z80 트랙 재생기,  sim300.py  시뮬레이터,  prof300.py  루틴별 시간
-  준비: pasmo --bin player300.asm player300.bin player300.sym
+  player300a.asm, sim300a.py  미리 풀어 두기 재생기와 시뮬레이터 (설계서 8.5: 쓰지 않기로 함)
+  준비: pasmo --bin player300.asm player300.bin player300.sym (player300a도 같게)

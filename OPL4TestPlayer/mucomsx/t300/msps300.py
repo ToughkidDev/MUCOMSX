@@ -38,7 +38,11 @@ def play(d, h, passes=1, maxticks=None):
             pos = t['pos']
             while True:
                 c = s[pos]
-                if c < 0x40:
+                if t['kind'] == K_COM and c < 0x80:
+                    p = COMPORTS[(c >> 4) & 7]; n = (c & 15) + 1
+                    for i in range(n): out.append((tick, p, s[pos + 1 + 2 * i], s[pos + 2 + 2 * i]))
+                    pos += 1 + 2 * n
+                elif c < 0x40:
                     n = c + 1
                     for i in range(n): out.append((tick,) + actual(t['kind'], t['c'], s[pos + 1 + 2 * i], s[pos + 2 + 2 * i]))
                     pos += 1 + 2 * n

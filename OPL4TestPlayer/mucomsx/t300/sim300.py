@@ -30,6 +30,7 @@ def run(path, secs=1e9, verify=True):
     m = z80.Z80Machine(); mem = m.memory
     m.set_memory_block(0xC000, open(os.path.join(HERE, 'player300.bin'), 'rb').read())
     sccp = bool(h['flags'] & 8)
+    if sccp: m.set_memory_block(SYM['csccv'] + 1, struct.pack('<H', SYM['hsccp']))
     # the host's setup: track blocks, waits
     TRK = 0xD100
     mem[SYM['ntrk']] = h['ntracks']; mem[SYM['seg']] = 0xFF; mem[SYM['base']] = 0
@@ -110,6 +111,7 @@ def run(path, secs=1e9, verify=True):
     if verify:
         want, *_ = msps300.play(d, h, passes=2, maxticks=played + 1)
         want = [w for w in want if w[0] <= played]
+        if not (h['flags'] & 8): want = [w for w in want if not (w[1] == 7 and 0x80 <= w[2] <= 0x9F)]   # a plain SCC has no fifth waveform: the player leaves those out
         got = st['writes'][:len(want)]
         ok = got == want and len(st['writes']) == len(want)
         if not ok:

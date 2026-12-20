@@ -46,7 +46,8 @@ def track_of(p, r, v):
     raise ValueError((p, r))
 
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
-GROUP = 'channel'                       # 'channel' (a track per channel) or 'chip' (a track per chip port)
+GROUP = 'channel'                       # 'channel' (a track per channel), 'chip' (a track per chip port), 'split' (the SPLIT channels
+SPLIT = set()                           #  get tracks, the rest goes to the common track as absolute writes)
 def track_of_chip(p, r, v):
     """--group chip: a track per chip port, absolute registers (handlers with offset 0)."""
     if p == 4 and r == 0x27: return ((K_COM, 0), 'mode', v & 0xC0)
@@ -56,7 +57,12 @@ def track_of_chip(p, r, v):
     if p == 6: return ((K_OPLL, 0), r, v)
     if p == 7: return ((K_SCC, 0), r, v)
     raise ValueError((p, r))
-def track_any(p, r, v): return track_of_chip(p, r, v) if GROUP == 'chip' else track_of(p, r, v)
+def track_any(p, r, v):
+    if GROUP == 'chip': return track_of_chip(p, r, v)
+    k, rel, val = track_of(p, r, v)
+    if GROUP == 'split' and k != (K_COM, 0) and k not in SPLIT:
+        return (K_COM, 0), ((p, r) if rel != 'mode' else 'mode'), (v if rel != 'mode' else v & 0xC0)
+    return k, rel, val
 
 def keyreg(p, r):
     return (p == 4 and r in (0x28, 0x10, 0x27)) or (p == 5 and r == 0) or (p == 6 and 0x20 <= r <= 0x28) or (p == 7 and 0xA0 <= r <= 0xA9) or (p == 3 and r == 13)
@@ -122,8 +128,8 @@ def encode_body(kind, ws):
         if rel == 'mode': b += bytes([0xF7, v]); i += 1; continue
         if kind == K_COM:
             p, r = rel; k = 1
-            while k < 8 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p: k += 1
-            b.append(0x40 | COMPORT[p] << 3 | (k - 1))
+            while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p: k += 1
+            b.append(COMPORT[p] << 4 | (k - 1))
             for x in range(k): b += bytes([ws[i + x][0][1], ws[i + x][1]])
         else:
             k = 1
@@ -186,6 +192,8 @@ def build(src, dst, do_level=False, screen=False):
             if loop >= 0 and t >= loop and k not in loopframe: loopframe[k] = len(fl); loopwait[k] = t - loop
             body = encode_body(k[0], byt.get(t, []))
             wait = (ts[j + 1] if j + 1 < len(ts) else total) - t
+            while wait > 65536:                                   # (longer: empty frames of 65,536)
+                fl.append(body + bytes([0xF6, 255, 255])); body = b''; wait -= 65536
             if wait <= 16: body += bytes([0xE0 + wait - 1])
             elif wait <= 256: body += bytes([0xF0, wait - 1])
             else: body += bytes([0xF6, (wait - 1) & 255, (wait - 1) >> 8])
