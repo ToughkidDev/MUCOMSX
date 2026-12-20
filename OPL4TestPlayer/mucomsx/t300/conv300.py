@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
-K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR = range(9)
+K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
 FMCODE = {0: 0, 1: 1, 2: 2, 4: 3, 5: 4, 6: 5}
 CODEOF = [0, 1, 2, 4, 5, 6]
 COMPORT = {3: 0, 4: 1, 5: 2, 6: 3, 7: 4}
@@ -47,7 +47,9 @@ def track_of(p, r, v):
 
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
 GROUP = 'channel'                       # 'channel' (a track per channel), 'chip' (a track per chip port), 'split' (the SPLIT channels
-SPLIT = set()                           #  get tracks, the rest goes to the common track as absolute writes)
+SPLIT = set()                           #  get tracks; the rest of a chip in CHIPS goes to that chip's track (K_CHIP, coded as the
+CHIPS = set()                           #  common track: 0pppnnnn); the rest to the common track as absolute writes)
+CHIPOF = {3: 3, 4: 4, 5: 4, 6: 6, 7: 7}  # chip of a port (YM2608: ports 4 and 5 in one track, keeping their order)
 def track_of_chip(p, r, v):
     """--group chip: a track per chip port, absolute registers (handlers with offset 0)."""
     if p == 4 and r == 0x27: return ((K_COM, 0), 'mode', v & 0xC0)
@@ -61,6 +63,7 @@ def track_any(p, r, v):
     if GROUP == 'chip': return track_of_chip(p, r, v)
     k, rel, val = track_of(p, r, v)
     if GROUP == 'split' and k != (K_COM, 0) and k not in SPLIT:
+        if CHIPOF[p] in CHIPS: return (K_CHIP, CHIPOF[p]), (p, r), v
         return (K_COM, 0), ((p, r) if rel != 'mode' else 'mode'), (v if rel != 'mode' else v & 0xC0)
     return k, rel, val
 
@@ -119,17 +122,26 @@ def level(ticks, per, lim=0.20):
                     if cost(ticks[j] + [x]) <= cap[j] or j == i + 2: ticks[j].insert(0, x); break
     return moved
 
-# the direct track player's cost of a tick (fitted to sim300: 1,179,938 ticks of the 212-song sample)
-CT, CF, CW = 333, 996, 95.7
+# the direct track player's cost of a tick, T (fitted to sim300: 1,179,938 ticks of the 212-song
+# sample). Before the references are known (stagger): CT + per frame (common/chip track, channel
+# track) + per write (in such a track) + per SCC waveform byte. After (est): the same with the
+# references entered.
+CT, CFC, CFK, CWC, CWK, CWAVE = 255, 1154, 940, 93.6, 101.3, 33.7
+ET, EFC, EFK, EW, EWAVE, EREF = 271, 1050, 874, 94, 32, 510
+def tcost(ws):
+    if not ws: return CT
+    c = CT; tr = set(); nwv = collections.Counter(r >> 5 for p, r, v in ws if p == 7 and r < 0xA0)
+    for p, r, v in ws:
+        k = track_any(p, r, v)[0]; cg = k[0] in (K_COM, K_CHIP)
+        if k not in tr: tr.add(k); c += CFC if cg else CFK
+        c += CWAVE if (p == 7 and r < 0xA0 and nwv[r >> 5] >= 32) else (CWC if cg else CWK)
+    return c
 def stagger(ticks, per, loop, lim=0.20):
     """Where the frame (1/59.94 s, or the ticks covering it) passes lim of its time, whole channels'
     writes of that tick (FM, SSG, PSG, SCC, MSX-MUSIC; the channel with the most writes first) wait
     one tick: the channel must have no writes in the next tick, and nothing moves onto or off the
     loop tick or the last tick. Writes moved once do not move again. -> notes delayed, ms each"""
     N = len(ticks); fr = Z * FR; moved = set(); delays = []
-    def tcost(ws):
-        tr = {track_any(p, r, v)[0] for p, r, v in ws}
-        return CT + CF * len(tr) + CW * len(ws) if ws else CT
     cost = [tcost(t) for t in ticks]
     def worst_window(i):
         # the heaviest window of ticks ending at i that covers a frame
@@ -160,22 +172,23 @@ def stagger(ticks, per, loop, lim=0.20):
                 delays.append(per[i] * 1000)
     return delays
 
-def encode_body(kind, ws):
+def encode_body(kind, ws, nw=None):
     """ws: [(rel, v)] or ('key', n) / ('mode', m) / ((p, r), v) for the common track -> bytes."""
     b = bytearray(); i = 0
     def wave(j):
         r = ws[j][0]
         if kind == K_SCC: return r == 0 and j + 32 <= len(ws) and [x[0] for x in ws[j:j + 32]] == list(range(32))
-        return kind == K_COM and isinstance(r, tuple) and r[0] == 7 and r[1] % 32 == 0 and r[1] < 0xA0 and j + 32 <= len(ws) \
+        return kind in (K_COM, K_CHIP) and isinstance(r, tuple) and r[0] == 7 and r[1] % 32 == 0 and r[1] < 0xA0 and j + 32 <= len(ws) \
             and [x[0] for x in ws[j:j + 32]] == [(7, r[1] + q) for q in range(32)]
     while i < len(ws):
         rel, v = ws[i]
         # a whole SCC waveform (32 bytes in order): 90h, its first register, the 32 values
         if wave(i):
+            if nw is not None: nw.append(32)
             b += bytes([0x90, rel if kind == K_SCC else rel[1]]) + bytes(x[1] for x in ws[i:i + 32]); i += 32; continue
         if rel == 'key': b.append(0x80 | v); i += 1; continue
         if rel == 'mode': b += bytes([0xF7, v]); i += 1; continue
-        if kind == K_COM:
+        if kind in (K_COM, K_CHIP):
             p, r = rel; k = 1
             while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p and not wave(i + k): k += 1
             b.append(COMPORT[p] << 4 | (k - 1))
@@ -187,6 +200,26 @@ def encode_body(kind, ws):
             for x in range(k): b += bytes([ws[i + x][0], ws[i + x][1]])
         i += k
     return bytes(b)
+
+WAVEFILL = 8                            # a channel's SCC waveform with this many bytes or more written in a tick
+def wavefill(ticks, loop, sccp):        #  is completed to all 32 (90h): the others rewritten with their values
+    """Only values known for sure: written earlier in the tick order, and for a tick in the repeat, at
+    or after the loop tick (the second time round the bytes before it may differ). -> waves filled"""
+    st = {}; filled = 0
+    for t, ws in enumerate(ticks):
+        if t == loop: st = {}
+        grp = collections.defaultdict(dict)
+        for p, r, v in ws:
+            if p == 7 and r < (0xA0 if sccp else 0x80): grp[r & 0xE0][r] = v
+        for base, regs in grp.items():
+            if WAVEFILL <= len(regs) < 32 and all(base + j in regs or base + j in st for j in range(32)):
+                first = next(i for i, x in enumerate(ws) if x[0] == 7 and x[1] & 0xE0 == base and x[1] < 0xA0)
+                rest = [x for x in ws if not (x[0] == 7 and x[1] & 0xE0 == base and x[1] < 0xA0)]
+                full = [(7, base + j, regs.get(base + j, st.get(base + j))) for j in range(32)]
+                ws[:] = rest[:first] + full + rest[first:]; filled += 1
+        for p, r, v in ws:
+            if p == 7 and r < 0xA0: st[r] = v
+    return filled
 
 def build(src, dst, do_level=False, screen=False, do_stagger=False):
     d, h = msps.read(src)
@@ -202,6 +235,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         per.append((256 - nb) * TB)
         for p, r, v in ticks[t]:
             if p == 4 and r == 0x26 and not h['flags'] & 0x10: nb = v
+    filled = wavefill(ticks, loop, bool(h['flags'] & 8)) if WAVEFILL else 0
     moved = level(ticks, per) if do_level and not screen else 0
     delays = stagger(ticks, per, loop) if do_stagger and not screen else []
     if screen:
@@ -234,13 +268,14 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     # frames per track (a frame at tick 0 for every track); a wait over 256 ticks is F6h ll hh;
     # the loop starts each track at its first frame at or after the loop tick (loopat: that frame, and
     # the ticks from the loop tick to it)
-    trframes = collections.OrderedDict(); loopframe = {}; loopwait = {}
+    trframes = collections.OrderedDict(); loopframe = {}; loopwait = {}; frat = collections.Counter(); tsof = {}; w90 = collections.Counter()
     for k, byt in tr.items():
         ts = sorted(set(byt) | {0} | ({loop} if loop >= 0 and k == (K_COM, 0) else set()))   # the common track has a frame at the loop tick
         fl = []
         for j, t in enumerate(ts):
             if loop >= 0 and t >= loop and k not in loopframe: loopframe[k] = len(fl); loopwait[k] = t - loop
-            body = encode_body(k[0], byt.get(t, []))
+            nw = []; body = encode_body(k[0], byt.get(t, []), nw)
+            frat[(t, k[0] in (K_COM, K_CHIP))] += 1; w90[t] += sum(nw)
             wait = (ts[j + 1] if j + 1 < len(ts) else total) - t
             while wait > 65536:                                   # (longer: empty frames of 65,536)
                 fl.append(body + bytes([0xF6, 255, 255])); body = b''; wait -= 65536
@@ -248,7 +283,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
             elif wait <= 256: body += bytes([0xF0, wait - 1])
             else: body += bytes([0xF6, (wait - 1) & 255, (wait - 1) >> 8])
             fl.append(body)
-        trframes[k] = fl
+        trframes[k] = fl; tsof[k] = ts
     # units with references (depth 2), shared by the tracks of a kind
     units = {}; ids = {}; starts = collections.defaultdict(list); allunits = []; nrefs = 0
     for k, fl in trframes.items():
@@ -315,9 +350,33 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     mx = max((len(t) for t in ticks[1:]), default=0)
     struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
     open(dst, 'wb').write(out)
-    pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per), open(dst + '.expect', 'wb'))
+    pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per,
+                     group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
+    # the frame load the cost model expects (the heaviest ticks covering a frame, as sim300)
+    est = 0.0
+    if not screen:
+        memo = {}
+        def entries(q, cnt):                              # references entered at each frame of cnt units from q
+            if (q, cnt) in memo: return memo[(q, cnt)]
+            e = []
+            for u in allunits[q:q + cnt]:
+                e += [0] * u['n'] if u['target'] is None else entries(u['target'], u['count'])[:]
+                if u['target'] is not None: e[len(e) - u['n']] += 1
+            memo[(q, cnt)] = e; return e
+        refat = collections.Counter()
+        for k, ul in units.items():
+            e = entries(ul[0]['idx'], len(ul)) if ul else []
+            for i, x in enumerate(e):
+                if x: refat[tsof[k][i]] += x
+        cost = [ET + EFC * frat[(t, True)] + EFK * frat[(t, False)] + EREF * refat[t]
+                + EW * (len(ticks[t]) - w90[t]) + EWAVE * w90[t] for t in range(1, total)]
+        dur = [per[t] * Z for t in range(1, total)]; fr = Z * FR; j = 0; acc = span = 0.0
+        for i in range(len(cost)):
+            acc += cost[i]; span += dur[i]
+            while span - dur[j] >= fr and j < i: acc -= cost[j]; span -= dur[j]; j += 1
+            est = max(est, acc / max(span, fr))
     return dict(size=len(out), stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
-                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0)
+                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled)
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]

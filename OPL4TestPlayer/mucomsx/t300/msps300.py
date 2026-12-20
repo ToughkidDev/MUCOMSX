@@ -2,7 +2,7 @@
 others in table order; a track plays a frame when its wait runs out). -> [(tick, port, reg, val)]"""
 import struct
 SEG = 16384
-K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR = range(9)
+K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)
 CODEOF = [0, 1, 2, 4, 5, 6]; COMPORTS = [3, 4, 5, 6, 7]
 def read(path):
     d = open(path, 'rb').read(); assert d[:8] == b'msPs0300', d[:8]
@@ -38,7 +38,7 @@ def play(d, h, passes=1, maxticks=None):
             pos = t['pos']
             while True:
                 c = s[pos]
-                if t['kind'] == K_COM and c < 0x80:
+                if t['kind'] in (K_COM, K_CHIP) and c < 0x80:
                     p = COMPORTS[(c >> 4) & 7]; n = (c & 15) + 1
                     for i in range(n): out.append((tick, p, s[pos + 1 + 2 * i], s[pos + 2 + 2 * i]))
                     pos += 1 + 2 * n
@@ -54,7 +54,7 @@ def play(d, h, passes=1, maxticks=None):
                 elif c == 0x90:
                     st0 = s[pos + 1]
                     for i in range(32):
-                        if t['kind'] == K_COM: out.append((tick, 7, st0 + i, s[pos + 2 + i]))
+                        if t['kind'] in (K_COM, K_CHIP): out.append((tick, 7, st0 + i, s[pos + 2 + i]))
                         else: out.append((tick,) + actual(t['kind'], t['c'], st0 + i, s[pos + 2 + i]))
                     pos += 34
                 elif c < 0x90:

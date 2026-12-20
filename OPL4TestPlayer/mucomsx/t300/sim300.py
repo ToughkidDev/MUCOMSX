@@ -12,7 +12,7 @@ LA2D, LD2A = 12, 84
 STEPB = 2304 * Z / PHI
 PFX = {0xCB, 0xED, 0xDD, 0xFD}
 OPNA0, OPNA1, OPLLP = 0x14, 0x16, 0x7C
-K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR = range(9)
+K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)
 CODEOF = [0, 1, 2, 4, 5, 6]
 
 def symbols():
@@ -44,7 +44,8 @@ def run(path, secs=1e9, verify=True):
     for i, (k, c, sg, lo, hi) in enumerate(h['tracks']):
         b = bytearray(32)
         hnd = {K_COM: 'cgrp', K_FM: 'hfm0' if c < 3 else 'hfm1', K_SSG: 'hssg', K_RHY: 'hfm0', K_ADP: 'hfm1',
-               K_PSG: 'hpsg', K_SCC: 'hsccc' if sccp else 'hscc', K_OPLL: 'hopl', K_OPLR: 'hopl'}[k]
+               K_PSG: 'hpsg', K_SCC: 'hsccc' if sccp else 'hscc', K_OPLL: 'hopl', K_OPLR: 'hopl',
+               K_CHIP: 'cgrp'}[k]                                 # a chip track: coded as the common track
         b[0] = 0; b[1] = 0                                   # slot 0, no rounds: plays at tick 0
         struct.pack_into('<H', b, 2, 0x4000 + lo + 256 * hi); b[4] = sg; b[5] = 14
         struct.pack_into('<H', b, 6, SYM[hnd])

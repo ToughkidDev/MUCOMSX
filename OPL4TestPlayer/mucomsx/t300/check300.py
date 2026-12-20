@@ -6,6 +6,7 @@ import msps300, conv300
 def keyed(p, r, v): return (p, r, v if not (p == 4 and r == 0x27) else (v & 0xC0) | 0x2A)
 def check(path):
     d, h = msps300.read(path); e = pickle.load(open(path + '.expect', 'rb'))
+    if 'group' in e: conv300.GROUP, conv300.SPLIT, conv300.CHIPS = e['group'], e['split'], e['chips']   # the song's grouping
     out, loops, deep = msps300.play(d, h, passes=2)
     got = collections.defaultdict(list)
     for t, p, r, v in out: got[t].append(keyed(p, r, v))

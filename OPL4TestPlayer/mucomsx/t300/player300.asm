@@ -8,8 +8,9 @@
 ; extra rounds (T_WH).
 ;
 ;   00h-3Fh  n+1 pairs (register relative to the track's channel, value)
-;   00h-7Fh  in the common track: 0pppnnnn, nnnn+1 pairs to port ppp (PSG, YM2608 0,
-;            YM2608 1, MSX-MUSIC, SCC), absolute registers
+;   00h-7Fh  in the common track and in a chip track (all the writes of one chip not in a
+;            channel track): 0pppnnnn, nnnn+1 pairs to port ppp (PSG, YM2608 0, YM2608 1,
+;            MSX-MUSIC, SCC), absolute registers
 ;   80h-8Fh  FM track: key, YM2608 28h = (low nibble << 4) | the channel's code
 ;   90h rr v0..v31   a whole SCC waveform from register rr (+ the channel's 32 x channel)
 ;   E0h-EFh, F0h nn   the frame ends; the track's next frame comes 1-16 / nn+1 ticks on
