@@ -200,6 +200,9 @@ SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. �
 
 7. 무엇이 좋아지고 무엇을 잃는가
 
+  CPU의 사전 조사: docs/MUCOMSX_STREAM_PERF.TXT (원래 MUCOM88 드라이버와 비교해 곡 전체의
+  CPU 약 1/5~1/7, 가장 무거운 틱 중앙값 23% -> 3%. 213곡의 어림).
+
   좋아지는 것:
   - 재생기가 MML을 해석하지 않으므로, 한 틱의 CPU는 칩에 쓰는 수와 칩이 요구하는 대기로
     정해집니다. 지금 MUBPLAY·MUCPLAY가 3.58 MHz에서 늦어지는 곡(MUCPlayground의 MGS
