@@ -5,9 +5,8 @@ play); while the file is over LIMIT x the MUB size, one step more, the better of
   - the channel with the most writes not yet split gets its own track.
 "Better": a step that brings the file within the limit (the one with the lower expected frame load),
 else the most bytes saved per expected frame load added (conv300's cost model, after the stagger).
-When the last grouping misses a target (size, or expected frame load 20%), the song takes of all
-the groupings tried one meeting both (the lightest), else the one least over: max(load / 20%,
-size / limit) smallest.
+A song whose size can't be met (over the limit with every channel split) puts the load first: of
+all the groupings tried, the smallest whose expected frame load is within 20%, else the lightest.
   python adaptive.py in0200.mub out0300.mub mub_bytes [limit] [--stagger] [--nochip]"""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,9 +40,10 @@ def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20):
         if ok: pick = min(ok, key=lambda c: c[0]['est'])
         else: pick = max(cands, key=lambda c: (res['size'] - c[0]['size']) / max(c[0]['est'] - res['est'], 0.002))
         res, CS, SP = pick[0], set(pick[1]), set(pick[2]); hist.append((res, set(CS), set(SP)))
-    def over(x): return max(x[0]['est'] / lim, x[0]['size'] / top)
-    if over(hist[-1]) > 1:                                # the last one misses a target: of all tried, both
-        res, CS, SP = min(hist, key=lambda x: (max(over(x), 1), x[0]['est']))   # met (lightest), else the least over
+    if res['size'] > top:                                 # the size can't be met: the load comes first
+        light = [x for x in hist if x[0]['est'] <= lim]
+        if light: res, CS, SP = min(light, key=lambda x: x[0]['size'])
+        else: res, CS, SP = min(hist, key=lambda x: x[0]['est'])
     res = build(CS, SP)                                   # (dst holds the last grouping tried)
     res.update(split=len(SP), chiptracks=len(CS), channels=len(chans), steps=steps, ratio=res['size'] / mub)
     return res
