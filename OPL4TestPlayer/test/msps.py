@@ -1,9 +1,9 @@
-"""msPs 0100/0101 reader, written from the format description (not from the C# code)."""
+"""msPs 0100/0101 (and 0200, the #mucomsx stream) reader, written from the format description (not from the C# code)."""
 import struct
 SEG = 16384
 def read(path):
     d = open(path, 'rb').read()
-    assert d[:8] in (b'msPs0100', b'msPs0101'), d[:8]
+    assert d[:8] in (b'msPs0100', b'msPs0101', b'msPs0200'), d[:8]
     h = dict(flags=d[8], chips=d[9], timer=d[10], div=d[11])
     h['ticks'], h['loop_tick'] = struct.unpack_from('<II', d, 0x0C)
     h['loop_seg'], h['segs'], h['loop_addr'] = struct.unpack_from('<BBH', d, 0x14)
@@ -41,6 +41,7 @@ def play(d, h, passes=1, nexts=None):
         elif c == 0xF3: assert not stack; return out, tempo, seen, tick, deepest
         elif c == 0xF4: tempo.append((tick, s[pos + 1], s[pos + 2])); pos += 3
         elif c == 0xF5: pos = (pos // SEG + 1) * SEG
+        elif c == 0xF7: out.append((tick, 4, 0x27, (s[pos + 1] & 0xC0) | 0x2A)); pos += 2   # 0200: the YM2608's 27h
         elif c == 0xF6:
             if nexts is not None: nexts.append((tick, s[pos + 1]))
             pos += 2

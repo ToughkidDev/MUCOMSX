@@ -1,0 +1,157 @@
+using System.Text;
+using MucPlayground;
+// nsproto <song.muc> <out.mub> [d5]: a #mucomsx stream MUB (msPs 0200) prototype, built as the
+// #opl4 converter builds its frames (Opl4Stream.cs), from the song's own chip writes.
+// Not done here: the loop's restore writes; the ADPCM block's bytes (only counted).
+string path = args[0]; string variant = args.Length > 2 ? args[2] : "";
+string dir = Path.GetDirectoryName(Path.GetFullPath(path));
+Stream Open(string name) { string p = Path.Combine(dir, name); return File.Exists(p) ? File.OpenRead(p) : null; }
+CompileResult r = MucEngine.Compile(File.ReadAllBytes(path), Open, traceMsx: true);
+if (!r.Ok) { Console.WriteLine("ERR compile"); return 1; }
+byte[] log = MucPlayer.ExportVgm(r.Mub, Open, 1800, out string error);
+if (log == null) { Console.WriteLine("ERR " + error); return 1; }
+if ((BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0) { Console.WriteLine("ERR second chip"); return 1; }
+bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
+var ticks0 = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks);
+foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant == "d5" })
+{
+string outPath = variant == "both" && d5 ? args[1].Substring(0, args[1].Length - 4) + ".d5.mub" : args[1];
+var ticks = ticks0.Select(t => { var c = new Opl4Converter.Tick { At = t.At, Period = t.Period }; c.In.AddRange(t.In); return c; }).ToList();
+bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
+const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
+int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
+var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
+for (int i = 0; i < ticks.Count; i++)
+{
+    var o = ticks[i].Out; o.Clear();
+    foreach (int w in ticks[i].In)
+    {
+        int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+        if (src == 1 && reg == 0)
+        {
+            if ((val & 0x60) == 0x60) { inMem = true; ctl = val; continue; }
+            if (inMem) { inMem = false; ctl = val; }
+        }
+        if (src == 1 && inMem) { if (reg == 8) adpcm++; continue; }
+        if (src == 0 && reg == 0x27) { int m = val & 0xC0; if (m != mode) { mode = m; o.Add(F7 | 0xF7 << 8 | m); } continue; }
+        if (src == 0 && reg == 0x29) continue;
+        if (src == 0 && reg == 0x26 && i == 0 && firstNb < 0) firstNb = val;
+        int port, sreg = reg;
+        if (src <= 1) port = 4 + src; else if (src == 2) port = 6; else if (src == 3) port = 3;
+        else
+        {
+            int vp = src - 4; port = 7;
+            sreg = vp switch { 0 or 4 => reg, 1 => 0xA0 + reg, 2 => 0xAA + reg, 3 => 0xAF, _ => 0xC0 };
+            if (sreg > 0xC0 || (vp == 1 && reg > 9) || (vp == 2 && reg > 4) || ((vp == 0 || vp == 4) && reg > 0x9F)) continue;
+        }
+        int key = port << 8 | sreg;
+        bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
+            || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
+        if (d5 && !keyReg && last.TryGetValue(key, out int lv) && lv == val) { dropped++; continue; }
+        last[key] = val; used[port] = true;
+        o.Add(port << 16 | sreg << 8 | val);
+    }
+}
+// ---- frames (as Opl4Stream.Build, without F4h/F6h) ----
+List<byte[]> frames = new(); List<int> frameTick = new();
+int loopFrame = -1, maxWrites = 0;
+int totalTicks = ticks.Count - 1 + endTicks;
+List<(int tick, byte[] body)> bodies = new();
+void Groups(Stream b, List<int> writes)
+{
+    for (int i = 0; i < writes.Count;)
+    {
+        if (writes[i] >> 16 == 15) { b.WriteByte(0xF7); b.WriteByte((byte)writes[i]); i++; continue; }
+        int port = writes[i] >> 16, k = 1;
+        while (k < 16 && i + k < writes.Count && writes[i + k] >> 16 == port) k++;
+        b.WriteByte((byte)(port << 4 | (k - 1)));
+        for (int x = 0; x < k; x++) { b.WriteByte((byte)(writes[i + x] >> 8)); b.WriteByte((byte)writes[i + x]); }
+        i += k;
+    }
+}
+for (int i = 0; i < Math.Max(ticks.Count, totalTicks); i++)
+{
+    bool real = i < ticks.Count;
+    List<int> outs = real ? ticks[i].Out : new List<int>();
+    if (outs.Count == 0 && i != 0 && i != loopTick) continue;
+    MemoryStream b = new(); Groups(b, outs);
+    if (i > 0) maxWrites = Math.Max(maxWrites, outs.Count);
+    bodies.Add((i, b.ToArray()));
+}
+for (int k = 0; k < bodies.Count; k++)
+{
+    int wait = (k + 1 < bodies.Count ? bodies[k + 1].tick : totalTicks) - bodies[k].tick;
+    if (bodies[k].tick == loopTick) loopFrame = frames.Count;
+    byte[] body = bodies[k].body; int tickNow = bodies[k].tick;
+    do
+    {
+        int w = Math.Min(wait, 256);
+        byte[] f = new byte[body.Length + (w <= 16 ? 1 : 2)];
+        body.CopyTo(f, 0);
+        if (w <= 16) f[^1] = (byte)(0xE0 + w - 1); else { f[^2] = 0xF0; f[^1] = (byte)(w - 1); }
+        frames.Add(f); frameTick.Add(tickNow);
+        wait -= w; tickNow += w; body = Array.Empty<byte>();
+    } while (wait > 0);
+}
+const int SegmentSize = 16384, MaxDepth = 4;
+int n = frames.Count; int[] id = new int[n]; Dictionary<string, int> ids = new();
+for (int i = 0; i < n; i++) { string key = Encoding.Latin1.GetString(frames[i]); if (!ids.TryGetValue(key, out id[i])) { id[i] = ids.Count; ids[key] = id[i]; } }
+List<Unit> units = new(); Dictionary<int, List<int>> startsWith = new();
+int[] unitAt = new int[n + 1]; Array.Fill(unitAt, -1); int deepest = 0, references = 0;
+for (int i = 0; i < n;)
+{
+    int limit = loopFrame > i ? loopFrame : n; Unit best = default; int bestSaved = 0;
+    if (startsWith.TryGetValue(id[i], out List<int> cands))
+        for (int q = cands.Count - 1; q >= 0 && q >= cands.Count - 64; q--)
+        {
+            int m = 0, bytes = 0, count = 0, depth = 0;
+            for (int p = cands[q]; p < units.Count && count < 256; p++)
+            {
+                Unit u = units[p];
+                if (u.Depth >= MaxDepth || i + m + u.Frames > limit) break;
+                bool same = true;
+                for (int x = 0; x < u.Frames && same; x++) same = id[u.Start + x] == id[i + m + x];
+                if (!same) break;
+                m += u.Frames; bytes += u.Size; count++; depth = Math.Max(depth, u.Depth);
+            }
+            if (bytes - 5 > bestSaved) { bestSaved = bytes - 5; best = new Unit { Start = i, Frames = m, Depth = depth + 1, Size = 5, Target = cands[q], Count = count }; }
+        }
+    if (bestSaved == 0) best = new Unit { Start = i, Frames = 1, Size = frames[i].Length, Target = -1 };
+    else { references++; deepest = Math.Max(deepest, best.Depth); }
+    unitAt[i] = units.Count;
+    if (!startsWith.TryGetValue(id[i], out List<int> list)) startsWith[id[i]] = list = new List<int>();
+    list.Add(units.Count); units.Add(best); i += best.Frames;
+}
+MemoryStream s = new(); int[] seg = new int[units.Count], addr = new int[units.Count];
+void Room(int size) { int usedb = (int)(s.Length % SegmentSize); if (usedb + size <= SegmentSize - 1) return; s.WriteByte(0xF5); while (s.Length % SegmentSize != 0) s.WriteByte(0); }
+for (int u = 0; u < units.Count; u++)
+{
+    Unit unit = units[u]; Room(unit.Size);
+    seg[u] = (int)(s.Length / SegmentSize); addr[u] = (int)(s.Length % SegmentSize);
+    if (unit.Target < 0) s.Write(frames[unit.Start]);
+    else s.Write(new[] { (byte)0xF1, (byte)seg[unit.Target], (byte)addr[unit.Target], (byte)(addr[unit.Target] >> 8), (byte)(unit.Count - 1) });
+}
+int loopUnit = loopFrame >= 0 ? unitAt[loopFrame] : -1;
+MemoryStream tail = new();
+if (loopUnit >= 0) tail.Write(new[] { (byte)0xF2, (byte)seg[loopUnit], (byte)addr[loopUnit], (byte)(addr[loopUnit] >> 8) }); else tail.WriteByte(0xF3);
+Room((int)tail.Length); s.Write(tail.ToArray());
+byte[] stream = s.ToArray();
+if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); continue; }
+byte[] file = new byte[64 + stream.Length];
+void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
+void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
+Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
+file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0));
+file[9] = (byte)((used[3] ? 4 : 0) | (used[4] || used[5] ? 8 : 0) | (used[6] ? 0x10 : 0) | (used[7] ? 0x20 : 0));
+file[0x0A] = (byte)(timed ? (firstNb >= 0 ? firstNb : 225) : 198); file[0x0B] = 1;
+U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
+file[0x14] = (byte)(loopUnit >= 0 ? seg[loopUnit] : 0); file[0x15] = (byte)((stream.Length + SegmentSize - 1) / SegmentSize);
+U16(0x16, loopUnit >= 0 ? addr[loopUnit] : 0);
+U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
+U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
+U32(0x3C, adpcm);           // (the block itself is not written by the prototype)
+File.WriteAllBytes(outPath, file);
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick}");
+}
+return 0;
+struct Unit { public int Start, Frames, Depth, Size, Target, Count; }

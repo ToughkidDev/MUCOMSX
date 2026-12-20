@@ -1,0 +1,25 @@
+#mucomsx 스트림 MUB(msPs 0200)의 시뮬레이터 (시제품)
+
+docs/MUCOMSX_STREAM_PERF.TXT의 "시뮬레이터로 확정" 절을 다시 하는 도구입니다. 형식은
+docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안).
+
+  player200.asm   ../player.asm에 YM2608(포트 4, 5), MSX-MUSIC(포트 6)의 쓰기 그룹, F7h,
+                  irqb(YM2608 타이머 B 인터럽트 한 번 = 한 틱)를 더한 것. Makoto의 I/O 주소
+                  (OPNA0, OPNA1)는 자리만 잡아 둔 값입니다 (확인 필요).
+  sim200.py       player200을 Z80 에뮬레이터(../test의 z80 모듈, MSX의 M1 대기)에서 돌림.
+                  YM2608의 쓰기 대기(주소 -> 데이터 17, 데이터 -> 다음 주소 83 마스터 클록,
+                  7.9872 MHz)와 YM2413의 대기(12, 84 클록)를 어긴 쓰기를 세고, 쓴 열을
+                  ../test/msps.py(0200과 F7h를 읽음)와 비교. 타이머 B는 넘칠 때마다 26h의
+                  값을 다시 읽음.
+  nsproto/        변환기 시제품 (C#). MUCPlayground의 엔진으로 곡을 돌린 칩 로그에서
+                  0200 스트림을 만듭니다. #opl4 변환기(Opl4Stream.cs)의 프레임, 참조,
+                  세그먼트 코드를 그대로 쓰고, ADPCM 올리기와 27h, 29h를 빼고 F7h를
+                  넣습니다. 세 번째 인수 d5면 같은 값을 다시 쓰는 쓰기를 뺍니다 (키 등은
+                  남김). 반복 지점의 되돌리기 쓰기와 ADPCM 블록의 바이트는 넣지 않습니다
+                  (크기만 셈). 세 번째 인수 both면 두 판을 한 번에 (D5판은 곡.d5.mub).
+                  실제 변환기가 아닙니다.
+
+  준비:  pasmo --bin player200.asm build/player200.bin build/player200.sym
+         (cd nsproto && dotnet build -c Release -p:Mdp4MacDir=<MDPlayer4Mac> -o out)
+  한 곡: nsproto/out/nsproto 곡.MUC 곡.mub [d5]
+         ../test/venv/bin/python sim200.py 곡.mub [초]
