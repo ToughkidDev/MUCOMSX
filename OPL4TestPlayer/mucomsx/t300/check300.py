@@ -1,0 +1,37 @@
+"""Reader check: the writes msps300 reads, tick by tick (as multisets: the order across tracks
+differs from the driver's), against what conv300 meant (.expect). Two passes for a song that repeats."""
+import sys, pickle, collections
+sys.path.insert(0, __import__('os').path.dirname(__file__) or '.')
+import msps300, conv300
+def keyed(p, r, v): return (p, r, v if not (p == 4 and r == 0x27) else (v & 0xC0) | 0x2A)
+def check(path):
+    d, h = msps300.read(path); e = pickle.load(open(path + '.expect', 'rb'))
+    out, loops, deep = msps300.play(d, h, passes=2)
+    got = collections.defaultdict(list)
+    for t, p, r, v in out: got[t].append(keyed(p, r, v))
+    ticks = e['ticks']; total = e['total']; loop = e['loop']
+    busy = {conv300.track_any(*x)[0] for t in ticks[1:] for x in t}
+    n = total if loop < 0 else loop + 2 * (total - loop)
+    bad = 0
+    for t in range(n):
+        src = t if t < total else loop + (t - total) % (total - loop)
+        want = sorted(keyed(*x) for x in ticks[src]); g = sorted(got.get(t, []))
+        if want != g:
+            bad += 1
+            if bad <= 3: print('tick', t, 'want', want[:6], 'got', g[:6])
+            continue
+        # within a channel (track) the order is kept
+        def bytrack(ws):
+            m = collections.defaultdict(list)
+            for x in ws:
+                k = conv300.track_any(*x)[0]
+                m[k if k in busy or k == (conv300.K_COM, 0) else (conv300.K_COM, 0)].append(x)
+            return m
+        if bytrack([keyed(*x) for x in ticks[src]]) != bytrack(got.get(t, [])):
+            bad += 1
+            if bad <= 3: print('order differs in tick', t)
+    # within a channel the order must be kept: compare per track
+    return bad, len(out), deep
+if __name__ == '__main__':
+    if '--chip' in sys.argv: conv300.GROUP = 'chip'
+    print(check(sys.argv[1]))

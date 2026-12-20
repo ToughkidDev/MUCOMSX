@@ -23,3 +23,9 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
          (cd nsproto && dotnet build -c Release -p:Mdp4MacDir=<MDPlayer4Mac> -o out)
   한 곡: nsproto/out/nsproto 곡.MUC 곡.mub [d5]
          ../test/venv/bin/python sim200.py 곡.mub [초]
+
+t300/  msPs 0300 (트랙 형식) 시제품. docs/MUCOMSX_GAME_BGM_DESIGN.TXT 8절.
+  conv300.py   0200 스트림 -> 0300 (--level 부하 고르기, --minsave=n 참조 기준, --chip 칩 단위)
+  msps300.py   0300 판독기,  check300.py  변환기가 뜻한 쓰기와 판독기 비교
+  player300.asm  Z80 트랙 재생기,  sim300.py  시뮬레이터,  prof300.py  루틴별 시간
+  준비: pasmo --bin player300.asm player300.bin player300.sym
