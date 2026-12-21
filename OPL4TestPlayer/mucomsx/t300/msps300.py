@@ -9,6 +9,9 @@ def read(path):
     d = open(path, 'rb').read(); assert d[:8] == b'msPs0300', d[:8]
     # 37h: features the file needs (bit0 F4h, bit1 the ADPCM range table): any other bit is unknown here
     assert not d[0x37] & ~KNOWN, 'needs features %02Xh' % (d[0x37] & ~KNOWN)
+    # (from the eighth converter, 36h = 8, the bits say what is there: bit1 = an ADPCM block. The seventh
+    # has 37h = 0 with F4h and the range table: a player looks at 36h first)
+    if d[0x36] >= 8: assert bool(d[0x37] & 2) == bool(struct.unpack_from('<I', d, 0x3C)[0]), '37h bit1 and the ADPCM block differ'
     h = dict(flags=d[8], chips=d[9], timer=d[10], clock=d[11], ntracks=d[0x14], segs=d[0x15])
     h['ticks'], h['loop_tick'] = struct.unpack_from('<II', d, 0x0C)
     h['stream'], h['stream_size'], h['table'], h['table_size'] = struct.unpack_from('<4I', d, 0x18)
@@ -92,7 +95,9 @@ def play(d, h, passes=1, maxticks=None):
                     if t['wait'] == 0: pos = t['pos']; continue
                     pos = t['pos']; break
                 elif c == 0xF3: t['end'] = True; break
-                elif c == 0xF4: pos = s[pos + 1] * SEG + s[pos + 2] + 256 * s[pos + 3]    # F4h ss ll hh: go on there (a re-entry block's end)
+                elif c == 0xF4:                                                           # F4h ss ll hh: go on there (a re-entry block's end)
+                    assert d[0x36] < 8 or d[0x37] & 1, 'F4h without 37h bit0'
+                    pos = s[pos + 1] * SEG + s[pos + 2] + 256 * s[pos + 3]
                 elif c == 0xF5: pos = (pos // SEG + 1) * SEG
                 elif c == 0xF7: out.append((tick, 4, 0x27, (s[pos + 1] & 0xC0) | 0x2A)); pos += 2
                 else: raise SystemExit('bad command %02x at %d' % (c, pos))

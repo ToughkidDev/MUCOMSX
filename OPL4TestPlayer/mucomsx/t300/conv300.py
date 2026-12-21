@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 import frameload
-GENERATOR = 8        # header 36h: the converter's revision (the set of files: 5 the fifth ... 8 the eighth; 0 before)
+GENERATOR = 9        # header 36h: the converter's revision (the set of files: 5 the fifth ... 9 the ninth; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -47,6 +47,7 @@ def track_of(p, r, v):
         return ((K_COM, 0), (p, r), v)
     raise ValueError((p, r))
 
+INLINE_TO = None                        # see the layout: short references written out up to this file size
 NCAND, REFSTART = 64, False             # candidates looked at for a reference; True: a reference may also start at a reference
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
 GROUP = 'channel'                       # 'channel' (a track per channel), 'chip' (a track per chip port), 'split' (the SPLIT channels
@@ -324,46 +325,85 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         allunits.append(None)                                   # no unit spans two tracks
         units[k] = ul
     # layout
-    s = bytearray(); where = {}
-    def room(size):
-        used = len(s) % SEG
-        if used + size <= SEG - 1: return
-        s.append(0xF5)
-        while len(s) % SEG: s.append(0)
-    tstart = {}; deepest = 0; tailat = {}
-    for k, ul in units.items():
-        first = True
-        for u in ul:
-            room(u['size'] + (0 if not first else 0))
-            if first: tstart[k] = (len(s) // SEG, len(s) % SEG); first = False
-            where[u['idx']] = (len(s) // SEG, len(s) % SEG)
-            if u['target'] is None: s += u['body']
-            else:
-                sg, ad = where[u['target']]; s += bytes([0xF1, sg, ad & 255, ad >> 8, u['count'] - 1]); deepest = max(deepest, u['depth'])
-        tail = bytes([0xF2]) if (loop >= 0 and k == (K_COM, 0)) else bytes([0xF3])
-        room(len(tail)); tailat[k] = (len(s) // SEG, len(s) % SEG); s += tail
-    # re-entry blocks: the track's restore writes, the wait to its loop frame (when it has none at
-    # the loop tick), F4h ss ll hh to that frame (or to its F3h: nothing after the loop tick)
-    rpos = {}; rbytes = 0
-    for k in units:
-        if not rest.get(k): continue
-        b = bytearray(encode_body(k[0], rest[k]))
-        if k in loopframe:
-            lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[lu['idx']]; wt = loopwait[k]
-        else: (tsg, tad), wt = tailat[k], 0
-        assert wt <= 65536
-        if wt: b += bytes([0xE0 + wt - 1]) if wt <= 16 else bytes([0xF0, wt - 1]) if wt <= 256 else bytes([0xF6, (wt - 1) & 255, (wt - 1) >> 8])
-        b += bytes([0xF4, tsg, tad & 255, tad >> 8])
-        room(len(b)); rpos[k] = (len(s) // SEG, len(s) % SEG); s += b; rbytes += len(b)
-    assert len(s) <= 255 * SEG
-    table = bytearray()
-    for k in units:
-        sg, ad = tstart[k]
-        if loop >= 0 and k in loopframe:
-            lu = next(u for u in units[k] if u['start'] == loopframe[k]); lsg, lad = where[lu['idx']]; lw = loopwait[k] + 1
-        else: lsg, lad = tailat[k]; lw = 65535                   # nothing after the loop tick: asleep
-        if k in rpos: (lsg, lad), lw = rpos[k], 1                # its re-entry block, at the loop tick
-        table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
+    def lay():
+        s = bytearray(); where = {}
+        def room(size):
+            used = len(s) % SEG
+            if used + size <= SEG - 1: return
+            s.append(0xF5)
+            while len(s) % SEG: s.append(0)
+        tstart = {}; deepest = 0; tailat = {}
+        for k, ul in units.items():
+            first = True
+            for u in ul:
+                room(u['size'] + (0 if not first else 0))
+                if first: tstart[k] = (len(s) // SEG, len(s) % SEG); first = False
+                where[u['idx']] = (len(s) // SEG, len(s) % SEG)
+                if u['target'] is None: s += u['body']
+                else:
+                    sg, ad = where[u['target']]; s += bytes([0xF1, sg, ad & 255, ad >> 8, u['count'] - 1]); deepest = max(deepest, u['depth'])
+            tail = bytes([0xF2]) if (loop >= 0 and k == (K_COM, 0)) else bytes([0xF3])
+            room(len(tail)); tailat[k] = (len(s) // SEG, len(s) % SEG); s += tail
+        # re-entry blocks: the track's restore writes, the wait to its loop frame (when it has none at
+        # the loop tick), F4h ss ll hh to that frame (or to its F3h: nothing after the loop tick)
+        rpos = {}; rbytes = 0
+        for k in units:
+            if not rest.get(k): continue
+            b = bytearray(encode_body(k[0], rest[k]))
+            if k in loopframe:
+                lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[lu['idx']]; wt = loopwait[k]
+            else: (tsg, tad), wt = tailat[k], 0
+            assert wt <= 65536
+            if wt: b += bytes([0xE0 + wt - 1]) if wt <= 16 else bytes([0xF0, wt - 1]) if wt <= 256 else bytes([0xF6, (wt - 1) & 255, (wt - 1) >> 8])
+            b += bytes([0xF4, tsg, tad & 255, tad >> 8])
+            room(len(b)); rpos[k] = (len(s) // SEG, len(s) % SEG); s += b; rbytes += len(b)
+        assert len(s) <= 255 * SEG
+        table = bytearray()
+        for k in units:
+            sg, ad = tstart[k]
+            if loop >= 0 and k in loopframe:
+                lu = next(u for u in units[k] if u['start'] == loopframe[k]); lsg, lad = where[lu['idx']]; lw = loopwait[k] + 1
+            else: lsg, lad = tailat[k]; lw = 65535                   # nothing after the loop tick: asleep
+            if k in rpos: (lsg, lad), lw = rpos[k], 1                # its re-entry block, at the loop tick
+            table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
+        return s, where, tstart, tailat, deepest, rpos, rbytes, table
+    s, where, tstart, tailat, deepest, rpos, rbytes, table = lay()
+    # short references written out (INLINE_TO: the file may grow to so many bytes, in no more segments):
+    # a reference to one unit of writes becomes those writes where it saves the most F1h entered per
+    # byte added (entered: so many times in a pass of the song, through the references holding it)
+    ninl = 0
+    if INLINE_TO:
+        def size_of(s, table): return 64 + len(table) + (len(d[h['tags']:h['tags'] + h['tag_size']]) if h['tags'] else 0) + len(s)
+        segs0 = (len(s) + SEG - 1) // SEG; room0 = INLINE_TO - size_of(s, table)
+        runs = collections.Counter()
+        for ul in units.values():
+            for u in ul: runs[u['idx']] += 1
+        for u in reversed([x for x in allunits if x is not None]):
+            if u['target'] is not None and runs[u['idx']]:
+                for j in range(u['target'], u['target'] + u['count']): runs[j] += runs[u['idx']]
+        cands = [u for u in allunits if u is not None and u['target'] is not None and u['count'] == 1
+                 and allunits[u['target']]['target'] is None and runs[u['idx']]]
+        cands.sort(key=lambda u: -runs[u['idx']] / max(len(allunits[u['target']]['body']) - 5, 0.5))
+        pick = []; used = 0
+        for u in cands:
+            add = len(allunits[u['target']]['body']) - 5
+            if used + add <= room0: pick.append(u); used += add
+        saved = {}
+        def depths():                                     # (a reference's depth: 1 + the deepest unit it plays)
+            for u in allunits:
+                if u is not None and u['target'] is not None:
+                    u['depth'] = 1 + max(allunits[j]['depth'] for j in range(u['target'], u['target'] + u['count']))
+        while pick:
+            for u in pick:
+                saved[u['idx']] = (u['target'], u['size'], u['depth'])
+                u['body'] = allunits[u['target']]['body']; u['size'] = len(u['body']); u['target'] = None; u['depth'] = 0
+            depths(); r = lay()
+            if size_of(r[0], r[7]) <= INLINE_TO and (len(r[0]) + SEG - 1) // SEG <= segs0:
+                s, where, tstart, tailat, deepest, rpos, rbytes, table = r; ninl = len(pick); break
+            for u in pick:                                # (over: back, and half as many)
+                u['target'], u['size'], u['depth'] = saved[u['idx']]; u.pop('body')
+            depths(); pick = pick[:len(pick) // 2]
+        if not ninl: s, where, tstart, tailat, deepest, rpos, rbytes, table = lay()
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
     out = bytearray(64)
     out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0xE9) | (1 if loop >= 0 else 0); out[9] = h['chips']
@@ -412,7 +452,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         est, _ = frameload.busiest(cost, dur, Z * FR)
     return dict(size=size, adpcm=an, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
                 staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled,
-                restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35])
+                restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35], inlined=ninl)
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]

@@ -1,7 +1,9 @@
 """player300.asm on a msPs 0300 stream in the z80 module with MSX timing (M1 waits), as sim200.py:
 YM2608 waits (17 / 83 master clocks), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading
 26h at each overflow. Checks the writes against msps300.py (order included). frame: the frame load (frameload.py);
-frameavg: the earlier measure (ticks covering a frame, averaged); first: the first tick, apart.
+frameavg: the earlier measure (ticks covering a frame, averaged); first: the first tick, apart;
+frametick: a tick of the busiest frame interval; keyspreadT: the widest FM chord (T from the tick's first
+YM2608 key on to its last, after tick 0) and its tick.
   python sim300.py SONG.mub [seconds]   -> one line; per tick list to SONG.mub.sim"""
 import os, sys, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,7 +67,7 @@ def run(path, secs=1e9, verify=True):
     m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')
     m.sp = 0xF000
     st = dict(now=0.0, pre=0.0, ft0=0, latch={}, writes=[], tick=0, viol=0, oviol=0, maps=0, NB=None,
-              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, ack=False)
+              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, ack=False, keys=[], t0=0.0, spread=(0, 0))
     def now(): return st['pre'] + (m.frame_tick - st['ft0']) % 100000
     def scc_reg(a):
         if a >= 0xB800: return a - 0xB800
@@ -82,6 +84,7 @@ def run(path, secs=1e9, verify=True):
             r = st['latch'].get(p - 1, 0); pn = 4 if p == OPNA0 + 1 else 5
             if pn == 4 and r == 0x27 and st['ack']: st['ack'] = False; return
             if pn == 4 and r == 0x26: st['NB'] = v
+            if pn == 4 and r == 0x28 and v & 0xF0: st['keys'].append(t - st['t0'])     # an FM key on: when, in the tick
             st['writes'].append((st['tick'], pn, r, v))
         elif p == OPLLP:
             if t < st['olfree']: st['oviol'] += 1
@@ -113,8 +116,10 @@ def run(path, secs=1e9, verify=True):
         period = (256 - run_nb) * STEPB
         clock += period; run_nb = st['NB']
         st['now'] = max(st['now'], clock)
-        w0 = len(st['writes']); st['ack'] = True
+        w0 = len(st['writes']); st['ack'] = True; st['keys'] = []; st['t0'] = st['now']
         spent = call(0x0100)
+        if len(st['keys']) > 1 and st['keys'][-1] - st['keys'][0] > st['spread'][0]:     # the widest FM chord:
+            st['spread'] = (st['keys'][-1] - st['keys'][0], st['tick'])                  #  first to last key on
         ticks.append((spent, period, len(st['writes']) - w0)); played = st['tick']
         if mem[SYM['ended']]: break
         st['tick'] += 1
@@ -128,7 +133,7 @@ def run(path, secs=1e9, verify=True):
         if not ok:
             i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3], len(st['writes']), len(want))
-    return dict(first=first, ticks=ticks, viol=st['viol'], oviol=st['oviol'], ok=ok, nwrites=len(st['writes']), maps=st['maps'])
+    return dict(first=first, ticks=ticks, viol=st['viol'], oviol=st['oviol'], ok=ok, nwrites=len(st['writes']), maps=st['maps'], spread=st['spread'])
 
 if __name__ == '__main__':
     secs = float(sys.argv[2]) if len(sys.argv) > 2 else 1e9
@@ -139,9 +144,10 @@ if __name__ == '__main__':
         acc += ts[i][0]; span += ts[i][1]
         while span - ts[j][1] >= FR and j < i: acc -= ts[j][0]; span -= ts[j][1]; j += 1
         wa = max(wa, acc / max(span, FR))
-    wf, _ = frameload.busiest([x[0] for x in ts], [x[1] for x in ts], FR)   # the frame load (frameload.py)
+    wf, wfat = frameload.busiest([x[0] for x in ts], [x[1] for x in ts], FR)   # the frame load (frameload.py) and a tick of its interval
     w = max(range(len(ts)), key=lambda i: ts[i][0] / ts[i][1]) if ts else 0
-    print('OK match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.4f frameavg=%.4f firstms=%.2f worstT=%d worstw=%d worstms=%.2f maps=%d' % (
+    print('OK match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.4f frameavg=%.4f firstms=%.2f worstT=%d worstw=%d worstms=%.2f maps=%d frametick=%d keyspreadT=%d keyspreadtick=%d' % (
         r['ok'], r['nwrites'], r['viol'], r['oviol'], len(ts), r['first'], tot / dur if dur else 0,
-        ts[w][0] / ts[w][1] if ts else 0, wf, wa, r['first'] / Z * 1000, ts[w][0] if ts else 0, ts[w][2] if ts else 0, ts[w][1] / Z * 1000 if ts else 0, r['maps']))
+        ts[w][0] / ts[w][1] if ts else 0, wf, wa, r['first'] / Z * 1000, ts[w][0] if ts else 0, ts[w][2] if ts else 0, ts[w][1] / Z * 1000 if ts else 0, r['maps'],
+        wfat + 1, r['spread'][0], r['spread'][1]))
     open(sys.argv[1] + '.sim', 'w').write(''.join('%d %d %d\n' % (int(a), int(b), c) for a, b, c in ts))
