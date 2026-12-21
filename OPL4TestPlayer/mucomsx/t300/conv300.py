@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 import frameload
+GENERATOR = 5        # header 36h: the converter's revision (the fifth set of files; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -348,6 +349,10 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     struct.pack_into('<II', out, 0x18, pos, len(s)); out += s
     mx = max((len(t) for t in ticks[1:]), default=0)
     struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
+    out[0x36] = GENERATOR
+    ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
+    size = len(out)                                 # (the size without it: the sample data is not the stream's)
+    if an: struct.pack_into('<II', out, 0x38, len(out), an); out += d[ao:ao + an]
     open(dst, 'wb').write(out)
     pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per,
                      group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
@@ -371,7 +376,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
                 + EW * (len(ticks[t]) - w90[t]) + EWAVE * w90[t] for t in range(1, total)]
         dur = [per[t] * Z for t in range(1, total)]
         est, _ = frameload.busiest(cost, dur, Z * FR)
-    return dict(size=len(out), stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
+    return dict(size=size, adpcm=an, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
                 staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled)
 
 if __name__ == '__main__':

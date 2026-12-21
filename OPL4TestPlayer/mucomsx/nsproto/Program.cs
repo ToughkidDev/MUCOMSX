@@ -2,64 +2,92 @@ using System.Text;
 using MucPlayground;
 // nsproto <song.muc> <out.mub> [d5]: a #mucomsx stream MUB (msPs 0200) prototype, built as the
 // #opl4 converter builds its frames (Opl4Stream.cs), from the song's own chip writes.
-// Not done here: the ADPCM block's bytes (only counted).
 string path = args[0]; string variant = args.Length > 2 ? args[2] : "";
 string dir = Path.GetDirectoryName(Path.GetFullPath(path));
 Stream Open(string name) { string p = Path.Combine(dir, name); return File.Exists(p) ? File.OpenRead(p) : null; }
 CompileResult r = MucEngine.Compile(File.ReadAllBytes(path), Open, traceMsx: true);
 if (!r.Ok) { Console.WriteLine("ERR compile"); return 1; }
 const int MaxSeconds = 3600, CutSeconds = 1800;   // (run to 3,600 s, a song still cut keeps 1,800 s)
-byte[] log = ExportLog(r.Mub, Open, MaxSeconds, out string error, out bool capped);
+int extraSeconds = 600;     // (the log's run past the engine's first pass; MaxSeconds when no period was found in it)
+again:
+byte[] log = ExportLog(r.Mub, Open, MaxSeconds, extraSeconds, out string error, out bool capped, out long passEnd);
 if (log == null) { Console.WriteLine("ERR " + error); return 1; }
 if ((BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0) { Console.WriteLine("ERR second chip"); return 1; }
 bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
 var ticks0 = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks);
-// The log ends with the tick where the song came back to its loop the second time (the loop's head:
-// its first notes again). The loop point is where the engine's count went up the first time: just
-// after that tick (most songs), or on it. So the loop section ends with the head of the next pass,
-// and a player that stops there plays a note too many. With the head before the loop point (the
-// last tick nearer to it), the loop point moves back one tick onto it and the last tick goes (the
-// same length, one pass of the engine as it played). With the head on the loop point (the loop
-// section held it twice, one tick too long), the last tick goes.
-int loopFix = 0;
-// A song cut at the time limit: the MSX part's player counts a loop only when its whole state
-// repeats, and remembers 65,536 ticks of states (SOUNDTEST1: a 130,560-tick introduction). If the
-// log's writes end in a stretch that repeats with one period for at least two periods, that period
-// is the loop (from the stretch's start) and the song is no longer cut.
-int foundPeriod = 0;
-if (capped && loopTick < 0 && ticks0.Count > 2)
+// The log runs past the engine's first pass (passEnd: where its loop count came back the second
+// time) for at least two more passes and 600 s (again to 3,600 s when that has no period). The engine's pass is not always the song's period:
+// its count follows one part's loop, and parts whose loops have other lengths (Syura: FM1 640 ticks,
+// FM4/5 160, FM6 1,920; the engine's pass 160) do not repeat with it. So the loop is taken from the
+// log itself: the shortest period with which the log's last stretch repeats (every tick's writes
+// the same as those one period before, for at least two periods), from the earliest tick the
+// repetition reaches back to. The stream then plays the engine's log exactly for as long as the
+// log runs (replay check below). A song cut at the time limit (no loop count: SOUNDTEST1, whose
+// MSX part's player counts a loop only when its whole state repeats and remembers 65,536 states)
+// is searched the same way.
+int loopFix = 0, foundPeriod = 0, enginePass = 0, replayTicks = 0, replayAll = 0;
+int n0 = ticks0.Count;
+int engTotal = -1;                                   // the engine's pass ends before this tick
+if (passEnd >= 0)
 {
-    int n = ticks0.Count, e = n - 1; long[] hs = new long[n];
-    for (int i = 0; i < n; i++) { long x = 17; foreach (int w in ticks0[i].In) x = x * 1000003 + w; hs[i] = x * 31 + ticks0[i].In.Count; }
-    bool Same(int a, int b) => hs[a] == hs[b] && ticks0[a].In.SequenceEqual(ticks0[b].In);
-    for (int pp = 1; pp <= Math.Min(65536, n / 3); pp++)
+    int after = ticks0.FindIndex(t => t.At >= passEnd), lastIn = (after < 0 ? n0 : after) - 1;
+    while (lastIn > 0 && ticks0[lastIn].In.Count == 0) lastIn--;
+    double per = lastIn + 1 < n0 ? ticks0[lastIn + 1].At - ticks0[lastIn].At : lastIn > 0 ? ticks0[lastIn].At - ticks0[lastIn - 1].At : 1;   // (samples)
+    engTotal = lastIn + Math.Max(1, (int)Math.Round((passEnd - ticks0[lastIn].At) / per));    // (as ReadLog's endTicks)
+}
+if (engTotal < 0 || engTotal > n0) engTotal = n0;
+if (loopTick >= 0) enginePass = engTotal - loopTick;
+long[] hs = new long[n0];
+for (int i = 0; i < n0; i++) { long x = 17; foreach (int w in ticks0[i].In) x = x * 1000003 + w; hs[i] = x * 31 + ticks0[i].In.Count; }
+var full = ticks0;
+string dump = Environment.GetEnvironmentVariable("NSDUMP");    // (diagnosis: the whole log as text)
+if (!string.IsNullOrEmpty(dump)) File.WriteAllLines(dump, full.Select((t, i) => i + " " + t.At + (t.In.Count > 0 ? " " : "") + string.Join(" ", t.In.Select(w => w.ToString("X6")))).Prepend($"# loop={loopTick} engTotal={engTotal}"));                                   // (the whole log, for the replay check)
+bool Same(int a, int b) => hs[a] == hs[b] && full[a].In.SequenceEqual(full[b].In);
+if ((loopTick >= 0 || capped) && n0 > 3)
+{
+    int e = n0 - 2;                                   // (the log's last tick may be cut short)
+    // the repeating stretch must cover the whole log after the engine's pass (at least 240 s), not
+    // only two periods (a few empty ticks at the end repeat with period 1)
+    int tail = e - Math.Max(0, ticks0.FindIndex(t => t.At >= ticks0[e].At - 240L * MucEngine.SampleRate)) + 1;
+    int minLen = loopTick >= 0 ? Math.Max(tail, e - engTotal + 1) : tail;
+    for (int pp = 1; pp <= (e + 1) / 2; pp++)
     {
         if (!Same(e, e - pp)) continue;
         int k = e; while (k - pp >= 0 && Same(k, k - pp)) k--;
         int s0 = Math.Max(1, k + 1 - pp);    // ticks after k each equal the one pp before: [k+1-pp, e] has period pp
-        if (e - s0 + 1 < 2 * pp) continue;
-        ticks0.RemoveRange(s0 + pp, n - (s0 + pp)); loopTick = s0; endTicks = 1; foundPeriod = pp; capped = false;
+        if (e - s0 + 1 < Math.Max(2 * pp, minLen)) continue;
+        ticks0 = ticks0.GetRange(0, s0 + pp); loopTick = s0; endTicks = 1; foundPeriod = pp; capped = false;
         break;
     }
-    // none: the song stays cut, at 1,800 s (the log ran to MaxSeconds to look for the period)
-    if (foundPeriod == 0) { int cut = ticks0.FindIndex(t => t.At >= CutSeconds * (long)MucEngine.SampleRate); if (cut > 1) { ticks0.RemoveRange(cut, ticks0.Count - cut); endTicks = 1; } }
 }
-if (foundPeriod == 0 && loopTick > 0 && endTicks == 1 && ticks0.Count - 1 > loopTick && ticks0[^1].In.Count > 0)
+// no period in 600 s more (a tempo part with a short loop of its own: FantasyZone2DX 09, 22 ticks
+// against the music's 3,072): once more, to MaxSeconds
+if (foundPeriod == 0 && loopTick >= 0 && passEnd >= 0 && extraSeconds < MaxSeconds && full[^1].At < (MaxSeconds - 1) * (long)MucEngine.SampleRate)
+{ extraSeconds = MaxSeconds; goto again; }
+if (foundPeriod == 0 && capped)
 {
-    int Common(List<int> a, List<int> b)     // writes in both (as multisets)
+    // none: the song stays cut, at 1,800 s (the log ran to MaxSeconds to look for the period)
+    int cut = ticks0.FindIndex(t => t.At >= CutSeconds * (long)MucEngine.SampleRate);
+    if (cut > 1) { ticks0 = ticks0.GetRange(0, cut); endTicks = 1; }
+}
+else if (foundPeriod == 0 && loopTick >= 0)
+{
+    // no period in the log: the engine's pass, as it played (its last tick is the head of the next
+    // pass: the tick where the count came back). When that tick is the same as the one before the
+    // loop point, the loop point moves back onto it and the last tick goes (the same stream when it
+    // repeats, and no note of a next pass when it stops).
+    ticks0 = ticks0.GetRange(0, Math.Min(n0, engTotal)); endTicks = 1;
+    if (loopTick > 0 && ticks0.Count - 1 > loopTick && ticks0[^1].In.Count > 0 && Same(ticks0.Count - 1, loopTick - 1))
+    { ticks0.RemoveAt(ticks0.Count - 1); loopTick--; loopFix = 1; }
+}
+// Replay check: the stream's ticks (to its end, then from the loop point again) against the log.
+if (loopTick >= 0)
+{
+    int len = ticks0.Count; replayAll = n0 - 1;
+    for (replayTicks = 0; replayTicks < replayAll; replayTicks++)
     {
-        var c = new Dictionary<int, int>(); foreach (int x in a) c[x] = c.GetValueOrDefault(x) + 1;
-        int n = 0; foreach (int x in b) if (c.GetValueOrDefault(x) > 0) { c[x]--; n++; }
-        return n;
-    }
-    List<int> end = ticks0[^1].In, before = ticks0[loopTick - 1].In, on = ticks0[loopTick].In;
-    // the last tick must be the head (its writes those of the ticks at the loop point, at least 80%);
-    // the head before the loop point when that tick's writes are in it (even with the loop tick's:
-    // the chips' parts may come back one tick apart), else on it
-    if (Common(end, before.Concat(on).ToList()) >= 0.8 * end.Count)
-    {
-        if (before.Count > 0 && Common(before, end) >= 0.8 * before.Count) { ticks0.RemoveAt(ticks0.Count - 1); loopTick--; loopFix = 1; }
-        else if (on.Count > 0 && Common(on, end) >= 0.8 * on.Count) { ticks0.RemoveAt(ticks0.Count - 1); loopFix = 2; }
+        int t = replayTicks, j = t < len ? t : loopTick + (t - loopTick) % (len - loopTick);
+        if (hs[t] != hs[j] || !full[t].In.SequenceEqual(full[j].In)) break;
     }
 }
 // The chip register a log write goes to (the stream's port and register), or false.
@@ -120,12 +148,18 @@ if (loopTick > 0)
 // key on in the section, an MSX-MUSIC channel's before its first key on, any other register in the
 // section's first tick. Instead that first write stays with d5 (keepFirst: 0x10000 | channel for a
 // frequency), whatever the value before it.
+// With the period found in the log (exact) the stream already plays as the engine does, pass after
+// pass: the second and later passes start in the state the loop section leaves, not in the first
+// pass's (the introduction's last values), and nothing is restored. Then every register the loop
+// section leaves with another value keeps its first write in the section (and FM3's mode its first
+// F7h), used before it or not.
+bool exact = foundPeriod > 0, keepFirstMode = false;
 var keepFirst = new HashSet<int>();
 if (loopTick >= 0)
 {
     var cur = new Dictionary<int, int>(); var fr = new Dictionary<int, int>(); Dictionary<int, int> ent = null, entFr = null;
     var rewr = new HashSet<int>(); var seen = new HashSet<int>(); var kf = new HashSet<int>(); var ko = new HashSet<int>();
-    int la = -1, l3 = -1; bool mem = false;
+    int la = -1, l3 = -1, curMode = -1, entMode = -1; bool mem = false;
     int FmCh(int port, int sreg)
     {
         if (port != 4 && port != 5) return -1;
@@ -135,13 +169,14 @@ if (loopTick >= 0)
     }
     for (int i = 0; i < ticks0.Count; i++)
     {
-        if (i == loopTick) { ent = new(cur); entFr = new(fr); }
+        if (i == loopTick) { ent = new(cur); entFr = new(fr); entMode = curMode; }
         foreach (int w in ticks0[i].In)
         {
             int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
             if (src == 1 && reg == 0) { if ((val & 0x60) == 0x60) { mem = true; continue; } mem = false; }
             if (src == 1 && mem) continue;
-            if (src == 0 && (reg == 0x27 || reg == 0x29)) continue;
+            if (src == 0 && reg == 0x27) { curMode = val & 0xC0; continue; }
+            if (src == 0 && reg == 0x29) continue;
             if (!MapRaw(w, out int port, out int sreg)) continue;
             int key = port << 8 | sreg, fc = FmCh(port, sreg);
             bool freq = fc >= 0 && sreg >= 0xA0 && sreg <= 0xAE;
@@ -163,8 +198,9 @@ if (loopTick >= 0)
             if (before) rewr.Add(key);
         }
     }
-    foreach (var (k, v) in ent) if (cur[k] != v && rewr.Contains(k)) keepFirst.Add(k);
-    foreach (var (c, v) in entFr) if (fr[c] != v && rewr.Contains(0x10000 | c)) keepFirst.Add(0x10000 | c);
+    foreach (var (k, v) in ent) if (cur[k] != v && (exact || rewr.Contains(k))) keepFirst.Add(k);
+    foreach (var (c, v) in entFr) if (fr[c] != v && (exact || rewr.Contains(0x10000 | c))) keepFirst.Add(0x10000 | c);
+    keepFirstMode = exact && entMode != curMode;
 }
 foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant == "d5" })
 {
@@ -176,6 +212,13 @@ if (loopTick >= 0) while (ticks.Count < totalTicks) ticks.Add(new Opl4Converter.
 bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
 const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
 int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
+// The ADPCM RAM the driver fills (port 1's 08h in memory-write mode) goes to the ADPCM block, not
+// to the stream: the bytes at their RAM addresses, from the lowest written address. The start
+// registers (02h/03h) count 32 bytes with 1-bit RAM (control 2 bit1 = 0, the PC-8801's: MUCOM88
+// writes 00h), 4 with 8-bit RAM, as the engine's YM2608 emulation (fmgen) counts them.
+// adOdd: sessions with different control 2 values.
+int[] areg = new int[16]; var adRam = new Dictionary<int, byte>(); int adAt = 0, adCtl2 = -1, adSessions = 0; bool adOdd = false;
+int AdAddr() => (areg[3] << 8 | areg[2]) * ((areg[1] & 2) != 0 ? 4 : 32);
 var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
 // A song that repeats comes back to the loop tick from its last tick, in that tick's state, not in
 // the state the first pass reached the loop with (its channels' own loops need not have the same
@@ -186,7 +229,7 @@ var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped =
 // loop section then starts in the same state, and d5 drops a write there when it repeats the value
 // it follows, the loop tick's state for the section's first write of a register.
 Dictionary<int, int> entryLast = null, entryFnum = null; int entryMode = -1, restored = 0, skippedRestore = 0;
-var firstKept = new HashSet<int>();
+var firstKept = new HashSet<int>(); bool modeKept = false;
 // The YM2608's frequency high registers (A4h-A6h, and ACh-AEh for FM3's slots) go to a latch that
 // the next low write (A0h-A2h, A8h-AAh) commits with it. The latch is the chip's, not the
 // register's: a high write dropped or moved away from its low write lets another channel's high
@@ -230,11 +273,27 @@ for (int i = 0; i < ticks.Count; i++)
         int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
         if (src == 1 && reg == 0)
         {
-            if ((val & 0x60) == 0x60) { inMem = true; ctl = val; continue; }
+            if ((val & 0x60) == 0x60)
+            {
+                if (!inMem) { adSessions++; adAt = AdAddr(); if (adCtl2 >= 0 && adCtl2 != areg[1]) adOdd = true; adCtl2 = areg[1]; }
+                inMem = true; ctl = val; continue;
+            }
             if (inMem) { inMem = false; ctl = val; }
         }
-        if (src == 1 && inMem) { if (reg == 8) adpcm++; continue; }
-        if (src == 0 && reg == 0x27) { int m = val & 0xC0; if (m != mode) { mode = m; o.Add(F7 | 0xF7 << 8 | m); } continue; }
+        if (src == 1 && reg < 16 && !inMem) areg[reg] = val;
+        if (src == 1 && inMem)
+        {
+            if (reg == 8) { adpcm++; adRam[adAt & 0x3FFFF] = (byte)val; adAt++; }
+            else if (reg == 2 || reg == 3) { areg[reg] = val; adAt = AdAddr(); }
+            continue;
+        }
+        if (src == 0 && reg == 0x27)
+        {
+            int m = val & 0xC0;
+            if (m != mode || (keepFirstMode && i >= loopTick && !modeKept)) { mode = m; o.Add(F7 | 0xF7 << 8 | m); }
+            if (i >= loopTick && loopTick >= 0) modeKept = true;
+            continue;
+        }
         if (src == 0 && reg == 0x29) continue;
         if (src == 0 && reg == 0x26 && i == 0 && firstNb < 0) firstNb = val;
         int port, sreg = reg;
@@ -265,7 +324,7 @@ for (int i = 0; i < ticks.Count; i++)
         used[port] = true;
         o.Add(port << 16 | sreg << 8 | val);
     }
-    if (loopTick >= 0 && i == totalTicks - 1 && entryLast != null)
+    if (loopTick >= 0 && i == totalTicks - 1 && entryLast != null && !exact)
     {
         if (entryMode >= 0 && mode != entryMode) { mode = entryMode; o.Add(F7 | 0xF7 << 8 | mode); restored++; }
         foreach (var (key, v) in entryLast.OrderBy(e => e.Key))
@@ -374,7 +433,16 @@ if (loopUnit >= 0) tail.Write(new[] { (byte)0xF2, (byte)seg[loopUnit], (byte)add
 Room((int)tail.Length); s.Write(tail.ToArray());
 byte[] stream = s.ToArray();
 if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); continue; }
-byte[] file = new byte[64 + stream.Length];
+byte[] block = Array.Empty<byte>();
+if (adRam.Count > 0)
+{
+    int lo = adRam.Keys.Min(), hi = adRam.Keys.Max();
+    block = new byte[16 + hi - lo + 1];
+    block[0] = (byte)adCtl2; BitConverter.GetBytes(lo).CopyTo(block, 4); BitConverter.GetBytes(hi - lo + 1).CopyTo(block, 8);
+    foreach (var (a, v) in adRam) block[16 + a - lo] = v;
+}
+byte[] file = new byte[64 + stream.Length + block.Length];
+block.CopyTo(file, 64 + stream.Length);
 void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
 void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
@@ -386,9 +454,9 @@ file[0x14] = (byte)(loopUnit >= 0 ? seg[loopUnit] : 0); file[0x15] = (byte)((str
 U16(0x16, loopUnit >= 0 ? addr[loopUnit] : 0);
 U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
-U32(0x3C, adpcm);           // (the block itself is not written by the prototype)
+if (block.Length > 0) { U32(0x38, 64 + stream.Length); U32(0x3C, block.Length); }
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} silentloop={(silentLoop ? 1 : 0)}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)}");
 }
 return 0;
 
@@ -397,19 +465,19 @@ return 0;
 // count is the smaller of the two and stays at 0: such a song ran to the time limit, as if it never
 // ended). The loop point is the YM2608 parts' first loop back after the MSX parts end, and the log
 // ends at the next one (one pass). capped: the song reached maxSeconds without ending or looping.
-static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out bool capped)
+static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, out bool capped, out long passEnd)
 {
     const System.Reflection.BindingFlags BF = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
     Type tp = typeof(MucPlayer), tv = tp.Assembly.GetType("MucPlayground.VgmWriter");
     MucPlayer p = new();
     object vgm = Activator.CreateInstance(tv, true);
     tp.GetField("vgm", BF).SetValue(p, vgm);
-    capped = false;
+    capped = false; passEnd = -1;
     if (!p.Start(mub, openFile)) { error = p.Error; return null; }
     var fFrame = tp.GetField("frame", BF); var mOne = tp.GetMethod("OneFrame", BF);
     long Frame() => (long)fFrame.GetValue(p);
     long limit = (long)maxSeconds * MucEngine.SampleRate;
-    bool looped = false; long seqAtEnd = -1;
+    bool looped = false; long seqAtEnd = -1, loopFrame = -1, stopAt = limit;
     while (!p.Stopped && Frame() < limit)
     {
         mOne.Invoke(p, null);
@@ -429,8 +497,15 @@ static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSecond
                 loop = (int)(sl - seqAtEnd);
             }
         }
-        if (loop >= 1 && !looped) { tv.GetMethod("MarkLoop").Invoke(vgm, new object[] { Frame() }); looped = true; }
-        if (loop >= 2) break;
+        if (loop >= 1 && !looped) { tv.GetMethod("MarkLoop").Invoke(vgm, new object[] { Frame() }); looped = true; loopFrame = Frame(); }
+        if (loop >= 2 && passEnd < 0)
+        {
+            // one pass (the engine's count): go on for more of them, at least two and extraSeconds, to find
+            // the period the song really repeats with (channels whose loops differ in length)
+            passEnd = Frame();
+            stopAt = Math.Min(limit, passEnd + Math.Max(2 * (passEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
+        }
+        if (passEnd >= 0 && Frame() >= stopAt) break;
     }
     capped = !p.Stopped && !looped && Frame() >= limit;
     error = p.Error;
