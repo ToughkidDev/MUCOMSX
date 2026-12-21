@@ -2,7 +2,7 @@ using System.Text;
 using MucPlayground;
 // nsproto <song.muc> <out.mub> [d5]: a #mucomsx stream MUB (msPs 0200) prototype, built as the
 // #opl4 converter builds its frames (Opl4Stream.cs), from the song's own chip writes.
-// Not done here: the loop's restore writes; the ADPCM block's bytes (only counted).
+// Not done here: the ADPCM block's bytes (only counted).
 string path = args[0]; string variant = args.Length > 2 ? args[2] : "";
 string dir = Path.GetDirectoryName(Path.GetFullPath(path));
 Stream Open(string name) { string p = Path.Combine(dir, name); return File.Exists(p) ? File.OpenRead(p) : null; }
@@ -18,14 +18,22 @@ foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant 
 {
 string outPath = variant == "both" && d5 ? args[1].Substring(0, args[1].Length - 4) + ".d5.mub" : args[1];
 var ticks = ticks0.Select(t => { var c = new Opl4Converter.Tick { At = t.At, Period = t.Period }; c.In.AddRange(t.In); return c; }).ToList();
+int totalTicks = ticks0.Count - 1 + endTicks;
+// The loop's restore writes go in the song's last tick (the one before the loop back), made real here.
+if (loopTick >= 0) while (ticks.Count < totalTicks) ticks.Add(new Opl4Converter.Tick { At = ticks[^1].At, Period = ticks[^1].Period });
 bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
 const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
 int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
 var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
 // A song that repeats comes back to the loop tick from its last tick, in that tick's state, not in
-// the state the first pass reached the loop with: with d5 each register's first write in the loop
-// section stays (each channel's first frequency pair too), whatever the first pass had.
-var firstInLoop = new HashSet<int>();
+// the state the first pass reached the loop with (its channels' own loops need not have the same
+// length). So the last tick ends with restore writes: each register that the loop section left
+// with another value than it had at the loop tick gets that value back (a channel's committed
+// frequency as a pair, FM3's mode with F7h). Not the key, trigger and envelope-restart registers
+// (keyReg: a write starts or stops a sound) nor the SCC's channel enable (AFh). Every pass of the
+// loop section then starts in the same state, and d5 drops a write there when it repeats the value
+// it follows, the loop tick's state for the section's first write of a register.
+Dictionary<int, int> entryLast = null, entryFnum = null; int entryMode = -1, restored = 0;
 // The YM2608's frequency high registers (A4h-A6h, and ACh-AEh for FM3's slots) go to a latch that
 // the next low write (A0h-A2h, A8h-AAh) commits with it. The latch is the chip's, not the
 // register's: a high write dropped or moved away from its low write lets another channel's high
@@ -63,6 +71,7 @@ int Fnum(int port, int sreg, int val)
 for (int i = 0; i < ticks.Count; i++)
 {
     var o = ticks[i].Out; o.Clear();
+    if (i == loopTick) { entryLast = new(last); entryFnum = new(fnumAll); entryMode = mode; }
     foreach (int w in ticks[i].In)
     {
         int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
@@ -87,26 +96,46 @@ for (int i = 0; i < ticks.Count; i++)
         bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10 || sreg == 0x0D)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
             || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
         bool fnumReg = (port == 4 || port == 5) && sreg >= 0xA0 && sreg <= 0xAE && sreg != 0xA3 && sreg != 0xA7 && sreg != 0xAB;
-        bool inLoop = loopTick >= 0 && i >= loopTick;
         if (fnumReg)
         {
             int hi = Fnum(port, sreg, val);
-            if ((sreg & 4) == 0 && inLoop && firstInLoop.Add(key) && hi < 0) hi = sreg + 4;
             if (d5)
             {
                 if (hi < 0) { dropped++; continue; }
                 if (hi > 0) { int lv2 = sreg >= 0xA8 ? latch3 : latchAll; o.Add(port << 16 | hi << 8 | lv2); dropped--; }
             }
         }
-        else if (d5 && !keyReg && !(inLoop && firstInLoop.Add(key)) && last.TryGetValue(key, out int lv) && lv == val) { dropped++; continue; }
-        last[key] = val; used[port] = true;
+        else if (d5 && !keyReg && last.TryGetValue(key, out int lv) && lv == val) { dropped++; continue; }
+        if (!fnumReg) last[key] = val;
+        used[port] = true;
         o.Add(port << 16 | sreg << 8 | val);
+    }
+    if (loopTick >= 0 && i == totalTicks - 1 && entryLast != null)
+    {
+        if (entryMode >= 0 && mode != entryMode) { mode = entryMode; o.Add(F7 | 0xF7 << 8 | mode); restored++; }
+        foreach (var (key, v) in entryLast.OrderBy(e => e.Key))
+        {
+            int port = key >> 8, sreg = key & 255;
+            bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10 || sreg == 0x0D)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
+                || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
+            if (keyReg && !(port == 7 && sreg <= 0xA9)) continue;      // (the SCC's periods are restored)
+            if ((port == 7 && sreg == 0xAF) || (port == 5 && sreg == 8)) continue;   // (and no ADPCM data byte)
+            if (last[key] == v) continue;
+            last[key] = v; o.Add(port << 16 | sreg << 8 | v); restored++;
+        }
+        foreach (var (ch, v) in entryFnum.OrderBy(e => e.Key))
+        {
+            if (fnumAll[ch] == v) continue;
+            int port = ch < 8 ? 4 + (ch >> 2) : 4, lo = ch < 8 ? 0xA0 + (ch & 3) : 0xA8 + (ch - 8);
+            o.Add(port << 16 | (lo + 4) << 8 | v >> 8); o.Add(port << 16 | lo << 8 | (v & 255));
+            if (ch < 8) { latchAll = latchPort[port - 4] = v >> 8; fnumPort[ch] = v; } else latch3 = v >> 8;
+            fnumAll[ch] = v; restored += 2;
+        }
     }
 }
 // ---- frames (as Opl4Stream.Build, without F4h/F6h) ----
 List<byte[]> frames = new(); List<int> frameTick = new();
 int loopFrame = -1, maxWrites = 0;
-int totalTicks = ticks.Count - 1 + endTicks;
 List<(int tick, byte[] body)> bodies = new();
 void Groups(Stream b, List<int> writes)
 {
@@ -202,7 +231,7 @@ U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
 U32(0x3C, adpcm);           // (the block itself is not written by the prototype)
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored}");
 }
 return 0;
 

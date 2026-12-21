@@ -339,7 +339,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
     out = bytearray(64)
-    out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0x29) | (1 if loop >= 0 else 0); out[9] = h['chips']
+    out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0x69) | (1 if loop >= 0 else 0); out[9] = h['chips']
     out[0x0A] = h['timer']; out[0x0B] = 2 if screen else 1
     struct.pack_into('<II', out, 0x0C, total, loop if loop >= 0 else 0xFFFFFFFF)
     out[0x14] = len(units); out[0x15] = (len(s) + SEG - 1) // SEG
