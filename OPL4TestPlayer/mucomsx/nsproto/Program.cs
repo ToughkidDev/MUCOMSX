@@ -104,8 +104,8 @@ bool MapRaw(int w, out int port, out int sreg)
     return true;
 }
 // A loop section with no sound (FantasyZone2DX: only a tempo part loops, the music parts ended): the
-// song ends after one pass of it (time for the releases) instead of repeating it.
-bool silentLoop = false;
+// song ends instead of repeating it.
+bool silentLoop = false; int silentCut = 0;
 if (loopTick > 0)
 {
     var st = new Dictionary<int, int>(); bool sound = false; bool adpcmOn = false;
@@ -125,9 +125,11 @@ if (loopTick > 0)
         }
     if (!sound)
     {
-        // and nothing sounding when the loop starts (keys, volumes as the first pass left them)
+        // and nothing sounding when one pass of it ends (keys, volumes): a sound held into the loop
+        // and stopped in it (BARE1 stk023, THE SCHEME pcmt31: the loop only writes key offs and
+        // stops again) ends with that pass; one held through it (SOUNDTEST1) keeps the loop
         var e = new Dictionary<int, int>(); adpcmOn = false;
-        for (int i = 0; i < loopTick; i++)
+        for (int i = 0; i < ticks0.Count; i++)
             foreach (int w in ticks0[i].In)
             {
                 if (!MapRaw(w, out int port, out int sreg)) continue;
@@ -140,7 +142,35 @@ if (loopTick > 0)
             && !Enumerable.Range(8, 3).Any(r => On(0x300 | r, 0x1F) || On(0x400 | r, 0x1F))
             && (!(e.TryGetValue(0x7AF, out int en)) || Enumerable.Range(0, 5).All(c => (en >> c & 1) == 0 || !On(0x7AA + c, 0x0F)));
     }
-    if (silentLoop) loopTick = -1;
+    if (silentLoop)
+    {
+        // the song ends 2 s (releases) after the last tick something sounds in (a key on, a volume,
+        // the ADPCM playing: the writes after it only repeat key offs and stops), at most at the
+        // end of the pass
+        var stt = new Dictionary<int, int>(); int lastChange = loopTick - 1; bool adOn = false;
+        bool Sounding()
+        {
+            bool On(int k, int mask) => stt.TryGetValue(k, out int v) && (v & mask) != 0;
+            return adOn || Enumerable.Range(0, 8).Any(c => On(0x2800 | c, 0xF0)) || Enumerable.Range(0, 9).Any(c => On(0x620 + c, 0x10))
+                || Enumerable.Range(8, 3).Any(r => On(0x300 | r, 0x1F) || On(0x400 | r, 0x1F))
+                || (stt.TryGetValue(0x7AF, out int en) && Enumerable.Range(0, 5).Any(c => (en >> c & 1) != 0 && On(0x7AA + c, 0x0F)));
+        }
+        for (int i = 0; i < ticks0.Count; i++)
+        {
+            foreach (int w in ticks0[i].In)
+            {
+                if (!MapRaw(w, out int port, out int sreg)) continue;
+                int val = w & 255;
+                if (port == 5 && sreg == 0 && (val & 0x60) != 0x60) adOn = (val & 0x80) != 0;
+                if (port == 4 && sreg == 0x28) stt[0x2800 | (val & 7)] = val & 0xF0; else stt[port << 8 | sreg] = val;
+            }
+            if (i >= loopTick && Sounding()) lastChange = i;
+        }
+        long until = ticks0[Math.Min(ticks0.Count - 1, lastChange + 1)].At + 2L * MucEngine.SampleRate;
+        int keep = ticks0.FindIndex(t => t.At >= until);
+        if (keep > lastChange && keep < ticks0.Count) { silentCut = ticks0.Count - keep; ticks0 = ticks0.GetRange(0, keep); endTicks = 1; }
+        loopTick = -1;
+    }
 }
 // A register the loop section left with another value than the loop point's, but writes again
 // before it is used, is not restored (a restore in the last tick would change a sound still
@@ -155,6 +185,7 @@ if (loopTick > 0)
 // F7h), used before it or not.
 bool exact = foundPeriod > 0, keepFirstMode = false;
 var keepFirst = new HashSet<int>();
+Dictionary<int, int> preEnt = null, preCur = null, preEntFr = null, preFr = null; int preEntMode = -1, preCurMode = -1;   // (state at the loop tick and at the end)
 if (loopTick >= 0)
 {
     var cur = new Dictionary<int, int>(); var fr = new Dictionary<int, int>(); Dictionary<int, int> ent = null, entFr = null;
@@ -201,34 +232,41 @@ if (loopTick >= 0)
     foreach (var (k, v) in ent) if (cur[k] != v && (exact || rewr.Contains(k))) keepFirst.Add(k);
     foreach (var (c, v) in entFr) if (fr[c] != v && (exact || rewr.Contains(0x10000 | c))) keepFirst.Add(0x10000 | c);
     keepFirstMode = exact && entMode != curMode;
+    preEnt = ent; preCur = cur; preEntFr = entFr; preFr = fr; preEntMode = entMode; preCurMode = curMode;
 }
 foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant == "d5" })
 {
 string outPath = variant == "both" && d5 ? args[1].Substring(0, args[1].Length - 4) + ".d5.mub" : args[1];
 var ticks = ticks0.Select(t => { var c = new Opl4Converter.Tick { At = t.At, Period = t.Period }; c.In.AddRange(t.In); return c; }).ToList();
 int totalTicks = ticks0.Count - 1 + endTicks;
-// The loop's restore writes go in the song's last tick (the one before the loop back), made real here.
+// The song's last ticks (empty ones at the end too: a loop section ends with the last tick's wait), made real here.
 if (loopTick >= 0) while (ticks.Count < totalTicks) ticks.Add(new Opl4Converter.Tick { At = ticks[^1].At, Period = ticks[^1].Period });
 bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
 const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
 int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
 // The ADPCM RAM the driver fills (port 1's 08h in memory-write mode) goes to the ADPCM block, not
-// to the stream: the bytes at their RAM addresses, from the lowest written address. The start
-// registers (02h/03h) count 32 bytes with 1-bit RAM (control 2 bit1 = 0, the PC-8801's: MUCOM88
-// writes 00h), 4 with 8-bit RAM, as the engine's YM2608 emulation (fmgen) counts them.
-// adOdd: sessions with different control 2 values.
-int[] areg = new int[16]; var adRam = new Dictionary<int, byte>(); int adAt = 0, adCtl2 = -1, adSessions = 0; bool adOdd = false;
-int AdAddr() => (areg[3] << 8 | areg[2]) * ((areg[1] & 2) != 0 ? 4 : 32);
+// to the stream: the bytes at their RAM addresses, from the lowest written address. The address
+// registers count 4 bytes with 1-bit RAM (control 2 bits 0-1 = 0, the PC-8801's: MUCOM88 writes
+// 00h), 32 bytes with 8-bit RAM or ROM (the YM2608's manual, p. 48). The stop address is the last
+// unit played: a sample from A to E reads [4A, 4(E+1)). The block reaches at least to the end of
+// every sample the song starts, the bytes the driver did not write 00h (a stop address one unit
+// past the data: 59 songs, 236 bytes). adOdd: sessions with different control 2 values.
+int[] areg = new int[16]; var adRam = new Dictionary<int, byte>(); int adAt = 0, adCtl2 = -1, adSessions = 0, adEnd = 0; bool adOdd = false;
+int AdUnit() => (areg[1] & 3) == 0 ? 4 : 32;
+int AdAddr() => (areg[3] << 8 | areg[2]) * AdUnit();
 var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
-// A song that repeats comes back to the loop tick from its last tick, in that tick's state, not in
-// the state the first pass reached the loop with (its channels' own loops need not have the same
-// length). So the last tick ends with restore writes: each register that the loop section left
-// with another value than it had at the loop tick gets that value back (a channel's committed
-// frequency as a pair, FM3's mode with F7h). Not the key, trigger and envelope-restart registers
-// (keyReg: a write starts or stops a sound) nor the SCC's channel enable (AFh). Every pass of the
-// loop section then starts in the same state, and d5 drops a write there when it repeats the value
-// it follows, the loop tick's state for the section's first write of a register.
-Dictionary<int, int> entryLast = null, entryFnum = null; int entryMode = -1, restored = 0, skippedRestore = 0;
+// A song without the period in the log (exact false: its parts' loops keep drifting) loops on the
+// engine's pass and comes back to the loop tick in the last tick's state, not in the state the
+// first pass reached the loop with. So the loop tick begins with restore writes: each register that
+// the loop section leaves with another value than it had at the loop tick gets that value back (a
+// channel's committed frequency as a pair, FM3's mode with F7h). They come after the last tick's
+// wait (not in the last tick, where they would change the sound still playing there); the first
+// pass writes the same values again. Not the key, trigger and envelope-restart registers (keyReg: a
+// write starts or stops a sound) nor the SCC's channel enable (AFh). Every pass of the loop section
+// then starts in the same state, and d5 drops a write there when it repeats the value it follows,
+// the loop tick's state for the section's first write of a register. The file's flag bit7 marks
+// such a loop (it repeats the first pass, not the engine).
+int restored = 0, skippedRestore = 0;
 var firstKept = new HashSet<int>(); bool modeKept = false;
 // The YM2608's frequency high registers (A4h-A6h, and ACh-AEh for FM3's slots) go to a latch that
 // the next low write (A0h-A2h, A8h-AAh) commits with it. The latch is the chip's, not the
@@ -267,7 +305,32 @@ int Fnum(int port, int sreg, int val)
 for (int i = 0; i < ticks.Count; i++)
 {
     var o = ticks[i].Out; o.Clear();
-    if (i == loopTick) { entryLast = new(last); entryFnum = new(fnumAll); entryMode = mode; }
+    if (i == loopTick && !exact && preEnt != null)
+    {
+        // the restore writes, at the head of the loop tick: after the last tick's wait (the first
+        // pass reaches the loop tick in that state already: the same values again)
+        if (preEntMode >= 0 && preCurMode != preEntMode) { mode = preEntMode; o.Add(F7 | 0xF7 << 8 | mode); restored++; }
+        foreach (var (key, v) in preEnt.OrderBy(e => e.Key))
+        {
+            int port = key >> 8, sreg = key & 255;
+            bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10 || sreg == 0x0D)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
+                || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
+            if (keyReg && !(port == 7 && sreg <= 0xA9)) continue;      // (the SCC's periods are restored)
+            if ((port == 7 && sreg == 0xAF) || (port == 5 && sreg == 8)) continue;   // (and no ADPCM data byte)
+            if (preCur[key] == v) continue;
+            if (keepFirst.Contains(key)) { skippedRestore++; continue; }
+            last[key] = v; used[port] = true; o.Add(port << 16 | sreg << 8 | v); restored++;
+        }
+        foreach (var (ch, v) in preEntFr.OrderBy(e => e.Key))
+        {
+            if (preFr[ch] == v) continue;
+            if (keepFirst.Contains(0x10000 | ch)) { skippedRestore++; continue; }
+            int port = ch < 8 ? 4 + (ch >> 2) : 4, lo = ch < 8 ? 0xA0 + (ch & 3) : 0xA8 + (ch - 8);
+            o.Add(port << 16 | (lo + 4) << 8 | v >> 8); o.Add(port << 16 | lo << 8 | (v & 255));
+            if (ch < 8) { latchAll = latchPort[port - 4] = v >> 8; fnumPort[ch] = v; } else latch3 = v >> 8;
+            fnumAll[ch] = v; restored += 2;
+        }
+    }
     foreach (int w in ticks[i].In)
     {
         int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
@@ -281,6 +344,7 @@ for (int i = 0; i < ticks.Count; i++)
             if (inMem) { inMem = false; ctl = val; }
         }
         if (src == 1 && reg < 16 && !inMem) areg[reg] = val;
+        if (src == 1 && reg == 0 && !inMem && (val & 0x80) != 0 && (val & 0x01) == 0) adEnd = Math.Max(adEnd, ((areg[5] << 8 | areg[4]) + 1) * AdUnit());
         if (src == 1 && inMem)
         {
             if (reg == 8) { adpcm++; adRam[adAt & 0x3FFFF] = (byte)val; adAt++; }
@@ -323,30 +387,6 @@ for (int i = 0; i < ticks.Count; i++)
         if (!fnumReg) last[key] = val;
         used[port] = true;
         o.Add(port << 16 | sreg << 8 | val);
-    }
-    if (loopTick >= 0 && i == totalTicks - 1 && entryLast != null && !exact)
-    {
-        if (entryMode >= 0 && mode != entryMode) { mode = entryMode; o.Add(F7 | 0xF7 << 8 | mode); restored++; }
-        foreach (var (key, v) in entryLast.OrderBy(e => e.Key))
-        {
-            int port = key >> 8, sreg = key & 255;
-            bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10 || sreg == 0x0D)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
-                || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
-            if (keyReg && !(port == 7 && sreg <= 0xA9)) continue;      // (the SCC's periods are restored)
-            if ((port == 7 && sreg == 0xAF) || (port == 5 && sreg == 8)) continue;   // (and no ADPCM data byte)
-            if (last[key] == v) continue;
-            if (keepFirst.Contains(key)) { skippedRestore++; continue; }
-            last[key] = v; o.Add(port << 16 | sreg << 8 | v); restored++;
-        }
-        foreach (var (ch, v) in entryFnum.OrderBy(e => e.Key))
-        {
-            if (fnumAll[ch] == v) continue;
-            if (keepFirst.Contains(0x10000 | ch)) { skippedRestore++; continue; }
-            int port = ch < 8 ? 4 + (ch >> 2) : 4, lo = ch < 8 ? 0xA0 + (ch & 3) : 0xA8 + (ch - 8);
-            o.Add(port << 16 | (lo + 4) << 8 | v >> 8); o.Add(port << 16 | lo << 8 | (v & 255));
-            if (ch < 8) { latchAll = latchPort[port - 4] = v >> 8; fnumPort[ch] = v; } else latch3 = v >> 8;
-            fnumAll[ch] = v; restored += 2;
-        }
     }
 }
 // ---- frames (as Opl4Stream.Build, without F4h/F6h) ----
@@ -436,7 +476,7 @@ if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); cont
 byte[] block = Array.Empty<byte>();
 if (adRam.Count > 0)
 {
-    int lo = adRam.Keys.Min(), hi = adRam.Keys.Max();
+    int lo = adRam.Keys.Min(), hi = Math.Max(adRam.Keys.Max(), Math.Min(adEnd, 0x40000) - 1);
     block = new byte[16 + hi - lo + 1];
     block[0] = (byte)adCtl2; BitConverter.GetBytes(lo).CopyTo(block, 4); BitConverter.GetBytes(hi - lo + 1).CopyTo(block, 8);
     foreach (var (a, v) in adRam) block[16 + a - lo] = v;
@@ -446,7 +486,7 @@ block.CopyTo(file, 64 + stream.Length);
 void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
 void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
-file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0) | (capped ? 0x40 : 0));
+file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0) | (capped ? 0x40 : 0) | (loopUnit >= 0 && !exact ? 0x80 : 0));
 file[9] = (byte)((used[3] ? 4 : 0) | (used[4] || used[5] ? 8 : 0) | (used[6] ? 0x10 : 0) | (used[7] ? 0x20 : 0));
 file[0x0A] = (byte)(timed ? (firstNb >= 0 ? firstNb : 225) : 198); file[0x0B] = 1;
 U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
@@ -456,7 +496,7 @@ U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
 if (block.Length > 0) { U32(0x38, 64 + stream.Length); U32(0x3C, block.Length); }
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? block.Length - 16 - adRam.Count : 0)} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut}");
 }
 return 0;
 

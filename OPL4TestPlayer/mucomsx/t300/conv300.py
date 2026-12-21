@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 import frameload
-GENERATOR = 5        # header 36h: the converter's revision (the fifth set of files; 0 before)
+GENERATOR = 6        # header 36h: the converter's revision (the set of files: 5 the fifth, 6 the sixth; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -340,7 +340,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
     out = bytearray(64)
-    out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0x69) | (1 if loop >= 0 else 0); out[9] = h['chips']
+    out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0xE9) | (1 if loop >= 0 else 0); out[9] = h['chips']
     out[0x0A] = h['timer']; out[0x0B] = 2 if screen else 1
     struct.pack_into('<II', out, 0x0C, total, loop if loop >= 0 else 0xFFFFFFFF)
     out[0x14] = len(units); out[0x15] = (len(s) + SEG - 1) // SEG
