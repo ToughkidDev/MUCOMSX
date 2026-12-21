@@ -1,13 +1,35 @@
 # MUBScope
 
-SCREEN 2 visual player for MSX1 and later: plays compiled `.MUB` files with channel keyboards, levels, spectrum and SCC waveforms.
-컴파일된 `.MUB`를 채널 건반·레벨·스펙트럼·SCC 파형과 함께 연주하는 SCREEN 2 시각화 플레이어입니다.
-コンパイル済みの`.MUB`を、チャンネル鍵盤・レベル・スペクトラム・SCC波形とともに演奏するSCREEN 2ビジュアルプレイヤーです。
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUBSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUBSCOPE_261221.zip)
 
-| User guide | |
-|---|---|
-| 한국어 | [MUBScope_User_Guide_KO.md](MUBScope_User_Guide_KO.md) |
-| English | [MUBScope_User_Guide_EN.md](MUBScope_User_Guide_EN.md) |
-| 日本語 | [MUBScope_User_Guide_JA.md](MUBScope_User_Guide_JA.md) |
+| 한국어 | English | 日本語 |
+| --- | --- | --- |
+| [사용 설명서](MUBScope_User_Guide_KO.md) | [User guide](MUBScope_User_Guide_EN.md) | [ユーザーガイド](MUBScope_User_Guide_JA.md) |
 
-Download the MUBScope package from the [releases page](https://github.com/ToughkidDev/MUCOMSX/releases). It is separate from the five-tool toolchain ZIP. See also [MUCScope](../MUCScope/readme.md) and the [project README](../README.md).
+## 한국어
+
+컴파일된 `.MUB` 파일을 연주합니다. **MSX2 이상**에서 MSX-DOS2 또는 Nextor와 메모리 매퍼가 필요합니다. MSX1에서는 `MUBPLAY`를 사용하세요.
+
+- 툴체인과 별도로 배포하는 위 ZIP에 스킨과 샘플(49 MUB)이 들어 있습니다. COM·BIN·MXR과 `SKINS` 폴더를 함께 설치하고 `MUBSCOPE`를 실행한 뒤 곡을 골라 `RETURN`을 누르세요.
+- 일반 Z80(3.58 MHz)에서는 파일 브라우저만 표시합니다. Z80B·R800·OCM의 전체 화면에서는 채널 건반, 레벨, 스펙트럼과 SCC 파형을 볼 수 있습니다.
+- 곡에 필요한 칩을 찾지 못하면 제목 줄에 `NOT DETECTED`와 칩 이름을 표시합니다. 장착된 칩의 파트는 계속 연주됩니다.
+
+## English
+
+MUBScope plays compiled `.MUB` files. It requires **MSX2 or later**, MSX-DOS2 or Nextor and a memory mapper. On MSX1, use `MUBPLAY`.
+
+- The separate ZIP above includes skins and samples (49 MUB). Install the COM, BIN and MXR files together with the `SKINS` folder. Run `MUBSCOPE`, select a song and press `RETURN`.
+- A standard Z80 (3.58 MHz) shows only the file browser. The full display on Z80B, R800 and OCM adds channel keyboards, levels, a spectrum and SCC waveforms.
+- The title bar lists missing chips after `NOT DETECTED`. Playback continues with the available chips.
+
+## 日本語
+
+コンパイル済みの `.MUB` ファイルを演奏します。 **MSX2以上**、MSX-DOS2またはNextor、メモリーマッパーが必要です。MSX1では `MUBPLAY` を使用してください。
+
+- ツールチェーンとは別配布の上記ZIPにスキンとサンプル（49 MUB）が入っています。COM、BIN、MXRと `SKINS` フォルダーを一緒に配置し、`MUBSCOPE` を起動して曲を選び、`RETURN` を押します。
+- 通常のZ80（3.58 MHz）ではファイルブラウザーのみを表示します。Z80B、R800、OCMの全画面ではチャンネル鍵盤、レベル、スペクトラム、SCC波形も表示します。
+- 曲に必要な音源が見つからないと、タイトル行に `NOT DETECTED` と音源名を表示します。利用できる音源のパートはそのまま演奏します。
+
+---
+
+[MUCScope](../MUCScope/readme.md) · [MucoMSX](../README.md)

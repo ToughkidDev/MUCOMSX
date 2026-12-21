@@ -2,6 +2,10 @@
 
 **English** · [한국어](readme.ko.md) · [日本語](readme.ja.md)
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+
+`MSXD`, `MSXE` and `MSXF` play on the built-in PSG even without Makoto. If a song requests a missing OPLL or SCC, the player warns you and continues with the available chips. Dedicated SCC parts are silent without a compatible SCC chip. With `#SSGExtend On`, OPNA parts D, E and F can still use the standard SSG if Makoto is present.
+
 **MucoMSXExtension** is the command set MucoMSX adds to MUCOM88 MML for the MSX sound chips: the PSG (AY-3-8910), SCC/SCC+ and MSX-MUSIC (YM2413/OPLL) with its drums. Songs keep the MUCOM88 syntax and its OPNA parts; MSX parts are written on their own channel rows (`MSXD`, `SCCA`, `MSXA` …) with two-letter `?` commands for envelopes, pitch, gate, waves, OPLL instruments, shared phrases and effect programs.
 
 A song that uses them compiles to the packed MucoMSX format **msPb0103–010A**. It plays on a real MSX with the MucoMSX toolchain and visual players, on the Mac with MDPlayer4Mac, and in the browser in MUCPlayground — the same source everywhere.

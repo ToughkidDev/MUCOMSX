@@ -1,12 +1,18 @@
 # MUC2MUB User Guide
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+
+[한국어](Muc2Mub.md) · [English](Muc2MubE.md) · [日本語](Muc2MubJ.md)
+
 MSX PSG `MSXD/E/F`, SCC+ `SCCA..E` and OPLL `MSXA/B/C/H/I/J` with rhythm `MSXG` coexist with OPNA rows without a global mode tag. See [MSX MML](../docs/MSX_MML_EN.TXT), [new envelopes and detune](../docs/MSX_STAGE1.TXT), and [OPLL commands](../docs/OPLL_NATIVE.TXT).
 
 Install and replace `MUC2MUB.COM` together with **the matching build of `MUC2MUB.MXR`**, in the current DOS directory or `PATH`. The module loads at startup; playback ticks do not read executable code from disk. Old PMC/PNC/EXP files are not used. Runtime code banks and the SCC waveform cache are separate. Compiled music DATA is limited to **96KiB (98,304 bytes)**.
 
 ## Updates
 
-All changes in **MucoMSX v1.5-Stable (the 2026-11 update, since v1.0-Stable)** and the known limits are in the [release notes](../shared/docs/RELEASE_NOTES.md). For the MSX chip extension commands see [MucoMSXExtension](../MucoMSXExtension/readme.md). The first paragraph below is the 2026-10-13 update note.
+Recompile from the original MUC if you use shuffle `s` with `&`, `^` or braced portamento. Save errors now identify the failed step, whether closing the temporary file, renaming a file or deleting the backup.
+
+[Release notes](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.md)
 
 See [release changes](../shared/docs/RELEASE_UPDATE_261013.en.md) for SCC/SCC+ SSG, PCMInvert, compiler optimization and rhythm-mute fixes since public v0.81. Recompile old MUBs with missing DATA caused by `#OPNA1RhythmMute`. `.MD5` is not required; no MD5 calculation/verification was added. Existing metadata copying is not an integrity check.
 
@@ -16,7 +22,7 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 
 ### 2026-11-15: MSX1 support and 40-column messages
 
-- MUC2MUB also runs on an MSX1 (MSX-DOS2 or Nextor and at least 512 KiB of mapper RAM). Of the toolchain, only MUCEDIT needs an MSX2 or later, for its 80-column screen.
+- MUC2MUB also runs on an MSX1 (MSX-DOS2 or Nextor and at least 512 KiB of mapper RAM). MUCEDIT and MUCVIEW require an MSX2 or later with an 80-column screen.
 - Messages printed at the DOS prompt now fit in 36 characters per line, so they no longer wrap on the 40-column screen of an MSX1. Some error and warning texts and their line breaks therefore differ from earlier versions; the examples in this guide use the new texts.
 
 ### 2026-11-18: the PCM option `/P`, `#pcm` rules, MSX-DOS 2, running from MM
@@ -84,7 +90,7 @@ That produces `SONG.MUB`. Once you start working with real songs, though, voice 
 
 A MUC is a source file with notes and commands written out as text. A MUB is a binary file holding that content converted into a form the playback driver can use.
 
-MUC2MUB's job is the conversion between the two. The reference syntax is the **MUCOM88 v1.7 family**, and output is **MUB8 for ordinary songs or muPb 0100 for extended/large songs**.
+MUC2MUB's job is the conversion between the two. The reference syntax is the **MUCOM88 v1.7 family**, and OPNA output is **MUB8 for ordinary songs or muPb 0100 for extended or large songs**. Native MSX parts use an [msPb profile](../shared/docs/MSX_TARGETS.en.md) selected by the commands in the score.
 
 - It is not a program for editing MUC.
 - It is not a program that plays or records songs directly.
@@ -102,12 +108,12 @@ A song whose source targets another compiler, or which contains commands specifi
 
 | Item | Requirement |
 |---|---|
-| CPU | Runs on Z80. Not an R800-only program. Uses the fast CPU while it runs (since 2026-11-20): 5.37 MHz on a Panasonic MSX2+ (FS-A1WX/WSX/FX), the R800 on a turbo R that is in Z80 mode. On a One Chip MSX the cartridge slots are set to 3.58 MHz and the CPU raised to 8.06 MHz while compiling. In every case the previous speed is restored at exit (also after an error or abort), and a machine that was already fast is left as it was |
+| CPU | Runs on Z80. Uses 5.37 MHz on supported Panasonic MSX2+ systems and the R800 on turbo R. On One Chip MSX the CPU runs at 8.06 MHz and the slots at 3.58 MHz during compilation. The active speed is restored on exit. |
 | Machine | MSX1 or later |
 | Operating system | MSX-DOS 2 (verified on 2.20) or Nextor; an environment providing mapper services |
 | Memory | At least 512 KiB mapper RAM, with allocatable free segments. Internal mapper or a configuration such as MegaFlashROM SCC+ SD / Carnivore2. With both an internal and an external mapper, the one with more free memory is used |
 | Storage | Media DOS can read and write. Must allow reading the input and assets and writing to the output folder |
-| Executable | `MUC2MUB.COM` |
+| Executable | `MUC2MUB.COM` and `MUC2MUB.MXR` |
 | Source | A `.MUC` of the MUCOM88 v1.7 family |
 | Additional files | The FM voice data and PCM data the song requires |
 
@@ -123,6 +129,7 @@ To start with, gathering the needed files into one folder is the simplest approa
 
 ```text
 MUC2MUB.COM
+MUC2MUB.MXR
 SONG.MUC
 VOICE.DAT       when the song uses external FM voices
 MUCOMPCM.BIN    when the song's #pcm tag has no name
@@ -130,7 +137,9 @@ MUCOMPCM.BIN    when the song's #pcm tag has no name
 
 `VOICE.DAT` and `MUCOMPCM.BIN` are not unconditionally required for every song. Some songs define FM voices inside the MUC, or use no PCM channel at all. Conversely, for a song that really does use those files, do not bring in a different file that merely shares the name.
 
-Running it requires no `.ASM`, `.SYM`, Java or assembler. An ordinary user just copies the latest `MUC2MUB.COM` onto a disk the MSX can see.
+Running it requires no `.ASM`, `.SYM`, Java or assembler. An ordinary user just copies the latest `MUC2MUB.COM` and `MUC2MUB.MXR` onto a disk the MSX can see.
+
+**OCM custom speed.** If you start in standard or Turbo Pana mode, the active speed and slot clock are restored on exit. A saved custom level from 1 to 6 may change to level 7 (8.06 MHz). Select the previous level again before switching back to custom mode.
 
 <a id="03"></a>
 
@@ -273,7 +282,7 @@ CD \ALBUM1
 MUC2MUB SONG.MUC
 ```
 
-The example above assumes `MUC2MUB.COM` is in the current folder or is found on the DOS executable search path. If the executable is not found, copy it into the current song folder and try there first.
+Keep `MUC2MUB.COM` and `MUC2MUB.MXR` together in the current folder or on the DOS search path. If either file is missing, copy both into the song folder and try again.
 
 This differs from specifying only the input on another drive:
 
@@ -331,6 +340,8 @@ An invalid channel line may be warned about and dropped. When part of a song sou
 | K | ADPCM |
 
 `K` and `k` each assign a semitone transposition, matching MUCOM88. Their sum applies to notes and portamento endpoints. `k1` means one semitone, not one octave; repeated assignments do not accumulate. For example, `K2 k-1 o4 c` equals `o4 c+`. Reset the two values with `K0` and `k0`. These remain existing OPNA commands; this correction adds no syntax to MSX extension rows.
+
+**Shuffle and portamento.** `s` also applies to repeated pitches tied with `&`, extensions with `^` and portamentos in braces. Braces take one shuffle adjustment after the length is set. Rests leave the shuffle phase unchanged. In `C96 l16 s1 {f8g} d+` the lengths are 13 and 5 ticks. An adjusted length outside 1–255 ticks causes error 1 (`Invalid parameter`). Reduce the shuffle amount or change the note length. In `c {f8f+}& f` the final `f` extends the slide. Recompile older songs using these forms from the original MUC.
 
 Ordinary OPNA `C S…` retains four 8-bit slot detune values and can coexist with portamento, `x` and `vm`. Combinations requiring extended MUB store these values as 16-bit operands. On explicit `C0`–`C9` pages, `S…` keeps the existing four signed 16-bit operands.
 
@@ -852,9 +863,13 @@ These errors may not be resolved by fixing MML syntax alone.
 | `Error: not enough mapper memory.` | DOS 2 mapper services, allocatable segments, other programs occupying memory |
 | `Cannot create output file` | Whether the output folder exists, whether it is writable, name and path length, a read-only target, leftover temporary or backup files, free directory entries |
 | `Cannot write output file` | Disk space, write protection, media errors. Writing less than requested is also treated as failure |
-| `Cannot close output file` | Not only closing the file, but possible failure of the final rename or backup cleanup. Check the final, temporary and backup files all |
+| `Cannot close output file` | The temporary file failed to close. The previous MUB is preserved. Check the storage medium and write access. |
+| `Cannot rename output file` | The old MUB could not be renamed as a backup or the temporary file could not take the final name. Check the MUB and any remaining temporary or backup files. |
+| `Cannot delete backup file` | The new MUB has its final name. MUC2MUB could not remove the previous version, `M2MBACK.$$$`. Verify the new MUB and set the backup aside. |
 | `Cannot read PCM file` | Failure partway through reading PCM, or failing to reopen the PCM at the saving stage |
 | `Output buffer overflow` / `Error: output buffer overflow` | The music DATA does not fit the output area. A separate problem from input size and disk space |
+
+MUC2MUB and MUCPLAY `/MUB` both return DOS status 1 if closing the temporary file, renaming a file or deleting the backup fails.
 
 ### If the disk looks empty but creation still fails
 
@@ -899,7 +914,13 @@ There are also cases where only the backup deletion fails after the swap has com
 
 ### Reserve the temporary filenames
 
-If `M2MTEMP.$$$` and `M2MBACK.$$$` already exist, the program stops rather than overwriting them casually. They may be files you created, or recovery material from an earlier failure. Do not use these two names as your output name.
+If either `M2MTEMP.$$$` or `M2MBACK.$$$` already exists, the program stops to protect it. They may be files you created, or recovery material from an earlier failure. Do not use these two names as your output name.
+
+### Batch saves on Nextor 2.0.1
+
+On Sunrise IDE, the Nextor 2.0.1 kernel can mistake an output file in another folder for the open batch file. If you see `Cannot rename output file`, a leftover temporary file may trigger `Cannot create output file` on the next run. We recommend the Nextor 2.1.4 kernel for batch jobs.
+
+If you use 2.0.1, end the batch, preserve the files as described below and run MUC2MUB directly at the DOS prompt. Check the contents before treating a temporary file as a finished MUB.
 
 ### Ctrl-C, STOP, media errors
 
@@ -1047,7 +1068,7 @@ Check the warnings, the external assets and the resulting playback first. If rep
 
 ### When you have finished one song
 
-- [ ] Ran the intended, current `MUC2MUB.COM`.
+- [ ] Verified that `MUC2MUB.COM` and `MUC2MUB.MXR` are from the same build.
 - [ ] Saved the edited MUC to disk.
 - [ ] Ran it from the folder and drive that match the song.
 - [ ] The FM voice and PCM files are the correct version and content.
@@ -1106,7 +1127,7 @@ For `#SSGExtend`, `@I`, `@W`, `pe` and `#PCMInvert`, see the [SCC+ SSG guide](..
 
 Example: `SCCA @0 o4 v15 l8 cdefgab>c`
 
-MUB embeds the waveforms and needs no DAT at playback time. MUCEDIT compilation, playback and MUB export use the same commands. Install current MUC2MUB/MUCPLAY/MUCEDIT/MUBPLAY together for the new `msPb0102` profile. Ordinary SCC shares CH4/5 wave RAM; five independent waves require SCC+. Do not mix this with `#SSGExtend On` or raw SCC. The 512KiB mapper requirement, 60,000-byte MUCEDIT document limit and 96KiB music DATA limit remain. See the dedicated SCC section in the common MSX_TARGETS guide for details.
+MUB embeds the waveforms and needs no DAT at playback time. MUCEDIT and MUCVIEW can compile, play and export these scores. For `msPb0102`, install the matching COM and MXR files together. Ordinary SCC shares CH4/5 wave RAM; five independent waves require SCC+. Do not mix this with `#SSGExtend On` or raw SCC. The 512KiB mapper requirement, 60,000-byte MUCEDIT document limit and 96KiB music DATA limit remain. See the dedicated SCC section in the common MSX_TARGETS guide for details.
 
 
 ## Inline SCC waveforms in MUC

@@ -7,6 +7,14 @@ The user's guide (English, 한국어, 日本語), with the full MML reference: *
 - **한국어:** 브라우저에서 MUC(MML)를 입력하고 바로 들어볼 수 있는 연습 공간입니다. 설치할 것이 없습니다.
 - **日本語:** ブラウザでMUC（MML）を書いて、すぐに試聴できる練習用スペースです。インストールは不要です。
 
+## Playing a score on MSX · [MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0)
+
+- **한국어** MSX에서 쓸 곡은 MUC와 음색·PCM 파일을 함께 옮기고 `MUC2MUB SONG.MUC /P`로 컴파일하세요. `#opl4`로 저장한 스트림 MUB는 v1.6의 MUBPLAY·MUBScope에서 재생할 수 없습니다. [MSX 안내](../shared/docs/MUCPLAYGROUND.md)
+- **English** Copy the MUC and its voice and PCM files to the MSX. Run `MUC2MUB SONG.MUC /P` to build a MUB with PCM. The `#opl4` stream format is unsupported by v1.6 MUBPLAY and MUBScope. [MSX guide](../shared/docs/MUCPLAYGROUND.en.md)
+- **日本語** MUC と音色・PCM ファイルを MSX に転送し、`MUC2MUB SONG.MUC /P` でコンパイルしてください。`#opl4` で保存したストリーム MUB は v1.6 の MUBPLAY・MUBScope では再生できません。[MSX ガイド](../shared/docs/MUCPLAYGROUND.ja.md)
+
+[Stream formats](../docs/README.md) · [한국어](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [English](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [日本語](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+
 ## What it does
 
 - Type MML in the editor and press **Play** (`Ctrl+Enter`). **Pause** (`F8`) holds the song where it is, with its playing marks, channel view and clock, and **Resume** goes on from there; `Esc` stops. With a playlist of two songs or more showing, **⏮** left of Play and **⏭** right of it go to the previous and next song (round from the end to the start; in Random, another song at random, and back through the ones played), and the loop button works; with one song or none they are dimmed, and a song plays once. The loop button right of Stop picks what happens at a song's end, kept in the browser: **Once** (the default; an arrow to a bar) plays a song with a loop through, then its loop once more (1+1), fades it out over three seconds and goes on to the playlist's next song, stopping after the last one; **Loop** (two arrows going round) plays the song over and over until you stop it, starting a song without a loop again; **Random** (crossing arrows) plays the playlist's songs one after another in random order, each once, every song before any comes again (a single song plays once). The engines end the song at the loop point, so a change takes effect at the song's next loop.

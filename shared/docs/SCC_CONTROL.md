@@ -1,5 +1,8 @@
 # SCC 제어·효과 표·런타임 구절
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+
+SCC 파형을 내장 PSG로 자동 변환하지 않습니다. SCC 계열 칩이 없으면 전용 SCC 파트는 들리지 않습니다. `#SSGExtend On`을 쓴 OPNA의 D·E·F 파트는 Makoto가 있으면 기본 SSG로 연주합니다.
 
 ## 압축 행의 공통 MML 문법
 

@@ -1,8 +1,10 @@
 # MUCPlaygroundでFM音色・SCC波形・PCMを編集する
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+
 [한국어](MUCPLAYGROUND.md) · [English](MUCPLAYGROUND.en.md)
 
-MucoMSXツールチェーンは、MSXで動く4つのツール（MUCEDIT・MUCPLAY・MUC2MUB・MUBPLAY）と、PCやタブレットのWebブラウザーで動く**MUCPlayground**でできています。以前の配布にあったMSX用音色エディタMUCVOICEは今回のバージョンで削除し、FM音色・SCC波形・ADPCMのPCMの編集はすべてMUCPlaygroundで行います。インストールは不要です。
+MucoMSX v1.6 には MSX 用ツールが 5 本あります（MUCEDIT・MUCVIEW・MUCPLAY・MUC2MUB・MUBPLAY）。**MUCPlayground** は PC やタブレットのブラウザーで使えます。以前の MUCVOICE に代わり、インストール不要で FM 音色・SCC 波形・ADPCM バンクを編集できます。
 
 | | アドレス |
 |---|---|
@@ -158,8 +160,8 @@ PCMバンクの**編集**で開きます。Furnaceのサンプルエディタ風
 ### 6.3 MSXで使う
 
 - MUCの先頭に`#pcm DRUMS.BIN`のようにDOS 8.3名を書き、パート`K`で`@n`で選びます。
-- MUC2MUB・MUCPLAY・MUCEDITはコンパイル時にPCMファイルが必要です。`#pcm`に書いたファイルがないとエラー19で止まり、`#pcm`がなく既定の`MUCOMPCM.BIN`もない場合は警告のあとADPCMなしで進みます。
-- MUBPLAYはPCMを内蔵しないMUBを再生するとき、`#pcm`のファイルをMUBと同じフォルダから読みます。
+- MSX では K パートに音符がある曲に `#pcm` が必要です。タグがなければエラー 20 になります。ファイル名を省略した `#pcm` は `MUCOMPCM.BIN` を指定します。指定したファイルが見つからない場合はエラー 19 です。
+- MUBPLAY と MUBScope は PCM を内蔵しないMUBを再生するとき、`#pcm`のファイルをMUBと同じフォルダから読みます。
 - MUCPlaygroundで読み込み・書き直したバンクが元と同じ音で演奏されることは、mucomDotNETのエンコーダ・バンク形式と照合して確認されています。
 
 ## 7. 確認リスト

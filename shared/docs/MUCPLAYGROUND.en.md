@@ -1,8 +1,10 @@
 # Editing FM voices, SCC waves and PCM with MUCPlayground
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+
 [한국어](MUCPLAYGROUND.md) · [日本語](MUCPLAYGROUND.ja.md)
 
-The MucoMSX toolchain is made of four tools that run on the MSX (MUCEDIT, MUCPLAY, MUC2MUB and MUBPLAY) and **MUCPlayground**, which runs in a web browser on a PC or tablet. MUCVOICE, the MSX voice editor of earlier releases, has been removed in this version. FM voices, SCC waves and ADPCM PCM are all edited in MUCPlayground. Nothing needs to be installed.
+MucoMSX v1.6 includes five MSX tools (MUCEDIT, MUCVIEW, MUCPLAY, MUC2MUB and MUBPLAY). **MUCPlayground** runs in a web browser on a computer or tablet. It replaces the earlier MUCVOICE editor for FM voices, SCC waves and ADPCM banks. No installation is needed.
 
 | | Address |
 |---|---|
@@ -158,8 +160,8 @@ Open it with **Edit** in the PCM bank. The screen is in the style of Furnace's s
 ### 6.3 Using them on the MSX
 
 - Write a DOS 8.3 name such as `#pcm DRUMS.BIN` at the top of the MUC, and pick samples with `@n` in part `K`.
-- MUC2MUB, MUCPLAY and MUCEDIT need the PCM file when compiling. A file named by `#pcm` that is missing stops with error 19; without `#pcm` and without the default `MUCOMPCM.BIN`, compilation goes on without ADPCM after a warning.
-- When MUBPLAY plays a MUB without embedded PCM, it reads the `#pcm` file from the MUB's folder.
+- On MSX a note in part K requires `#pcm`. A missing tag gives error 20. A tag without a filename selects `MUCOMPCM.BIN`. If the specified file is missing, the compiler reports error 19.
+- When playing a MUB without embedded PCM, MUBPLAY and MUBScope read the `#pcm` file from the MUB's folder.
 - Banks read and written again by MUCPlayground were checked against mucomDotNET's encoder and bank format to play the same as before.
 
 ## 7. Checklist

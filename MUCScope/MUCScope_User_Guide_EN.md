@@ -1,5 +1,7 @@
 # MUCScope Player User Guide
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUCSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUCSCOPE_261221.zip)
+
 **Language:** [한국어](MUCScope_User_Guide_KO.md) · [English](MUCScope_User_Guide_EN.md) · [日本語](MUCScope_User_Guide_JA.md)
 
 MUCScope compiles MUC music sources on the MSX and plays the result with channel keyboards, levels, spectrum and SCC waveforms. You can browse or select another song during compilation. This guide covers installation, keyboard operation, browsing and settings for the SCREEN 2 player.
@@ -58,13 +60,13 @@ Click a picture to play the video from that point.
 </tr>
 </table>
 
-The video shows v1.0-Stable (2026-10-16). Compared with the current build, the chip line differs (`SCC RAW` → `SCC+/PSG` and so on) and SCC and PSG now share one page; the key layout, screen structure and compilation stages are the same. The other pictures in this guide were taken from the current build in WebMSX (turbo R configuration).
+The video shows v1.0-Stable (2026-10-16). Later versions changed the chip labels (`SCC RAW` → `SCC+/PSG`) and show SCC and PSG together on one page. The other screenshots were captured in WebMSX (turbo R).
 
 The MUBScope video shows the volume mixer and the spectrum skin selection: [[MucoMSX] v1.0-Stable released](https://www.youtube.com/watch?v=Xk4awiKuZGc) (2:15).
 
 ## Screen tour
 
-<p align="center"><img src="img/MUCSCOPE_SCC.png" width="544" alt="MUCScope channel view"><br><sub>Channel view in the current build: a MUC using SCC and PSG, compiled and playing on turbo R</sub></p>
+<p align="center"><img src="img/MUCSCOPE_SCC.png" width="544" alt="MUCScope channel view"><br><sub>Channel view of a MUC using SCC and PSG, compiled and playing on turbo R</sub></p>
 
 | Area | What it shows |
 | --- | --- |
@@ -80,36 +82,40 @@ See [Display and skins](#display-and-skins), [File browser](#file-browser) and [
 
 ## Requirements
 
-- MSX1 or later. The display uses SCREEN 2, 256×192 pixels and the fixed 16-color palette. It works with 16KB VRAM on MSX1.
+- **MSX2 or later** is required. On an MSX1, the player shows a message and exits when you press a key. The player uses SCREEN 2 at 256×192 with 16 colors.
 - MSX-DOS2 or Nextor and a RAM mapper are required. A mapper with at least 512KB RAM is recommended. Available memory depends on DOS, resident programs and song size. When an internal and an external mapper are both present, the player uses the one with more free memory at startup. It does not combine the two, and on some configurations it uses only the mapper DOS runs in.
 - Use an SD card, HDD or other storage device with room for the player and the complete skin folder.
-- A MAKOTO (YM2608) cartridge. MucoMSX takes a machine with MAKOTO as its base hardware.
+- Makoto (YM2608) plays the OPNA FM, SSG, rhythm and ADPCM parts. You can hear a song that uses only the built-in PSG without Makoto.
 
-The hardware must provide the sound chips required by the song. The filename extension alone does not identify those chips.
+Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence.
 
-| Song uses | Required hardware | Display |
+| Song uses | Hardware for that part | Display |
 | --- | --- | --- |
 | MSX PSG | Built-in MSX PSG | 3 PSG channels |
 | MSX-MUSIC / OPLL | Built-in MSX-MUSIC or a compatible device such as FM-PAC | MML playback: 6 FM channels and 5 drums; raw register playback: up to 9 FM channels |
 | OPNA / YM2608 | Supported OPNA device, such as MAKOTO | FM, SSG, rhythm and ADPCM |
 | SCC / SCC+ | Supported SCC/SCC+ cartridge or expansion | 3 or up to 5 SCC channels and waveforms, depending on the song format |
-| Multiple chips | All devices specified by the song | Chip-specific channels and display pages |
+| Multiple chips | Each available chip plays its own parts | Chip-specific channels and pages |
 
-`msPb` songs also require their actual sound chips. An OPNA device alone cannot play a song that requires SCC.
+The title begins with `NOT DETECTED` and the names of any missing chips the song uses. For example, `NOT DETECTED OPLL SCC` means the player found neither MSX-MUSIC nor a suitable SCC device.
 
-Supported Panasonic machines automatically use their fast mode (Z80 at 5.37 MHz); Turbo-R machines use R800 mode. Add `/N` at startup to disable automatic CPU acceleration.
+The player skips music writes to undetected chips and does not retry detection during the song. Turn off the machine before changing cartridges. Check the configuration, then restart the player. Invalid scores and damaged files can still prevent playback.
 
-On a One Chip MSX (OCM), with or without `/N`, the player sets the cartridge slot clock to 3.58 MHz, raises the CPU to 8.06 MHz and runs with the same full screen as a Turbo-R. The original CPU speed and slot clock are restored at exit.
+Supported Panasonic machines automatically select fast mode (Z80B at 5.37 MHz). The turbo R selects the R800. Start with `/N` to disable automatic acceleration on these machines.
 
-The screen layout depends on the CPU. Music playback always takes priority over the display.
+On a One Chip MSX (OCM), the player sets the slot clock to 3.58 MHz and the CPU to 8.06 MHz for the full display, even with `/N`. The active CPU speed and slot clock are restored on exit. Starting in standard or Turbo Pana mode can change a saved custom speed to level 7. Check the setting before you next switch to custom mode.
+
+For SCC+ on the WebMSX OCM with internal SD, start with `?MACHINE=OCM&OCM_DIP_SW=136`. The default leaves SCC+ disabled in slot 1. If the external MegaFlashROM configuration reports disk write errors, use the internal SD to save settings.
+
+The display depends on the CPU. The player gives keyboard input first priority, followed by playback and then screen updates.
 
 | CPU | Screen | Display updates |
 | --- | --- | --- |
 | Turbo-R (R800), OCM at 8.06 MHz | Full screen: channel view, spectrum, chip pages, menus | 30 per second |
 | Panasonic fast mode (Z80 at 5.37 MHz) | Full screen | 15 per second |
-| Normal Z80 (3.58 MHz) or started with `/N` | File browser only | See [Normal Z80 mode](#normal-z80-mode) |
+| Normal Z80 (3.58 MHz) | File browser only | See [Normal Z80 mode](#normal-z80-mode) |
 
-The display follows the fixed rate above. When the music is running behind, the display waits for the next frame so the music is served first; songs that keep the CPU behind get fewer display updates.
+The table gives target update rates for a 60 Hz display. The player can skip screen updates under heavy load.
 
 ## Installation and startup
 
@@ -159,11 +165,11 @@ MUCSCOPE /N /L0
 | --- | --- |
 | No option, or `/L1` | Start in ONCE mode |
 | `/L0` | Start in LOOP mode |
-| `/N` | Disable automatic CPU acceleration; may be combined with a playback-mode option |
+| `/N` | Disable automatic acceleration on supported Panasonic machines and the turbo R. This option works with playback mode options. OCM still selects 8.06 MHz. |
 
 The default is **ONCE**. Only MUC files can be selected; MUB files are hidden. Use MUBScope for MUB playback.
 
-On MSX2 or later with a MAKOTO, the player computes the start of the song ahead and fills one memory segment (16KB) before playback starts, so sound can take a moment to begin after you open a song; pressing a key during the fill starts playback at once. It keeps computing ahead while playing, so a short burst of display work does not delay the sound. If computing ahead cannot keep up, that song switches to direct output and keeps playing. Some native MSX scores use direct output from the start.
+With MAKOTO, the player can prepare events in an output queue, including notes that use the MSX chip extensions. Preparing the queue may take a moment before you hear music. Some songs use direct output throughout or switch to it during playback.
 
 ### Running from MM (Multi Mente)
 
@@ -210,7 +216,7 @@ The MSX key click is turned off during playback so that key sounds do not mix wi
 
 `F`, `I`, `V`, `C` and `D` accept either case. Held keys do not auto-repeat; each press is entered once. List and page movement also move one line (one page) per press. Arrow keys repeat in the skin picker.
 
-**F10 in openMSX:** load the supplied `openmsx-designs.tcl` at startup to bind the PC keyboard's `F10`, `Shift+F10`, `Ctrl+Tab` and `Shift+Tab`. If using album `.command`/TCL launchers, start through those launchers. If F10 does not work, send `Shift+F5` or `Ctrl+L` to the MSX.
+**Choosing a skin in openMSX** — If the emulator captures `F10`, send `Shift+F5` or `Ctrl+L` to the MSX.
 
 The fixed lower monitor remains visible on every chip page: OPNA rhythm (BD, SD, CY, HH, TM, RM), OPLL rhythm (BD, SD, TM, CY, HH), and ADPCM-B level. The two rhythm chips have independent indicators; unused channels remain unlit. SCC waveforms appear above this monitor.
 
@@ -218,7 +224,7 @@ Each SCC waveform is 32 pixels wide, with one horizontal pixel for each of the 3
 
 ## Normal Z80 mode
 
-On a normal Z80 (3.58 MHz), or when automatic acceleration is disabled with `/N`, the screen is reduced to the file browser so that as much CPU time as possible goes to the music.
+At the normal Z80 speed of 3.58 MHz, the player shows only the file browser to leave more CPU time for music. OCM keeps the full display even with `/N`.
 
 - The top line shows the song title and status (PLAY, PAUSE or STOP, speed and playback mode); the rest of the screen is the file browser.
 - Channel view, spectrum, chip pages, skin selection, the full file list and the volume mixer are not available. The `F10`, `F` and `V` toolbar icons are dimmed.
@@ -237,7 +243,7 @@ The help text on the information screen still mentions `F10`, `F` and `Tab`, but
 
 When a song keeps the CPU almost fully busy with music, the information screen can take a while to appear. Some songs still exceed the capacity of a normal Z80 and play more slowly; play those in Panasonic fast mode or on a Turbo-R.
 
-On a normal Z80, changing directory or drive pauses the music while the list is read and drawn, then playback continues from where it stopped. Larger directories pause longer (about 6 seconds for 60 songs). If you had paused the song yourself, it stays paused.
+Playback continues when you move the cursor or change pages in a list. Changing the directory or drive pauses playback while the list loads.
 
 ## File browser
 
@@ -259,7 +265,7 @@ Use MSX-DOS 8.3 filenames. The list shows the filename, title and size. If a tit
 
 Sizes are in **KB**, with 1KB = 1,024 bytes and partial kilobytes rounded up: 1,025 bytes is shown as `2KB`. Directories show `DIR`.
 
-Music continues while you browse directories. On a normal Z80 it pauses only while the directory changes (see [Normal Z80 mode](#normal-z80-mode)). Opening a new song stops the previous song before preparing the new one. Previous/next and automatic advancement use playable files in the current browser directory.
+On all machines, changing directory or drive pauses playback until the new list is ready. The song resumes at the same position. A manually paused song remains paused. Keys pressed during the change, including `Esc`, `←` and `Backspace`, are discarded. Press them again once the new list is ready. Opening a new song stops the previous song. Previous, next and automatic advance use playable files in the current directory.
 
 A directory list holds up to 192 entries, including the parent-directory entry. Split larger collections into album directories if some songs are missing from the list.
 
@@ -348,7 +354,7 @@ These changes are in the packages from v1.5.1-Stable (2026-12-01) on. The v1.5-S
 
 When a new song is loaded, the player automatically selects its primary chip page from the used parts. Ordinary parts are compared by channel count, excluding rhythm, ADPCM-B and tempo-only parts. For raw streams that multiplex several channels, the detected chip capacities provide an estimate. SCC(+)+PSG counts as one combined page and wins a tie. A manual chip-page choice is retained through stop/replay and menu returns for the same song. Loading another song selects again; if an info or mixer panel is open, the new page appears after closing it.
 
-**View changes briefly pause and mute the music.** In Panasonic fast mode a `Tab` change takes about 0.3 seconds and a chip-page change about 1 second. After the transition, the previous playback/pause, speed and fade state is restored. ADPCM is handled so its position is retained. Switching views while manually paused does not start playback automatically.
+**View changes briefly pause playback.** Keys pressed while switching between channel and spectrum views with `Tab` or changing chip pages are discarded. The player restores the previous play or pause state, speed and fade after the transition.
 
 ### Choosing a skin
 
@@ -485,7 +491,7 @@ You can select another song after a compile error. Syntax and source limits foll
 
 ### Missing module or skin at startup
 
-Keep all required COM/BIN modules, `MUCSCPU.BIN` and the full `SKINS` tree in the player directory. Use one matching distribution. If you start from another directory, check that the player directory is in `PATH`. Copy `SKINS/0` through `SKINS/8` and `SKINS/TB0.BIN` through `SKINS/TB5.BIN` as well.
+Keep all COM, MXR and BIN modules from the same ZIP together in the player directory. Copy the complete `SKINS` tree including `SKINS/0` through `SKINS/9`, the OVC files and `SKINS/TB0.BIN` through `SKINS/TB5.BIN`. Add the player directory to `PATH` if you start the program elsewhere.
 
 ### Not enough memory
 
@@ -501,7 +507,7 @@ Check playback with `4` and ensure MASTER and the relevant mixer group are not a
 
 ### F10 or Ctrl+Tab does not work
 
-On a normal Z80 (or when started with `/N`), `F10`, `F`, `V`, `Tab` and `Ctrl+Tab` are not available; see [Normal Z80 mode](#normal-z80-mode). On a real MSX, use `Shift+F5` or `Ctrl+L` for skins. In openMSX, load `openmsx-designs.tcl` at startup or use the album launcher containing the bindings. Check whether the host operating system intercepts the key combination.
+The normal Z80 uses the browser only. On machines with the full display, press `Shift+F5` or `Ctrl+L` to select a skin. In an emulator, check whether the host operating system or browser intercepts the shortcut.
 
 ### Music briefly pauses during view changes
 

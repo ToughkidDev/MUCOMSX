@@ -1,12 +1,18 @@
 # MUBPLAY User Guide
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+
+[한국어](MUBPlay.md) · [English](MUBPlayE.md) · [日本語](MUBPlayJ.md)
+
 MSX PSG `MSXD/E/F`, SCC+ `SCCA..E` and OPLL `MSXA/B/C/H/I/J` with rhythm `MSXG` coexist with OPNA rows without a global mode tag. See [MSX MML](../docs/MSX_MML_EN.TXT), [new envelopes and detune](../docs/MSX_STAGE1.TXT), and [OPLL commands](../docs/OPLL_NATIVE.TXT).
 
 Install and replace `MUBPLAY.COM` together with **the matching build of `MUBPLAY.MXR`**, in the current DOS directory or `PATH`. The module loads at startup; playback ticks do not read executable code from disk. Old PMC/PNC/EXP files are not used. Runtime code banks and the SCC waveform cache are separate. Compiled music DATA is limited to **96KiB (98,304 bytes)**.
 
 ## Updates
 
-All changes in **MucoMSX v1.5-Stable (the 2026-11 update, since v1.0-Stable)** and the known limits are in the [release notes](../shared/docs/RELEASE_NOTES.md). For the MSX chip extension commands see [MucoMSXExtension](../MucoMSXExtension/readme.md). The first paragraph below is the 2026-10-13 update note.
+Playback advances even if a chip is missing. Each MUB keeps its encoded durations. To apply the shuffle `s` fixes for `&`, `^` and braced portamento, recompile the original MUC with v1.6.
+
+[Release notes](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.md)
 
 This version supports SCC/SCC+ SSG msPb0101 in addition to MUB8, muPb and msPb0100. See [release changes](../shared/docs/RELEASE_UPDATE_261013.en.md) for detection, mono approximation, capacity and usage limits. A player replacement cannot restore music DATA missing from an old faulty compilation; recompile it.
 
@@ -16,7 +22,7 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 
 ### 2026-11-15: MSX1 support, 40-column messages, MUCOMSXE
 
-- MUBPLAY also runs on an MSX1 (MSX-DOS2 or Nextor and at least 512 KiB of mapper RAM). Songs that use SCC no longer end at once with "An exception occurred." on a 60 Hz MSX1. On an MSX1 the song plays with direct output, without computing ahead. Of the toolchain, only MUCEDIT needs an MSX2 or later, for its 80-column screen.
+- Use MSX-DOS2 or Nextor on MSX1 or later with at least 512 KiB of mapper RAM.
 - Messages printed at the DOS prompt now fit in 36 characters per line, so they no longer wrap on the 40-column screen of an MSX1. Some error and warning texts and their line breaks therefore differ from earlier versions; the examples in this guide use the new texts.
 - The launcher `MUCOMSXE.COM` for file managers such as MM (Multi Mente) was added. Since 2026-11-18 MUBPLAY starts directly from MM, so MUCOMSXE is not needed; it was removed from the package on 2026-11-19 (see below).
 
@@ -28,11 +34,11 @@ The toolchain no longer includes MUCVOICE. FM voices, SCC/SCC+ waves and ADPCM P
 - **MSX1 speed:** songs no longer play about 20% fast on some 60 Hz MSX1 machines (for example the Sony HB-10).
 - **512 KiB mappers:** the program no longer asks for 64 KiB it does not use at start. This fixes "Not enough mapper memory to start." after a MUCEDIT session.
 
-### 2026-11-21: speed on an MSX1, Makoto required, `/L` repeat count
+### 2026-11-21 · MSX1 timing and the `/L` repeat count
 
-- **Speed on an MSX1:** songs faster than 60 ticks per second (50 on a 50 Hz machine) no longer play slowly on an MSX1. Earlier versions played one tick per video frame (VBlank) there, so fast songs were stretched. On an MSX1 the tempo now comes from Makoto's own timer (YM2608 Timer B), and 50 Hz and 60 Hz machines play at the same speed. MSX2 or later and turbo R are unchanged.
-- **Makoto required:** MucoMSX takes the Makoto (YM2608) cartridge as its base hardware. Without it MUBPLAY shows `ERROR: YM2608 (Makoto) not detected.` and ends, also for songs that use only PSG, SCC or OPLL.
-- An MSX1 plays with direct output, without computing ahead, so a song that is too heavy for 3.58 MHz can still stretch a little.
+- On MSX1 the player uses Makoto Timer B when available. Otherwise it uses the vertical blanking signal (VBlank). Several short notes may then fall within one video frame.
+- Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence.
+- Demanding passages may run late on a standard Z80.
 - **`/L` repeat count:** `/L<n>` no longer ends early in songs whose parts loop with different lengths or from different points. Earlier versions counted only the first part that has a loop point. A pass now counts when every looping part has come round once more. Songs whose parts all loop together end at the same point as before.
 
 ### 2026-11-22: faster CPU from the start
@@ -87,8 +93,8 @@ Ordinary music playback needs the following.
 
 - An MSX1 or later running MSX-DOS 2 (verified on 2.20) or Nextor
 - Enough free memory and a memory mapper environment to hold the program and the song data
-- A Makoto (YM2608) cartridge (required; nothing plays without it)
-- `MUBPLAY.COM`
+- Makoto (YM2608) plays the OPNA FM, SSG, rhythm and ADPCM parts. You can hear a song that uses only the built-in PSG without Makoto.
+- `MUBPLAY.COM` and `MUBPLAY.MXR`
 - The `.MUB` file to play
 
 Required memory and loading time differ from song to song. The fact that DOS runs does not by itself mean every size of song can be played.
@@ -97,20 +103,27 @@ When an internal and an external mapper are both present, the program works in t
 
 It runs on ordinary Z80 MSX2/2+ machines, in Panasonic fast mode, on turbo R and on a One Chip MSX. Supported Panasonic machines run with the fast Z80 (5.37 MHz) and turbo R machines with the R800, selected automatically. Since 2026-11-22 this holds for the whole run, reading the song and uploading the PCM included, not only for the playback. On a One Chip MSX (OCM), with or without `/N`, the cartridge slot clock is set to 3.58 MHz and the CPU raised to 8.06 MHz. The original speed is restored at exit. `/N` turns off the automatic Panasonic/turbo R acceleration. The same song may still show slight differences in playback depending on the machine and its processing headroom.
 
+**OCM custom speed.** If you start in standard or Turbo Pana mode, the active speed and slot clock are restored on exit. A saved custom level from 1 to 6 may change to level 7 (8.06 MHz). Select the previous level again before switching back to custom mode.
+
+If Makoto is absent at playback startup, MUCPLAY and MUBPLAY display `Makoto (OPNA) not detected.` When a score first requests OPLL or SCC, a failed check gives `MSX-MUSIC (OPLL) not detected.` or `SCC/SCC+ not detected.` A song may produce more than one warning.
+
+Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence. The player skips music writes to undetected chips and does not retry detection during the song. Turn off the machine before changing cartridges. Check the configuration, then restart the player. Invalid scores and damaged files can still prevent playback.
+
 On real hardware, also check that Makoto's sound actually reaches the speakers or mixer you have connected. If you can hear the MSX itself but not Makoto, it is best to check the audio connection and volume first.
 
 ### Can other sound cartridges play it?
 
-The executable in this guide is for Makoto. MSX-MUSIC or SCC alone cannot play it instead. A version for Neotron-B (YM2610B) is in preparation, but please keep it distinct from this executable. This version has no command-line option for choosing the output device.
+OPNA parts are not automatically converted to OPLL or SCC. Each part uses its designated chip.
 
 ## 2. The simplest way to play
 
-To start with, put `MUBPLAY.COM` and the MUB file in the same directory and run it.
+To start with, put `MUBPLAY.COM` and `MUBPLAY.MXR` and the MUB file in the same directory and run it.
 
 For example, if you have these two files,
 
 ```text
 MUBPLAY.COM
+MUBPLAY.MXR
 SIN002.MUB
 ```
 
@@ -166,11 +179,13 @@ Once loading finishes, it shows the song information and, after the final notice
 The line after the song information shows the preparation (since 2026-11-20). The numbers change in place, in steps of 5%.
 
 - `PCM nn%`: the PCM data is being transferred to Makoto. Shown only for songs that use PCM. How long it takes depends on the PCM size and disk speed.
-- `Buffer nn%`: the start of the song is being computed ahead, as described below. Not shown when the song plays without computing ahead (MSX1, or no free segment).
+- `Buffer nn%` shows the progress of filling the output queue before playback. It is absent when playback starts with direct output.
 
-When both are done, `Press any key to stop.` appears and playback starts. A key pressed during the preparation stops the song as soon as it starts.
+Press Esc or Space while `Buffer` is displayed to cancel before the first note. The key is consumed and does not reach DOS. Once `Press any key to stop.` appears, the same keys stop playback.
 
-On MSX2 or later and on turbo R, the start of the song is computed ahead and stored in one memory segment (16KB) before playback begins, so sound can take a moment to start after the song information appears. Computing ahead continues during playback, so a short burst of disk or display work does not delay the sound. If computing ahead cannot keep up, playback switches to direct output and continues. Without a free segment the song plays with direct output from the start. An MSX1 VDP has no line interrupt, so on an MSX1 the song plays with direct output from the start, without computing ahead.
+With a free 16 KiB mapper segment the player can prepare the opening in an output queue. The first note may take a moment to start. The player uses direct output if the queue is unavailable. On MSX1 the player uses Makoto Timer B when available. Otherwise it uses the vertical blanking signal (VBlank). Several short notes may then fall within one video frame. Demanding passages may run late on a standard Z80.
+
+**DOS exit codes.** Normal completion and stopping with a key return 0. A failure to start, such as a missing file or unreadable song data, returns 1.
 
 ### To stop playback
 
@@ -264,7 +279,7 @@ The PCM is chosen in this order:
    Playing without PCM.
    ```
 
-To begin with, you only need `MUBPLAY.COM` and the MUB file you want to play.
+To begin with, you only need `MUBPLAY.COM` and `MUBPLAY.MXR` and the MUB file you want to play.
 
 A MUB with embedded PCM is the easiest to handle. The PCM goes into the MUB with `/P` in MUC2MUB, with `/MUB name /P` in MUCPLAY, and by answering `Y` to the question MUCEDIT asks when exporting. For a MUB built without the option, keep the PCM file in the MUB's folder.
 
@@ -329,9 +344,9 @@ On 2026-10-30, VGM output (the `/V` option that wrote `SONG.VGM`) was removed fr
 
 The current runtime does not meet the required DOS2 conditions. Check that you booted with MSX-DOS2 or Nextor. This is not a program you use straight from the BASIC screen.
 
-### I get `ERROR: YM2608 (Makoto) not detected.`
+### I get `Makoto (OPNA) not detected.`
 
-Makoto was not detected. On real hardware, check the cartridge connection; in openMSX, check that the Makoto extension is actually inserted.
+Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence. Makoto was not detected. On real hardware, check the cartridge connection; in openMSX, check that the Makoto extension is actually inserted.
 
 Inserting only MegaFlashROM SCC+ SD does not add Makoto. The two extensions play different roles.
 
@@ -441,7 +456,7 @@ For `#SSGExtend`, `@I`, `@W`, `pe` and `#PCMInvert`, see the [SCC+ SSG guide](..
 
 Example: `SCCA @0 o4 v15 l8 cdefgab>c`
 
-MUB embeds the waveforms and needs no DAT at playback time. MUCEDIT compilation, playback and MUB export use the same commands. Install current MUC2MUB/MUCPLAY/MUCEDIT/MUBPLAY together for the new `msPb0102` profile. Ordinary SCC shares CH4/5 wave RAM; five independent waves require SCC+. Do not mix this with `#SSGExtend On` or raw SCC. The 512KiB mapper requirement, 60,000-byte MUCEDIT document limit and 96KiB music DATA limit remain. See the dedicated SCC section in the common MSX_TARGETS guide for details.
+MUB embeds the waveforms and needs no DAT at playback time. MUCEDIT and MUCVIEW can compile, play and export these scores. For `msPb0102`, install the matching COM and MXR files together. Ordinary SCC shares CH4/5 wave RAM; five independent waves require SCC+. Do not mix this with `#SSGExtend On` or raw SCC. The 512KiB mapper requirement, 60,000-byte MUCEDIT document limit and 96KiB music DATA limit remain. See the dedicated SCC section in the common MSX_TARGETS guide for details.
 
 
 ## Inline SCC waveforms in MUC

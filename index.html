@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MUCOMSX — MUCOM88 for MSX</title>
-<meta name="description" content="MUCOMSX brings the MUCOM88 MML music toolchain to the MSX, targeting the MAKOTO (YM2608) cartridge. Edit, compile, play and export entirely on real hardware.">
+<meta name="description" content="MUCOMSX brings MUCOM88 to the MSX. Edit, compile, play and export MML on real hardware with MAKOTO (YM2608), MSX PSG, MSX-MUSIC and SCC/SCC+.">
 <style>
 :root{
   --bg:#f4f1ea; --panel:#fffdf8; --ink:#1d1b16; --muted:#5d584c;
@@ -201,7 +201,7 @@ footer p{margin:5px 0}
     <a href="html/Mucomsx.png" target="_blank" rel="noopener">
       <img src="html/Mucomsx_logo.png" alt="MUCOMSX">
     </a>
-    <p class="tagline">MUCOM88 for MSX<span class="sep">·</span>MAKOTO (YM2608)</p>
+    <p class="tagline">MUCOM88 for MSX<span class="sep">·</span>MAKOTO (YM2608) · PSG · MSX-MUSIC · SCC/SCC+</p>
     <p class="subtag">Compose in MML &middot; Compile on the MSX itself &middot; Play on real hardware &middot; Export MUB</p>
     <nav class="nav">
       <a class="primary" href="https://github.com/ToughkidDev/MUCOMSX/releases">Download</a>
@@ -237,9 +237,12 @@ footer p{margin:5px 0}
       <a class="news-all" href="https://github.com/ToughkidDev/MUCOMSX/blob/main/NEWS.md">All news</a>
     </div>
     <ul class="news-list">
+      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0">
+        <time datetime="2026-12-21">2026-12-21</time><span class="tag">RELEASE</span>
+        <span class="text">MucoMSX v1.6.0-Stable released — playback with available chips, corrected shuffle and portamento, faster Z80 playback and 53 rebuilt MUBs. Both scope players now require MSX2 or later.<span class="new">NEW</span></span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable">
         <time datetime="2026-12-12">2026-12-12</time><span class="tag">RELEASE</span>
-        <span class="text">MucoMSX v1.5.3-Stable released — up to 96 FM voices per song, @255 is an error, faster LFO on MSX PSG rows, repeats wait for parts without L, tags kept in packed-format MUBs, MUBScope drops keys pressed while a song loads<span class="new">NEW</span></span></a></li>
+        <span class="text">MucoMSX v1.5.3-Stable released — up to 96 FM voices per song, @255 is an error, faster LFO on MSX PSG rows, repeats wait for parts without L, tags kept in packed-format MUBs, MUBScope drops keys pressed while a song loads</span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable">
         <time datetime="2026-12-01">2026-12-01</time><span class="tag">RELEASE</span>
         <span class="text">MucoMSX v1.5.1-Stable released — fixes after v1.5-Stable: MSX-MUSIC ties and vibrato across a block, PSG notes left between songs, a compile error when a macro is called before the first extension command, and the channel display of MUBScope and MUCScope</span></a></li>
@@ -260,7 +263,7 @@ footer p{margin:5px 0}
         <span class="text">MucoMSX v1.5-Stable released — MUCVIEW, MSX1 support, direct start from MM, COM + MXR tools, sample songs in the ZIP, MUCPlayground replaces MUCVOICE</span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
         <time datetime="2026-11-22">2026-11-22</time><span class="tag">TOOLS</span>
-        <span class="text">MSX1 tempo from the Makoto timer, Makoto required for playback; /L&lt;n&gt; and scope ONCE count a pass when every looping part has come round</span></a></li>
+        <span class="text">v1.5 used the Makoto timer on MSX1 and required Makoto for playback. /L&lt;n&gt; and scope ONCE count a pass when every looping part has come round</span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUCView/readme.md">
         <time datetime="2026-11-21">2026-11-21</time><span class="tag">TOOLS</span>
         <span class="text">MUCVIEW — a read-only MUC viewer that compiles, plays and exports through MUCPLAY</span></a></li>
@@ -310,7 +313,11 @@ footer p{margin:5px 0}
       <p><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MucomDotNetExtension/MUCOMDOTNET_EXTENSIONS.md">한국어 확장 명령</a> ·
          <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MucomDotNetExtension/MUCOMDOTNET_EXTENSIONS.en.md">English extension guide</a> ·
          <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MucomDotNetExtension/MUCOMDOTNET_EXTENSIONS.ja.md">日本語拡張ガイド</a></p>
-      <p><strong>MucoMSX v1.5.3-Stable</strong> (<a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable">2026-12-12</a>) is the current release: up to 96 FM voices per song (it was 32), <code>@255</code> in an FM part is an error, a faster software LFO on MSX PSG rows, repeats that wait for parts without a loop point, tags kept in packed-format MUBs, and MUBScope drops keys pressed while a song loads. A MUB with 33 or more voices needs the v1.5.3-Stable players.</p>
+      <p lang="en"><strong><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0">MucoMSX v1.6.0-Stable</a></strong> (2026-12-21) plays the parts for the chips it detects. You can hear built-in PSG parts without Makoto. Missing chips trigger a warning and their parts advance silently. On MSX1, the DOS players use the Timer B output queue when Makoto and enough free mapper space are available. Without Makoto they use VBlank, so several short notes can fall in one video frame.</p>
+      <p lang="en"><strong>Updating from v1.5.3</strong> — Replace the matching COM and MXR files together. MUCEDIT and MUCVIEW use the new MUCPLAY. Recompile songs that use shuffle (<code>s</code>) with ties (<code>&amp;</code>), extra lengths (<code>^</code>) or portamento (<code>{ }</code>), or a tie immediately after a slide. A shuffled length outside 1–255 ticks now gives error 1 (<code>Invalid parameter</code>).</p>
+      <p lang="ko"><strong>v1.6 변경점</strong> — Makoto 없이도 내장 PSG 파트를 들을 수 있습니다. 감지되지 않은 칩은 경고를 표시하고 해당 파트만 무음으로 진행합니다. MSX1에서는 MUC2MUB·MUCPLAY·MUBPLAY를 사용하세요. 두 스코프는 MSX2 이상이 필요합니다. 셔플과 이음·길이 연장·포르타멘토를 함께 쓰거나 슬라이드 직후 음을 이은 곡은 다시 컴파일하세요.</p>
+      <p lang="ja"><strong>v1.6 の変更点</strong> — Makoto がなくても内蔵 PSG のパートを聴けます。検出できなかった音源は警告を表示し、そのパートを無音で進めます。MSX1 では MUC2MUB・MUCPLAY・MUBPLAY をお使いください。両スコープは MSX2 以上が必要です。シャッフルとタイ・音長の延長・ポルタメントを併用した曲や、スライド直後にタイを使った曲は再コンパイルしてください。</p>
+      <p><strong>MucoMSX v1.5.3-Stable</strong> (<a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable">2026-12-12</a>) raised the limit to 96 FM voices per song. For MUBs with 33 or more voices, use v1.5.3-Stable or later.</p>
       <p><strong>MucoMSX v1.5.1-Stable</strong> (<a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable">2026-12-01</a>), a maintenance update of v1.5-Stable: MSX-MUSIC ties and vibrato across a block, PSG notes left between songs, a compile error when a macro is called before the first extension command, and the channel display of MUBScope and MUCScope.</p>
       <p><strong>MucoMSX v1.5-Stable</strong> (<a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable">2026-11-22</a>), since v1.0-Stable: the MUCVIEW viewer, sample songs in the toolchain ZIP, MSX-DOS 2 and Nextor, direct start from MM, MSX1 support, 40-column messages, COM + matching MXR modules, VGM output removed, One Chip MSX support, prepared playback queue, native <code>/L&lt;n&gt;</code> endings and many fixes.
          MUCVOICE has been removed; FM voices, SCC waves and PCM banks are edited in <a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">MUCPlayground</a>
@@ -447,7 +454,7 @@ footer p{margin:5px 0}
       <div class="tool">
         <p class="name">MUC2MUB.COM</p>
         <p class="role">Batch compiler</p>
-        <p>One command, one <code>.MUC</code> in, one <code>.MUB</code> out — no session, no playback, no sound hardware needed. Takes sources up to 64 KiB, returns a DOS exit code, and saves through a temporary file so a failure never destroys the previous <code>.MUB</code>.</p>
+        <p>One command, one <code>.MUC</code> in, one <code>.MUB</code> out — no session, no playback, no sound hardware needed. Takes sources up to 64 KiB, returns a DOS exit code, and saves through a temporary file. File close, rename and backup deletion failures have distinct messages.</p>
         <div class="docs">
           <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUC2MUB/Muc2Mub.md">한국어</a>
           <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUC2MUB/Muc2MubJ.md">日本語</a>
@@ -494,7 +501,7 @@ footer p{margin:5px 0}
           <tr><td>Iterate from the DOS prompt and export</td><td><strong>MUCPLAY</strong> session</td><td><code>/LOAD</code> → <code>/COMPILE</code> → <code>/PLAY</code> → <code>/MUB</code></td></tr>
           <tr><td>Convert a whole album unattended</td><td><strong>MUC2MUB</strong></td><td>One song per run, driven by a <code>.BAT</code>; exit codes to check</td></tr>
           <tr><td>Compile a source too large for the editor</td><td><strong>MUC2MUB</strong></td><td>Accepts up to 65,536 bytes; the editor holds 60,000 normalized bytes</td></tr>
-          <tr><td>Compile on a machine with no Makoto</td><td><strong>MUC2MUB</strong></td><td>Compiling needs no sound device — only playback does</td></tr>
+          <tr><td>Compile on a machine with no Makoto</td><td><strong>MUC2MUB</strong></td><td>Compiling needs no sound device</td></tr>
           <tr><td>Just listen to a finished <code>.MUB</code></td><td><strong>MUBPLAY</strong></td><td>No compiler involved</td></tr>
         </tbody>
       </table>
@@ -523,7 +530,7 @@ footer p{margin:5px 0}
 <section id="scope-players" aria-labelledby="scope-title">
   <div class="wrap">
     <h2 id="scope-title">MUCScope &amp; MUBScope <span class="ko">눈으로 보는 음악 · 音楽を目で楽しむ</span></h2>
-    <p class="lead">Two graphical music players for MSX1 and later. Follow the notes, levels and SCC waveforms on a SCREEN 2 display while listening on real sound hardware.</p>
+    <p class="lead">Both scope players require MSX2 or later. A standard 3.58 MHz Z80 shows the file browser only. Panasonic fast mode (5.37 MHz), turbo R (R800) and OCM (8.06 MHz) also show channel and spectrum views on SCREEN 2.</p>
 
     <div class="tools scope-tools">
       <article class="tool">
@@ -573,31 +580,31 @@ footer p{margin:5px 0}
     <div class="tri">
       <article lang="en">
         <h4>English</h4>
-        <p>See channel keyboards, note names, levels, chip pages and SCC waveforms. <kbd>Tab</kbd> switches between channel and spectrum views; <kbd>C</kbd> switches sound-chip pages. The spectrum is estimated from playback data, not an audio FFT.</p>
+        <p><strong>Full display</strong> — See channel keyboards, note names, levels, chip pages and SCC waveforms. <kbd>Tab</kbd> switches between channel and spectrum views; <kbd>C</kbd> switches sound-chip pages. The spectrum is estimated from playback data, not an audio FFT.</p>
         <p>Browse drives and folders with <kbd>F</kbd>, select with the arrows and <kbd>Return</kbd>, and adjust master or sound-group volume with <kbd>V</kbd>. ONCE, LOOP and RANDOM modes, pause, fade-out and playback-speed controls make album listening easy.</p>
         <p>Choose from 40 channel-view skins, 40 spectrum skins and six toolbar styles. Open the skin picker with <kbd>Shift</kbd>+<kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>L</kbd>.</p>
       </article>
       <article lang="ko">
         <h4>한국어</h4>
-        <p>채널별 건반·음이름·레벨과 칩별 화면, SCC 파형을 보여줍니다. <kbd>Tab</kbd>으로 채널/스펙트럼 화면을, <kbd>C</kbd>로 사운드 칩 화면을 전환합니다. 스펙트럼은 연주 데이터로 추정하며 실제 오디오 FFT 분석은 아닙니다.</p>
+        <p><strong>전체 화면</strong> — 채널별 건반·음이름·레벨과 칩별 화면, SCC 파형을 보여줍니다. <kbd>Tab</kbd>으로 채널/스펙트럼 화면을, <kbd>C</kbd>로 사운드 칩 화면을 전환합니다. 스펙트럼은 연주 데이터로 추정하며 실제 오디오 FFT 분석은 아닙니다.</p>
         <p><kbd>F</kbd>로 드라이브와 폴더를 탐색하고 방향키와 <kbd>Return</kbd>으로 곡을 선택합니다. <kbd>V</kbd>로 전체·음원 그룹별 음량을 조절합니다. ONCE·LOOP·RANDOM, 일시정지, 페이드아웃과 재생 속도 조절을 지원합니다.</p>
         <p>채널 화면 40종, 스펙트럼 화면 40종의 스킨과 툴바 6종을 제공합니다. <kbd>Shift</kbd>+<kbd>F5</kbd> 또는 <kbd>Ctrl</kbd>+<kbd>L</kbd>로 스킨을 고르세요.</p>
       </article>
       <article lang="ja">
         <h4>日本語</h4>
-        <p>チャンネル別の鍵盤・音名・レベル、音源別ページ、SCC波形を表示します。<kbd>Tab</kbd>でチャンネル／スペクトラム表示、<kbd>C</kbd>で音源ページを切り替えます。スペクトラムは演奏データからの推定で、音声のFFT解析ではありません。</p>
+        <p><strong>全画面表示</strong> — チャンネル別の鍵盤・音名・レベル、音源別ページ、SCC波形を表示します。<kbd>Tab</kbd>でチャンネル／スペクトラム表示、<kbd>C</kbd>で音源ページを切り替えます。スペクトラムは演奏データからの推定で、音声のFFT解析ではありません。</p>
         <p><kbd>F</kbd>でドライブやフォルダーを開き、方向キーと<kbd>Return</kbd>で選曲。<kbd>V</kbd>で全体・音源グループ別の音量を調整できます。ONCE・LOOP・RANDOM、一時停止、フェードアウト、再生速度の変更に対応します。</p>
         <p>チャンネル表示40種、スペクトラム表示40種のスキンと、6種類のツールバーを用意。<kbd>Shift</kbd>+<kbd>F5</kbd>または<kbd>Ctrl</kbd>+<kbd>L</kbd>でスキンを選べます。</p>
       </article>
     </div>
 
     <div class="note">
-      <p lang="en"><strong>Scope player setup:</strong> MSX1 or later, 16KB VRAM, MSX-DOS2/Nextor and a RAM mapper; 512KB or more is recommended. Install the separate Scope package with its matching COM/BIN modules and complete <code>SKINS</code> folder. These players are separate from the five-tool toolchain ZIP.</p>
-      <p lang="ko"><strong>설치 환경:</strong> MSX1 이상, VRAM 16KB, MSX-DOS2/Nextor와 RAM 매퍼가 필요하며 512KB 이상을 권장합니다. 기존 5종 툴체인 ZIP과는 별도 패키지입니다. 같은 버전의 COM/BIN 모듈과 <code>SKINS</code> 폴더를 함께 설치하세요.</p>
-      <p lang="ja"><strong>動作環境：</strong>MSX1以降、VRAM 16KB、MSX-DOS2/NextorとRAMマッパーが必要です。512KB以上を推奨します。既存の5ツール入りZIPとは別パッケージです。同じ版のCOM/BINモジュールと<code>SKINS</code>フォルダーをまとめて配置してください。</p>
-      <p lang="en">Provide every chip the song uses: PSG, MSX-MUSIC/OPLL, OPNA such as MAKOTO, or SCC/SCC+. Heavy songs may slow down on a normal Z80. Supported Panasonic fast modes and Turbo R acceleration are automatic; <code>/N</code> disables them.</p>
-      <p lang="ko">곡에서 사용하는 PSG·MSX-MUSIC/OPLL·MAKOTO 등의 OPNA·SCC/SCC+ 하드웨어가 필요합니다. 고부하 곡은 일반 Z80에서 느려질 수 있습니다. 지원 Panasonic 고속 모드와 Turbo R 가속은 자동 적용되며 <code>/N</code>으로 해제합니다.</p>
-      <p lang="ja">曲が使用するPSG・MSX-MUSIC/OPLL・MAKOTOなどのOPNA・SCC/SCC+を用意してください。高負荷の曲は通常のZ80では遅くなる場合があります。対応Panasonic機の高速モードとTurbo Rの加速は自動で有効になり、<code>/N</code>で無効にできます。</p>
+      <p lang="en"><strong>Installation</strong> — MSX2 or later, MSX-DOS 2 or Nextor and a RAM mapper (512 KiB or more recommended). Install each scope from its own ZIP. Keep the matching COM, BIN and MXR files and the full <code>SKINS</code> folder together. <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUCScope/MUCScope_User_Guide_EN.md">MUCScope guide</a> · <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUBScope/MUBScope_User_Guide_EN.md">MUBScope guide</a></p>
+      <p lang="ko"><strong>설치 환경</strong> — MSX2 이상, MSX-DOS 2 또는 Nextor와 RAM 매퍼가 필요합니다. 512 KiB 이상을 권장합니다. 두 스코프는 별도 ZIP으로 배포합니다. 각 ZIP에 들어 있는 COM·BIN·MXR 파일과 <code>SKINS</code> 폴더 전체를 함께 설치하세요. <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUCScope/MUCScope_User_Guide_KO.md">MUCScope 설명서</a> · <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUBScope/MUBScope_User_Guide_KO.md">MUBScope 설명서</a></p>
+      <p lang="ja"><strong>動作環境</strong> — MSX2 以上、MSX-DOS 2 または Nextor と RAM マッパーが必要です。512 KiB 以上を推奨します。各スコープは別々の ZIP で配布します。同じ ZIP の COM・BIN・MXR と <code>SKINS</code> フォルダー全体を一緒に配置してください。<a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUCScope/MUCScope_User_Guide_JA.md">MUCScope 説明書</a> · <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUBScope/MUBScope_User_Guide_JA.md">MUBScope 説明書</a></p>
+      <p lang="en">Demanding songs can still slow down on a standard Z80. The scopes show <code>NOT DETECTED</code> for missing chips a song needs. They check keys first, play music next and skip screen updates under load. Moving the cursor or paging with <code>+</code> and <code>-</code> keeps music playing. Changing folders, drives or full-screen views briefly pauses playback and discards keys pressed during the switch. A manually paused song stays paused. <code>/N</code> disables automatic acceleration on supported Panasonic and turbo R machines. OCM keeps its full display even with <code>/N</code>.</p>
+      <p lang="ko">일반 Z80에서는 부하가 큰 곡이 느려질 수 있습니다. 곡에 필요한 칩이 없으면 <code>NOT DETECTED</code>가 표시됩니다. 일반 Z80(3.58 MHz)은 파일 브라우저만 표시합니다. 키 입력, 연주, 화면 갱신 순으로 처리하고 부하가 크면 화면 갱신을 건너뜁니다. 커서 이동과 <code>+</code>·<code>-</code> 페이지 이동 중에는 연주를 계속합니다. 폴더·드라이브·전체 화면 보기를 바꾸는 동안에는 연주를 잠시 멈추고 그 사이에 누른 키를 버립니다. 사용자가 일시정지한 곡은 계속 멈춰 있습니다. 지원 Panasonic 기종과 turbo R에서는 <code>/N</code>으로 자동 가속을 끕니다. OCM은 <code>/N</code>에서도 전체 화면을 유지합니다.</p>
+      <p lang="ja">通常の Z80 では負荷の高い曲で演奏が遅れる場合があります。曲に必要な音源がない場合は <code>NOT DETECTED</code> と表示します。通常の Z80（3.58 MHz）ではファイルブラウザーだけを表示します。キー入力、演奏、画面更新の順に処理し、高負荷時は描画を省きます。カーソル移動や <code>+</code>・<code>-</code> によるページ送りでは演奏を続けます。フォルダー、ドライブ、全画面表示の切り替え中は演奏を一時停止し、その間の入力を破棄します。手動で一時停止した曲は停止したままです。対応する Panasonic 機と turbo R の自動加速は <code>/N</code> で解除できます。OCM は <code>/N</code> でも全画面表示です。</p>
     </div>
   </div>
 </section>
@@ -641,14 +648,14 @@ footer p{margin:5px 0}
 <section id="requirements">
   <div class="wrap">
     <h2>Requirements <span class="ko">동작 환경 · 動作環境</span></h2>
-    <p class="lead">The table below describes the core toolchain environment. For the MSX1-compatible graphical players, see <a href="#scope-players">MUCScope &amp; MUBScope</a> above.</p>
+    <p class="lead">The table below describes the core toolchain environment. For the scope players (MSX2 or later), see <a href="#scope-players">MUCScope &amp; MUBScope</a> above.</p>
     <div class="tablewrap">
       <table>
         <tbody>
-          <tr><td><strong>Machine</strong></td><td>MSX1 or later for MUC2MUB, MUCPLAY and MUBPLAY; MSX2 or later with an 80-column text screen for MUCEDIT. MSX2+ class recommended; turbo R is taken into account.</td></tr>
+          <tr><td><strong>Machine</strong></td><td>MSX1 or later for MUC2MUB, MUCPLAY and MUBPLAY. MSX2 or later with an 80-column screen for MUCEDIT and MUCVIEW. MSX2+ recommended. Turbo R and One Chip MSX are supported.</td></tr>
           <tr><td><strong>OS</strong></td><td>MSX-DOS 2, or Nextor providing the same functionality</td></tr>
           <tr><td><strong>Memory</strong></td><td>At least <strong>512 KiB mapper RAM</strong>, with enough allocatable free segments</td></tr>
-          <tr><td><strong>Sound</strong></td><td><strong>MAKOTO cartridge (YM2608)</strong> — for playback. Compiling with MUC2MUB needs no sound device</td></tr>
+          <tr><td><strong>Sound</strong></td><td>MAKOTO (YM2608) plays OPNA parts. The built-in PSG, MSX-MUSIC and SCC/SCC+ play their own parts. Playback advances in silence if none of the requested chips are detected. MUC2MUB needs no sound device.</td></tr>
           <tr><td><strong>Storage</strong></td><td>A writable disk or storage device — compiling uses temporary files</td></tr>
         </tbody>
       </table>
@@ -669,6 +676,7 @@ footer p{margin:5px 0}
 <pre><code>CD SONG
 MUCPLAY SONG.MUC</code></pre>
     <p class="lead">Press any character key or <kbd>Esc</kbd> to stop.</p>
+      <p lang="en">MUCPLAY and MUBPLAY return DOS code <code>0</code> after normal completion or a key stop. A missing chip alone also returns <code>0</code>. File, format, compilation and playback startup errors return <code>1</code>. Pressing stop during <code>Buffer</code> cancels playback before the first note.</p>
 
     <h3>Edit, hear, repeat</h3>
 <pre><code>MUCEDIT SONG.MUC</code></pre>
@@ -687,7 +695,8 @@ MUCPLAY /RELEASE            ← free the session when you are done</code></pre>
 
     <h3>Convert without playing — one song, or a whole album</h3>
 <pre><code>MUC2MUB SONG.MUC              ← writes SONG.MUB
-MUC2MUB SONG.MUC TEST.MUB     ← or name the output yourself</code></pre>
+MUC2MUB SONG.MUC TEST.MUB     ← or name the output yourself
+MUC2MUB SONG.MUC /P           ← include the PCM bank if used</code></pre>
     <p class="lead">For a whole album, let DOS drive it. Put this in <code>BUILD.BAT</code>:</p>
 <pre><code>@ECHO OFF
 MUC2MUB SONG01.MUC
@@ -697,8 +706,10 @@ MUC2MUB SONG03.MUC</code></pre>
        each song. It does <strong>not</strong> stop the batch by itself when one song fails — and a
        <code>.MUB</code> left over from an earlier run will still be sitting there, so never count files to
        decide whether a batch succeeded.</p>
+      <p lang="en">Add <code>/P</code> to embed the bank named by <code>#pcm</code>. Otherwise, keep that file with the MUB. Use DOS 8.3 names for <code>#voice</code> and <code>#pcm</code>. On a save error, preserve any existing MUB, <code>M2MTEMP.$$$</code> and <code>M2MBACK.$$$</code> before retrying. A backup deletion error means the new MUB has already been installed.</p>
 
     <h3>MML at a glance</h3>
+      <p lang="en">Start an OPNA part with its uppercase channel letter in column one, followed by a space or tab. A leading space disables the line.</p>
     <div class="tablewrap">
       <table>
         <thead><tr><th>Channel</th><th>Sound source</th></tr></thead>
@@ -722,12 +733,13 @@ E C128 o3 l4 v8 c r g r c r g r
 F C128 o2 l2 v7 c g c g</code></pre>
     <p class="lead">Case matters: <code>c</code> is a note but <code>C</code> sets the base clock;
        <code>t225</code> is a raw Timer-B value while <code>T120</code> is BPM.</p>
+      <p lang="en">The example uses OPNA SSG (<code>D E F</code>). To play it on the built-in MSX PSG without Makoto, use <code>MSXD</code>, <code>MSXE</code> and <code>MSXF</code> for the three part names. See <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/MSX_TARGETS.en.md">MSX channels</a>.</p>
 
     <h3>Two gotchas worth knowing up front</h3>
-    <p class="lead"><strong><code>/L</code> does not mean the same thing everywhere.</strong></p>
+    <p class="lead"><strong><code>/L</code> counts passes through the loop.</strong> The player checks all looping parts and waits for parts without a loop point to finish.</p>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Command</th><th><code>/L5</code> means</th></tr></thead>
+        <thead><tr><th>Command</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td><code>MUCPLAY SONG.MUC /L5</code></td><td>play 5 times, then stop</td></tr>
           <tr><td><code>MUBPLAY SONG.MUB /L5</code></td><td>play 5 times, then stop</td></tr>
@@ -751,8 +763,9 @@ F C128 o2 l2 v7 c g c g</code></pre>
       </table>
     </div>
     <p class="lead">A 40 KiB source is within the editor's size limit. Macro expansion can still exceed a page or total DATA limit.
-       Ordinary songs retain MUB8; OPNA extensions use muPb 0100, native MSX targets use msPb0100, and SCC/SCC+ SSG extension uses msPb0101. A–K each support pages 0–9 sharing one physical YM2608.
+       The compiler selects the format from the score. It can use MUB8, muPb0100 for OPNA extensions, or msPb for native MSX parts and SCC extensions. Packed scores include msPb0109 (MSX) and msPb010A (mixed). Compact MSX scores cannot combine with OPNA multipage or extended FM3 directories. See the <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/docs/MSX_MML_EN.TXT">MSX MML reference</a>. A–K each support pages 0–9 sharing one physical YM2608.
        A 512 KiB mapper does not guarantee that every large song fits with other sessions resident.</p>
+      <p lang="en"><strong>Stream MUBs</strong> use separate formats. Open <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/docs/OPL4_STREAM_MUB.TXT"><code>#opl4</code> streams</a> in MUCPlayground. The <a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/docs/MUCOMSX_STREAM_MUB.TXT"><code>#mucomsx</code> stream specification</a> describes a draft. The v1.6 MSX players do not play these streams.</p>
   </div>
 </section>
 
@@ -839,6 +852,12 @@ F C128 o2 l2 v7 c g c g</code></pre>
             <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Home">Home</a></td>
           </tr>
           <tr>
+            <td><strong>v1.6.0-Stable</strong> — install and update</td>
+            <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko">업데이트 안내</a></td>
+            <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja">更新ガイド</a></td>
+            <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221">Update guide</a></td>
+          </tr>
+          <tr>
             <td><strong>Workflow</strong> — Windows → MSX, end to end</td>
             <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Workflow-ko">Workflow-ko</a></td>
             <td><a href="https://github.com/ToughkidDev/MUCOMSX/wiki/Workflow-ja">Workflow-ja</a></td>
@@ -860,11 +879,15 @@ F C128 o2 l2 v7 c g c g</code></pre>
 <section id="download">
   <div class="wrap">
     <h2>Downloads <span class="ko">다운로드 · ダウンロード</span></h2>
-    <p class="lead">Find downloads on the releases page. The current package layout is
-       <code>MucoMSX_YYMMDD.zip</code> for the toolchain programs with their <code>.MXR</code> modules (MUCVIEW from the packages dated 2026-11-21), sample songs (the <code>MUCs</code> and <code>MUBs</code> folders, from the packages dated 2026-11-22) and quick help, plus
-       <code>MucoMSX_Docs_YYMMDD.zip</code> for complete Korean, English and Japanese manuals.
-       Optional <code>.sha256</code> files check download integrity.
-       Earlier releases may contain only the original four tools; check each release's contents.</p>
+    <p class="lead"><strong>MucoMSX v1.6.0-Stable · 2026-12-21</strong></p>
+    <ul>
+      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip"><code>MucoMSX_261221.zip</code></a> — Five COM files, three matching MXR modules, 53 MUC sources and 53 MUBs</li>
+      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_Docs_261221.zip"><code>MucoMSX_Docs_261221.zip</code></a> — Korean, Japanese and English manuals, extension guides and offline wiki</li>
+      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUCSCOPE_261221.zip"><code>MUCSCOPE_261221.zip</code></a> — MUCScope for MSX2 or later, skins, 53 MUCs and 4 MUBs</li>
+      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUBSCOPE_261221.zip"><code>MUBSCOPE_261221.zip</code></a> — MUBScope for MSX2 or later, skins and 49 MUBs</li>
+    </ul>
+      <p lang="en">All 53 MUBs were recompiled from the included sources using v1.6 <code>MUC2MUB /P</code>. Of these, 44 include PCM banks. The 49 files under <code>MUBs</code> match the MUBScope set. The other four, under <code>MUCs</code> in <code>THE_SUPER_<wbr>SHINOBI_MML_<wbr>msPb0102_<wbr>Improved</code>, match MUCScope. Use <code>DIR</code> to check the DOS 8.3 names on your disk.</p>
+      <p lang="en">Keep all five COM files and the matching <code>MUC2MUB.MXR</code>, <code>MUCPLAY.MXR</code> and <code>MUBPLAY.MXR</code> in the same directory. Back up your songs and voice and PCM files before upgrading. The <a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0">release page</a> lists SHA-256 checksums.</p>
     <a class="cta" href="https://github.com/ToughkidDev/MUCOMSX/releases">Download from Releases →</a>
     <h3>Related, from the original PC-8801 project</h3>
     <div class="tablewrap">

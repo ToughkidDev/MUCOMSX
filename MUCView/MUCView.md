@@ -2,7 +2,9 @@
 
 MUC 소스를 MSX에서 열어 보고, 그 자리에서 컴파일·연주·MUB 내보내기를 하는 뷰어
 
-작성 기준: 2026년 11월 21일 · MUCVIEW v0.2
+MUCVIEW v0.2 · [MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MucoMSX_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip)
+
+[한국어](MUCView.md) · [English](MUCViewE.md) · [日本語](MUCViewJ.md)
 
 ---
 
@@ -23,9 +25,11 @@ MUCEDIT에서 편집 기능을 뺀 별개의 프로그램입니다. 문서를 �
 - MSX2 이상(80칸 화면), MSX-DOS 2 또는 Nextor
 - 메모리 매퍼의 빈 세그먼트 4개(64KiB, 문서용). 파일 목록에 1개(16KiB)를 더 쓰며, 없으면 파일 이름을 직접 입력합니다.
 - 컴파일·연주·내보내기에는 같은 릴리스의 `MUCPLAY.COM`과 `MUCPLAY.MXR`이 필요합니다. 작업 폴더, MUCVIEW가 있는 폴더, PATH 순서로 찾습니다.
-- 소리를 들으려면 MUCPLAY와 같은 음원 구성(Makoto 등)이 필요합니다. 자세한 것은 MUCPLAY 설명서를 보세요.
+- Makoto(YM2608)는 OPNA의 FM·SSG·리듬·ADPCM을 들을 때 사용합니다. 내장 PSG만 쓰는 곡은 Makoto 없이도 들을 수 있습니다.
 
 컴파일과 연주에 필요한 매퍼 메모리는 MUCPLAY를 프롬프트에서 실행할 때와 같습니다. MUCVIEW는 MUCPLAY를 부르기 전에 자기가 쓰던 메모리를 모두 돌려주고, 돌아와서 문서를 다시 읽습니다.
+
+음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다. MUCPLAY와 MUBPLAY는 연주 시작 시 Makoto가 감지되지 않으면 `Makoto (OPNA) not detected.`를 표시합니다. 악보가 OPLL이나 SCC를 처음 요청할 때 해당 칩을 찾지 못하면 `MSX-MUSIC (OPLL) not detected.` 또는 `SCC/SCC+ not detected.`를 표시합니다. 한 곡에서 두 가지 이상의 경고가 나올 수 있습니다.
 
 MSX1에서는 80칸 화면이 없어 쓸 수 없습니다. `MUCVIEW: MSX2 required.`를 표시하고 끝납니다. MSX1에서 MUC를 연주하려면 `MUCPLAY SONG.MUC`를 쓰세요.
 
@@ -151,7 +155,9 @@ RETURN으로 바로 연주만 하고 싶으면 예전처럼 `.MUC<탭>MUCPLAY $C
 
 ## 9. CPU 속도
 
-실행하는 동안 빠른 CPU로 돕니다. 파나소닉 MSX2+는 5.37MHz, Z80 모드의 turbo R은 R800, One Chip MSX는 8.06MHz입니다. 끝내거나 MUCPLAY를 부를 때 원래대로 되돌립니다. 이미 빠른 상태였으면 그대로 둡니다.
+MUCVIEW를 사용하는 동안 지원 Panasonic MSX2+는 5.37MHz, turbo R은 R800, One Chip MSX는 8.06MHz로 동작합니다. 종료하거나 MUCPLAY를 부를 때 이전 실행 속도로 돌아갑니다.
+
+**OCM에서 사용자 지정 속도를 쓰는 경우** 표준 모드나 Turbo Pana 모드에서 프로그램을 실행하면 종료 시 현재 속도와 슬롯 클럭은 복원되지만, 저장해 둔 사용자 지정 1~6단계가 7단계(8.06MHz)로 바뀔 수 있습니다. 다음에 사용자 지정 모드로 전환하기 전에 원래 단계를 다시 선택하세요.
 
 ## 10. 메시지
 

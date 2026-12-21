@@ -1,8 +1,12 @@
 # MUCOMSX mucomDotNET 확장 명령 안내
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+
+한 곡에 서로 다른 FM 음색을 최대 96개 사용할 수 있습니다. FM 파트의 `@255`는 오류 1입니다. 셔플 `s`를 `&`·`^`·중괄호 포르타멘토와 함께 쓴 곡은 다시 컴파일하세요. 예를 들어 `C96 l16 s1 {f8g} d+`의 길이는 13틱과 5틱입니다.
+
 > A–K의 110페이지 설명은 OPNA 파트에 해당합니다. MSX 접두어 파트와 msPb 형식, 네이티브 페이지 한도는 [MSX 대상 안내](MSX_TARGETS.md)를 확인하세요.
 
-문서 갱신일: 2026-10-13. MAKOTO 한 대의 YM2608을 사용하는 MUCOMSX 확장 빌드용입니다. 기존 MUCOM88 문법에 무엇이 더해졌는지, 실제 악보에 어떻게 쓰는지 정리했습니다. 모든 mucomDotNET 악보와 모든 칩을 그대로 지원한다는 뜻은 아닙니다.
+MAKOTO 한 대의 YM2608을 사용하는 MUCOMSX 확장 빌드용입니다. 기존 MUCOM88 문법에 무엇이 더해졌는지, 실제 악보에 어떻게 쓰는지 정리했습니다. 모든 mucomDotNET 악보와 모든 칩을 그대로 지원한다는 뜻은 아닙니다.
 
 [업데이트와 호환성 안내](RELEASE_UPDATE_261013.md)도 읽어 주세요. 현재 버전은 MSX-MUSIC/PSG, 연주 CPU 자동 가속·/N, SCC/SCC+ SSG 확장·PCMInvert를 지원합니다. 이전 MUB 플레이어가 msPb0101을 지원한다고 가정하지 마세요.
 
@@ -127,7 +131,7 @@ MT의 mask는 0–15이고 bit0부터 오퍼레이터 1–4입니다. MT5,64는 
 
 ## FM 음색 모핑
 
-@시작음색,목표음색,속도[,리셋] 형식입니다. 음색 번호는 0–255, 속도는 1–255 tick, 리셋은 0 또는 1이며 생략하면 1입니다.
+@시작음색,목표음색,속도[,리셋] 형식입니다. 음색 번호는 0–254, 속도는 1–255 tick, 리셋은 0 또는 1이며 생략하면 1입니다.
 
 ```mml
 A @1,2,4,1 o4 l1 c
