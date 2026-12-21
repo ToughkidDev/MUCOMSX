@@ -10,6 +10,7 @@ import sys, os, struct, collections, pickle
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
+import frameload
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -68,7 +69,7 @@ def track_any(p, r, v):
     return k, rel, val
 
 def keyreg(p, r):
-    return (p == 4 and r in (0x28, 0x10, 0x27)) or (p == 5 and r == 0) or (p == 6 and 0x20 <= r <= 0x28) or (p == 7 and 0xA0 <= r <= 0xA9) or (p == 3 and r == 13)
+    return (p == 4 and r in (0x28, 0x10, 0x27)) or (p == 5 and r == 0) or (p == 6 and 0x20 <= r <= 0x28) or (p == 7 and 0xA0 <= r <= 0xA9) or (p in (3, 4) and r == 13)
 
 # cost estimate of a tick for the leveling (calibrated later against the simulator)
 WCOST = {3: 50, 4: 75, 5: 75, 6: 110, 7: 60}
@@ -109,7 +110,9 @@ def level(ticks, per, lim=0.20):
             for x in ticks[i]:
                 p, r, v = x; k = track_of(p, r, v)[0]
                 if k in kon[i] or keyreg(p, r): continue
-                if (p in (4, 5) and (0xA0 <= r <= 0xAE or 0x40 <= r <= 0x4F)) or (p in (3, 4) and r <= 10 and r not in (6, 7)) \
+                # (not the FM frequency registers: a high write moved apart from its low write
+                #  reaches another channel through the YM2608's latch; latchcheck.py)
+                if (p in (4, 5) and 0x40 <= r <= 0x4F) or (p in (3, 4) and r <= 10 and r not in (6, 7)) \
                    or (p == 7 and 0xAA <= r <= 0xAE) or (p == 6 and (0x10 <= r <= 0x18 or 0x30 <= r <= 0x38)):
                     mod.append(x)
             while mod and cost(ticks[i]) > cap[i]:
@@ -137,20 +140,16 @@ def tcost(ws):
         c += CWAVE if (p == 7 and r < 0xA0 and nwv[r >> 5] >= 32) else (CWC if cg else CWK)
     return c
 def stagger(ticks, per, loop, lim=0.20):
-    """Where the frame (1/59.94 s, or the ticks covering it) passes lim of its time, whole channels'
+    """Where a frame-long interval (frameload.py) passes lim of its time, whole channels'
     writes of that tick (FM, SSG, PSG, SCC, MSX-MUSIC; the channel with the most writes first) wait
     one tick: the channel must have no writes in the next tick, and nothing moves onto or off the
     loop tick or the last tick. Writes moved once do not move again. -> notes delayed, ms each"""
     N = len(ticks); fr = Z * FR; moved = set(); delays = []
-    cost = [tcost(t) for t in ticks]
+    cost = [tcost(t) for t in ticks]; starts = []; at = 0.0
+    for t in range(N): starts.append(at); at += per[t] * Z
     def worst_window(i):
-        # the heaviest window of ticks ending at i that covers a frame
-        acc = 0.0; span = 0.0; j = i
-        while j >= 0:
-            acc += cost[j]; span += per[j] * Z
-            if span >= fr: break
-            j -= 1
-        return acc / max(span, fr)
+        # the busiest frame-long interval holding tick i's work (frameload.py)
+        return frameload.around(cost, starts, i, fr)
     for i in range(1, N - 1):
         if i + 1 == loop or i == loop: continue
         while worst_window(i) > lim:
@@ -352,7 +351,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     open(dst, 'wb').write(out)
     pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per,
                      group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
-    # the frame load the cost model expects (the heaviest ticks covering a frame, as sim300)
+    # the frame load the cost model expects (frameload.py, as sim300)
     est = 0.0
     if not screen:
         memo = {}
@@ -370,11 +369,8 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
                 if x: refat[tsof[k][i]] += x
         cost = [ET + EFC * frat[(t, True)] + EFK * frat[(t, False)] + EREF * refat[t]
                 + EW * (len(ticks[t]) - w90[t]) + EWAVE * w90[t] for t in range(1, total)]
-        dur = [per[t] * Z for t in range(1, total)]; fr = Z * FR; j = 0; acc = span = 0.0
-        for i in range(len(cost)):
-            acc += cost[i]; span += dur[i]
-            while span - dur[j] >= fr and j < i: acc -= cost[j]; span -= dur[j]; j += 1
-            est = max(est, acc / max(span, fr))
+        dur = [per[t] * Z for t in range(1, total)]
+        est, _ = frameload.busiest(cost, dur, Z * FR)
     return dict(size=len(out), stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
                 staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled)
 

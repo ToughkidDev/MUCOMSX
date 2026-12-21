@@ -8,7 +8,8 @@ string dir = Path.GetDirectoryName(Path.GetFullPath(path));
 Stream Open(string name) { string p = Path.Combine(dir, name); return File.Exists(p) ? File.OpenRead(p) : null; }
 CompileResult r = MucEngine.Compile(File.ReadAllBytes(path), Open, traceMsx: true);
 if (!r.Ok) { Console.WriteLine("ERR compile"); return 1; }
-byte[] log = MucPlayer.ExportVgm(r.Mub, Open, 1800, out string error);
+const int MaxSeconds = 1800;
+byte[] log = ExportLog(r.Mub, Open, MaxSeconds, out string error, out bool capped);
 if (log == null) { Console.WriteLine("ERR " + error); return 1; }
 if ((BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0) { Console.WriteLine("ERR second chip"); return 1; }
 bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
@@ -21,6 +22,44 @@ bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
 const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
 int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
 var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
+// A song that repeats comes back to the loop tick from its last tick, in that tick's state, not in
+// the state the first pass reached the loop with: with d5 each register's first write in the loop
+// section stays (each channel's first frequency pair too), whatever the first pass had.
+var firstInLoop = new HashSet<int>();
+// The YM2608's frequency high registers (A4h-A6h, and ACh-AEh for FM3's slots) go to a latch that
+// the next low write (A0h-A2h, A8h-AAh) commits with it. The latch is the chip's, not the
+// register's: a high write dropped or moved away from its low write lets another channel's high
+// reach this channel (and the 0300 converter reorders writes across tracks). So with d5 a low
+// write that changes its channel's committed block/F-number goes out as a pair, the latch's value
+// written just before it, and every high write is left out; a low write that changes nothing goes
+// too. (Committed values with one latch for the chip; latchSplit counts the low writes where one
+// latch per port would commit something else.)
+int latchAll = -1, latch3 = -1, latchSplit = 0; int[] latchPort = { -1, -1 };
+var fnumAll = new Dictionary<int, int>(); var fnumPort = new Dictionary<int, int>();
+// -> -1: drop; else the high register to write before (or 0: write it as it is)
+int Fnum(int port, int sreg, int val)
+{
+    int pi = port - 4;
+    if (sreg >= 0xA4 && sreg <= 0xA6) { latchAll = latchPort[pi] = val; return -1; }
+    if (pi == 0 && sreg >= 0xAC && sreg <= 0xAE) { latch3 = val; return -1; }
+    if (sreg >= 0xA0 && sreg <= 0xA2)
+    {
+        if (latchAll < 0) return 0;
+        int ch = pi << 2 | (sreg - 0xA0), a = latchAll << 8 | val, b = latchPort[pi] << 8 | val;
+        if (a != b) latchSplit++;
+        bool same = fnumAll.TryGetValue(ch, out int x) && x == a;
+        fnumAll[ch] = a; fnumPort[ch] = b;
+        return same ? -1 : sreg + 4;
+    }
+    if (pi == 0 && sreg >= 0xA8 && sreg <= 0xAA)
+    {
+        if (latch3 < 0) return 0;
+        int ch = 8 | (sreg - 0xA8), a = latch3 << 8 | val;
+        bool same = fnumAll.TryGetValue(ch, out int x) && x == a;
+        fnumAll[ch] = a; return same ? -1 : sreg + 4;
+    }
+    return 0;
+}
 for (int i = 0; i < ticks.Count; i++)
 {
     var o = ticks[i].Out; o.Clear();
@@ -45,9 +84,21 @@ for (int i = 0; i < ticks.Count; i++)
             if (sreg > 0xC0 || (vp == 1 && reg > 9) || (vp == 2 && reg > 4) || ((vp == 0 || vp == 4) && reg > 0x9F)) continue;
         }
         int key = port << 8 | sreg;
-        bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
+        bool keyReg = (port == 4 && (sreg == 0x28 || sreg == 0x10 || sreg == 0x0D)) || (port == 5 && sreg == 0) || (port == 6 && ((sreg >= 0x20 && sreg <= 0x28) || sreg == 0x0E))
             || (port == 3 && sreg == 13) || (port == 7 && sreg >= 0xA0 && sreg <= 0xA9);
-        if (d5 && !keyReg && last.TryGetValue(key, out int lv) && lv == val) { dropped++; continue; }
+        bool fnumReg = (port == 4 || port == 5) && sreg >= 0xA0 && sreg <= 0xAE && sreg != 0xA3 && sreg != 0xA7 && sreg != 0xAB;
+        bool inLoop = loopTick >= 0 && i >= loopTick;
+        if (fnumReg)
+        {
+            int hi = Fnum(port, sreg, val);
+            if ((sreg & 4) == 0 && inLoop && firstInLoop.Add(key) && hi < 0) hi = sreg + 4;
+            if (d5)
+            {
+                if (hi < 0) { dropped++; continue; }
+                if (hi > 0) { int lv2 = sreg >= 0xA8 ? latch3 : latchAll; o.Add(port << 16 | hi << 8 | lv2); dropped--; }
+            }
+        }
+        else if (d5 && !keyReg && !(inLoop && firstInLoop.Add(key)) && last.TryGetValue(key, out int lv) && lv == val) { dropped++; continue; }
         last[key] = val; used[port] = true;
         o.Add(port << 16 | sreg << 8 | val);
     }
@@ -141,7 +192,7 @@ byte[] file = new byte[64 + stream.Length];
 void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
 void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
-file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0));
+file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0) | (capped ? 0x40 : 0));
 file[9] = (byte)((used[3] ? 4 : 0) | (used[4] || used[5] ? 8 : 0) | (used[6] ? 0x10 : 0) | (used[7] ? 0x20 : 0));
 file[0x0A] = (byte)(timed ? (firstNb >= 0 ? firstNb : 225) : 198); file[0x0B] = 1;
 U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
@@ -151,7 +202,52 @@ U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
 U32(0x3C, adpcm);           // (the block itself is not written by the prototype)
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit}");
 }
 return 0;
+
+// MucPlayer.ExportVgm, with two changes. A song whose MSX parts (MucoMSX's packed score) end
+// without repeating while its YM2608 parts still loop counts the YM2608 loops alone (the engine's
+// count is the smaller of the two and stays at 0: such a song ran to the time limit, as if it never
+// ended). The loop point is the YM2608 parts' first loop back after the MSX parts end, and the log
+// ends at the next one (one pass). capped: the song reached maxSeconds without ending or looping.
+static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out bool capped)
+{
+    const System.Reflection.BindingFlags BF = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+    Type tp = typeof(MucPlayer), tv = tp.Assembly.GetType("MucPlayground.VgmWriter");
+    MucPlayer p = new();
+    object vgm = Activator.CreateInstance(tv, true);
+    tp.GetField("vgm", BF).SetValue(p, vgm);
+    capped = false;
+    if (!p.Start(mub, openFile)) { error = p.Error; return null; }
+    var fFrame = tp.GetField("frame", BF); var mOne = tp.GetMethod("OneFrame", BF);
+    long Frame() => (long)fFrame.GetValue(p);
+    long limit = (long)maxSeconds * MucEngine.SampleRate;
+    bool looped = false; long seqAtEnd = -1;
+    while (!p.Stopped && Frame() < limit)
+    {
+        mOne.Invoke(p, null);
+        int loop = p.LoopCount;
+        object nat = tp.GetField("native", BF).GetValue(p);
+        object packed = nat?.GetType().GetField("packed", BF)?.GetValue(nat);
+        if (packed != null && loop == 0)
+        {
+            var pt = packed.GetType();
+            bool ended = (bool)pt.GetProperty("Ended", BF).GetValue(packed) && (long)pt.GetProperty("LoopCounter", BF).GetValue(packed) == 0;
+            object prof = nat.GetType().GetProperty("Profile").GetValue(nat);
+            object seq = nat.GetType().GetProperty("Sequencer", BF).GetValue(nat);
+            if (ended && (bool)prof.GetType().GetProperty("HasOpnaSequence", BF).GetValue(prof) && (int)seq.GetType().GetMethod("GetStatus").Invoke(seq, null) > 0)
+            {
+                long sl = (int)seq.GetType().GetMethod("GetNowLoopCounter").Invoke(seq, null);
+                if (seqAtEnd < 0) seqAtEnd = sl;
+                loop = (int)(sl - seqAtEnd);
+            }
+        }
+        if (loop >= 1 && !looped) { tv.GetMethod("MarkLoop").Invoke(vgm, new object[] { Frame() }); looped = true; }
+        if (loop >= 2) break;
+    }
+    capped = !p.Stopped && !looped && Frame() >= limit;
+    error = p.Error;
+    return (byte[])tv.GetMethod("Finish").Invoke(vgm, new object[] { Frame(), p.Title, p.Composer });
+}
 struct Unit { public int Start, Frames, Depth, Size, Target, Count; }

@@ -1,11 +1,12 @@
 """player300.asm on a msPs 0300 stream in the z80 module with MSX timing (M1 waits), as sim200.py:
 YM2608 waits (17 / 83 master clocks), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading
-26h at each overflow. Checks the writes against msps300.py (order included).
+26h at each overflow. Checks the writes against msps300.py (order included). frame: the frame load (frameload.py);
+frameavg: the earlier measure (ticks covering a frame, averaged); first: the first tick, apart.
   python sim300.py SONG.mub [seconds]   -> one line; per tick list to SONG.mub.sim"""
 import os, sys, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test')); sys.path.insert(0, HERE)
-import z80, msps300
+import z80, msps300, frameload
 Z = 3579545.0; PHI = 7987200.0
 A2D, D2A = 17 * Z / PHI, 83 * Z / PHI
 LA2D, LD2A = 12, 84
@@ -133,13 +134,14 @@ if __name__ == '__main__':
     secs = float(sys.argv[2]) if len(sys.argv) > 2 else 1e9
     r = run(sys.argv[1], secs); ts = r['ticks']
     tot = sum(x[0] for x in ts); dur = sum(x[1] for x in ts)
-    FR = Z / 59.94; wf = 0; j = 0; acc = 0; span = 0
-    for i in range(len(ts)):
+    FR = Z / 59.94; wa = 0; j = 0; acc = 0; span = 0
+    for i in range(len(ts)):                  # (the earlier measure: ticks covering a frame, averaged)
         acc += ts[i][0]; span += ts[i][1]
         while span - ts[j][1] >= FR and j < i: acc -= ts[j][0]; span -= ts[j][1]; j += 1
-        wf = max(wf, acc / max(span, FR))
+        wa = max(wa, acc / max(span, FR))
+    wf, _ = frameload.busiest([x[0] for x in ts], [x[1] for x in ts], FR)   # the frame load (frameload.py)
     w = max(range(len(ts)), key=lambda i: ts[i][0] / ts[i][1]) if ts else 0
-    print('OK match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.4f worstT=%d worstw=%d worstms=%.2f maps=%d' % (
+    print('OK match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.4f frameavg=%.4f firstms=%.2f worstT=%d worstw=%d worstms=%.2f maps=%d' % (
         r['ok'], r['nwrites'], r['viol'], r['oviol'], len(ts), r['first'], tot / dur if dur else 0,
-        ts[w][0] / ts[w][1] if ts else 0, wf, ts[w][0] if ts else 0, ts[w][2] if ts else 0, ts[w][1] / Z * 1000 if ts else 0, r['maps']))
+        ts[w][0] / ts[w][1] if ts else 0, wf, wa, r['first'] / Z * 1000, ts[w][0] if ts else 0, ts[w][2] if ts else 0, ts[w][1] / Z * 1000 if ts else 0, r['maps']))
     open(sys.argv[1] + '.sim', 'w').write(''.join('%d %d %d\n' % (int(a), int(b), c) for a, b, c in ts))

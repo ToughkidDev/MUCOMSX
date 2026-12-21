@@ -15,8 +15,12 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
                   0200 스트림을 만듭니다. #opl4 변환기(Opl4Stream.cs)의 프레임, 참조,
                   세그먼트 코드를 그대로 쓰고, ADPCM 올리기와 27h, 29h를 빼고 F7h를
                   넣습니다. 세 번째 인수 d5면 같은 값을 다시 쓰는 쓰기를 뺍니다 (키 등은
-                  남김). 반복 지점의 되돌리기 쓰기와 ADPCM 블록의 바이트는 넣지 않습니다
+                  남김. FM 주파수는 YM2608의 래치 때문에 상위·하위를 짝으로 남김: 형식
+                  문서 6절). 반복 지점의 되돌리기 쓰기와 ADPCM 블록의 바이트는 넣지 않습니다
                   (크기만 셈). 세 번째 인수 both면 두 판을 한 번에 (D5판은 곡.d5.mub).
+                  MSX 파트(msPb)가 반복 없이 끝나고 YM2608 파트만 반복하는 곡은 YM2608의
+                  반복으로 끝을 정합니다 (엔진의 반복 횟수는 둘 중 작은 값이라 0에 머물러
+                  1,800초까지 돌았음). 1,800초에서 잘린 곡은 머리말 플래그 bit6.
                   실제 변환기가 아닙니다.
 
   준비:  pasmo --bin player200.asm build/player200.bin build/player200.sym
@@ -29,6 +33,9 @@ t300/  msPs 0300 (트랙 형식) 시제품. docs/MUCOMSX_GAME_BGM_DESIGN.TXT 8�
   adaptive.py  곡마다 묶음 고르기 (공통 트랙 하나에서 시작해 크기가 3배를 넘으면 칩 트랙이나
                채널 트랙을 하나씩 늘림. 설계서 8.6, 8.9)
   msps300.py   0300 판독기,  check300.py  변환기가 뜻한 쓰기와 판독기 비교
+  latchcheck.py  YM2608 주파수 래치를 넣은 칩 상태 비교 (원본 0200과 D5판, --notes: 0300의
+               FM 키 온마다 음정)
+  frameload.py   화면 부하: 어느 1/59.94초 구간이든 재생기가 쓰는 시간의 최대 비율
   player300.asm  Z80 트랙 재생기,  sim300.py  시뮬레이터,  prof300.py  루틴별 시간
   player300a.asm, sim300a.py  미리 풀어 두기 재생기와 시뮬레이터 (설계서 8.5: 쓰지 않기로 함)
   dictsize.py, phrasesize.py  버린 두 배치의 크기 어림 (조각 사전: Danbai 48 KB, 고정 블록 악구: 78~112 KB)

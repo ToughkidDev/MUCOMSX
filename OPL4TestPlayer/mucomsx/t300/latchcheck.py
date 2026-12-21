@@ -1,0 +1,90 @@
+"""Chip state check across the YM2608's frequency latch: a stream against the song's plain 0200
+stream (every chip write the driver made, nothing dropped).
+
+The YM2608 keeps a frequency high write (A4h-A6h; ACh-AEh for FM3's slots) in a latch that the next
+low write (A0h-A2h; A8h-AAh) commits to that channel with it. Comparing registers address by
+address misses a high write that is dropped or moved away from its low write: another channel's
+high then reaches this channel. This check models the latch both as one for the chip and as one per
+port, and compares, at the end of every tick:
+  - each channel's committed block/F-number (both models),
+  - every other register's last value,
+and, at every key-on (28h with slots on), the channel's committed block/F-number.
+Key and trigger registers (28h, 10h, ADPCM 00h, SSG/PSG 0Dh ...) are compared as events, in order,
+per tick. A song that repeats is compared over two passes.
+
+  python latchcheck.py plain.mub other.mub [ticks]      (0200 or 0300, by the file's id)
+  python latchcheck.py --notes plain.mub other.mub [ticks]   (key-on pitches only, for moved writes)"""
+import sys, os, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'test'))
+import msps, msps300
+
+def writes(path, passes=2, maxticks=None):
+    d = open(path, 'rb').read(8)
+    if d == b'msPs0300':
+        dd, h = msps300.read(path); w, *_ = msps300.play(dd, h, passes=passes, **({'maxticks': maxticks} if maxticks else {}))
+    else:
+        dd, h = msps.read(path); w, *_ = msps.play(dd, h, passes=passes)
+    return w, h
+
+def event_reg(p, r):
+    return (p == 4 and r in (0x28, 0x10)) or (p == 5 and r == 0) or (p == 3 and r == 13) or (p == 4 and r == 13) \
+        or (p == 6 and (0x20 <= r <= 0x28 or r == 0x0E)) or (p == 7 and 0xA0 <= r <= 0xA9)
+
+def run(w, upto):
+    """-> per tick end: (registers, committed both models); key-on list; events per tick"""
+    reg = {}; la = -1; lp = [-1, -1]; l3 = -1; fa = {}; fp = {}
+    ends = {}; keys = []; ev = collections.defaultdict(list); last_t = 0
+    for t, p, r, v in w:
+        if t > upto: break
+        while last_t < t:
+            ends[last_t] = (dict(reg), dict(fa), dict(fp)); last_t += 1
+        if p in (4, 5) and 0xA0 <= r <= 0xAE and r not in (0xA3, 0xA7, 0xAB):
+            i = p - 4
+            if r >= 0xA4 and r <= 0xA6: la = lp[i] = v
+            elif r <= 0xA2: c = i << 2 | (r - 0xA0); fa[c] = la << 8 | v; fp[c] = lp[i] << 8 | v
+            elif i == 0 and r >= 0xAC: l3 = v
+            elif i == 0: c = 8 | (r - 0xA8); fa[c] = fp[c] = l3 << 8 | v
+            continue
+        if p == 4 and r == 0x27: v = (v & 0xC0) | 0x2A                # timer bits: the driver's own
+        if event_reg(p, r):
+            ev[t].append((p, r, v))
+            if p == 4 and r == 0x28 and v & 0xF0:
+                c = v & 7; c = (c >> 2) << 2 | (c & 3); keys.append((t, v, fa.get(c), fp.get(c)))
+        reg[p, r] = v
+    while last_t <= upto:
+        ends[last_t] = (dict(reg), dict(fa), dict(fp)); last_t += 1
+    return ends, keys, ev
+
+def check(a, b, upto=None):
+    wa, ha = writes(a); wb, hb = writes(b)
+    if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
+    ea, ka, va = run(wa, upto); eb, kb, vb = run(wb, upto)
+    bad_end = [t for t in range(upto + 1) if ea[t] != eb[t]]
+    bad_key = sum(x != y for x, y in zip(ka, kb)) + abs(len(ka) - len(kb))
+    bad_ev = [t for t in set(va) | set(vb) if va.get(t) != vb.get(t)]
+    return dict(ticks=upto + 1, keys=len(ka), bad_keys=bad_key, bad_ticks=len(bad_end), first_bad=bad_end[0] if bad_end else -1,
+                bad_events=len(bad_ev), first_bad_event=min(bad_ev) if bad_ev else -1)
+
+def notes(a, b, upto=None):
+    """For a stream whose writes moved in time (converter's stagger / level): each FM channel's
+    key-ons in order, with the block/F-number committed at each, against the plain stream."""
+    wa, ha = writes(a); wb, hb = writes(b)
+    if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
+    ka = run(wa, upto)[1]; kb = run(wb, upto)[1]
+    def per(k):
+        m = collections.defaultdict(list)
+        for t, v, x, y in k: m[v & 7].append((v, x, y))
+        return m
+    pa, pb = per(ka), per(kb); bad = 0
+    for c in set(pa) | set(pb):
+        xa, xb = pa.get(c, []), pb.get(c, []); n = min(len(xa), len(xb))
+        bad += sum(x != y for x, y in zip(xa[:n - 1], xb[:n - 1]))     # (the last may fall past upto in one)
+    return dict(keys=len(ka), bad_notes=bad)
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--notes':
+        r = notes(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else None)
+        print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_notes'] == 0 else 'DIFF'); sys.exit()
+    r = check(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
+    print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_keys'] == r['bad_ticks'] == r['bad_events'] == 0 else 'DIFF')
