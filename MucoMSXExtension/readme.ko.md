@@ -2,6 +2,10 @@
 
 [English](readme.md) · **한국어** · [日本語](readme.ja.md)
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+
+`MSXD`·`MSXE`·`MSXF`는 내장 PSG로 연주합니다. Makoto가 없어도 이 파트는 들립니다. OPLL이나 SCC가 필요한 곡에서 해당 칩을 찾지 못하면 경고를 표시하고 사용 가능한 칩으로 연주를 계속합니다. SCC 파형을 내장 PSG로 자동 변환하지 않습니다. SCC 계열 칩이 없으면 전용 SCC 파트는 들리지 않습니다. `#SSGExtend On`을 쓴 OPNA의 D·E·F 파트는 Makoto가 있으면 기본 SSG로 연주합니다.
+
 **MucoMSXExtension**은 MucoMSX가 MUCOM88 MML에 더한 MSX 사운드 칩용 명령 세트입니다. 대상은 PSG(AY-3-8910), SCC/SCC+, MSX-MUSIC(YM2413/OPLL)과 그 드럼입니다. 곡은 MUCOM88 문법과 OPNA 파트를 그대로 쓰고, MSX 파트는 자기 채널 줄(`MSXD`, `SCCA`, `MSXA` …)에 엔벨로프, 음높이, 게이트, 파형, OPLL 음색, 공유 구절, 효과 프로그램을 두 글자 `?` 명령으로 씁니다.
 
 이 명령을 쓴 곡은 MucoMSX의 packed 형식 **msPb0103–010A**로 컴파일됩니다. 같은 소스가 MSX 실기의 MucoMSX 툴체인과 비주얼 플레이어, Mac의 MDPlayer4Mac, 브라우저의 MUCPlayground에서 연주됩니다.

@@ -1,5 +1,9 @@
 # MSX-MUSIC and internal PSG compatibility targets
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+
+The MSX chip extension commands on PSG, SCC and OPLL rows use packed profiles `msPb0103–010A`. See [MSX chip commands](../MucoMSXExtension/readme.md).
+
 Install MUC2MUB, MUCPLAY and MUBPLAY with the matching build of each `.MXR`, in the current DOS directory or `PATH`. Modules load at startup, never during playback ticks. Music DATA is limited to 96KiB (98,304 bytes).
 
 For scoped MSX PSG/SCC+ notes, shared phrases, waveform morph, sweeps and envelopes, see the [MSX control guide](SCC_CONTROL.en.md) and `docs/MSX_MML_EN.TXT` in the documentation ZIP. These commands coexist with OPNA without a global mode.
@@ -37,16 +41,16 @@ Stereo pan becomes mono, with mute retained. Unsupported chip-specific writes,
 SSG-EG, hardware-LFO requests and clipped pitches produce a mapping diagnostic.
 Direct `y` commands retain OPNA register semantics, not native OPLL addresses.
 
-Use the usual MUC2MUB, MUCPLAY, MUBPLAY and MUCEDIT workflow; no target CLI switch.
-Playback currently requires MAKOTO plus MSX-MUSIC, even for PSG-only MSX parts.
+Use the usual MUC2MUB, MUCPLAY, MUBPLAY, MUCEDIT and MUCVIEW workflow. The score selects the target.
+Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence. Makoto (YM2608) plays the OPNA FM, SSG, rhythm and ADPCM parts. You can hear a song that uses only the built-in PSG without Makoto.
 Supported Panasonic machines accelerate playback; turbo R uses R800. `/N`
-preserves the caller's CPU. Compilation does not automatically switch CPU.
-However, on a One Chip MSX (OCM) all four tools, with or without `/N`, set the cartridge
+preserves the caller's CPU. MUC2MUB also uses 5.37 MHz on supported Panasonic MSX2+ machines and the R800 on turbo R during compilation. It restores the original speed on exit.
+However, on a One Chip MSX (OCM) all five tools, with or without `/N`, set the cartridge
 slot clock to 3.58 MHz and raise the CPU to 8.06 MHz (MUC2MUB while compiling,
 MUCEDIT while the editor runs), restoring the original speed and slot clock at
-exit, after an error or on abort.
+exit, after an error or on abort. Starting in standard or Turbo Pana mode can change the saved custom speed to level 7.
 
-Native songs use MUCOMSX-specific `msPb0100` magic with a `.MUB` extension.
+The basic MSX-MUSIC and built-in PSG profile uses MUCOMSX-specific `msPb0100` magic with a `.MUB` extension.
 Ordinary MUB8/muPb and their OPNA interpretation remain unchanged. Other MUB
 players must not be assumed to support this new profile.
 The toolchain's VGM output was removed on 2026-10-30; save a .vgm from MUCPlayground if you need one.
@@ -86,9 +90,9 @@ Notes, rests, lengths, octaves, volume, gates, ties, repeats, macros and softwar
 
 SCC+ has five independent waveforms. Ordinary SCC plays five pitches but **SCCD/SCCE share waveform RAM**: the last waveform write affects both. Use SCC+ for five different simultaneous waveforms.
 
-Supported paths are MUC2MUB conversion; MUCPLAY/MUCEDIT compilation, playback and MUB export; and MUBPLAY playback. Wave samples are embedded in MUB. Inline definitions below remove the need for DAT during recompilation as well as playback.
+Supported paths are MUC2MUB conversion; MUCPLAY/MUCEDIT/MUCVIEW compilation, playback and MUB export; and MUBPLAY playback. Wave samples are embedded in MUB. Inline definitions below remove the need for DAT during recompilation as well as playback.
 
-Dedicated SCC scores produce **msPb0102** MUB files. Install the current four COM files together. Do not assume compatibility with older msPb0100/0101 players or external players not updated for this profile. Existing scores retain their formats.
+Dedicated SCC scores produce **msPb0102** MUB files. Install the matching COM and MXR files together. Do not assume compatibility with older msPb0100/0101 players or external players not updated for this profile. Existing scores retain their formats.
 
 Limits remain a 512KiB minimum mapper, 65,536-byte MUC input, 60,000-byte MUCEDIT documents and 98,304-byte music DATA. The SCWD waveform cache is allocated separately when needed and does not share the 16KiB extension-code bank. SCC page state adds one 16KiB bank to the existing native group; available memory also depends on DOS and resident software. Release other sessions if memory is insufficient.
 

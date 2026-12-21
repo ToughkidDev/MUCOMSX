@@ -1,8 +1,12 @@
 # MUCOMSX mucomDotNET extension reference
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+
+Each song can use up to 96 distinct FM voices. `@255` in an FM part gives error 1. Recompile scores that combine shuffle `s` with `&`, `^` or braced portamento. For example, `C96 l16 s1 {f8g} d+` lasts 13 and 5 ticks respectively.
+
 > A–K’s 110-page descriptions concern OPNA parts. See [MSX targets](MSX_TARGETS.en.md) for native parts, msPb formats and native page limits.
 
-Updated 2026-10-13. This guide covers the implemented extensions for one MAKOTO YM2608, not every mucomDotNET chip or file layout. See [updates and compatibility](RELEASE_NOTES.md). The detailed Korean guide contains additional explanations: [한국어](MUCOMDOTNET_EXTENSIONS.md).
+This guide covers the implemented extensions for one MAKOTO YM2608, not every mucomDotNET chip or file layout. See [updates and compatibility](RELEASE_NOTES.md). The detailed Korean guide contains additional explanations: [한국어](MUCOMDOTNET_EXTENSIONS.md).
 
 See the [update and compatibility guide](RELEASE_UPDATE_261013.en.md). This version supports MSX-MUSIC/PSG, playback acceleration with /N, SCC/SCC+ SSG and PCMInvert. Older MUB players may not support msPb0101.
 
@@ -61,7 +65,7 @@ For example, **100 *1 **0 *1 calls defined macro 101 and then macro 1. This shif
 | vm3 vN4,N3,N2,N1 | Carrier volumes in operator order 4,3,2,1; each 0–127 |
 | KDd1,d2,d3,d4 | Key-on delays in ticks, operator order 1,2,3,4 |
 | MTmask,baseTL | Apply LFO to FM TL; mask 0–15, TL 0–127 |
-| @start,end,speed[,reset] | FM voice morphing; voices 0–255, speed 1–255 ticks, reset 0/1, default 1 |
+| @start,end,speed[,reset] | FM voice morphing, voices 0–254, speed 1–255 ticks, reset 0/1, default 1 |
 
 vm3 accepts two or three operands as well as one or four. Omitted trailing operands use the reference sentinel, not zero fill or copies of the first value. Give all four for explicit control. #CarrierCorrection Yes/No controls original carrier TL correction; V and relative volume also affect the result.
 

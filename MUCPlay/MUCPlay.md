@@ -1,14 +1,20 @@
 # MUCPLAY 사용자 설명서
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+
+[한국어](MUCPlay.md) · [English](MUCPlayE.md) · [日本語](MUCPlayJ.md)
+
 MSX PSG `MSXD/E/F`, SCC+ `SCCA..E`와 OPLL `MSXA/B/C/H/I/J`·리듬 `MSXG`는 OPNA 행과 함께 사용합니다. 전역 모드 태그는 없습니다. [MSX MML](../docs/MSX_MML_KO.TXT), [새 엔벌로프·디튠](../docs/MSX_STAGE1.TXT), [OPLL 명령](../docs/OPLL_NATIVE.TXT)을 참고하세요.
 
 `MUCPLAY.COM`과 **같은 빌드의 `MUCPLAY.MXR`**을 현재 DOS 폴더 또는 `PATH`에 함께 설치하고 교체하세요. 모듈은 실행을 시작할 때 읽으며 연주 틱 중에는 디스크에서 코드를 읽지 않습니다. 이전 PMC/PNC/EXP 파일은 사용하지 않습니다. 실행 코드 뱅크와 SCC 음색 캐시는 분리하며, 컴파일 음악 DATA의 상한은 **96KiB(98,304바이트)**입니다.
 
 ## 업데이트 안내
 
-**MucoMSX v1.5-Stable(2026-11 업데이트, v1.0-Stable 이후)**의 전체 변경과 알려진 제한은 [변경 내역](../shared/docs/RELEASE_NOTES.md)에 있습니다. MSX 칩 확장 명령은 [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)을 보세요. 아래 첫 문단은 2026-10-13 업데이트 안내입니다.
+음원 칩을 찾지 못하면 경고를 표시하고 사용 가능한 파트의 연주를 계속합니다. 첫 음이 나오기 전 `Buffer`가 표시되는 동안에도 Esc 또는 Space로 취소할 수 있습니다.
 
-[최신 릴리즈 안내](../shared/docs/RELEASE_UPDATE_261013.md)에 SCC/SCC+ SSG 확장·PCMInvert·컴파일 최적화와 세션 리듬 마스크 복원 수정을 정리했습니다. 기존 세션은 교체 전 `/RELEASE`로 정리하고 네 COM을 함께 교체하세요. 사용자 음색 DAT는 기본 프리셋으로 덮어쓰지 마세요. 결함으로 음악 DATA가 빠진 MUB는 다시 컴파일해야 합니다. MSX-MUSIC/PSG·연주 자동 가속은 공개 v0.81에도 이미 포함되어 있습니다.
+[변경 내역](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)
+
+[최신 릴리즈 안내](../shared/docs/RELEASE_UPDATE_261013.md)에 SCC/SCC+ SSG 확장·PCMInvert·컴파일 최적화와 세션 리듬 마스크 복원 수정을 정리했습니다. 기존 세션은 교체 전 `/RELEASE`로 정리하고 다섯 COM과 세 MXR을 함께 교체하세요. 사용자 음색 DAT는 기본 프리셋으로 덮어쓰지 마세요. 결함으로 음악 DATA가 빠진 MUB는 다시 컴파일해야 합니다. MSX-MUSIC/PSG·연주 자동 가속은 공개 v0.81에도 이미 포함되어 있습니다.
 
 ### 2026-11: MUCVOICE 제거 — 음색·PCM 편집은 MUCPlayground로
 
@@ -16,7 +22,7 @@ MSX PSG `MSXD/E/F`, SCC+ `SCCA..E`와 OPLL `MSXA/B/C/H/I/J`·리듬 `MSXG`는 OP
 
 ### 2026-11-15: MSX1 지원·40컬럼 메시지·MUCOMSXE
 
-- MUCPLAY는 MSX1에서도 동작합니다(MSX-DOS2 또는 Nextor와 512KiB 이상 매퍼 필요). 60Hz MSX1에서 SCC를 쓰는 곡이 "An exception occurred."로 바로 끝나던 문제를 고쳤습니다. MSX1에서는 미리 계산 없이 직접 출력 방식으로 연주합니다. 툴체인 중 MUCEDIT만 80컬럼 화면이 필요해 MSX2 이상에서 동작합니다.
+- MSX1 이상에서 MSX-DOS2 또는 Nextor와 512KiB 이상의 매퍼 RAM을 사용하세요.
 - DOS 프롬프트에 나오는 메시지를 MSX1의 40컬럼 화면에서도 줄이 넘치지 않도록 한 줄 36자 이하로 다듬었습니다. 그래서 일부 오류·경고 문구와 줄바꿈이 이전 판과 다릅니다. 이 설명서의 예시도 새 문구로 바꿨습니다.
 - MM(Multi Mente) 같은 파일 관리자용 실행기 `MUCOMSXE.COM`이 들어갔습니다. 2026-11-18부터는 MUCPLAY를 MM에서 바로 실행할 수 있어 MUCOMSXE가 필요하지 않으며, 2026-11-19에 패키지에서 뺐습니다(아래 항목).
 
@@ -29,11 +35,11 @@ MSX PSG `MSXD/E/F`, SCC+ `SCCA..E`와 OPLL `MSXA/B/C/H/I/J`·리듬 `MSXG`는 OP
 - **MM에서 바로 실행:** MM의 `MMRET.DAT`에 `.MUC<탭>MUCPLAY $C` 줄을 넣으면 MUC에서 RETURN으로 바로 컴파일·연주하고, 끝나면 MM으로 돌아옵니다. `MUCOMSXE.COM`은 필요하지 않아 2026-11-19에 패키지에서 뺐습니다. `MMRET.DAT`에 MUCOMSXE를 적어 두었다면 이 줄로 바꾸세요. 컴파일 오류 등으로 끝났을 때는 문구를 읽을 수 있게 `Press any key to return.`에서 키를 기다립니다.
 - **MSX1 빠르기·512KiB 매퍼:** 일부 60Hz MSX1(예: Sony HB-10)에서 약 20% 빠르게 연주되던 문제와, 512KiB 매퍼에서 MUCEDIT 세션 뒤 "Not enough mapper memory to start."로 시작하지 못하던 문제를 고쳤습니다.
 
-### 2026-11-21: MSX1의 빠르기·Makoto 필수·`/L` 반복 횟수
+### 2026-11-21 · MSX1의 박자와 `/L` 반복 횟수
 
-- **MSX1의 빠르기:** MSX1에서 초당 60틱(50Hz 기종은 50틱)보다 빠른 곡이 느리게 연주되던 문제를 고쳤습니다. 이전 판은 MSX1에서 화면 주사(VBlank)마다 한 틱씩만 연주해, 템포가 빠른 곡은 길게 늘어졌습니다. 이제 MSX1에서는 Makoto(YM2608)의 내부 타이머(Timer B)로 박자를 맞춥니다. 50Hz 기종과 60Hz 기종의 빠르기도 같아집니다. MSX2 이상과 turbo R의 동작은 바뀌지 않았습니다.
-- **Makoto 필수:** MucoMSX는 Makoto(YM2608) 카트리지를 기본 사양으로 합니다. MUCPLAY는 Makoto가 없으면 `ERROR: YM2608 (Makoto) not detected.`를 표시하고 끝납니다. PSG·SCC·OPLL만 쓰는 곡도 마찬가지입니다.
-- MSX1은 미리 계산 없이 직접 출력하므로, 3.58MHz로 계산이 벅찬 곡은 조금 늘어질 수 있습니다.
+- MSX1에서는 Makoto가 있으면 Timer B를 사용하고, 감지하지 못하면 화면의 수직 귀선 신호(VBlank)로 박자를 맞춥니다. 이때 빠른 음표가 한 화면 주기에 몰릴 수 있습니다.
+- 음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다.
+- 일반 Z80에서 부하가 큰 구간은 늦어질 수 있습니다.
 - **`/L` 반복 횟수:** 파트마다 반복 길이나 반복 시작점이 다른 곡에서 `/L<n>`이 일찍 끝나던 문제를 고쳤습니다. 이전 판은 반복점이 있는 첫 파트만 세었습니다. 이제 반복하는 파트가 모두 한 번씩 되돌아갔을 때를 한 번으로 셉니다. 모든 파트가 함께 반복하는 곡은 이전과 같은 시점에 끝납니다.
 
 ### 2026-11-27: 곡 사이에 남던 PSG 음
@@ -87,6 +93,8 @@ MUCPLAY는 MUCOM88의 음악 소스인 MUC 파일을 MSX에서 컴파일하고 �
 | `MUC2MUB.COM` | MUC를 MUB 파일로 변환하는 별도 컴파일러입니다. |
 
 MUCPLAY에는 필요한 컴파일러가 포함되어 있습니다. 일반적인 실행을 위해 `MUC2MUB.COM`을 따로 실행하거나 같은 폴더에 둘 필요는 없습니다.
+
+**셔플과 포르타멘토** `s`는 일반 음표 외에 `&`로 이은 같은 음, `^`로 연장한 길이, 중괄호 포르타멘토에도 적용됩니다. 중괄호에서는 최종 길이에 한 번만 적용하며 쉼표는 셔플 순서를 바꾸지 않습니다. `C96 l16 s1 {f8g} d+`의 길이는 차례로 13틱, 5틱입니다. 조정한 길이가 1~255틱을 벗어나면 오류 1(`Invalid parameter`)이므로 셔플 폭을 줄이거나 음 길이를 바꾸세요. `c {f8f+}& f`에서 마지막 `f`의 길이는 슬라이드 음에 더해집니다. 이 구문을 사용한 이전 MUB는 원본 MUC를 다시 컴파일해 주세요.
 
 ### 필요한 부분부터 찾아보기
 
@@ -152,14 +160,20 @@ MUCPLAY /RELEASE
 - MSX1 이상 기종
 - MSX-DOS 2(2.20에서 확인) 또는 Nextor
 - 프로그램과 컴파일 작업에 사용할 여유 메모리 매퍼 RAM
-- Makoto(YM2608) 카트리지 (연주에 필수. 없으면 `ERROR: YM2608 (Makoto) not detected.`를 표시하고 끝납니다)
-- `MUCPLAY.COM`
+- Makoto(YM2608)는 OPNA의 FM·SSG·리듬·ADPCM을 들을 때 사용합니다. 내장 PSG만 쓰는 곡은 Makoto 없이도 들을 수 있습니다.
+- `MUCPLAY.COM`과 `MUCPLAY.MXR`
 - 연주할 MUC와 그 곡이 사용하는 음색·PCM 파일
 - 출력 파일(`/MUB`로 내보내는 MUB)을 기록할 수 있는 디스크 공간
 
 처음 환경을 구성한다면 512KB 이상의 매퍼 RAM을 갖춘 구성을 기준으로 준비하는 편이 좋습니다. 설치된 RAM 용량과 실제 사용 가능한 여유 메모리는 다릅니다. 다른 프로그램이나 유지 중인 세션도 메모리를 사용합니다.
 
 내장 매퍼와 외장 매퍼가 함께 있으면 시작할 때 빈 메모리가 더 많은 매퍼를 골라 작업에 씁니다. 두 매퍼를 합쳐 쓰지는 않으며, 구성에 따라 DOS가 쓰는 매퍼만 사용할 수도 있습니다. 지원 Panasonic 기종은 연주할 때 고속 Z80(5.37MHz), turbo R은 R800으로 자동 가속합니다. One Chip MSX(OCM)에서는 `/N`과 관계없이 카트리지 슬롯 클럭을 3.58MHz로 맞춘 뒤 CPU를 8.06MHz로 올립니다. 종료하면 모두 원래 속도로 되돌립니다. `/N`을 붙이면 Panasonic·turbo R 자동 가속을 하지 않습니다.
+
+**OCM에서 사용자 지정 속도를 쓰는 경우** 표준 모드나 Turbo Pana 모드에서 프로그램을 실행하면 종료 시 현재 속도와 슬롯 클럭은 복원되지만, 저장해 둔 사용자 지정 1~6단계가 7단계(8.06MHz)로 바뀔 수 있습니다. 다음에 사용자 지정 모드로 전환하기 전에 원래 단계를 다시 선택하세요.
+
+MUCPLAY와 MUBPLAY는 연주 시작 시 Makoto가 감지되지 않으면 `Makoto (OPNA) not detected.`를 표시합니다. 악보가 OPLL이나 SCC를 처음 요청할 때 해당 칩을 찾지 못하면 `MSX-MUSIC (OPLL) not detected.` 또는 `SCC/SCC+ not detected.`를 표시합니다. 한 곡에서 두 가지 이상의 경고가 나올 수 있습니다.
+
+음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다. 감지하지 못한 칩에는 연주 데이터를 쓰지 않으며 곡 도중에 다시 탐색하지 않습니다. 카트리지를 바꾸려면 전원을 끄세요. 구성을 확인한 뒤 프로그램을 다시 실행하세요. 악보 오류나 손상된 파일은 여전히 연주를 막을 수 있습니다.
 
 YM2610B/Neotron-B용 프로그램은 별도 대상입니다. 파일명이 비슷하더라도 이 설명서의 Makoto용 실행 파일과 혼동하지 말아 주세요.
 
@@ -170,6 +184,7 @@ YM2610B/Neotron-B용 프로그램은 별도 대상입니다. 파일명이 비슷
 ```text
 ALBUM\
     MUCPLAY.COM
+    MUCPLAY.MXR
     SONG.MUC
     VOICE.DAT
     PCM.BIN
@@ -177,7 +192,7 @@ ALBUM\
 
 여기서 `VOICE.DAT`와 `PCM.BIN`은 배치 예시입니다. 앨범에서 실제로 사용하는 이름을 유지하세요. 이름만 예제처럼 바꾸면 곡이 필요한 파일을 찾지 못할 수 있습니다. 외부 음색이나 PCM을 쓰지 않는 곡에는 해당 파일이 필요하지 않을 수도 있습니다.
 
-`MUCPLAY.COM`을 DOS의 검색 경로에 두고 사용해도 됩니다. 프로그램을 찾는 경로와 곡의 동반 파일을 찾는 작업 디렉터리는 별개이므로, 곡이 있는 디렉터리로 이동해서 실행하는 방식을 권합니다.
+`MUCPLAY.COM`과 `MUCPLAY.MXR`을 DOS의 검색 경로에 두고 사용해도 됩니다. 프로그램을 찾는 경로와 곡의 동반 파일을 찾는 작업 디렉터리는 별개이므로, 곡이 있는 디렉터리로 이동해서 실행하는 방식을 권합니다.
 
 ### 파일명과 경로
 
@@ -234,11 +249,13 @@ Press any key to stop.
 ```
 
 - `PCM nn%`: PCM을 Makoto로 전송하는 과정입니다. PCM을 쓰는 곡에서만 나옵니다.
-- `Buffer nn%`: 바로 아래에서 설명하는, 곡의 앞부분을 미리 계산해 두는 과정입니다. 미리 계산하지 않고 연주하는 경우(MSX1, 빈 세그먼트가 없을 때)에는 나오지 않습니다.
+- `Buffer nn%`는 연주할 내용을 미리 계산해 출력 큐를 채우는 진행률입니다. 직접 출력으로 시작하면 표시되지 않습니다.
 
-멈추려면 `Press any key to stop.`이 나온 뒤에 누르세요. 그 전에 누른 키는 버리거나(컴파일·PCM 전송 중), 연주가 시작되자마자 중단으로 처리합니다(`Buffer` 표시 중).
+`Buffer`가 표시되는 동안 Esc나 스페이스처럼 문자를 입력하는 키를 누르면 첫 음을 내기 전에 준비를 중단합니다. 이 키는 DOS에 남지 않습니다. 연주가 시작되면 `Press any key to stop.` 안내대로 같은 방법으로 멈출 수 있습니다.
 
-MSX2 이상과 turbo R에서는 연주를 시작하기 전에 곡의 앞부분을 미리 계산해 메모리 세그먼트 하나(16KB)에 채워 둡니다. 그래서 곡 정보가 나온 뒤 소리가 나기까지 잠깐 걸릴 수 있습니다. 연주 중에도 계속 미리 계산해 두므로 디스크나 화면 처리가 잠깐 몰려도 소리가 밀리지 않습니다. 미리 계산이 연주를 따라가지 못하면 직접 출력 방식으로 바꿔 계속 연주합니다. 빈 세그먼트가 없으면 처음부터 직접 출력 방식으로 연주합니다. MSX1은 VDP에 라인 인터럽트가 없어 미리 계산하지 않고 처음부터 직접 출력 방식으로 연주합니다.
+빈 매퍼 세그먼트 하나(16KiB)를 사용할 수 있으면 연주 시작 전에 곡의 앞부분을 미리 계산해 출력 큐를 채울 수 있습니다. 첫 음이 나오기까지 잠시 걸릴 수 있습니다. 큐를 쓸 수 없으면 직접 출력합니다. MSX1에서는 Makoto가 있으면 Timer B를 사용하고, 감지하지 못하면 화면의 수직 귀선 신호(VBlank)로 박자를 맞춥니다. 이때 빠른 음표가 한 화면 주기에 몰릴 수 있습니다. 일반 Z80에서 부하가 큰 구간은 늦어질 수 있습니다.
+
+**DOS 종료 코드** 연주가 끝나거나 키로 멈추면 0입니다. 파일을 열 수 없거나 재생에 필요한 데이터를 읽지 못해 시작에 실패하면 1입니다. MUCEDIT·MUCVIEW에서 호출한 MUCPLAY는 작업 후 편집기나 뷰어로 돌아갑니다.
 
 ### 이미 MUB 파일을 가지고 있다면
 
@@ -404,6 +421,8 @@ MUCPLAY /MUB SONG.MUB /P
 `/P` 없이 저장한 MUB에는 PCM이 없습니다. 그 MUB를 연주할 때는 MUBPLAY·MUBScope가 MUB와 같은 폴더에서 `#pcm` 파일을 찾아 읽으므로 PCM 파일을 MUB와 함께 두세요. 한 파일로 배포하려면 `/P`로 저장하고, 저장이 끝날 때까지 앨범의 PCM 파일을 원래 위치에 두세요. `/P`로 저장한 MUB는 MUC2MUB `/P`의 결과와 같습니다.
 
 ### 저장 후 확인하기
+
+MUCPLAY `/MUB`는 MUC2MUB와 같은 절차로 저장합니다. `Cannot close output file`은 임시 파일을 닫지 못했다는 뜻입니다. `Cannot rename output file`은 백업 또는 최종 이름으로 변경하지 못한 경우입니다. `Cannot delete backup file`이 표시되면 새 MUB는 이미 최종 이름으로 저장됐습니다. 세 오류 중 하나가 발생하면 MUC2MUB와 MUCPLAY `/MUB`는 모두 DOS 종료 코드 1을 반환합니다. 재시도 전에 MUB와 남은 `M2MTEMP.$$$`·`M2MBACK.$$$`를 별도로 보관하세요. Sunrise IDE에서 배치로 내보낼 때는 Nextor 2.1.4 커널을 권장합니다. 2.0.1에서는 배치를 종료한 뒤 DOS 프롬프트에서 직접 실행하세요.
 
 ```text
 DIR SONG.MUB
@@ -673,7 +692,7 @@ MUCPLAY /RELEASE
 
 ## MSX-MUSIC·내부 PSG 확장
 
-최신 통합 빌드는 MSX 접두어 파트와 전용 msPb 출력, CPU 자동 가속을 지원합니다(Panasonic MSX2+ 5.37MHz, turbo R R800, One Chip MSX 8.06MHz. 2026-11-20부터 연주뿐 아니라 적재·컴파일을 포함해 실행하는 동안 내내 적용하고 끝나면 되돌립니다. `/N`으로 끕니다). 기존 파트는 OPNA로 유지됩니다. 사용 조건·용량·근사 변환의 제한은 새 안내를 우선 확인해 주세요.
+기존 OPNA 파트와 MSX 접두어 파트를 함께 쓸 수 있으며, MSX 확장을 포함한 곡은 msPb로 출력할 수 있습니다. 지원하는 Panasonic MSX2+는 5.37MHz, turbo R은 R800으로 전환합니다. One Chip MSX에서는 CPU를 8.06MHz로, 카트리지 슬롯을 3.58MHz로 설정합니다. `/N`은 Panasonic과 turbo R의 자동 전환만 끕니다.
 
 [MSX target guide](../shared/docs/MSX_TARGETS.md)
 
@@ -685,7 +704,7 @@ MUCPLAY /RELEASE
 
 예: `SCCA @0 o4 v15 l8 cdefgab>c`
 
-MUB에는 파형이 포함되어 재생 시 DAT가 필요 없습니다. MUCEDIT에서 컴파일·연주·MUB 내보내기를 그대로 사용할 수 있습니다. 새 `msPb0102` 형식이므로 최신 MUC2MUB/MUCPLAY/MUCEDIT/MUBPLAY를 함께 설치하세요. 일반 SCC에서는 4·5번 파형이 공유되며, 다섯 독립 파형에는 SCC+가 필요합니다. `#SSGExtend On` 및 raw SCC와는 혼합하지 마세요. 512KiB 매퍼, MUCEDIT 60,000바이트, 음악 DATA 96KiB 한도는 유지됩니다. 자세한 명령과 파일 규격은 공통 MSX_TARGETS 안내의 SCC 전용 5채널 항목에 있습니다.
+MUB에는 파형이 포함되어 재생 시 DAT가 필요 없습니다. MUCEDIT와 MUCVIEW에서도 컴파일·연주·MUB 내보내기를 사용할 수 있습니다. `msPb0102`를 사용하려면 같은 배포본의 COM과 MXR을 함께 설치하세요. 일반 SCC에서는 4·5번 파형이 공유되며, 다섯 독립 파형에는 SCC+가 필요합니다. `#SSGExtend On` 및 raw SCC와는 혼합하지 마세요. 512KiB 매퍼, MUCEDIT 60,000바이트, 음악 DATA 96KiB 한도는 유지됩니다. 자세한 명령과 파일 규격은 공통 MSX_TARGETS 안내의 SCC 전용 5채널 항목에 있습니다.
 
 
 ## MUC 안에 SCC 파형 직접 정의

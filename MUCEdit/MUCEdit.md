@@ -1,10 +1,16 @@
 # MUCEdit 사용설명서
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+
+[한국어](MUCEdit.md) · [English](MUCEditE.md) · [日本語](MUCEditJ.md)
+
 ## 업데이트 안내
 
-**MucoMSX v1.5-Stable(2026-11 업데이트, v1.0-Stable 이후)**의 전체 변경과 알려진 제한은 [변경 내역](../shared/docs/RELEASE_NOTES.md)에 있습니다. MSX 칩 확장 명령은 [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)을 보세요. 아래 첫 문단은 2026-10-13 업데이트 안내입니다.
+MUCEDIT 본체는 이전 버전과 같습니다. MSX2 이상에서 컴파일·연주·MUB 내보내기에 v1.6의 수정 사항을 적용하려면 `MUCPLAY.COM`과 `MUCPLAY.MXR`을 함께 교체하세요.
 
-편집 한계는 줄바꿈 정규화 후 60,000바이트로 유지합니다. 최신 MUCPLAY와 함께 사용하면 SCC/SCC+ SSG 확장·PCMInvert·컴파일 최적화·세션 리듬 마스크 수정이 적용됩니다. [릴리즈 변경과 교체 순서](../shared/docs/RELEASE_UPDATE_261013.md)를 읽고 정상 종료 후 네 COM을 함께 교체하세요. 이전 툴체인 ZIP에 있던 MUCVOICE는 이번 버전에서 빠졌으며, 음색·PCM 편집은 아래처럼 MUCPlayground에서 합니다.
+[변경 내역](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)
+
+편집 한계는 줄바꿈 정규화 후 60,000바이트로 유지합니다. 최신 MUCPLAY와 함께 사용하면 SCC/SCC+ SSG 확장·PCMInvert·컴파일 최적화·세션 리듬 마스크 수정이 적용됩니다. [릴리즈 변경과 교체 순서](../shared/docs/RELEASE_UPDATE_261013.md)를 읽고 정상 종료 후 다섯 COM과 세 MXR을 함께 교체하세요. 이전 툴체인 ZIP에 있던 MUCVOICE는 이번 버전에서 빠졌으며, 음색·PCM 편집은 아래처럼 MUCPlayground에서 합니다.
 
 ### 2026-11: MUCVOICE 제거 — 음색·PCM 편집은 MUCPlayground로
 
@@ -87,12 +93,12 @@ MUCEdit은 MSX에서 MUCOM88의 MUC 파일을 직접 열고 편집하기 위한 
 | 구성 요소 | 하는 일 |
 |---|---|
 | `MUCEDIT.COM` | MUC 텍스트 편집, 파일 입출력, 블록 선택, 검색, Undo/Redo, 명령 메뉴 |
-| `MUCPLAY.COM` | MUC 적재와 컴파일, 연주, MUB 출력, 컴파일 결과와 오류 표시 |
-| `MUBPLAY.COM` | 컴파일이 끝난 `.MUB` 파일을 독립적으로 연주하는 플레이어. Makoto(YM2608)용 |
+| `MUCPLAY.COM`과 `MUCPLAY.MXR` | MUC 적재와 컴파일, 연주, MUB 출력, 컴파일 결과와 오류 표시 |
+| `MUBPLAY.COM` | 컴파일된 `.MUB`를 연주하는 독립 실행형 플레이어 |
 | `.MUC` | 사람이 읽고 고칠 수 있는 곡의 소스 텍스트. DOS에서 `MUCPLAY SONG.MUC`로 직접 재생 가능하며, 내부에서 컴파일한 뒤 연주합니다. |
 | `.MUB` | 컴파일된 곡 데이터. 필요에 따라 음색·태그·PCM을 포함하며, DOS에서 `MUBPLAY SONG.MUB`로 직접 재생할 수 있습니다. |
 
-위 명령의 `SONG.MUC`와 `SONG.MUB`는 예시입니다. 실제로 듣고 싶은 파일명으로 바꾸어 입력해 주세요. 각 플레이어와 해당 곡의 음원 칩을 지원하는 실행 환경이 필요합니다.
+위 명령의 `SONG.MUC`와 `SONG.MUB`를 실제 파일 이름으로 바꾸세요.
 
 MUCEdit만 있어도 텍스트를 편집하고 저장할 수 있습니다. F1 메뉴의 컴파일·연주·내보내기를 사용하려면 호환되는 MUCPLAY가 함께 있어야 합니다. 이 작업을 위해 별도의 `MUC2MUB.COM`을 실행할 필요는 없습니다. 컴파일러는 MUCPLAY에 포함되어 있습니다.
 
@@ -108,11 +114,15 @@ MUCEdit은 Windows용 VS Code 자체를 MSX로 옮긴 프로그램은 아닙니�
 - 80컬럼 텍스트 화면을 사용할 수 있는 MSX2 이상 환경
 - MSX-DOS 2(2.20에서 확인) 또는 Nextor와 최소 512 KiB 메모리 매퍼. 실제로 할당 가능한 여유 세그먼트가 필요합니다 (MegaFlashROM SCC+ SD, Carnivore2 등).
 - 읽고 쓸 수 있는 디스크 또는 저장장치
-- 연주할 경우 MUCPLAY가 지원하는 음원 장치 (Makoto YM2608 )
+- Makoto(YM2608)는 OPNA의 FM·SSG·리듬·ADPCM을 들을 때 사용합니다. 내장 PSG만 쓰는 곡은 Makoto 없이도 들을 수 있습니다.
 
 512KiB 이상 매퍼와 실제로 할당 가능한 여유 세그먼트가 필요합니다. DOS·상주 프로그램·유지 중인 곡 세션도 메모리를 사용합니다.
 
 내장 매퍼와 외장 매퍼가 함께 있으면 시작할 때 빈 메모리가 더 많은 매퍼를 골라 작업에 씁니다. 두 매퍼를 합쳐 쓰지는 않으며, 구성에 따라 DOS가 쓰는 매퍼만 사용할 수도 있습니다. One Chip MSX에서는 편집기를 시작할 때 카트리지 슬롯을 3.58MHz로 맞추고 CPU를 8.06MHz로 올리며, 종료할 때와 MUCPLAY로 넘어가기 직전에 원래 속도로 되돌립니다.
+
+**OCM에서 사용자 지정 속도를 쓰는 경우** 표준 모드나 Turbo Pana 모드에서 프로그램을 실행하면 종료 시 현재 속도와 슬롯 클럭은 복원되지만, 저장해 둔 사용자 지정 1~6단계가 7단계(8.06MHz)로 바뀔 수 있습니다. 다음에 사용자 지정 모드로 전환하기 전에 원래 단계를 다시 선택하세요.
+
+음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다. MUCPLAY와 MUBPLAY는 연주 시작 시 Makoto가 감지되지 않으면 `Makoto (OPNA) not detected.`를 표시합니다. 악보가 OPLL이나 SCC를 처음 요청할 때 해당 칩을 찾지 못하면 `MSX-MUSIC (OPLL) not detected.` 또는 `SCC/SCC+ not detected.`를 표시합니다. 한 곡에서 두 가지 이상의 경고가 나올 수 있습니다.
 
 ### 2.2 파일은 우선 같은 디렉터리에 모아 주세요
 
@@ -124,6 +134,7 @@ MUCEdit은 Windows용 VS Code 자체를 MSX로 옮긴 프로그램은 아닙니�
 SONG/
   MUCEDIT.COM
   MUCPLAY.COM
+  MUCPLAY.MXR
   SONG01.MUC
   SONG02.MUC
   VOICE.DAT
@@ -147,7 +158,7 @@ SONG/
 - **컴파일할 때는 현재 작업 폴더의 파일명만 사용합니다. 드라이브·디렉터리 경로와 공백은 허용하지 않으며, 24바이트 이름 제한도 적용됩니다.**
 - `#voice`와 `#pcm`에는 8.3 형식의 파일 이름만 쓸 수 있습니다(이름 8자, 확장자 3자까지). 더 긴 이름은 컴파일할 때 오류 21(`Name not 8.3`)이 됩니다. 이름이 긴 파일은 파일 이름을 8.3으로 바꾸고 태그도 같이 고치세요.
 - 파일 목록창에서 다른 경로를 입력해도 DOS의 현재 디렉터리가 바뀌지는 않습니다.
-- 다른 폴더의 MUC를 경로로 열어 편집할 수는 있지만, 잘못된 음색·PCM 파일을 참조하지 않도록 컴파일은 거부합니다. 곡 폴더로 `CD`한 뒤 파일명만으로 다시 열어 주세요. 같은 폴더에 해당 곡의 음색·PCM 파일과 `MUCPLAY.COM`, `MUCEDIT.COM`을 준비합니다.
+- 다른 폴더의 MUC를 경로로 열어 편집할 수는 있지만, 잘못된 음색·PCM 파일을 참조하지 않도록 컴파일은 거부합니다. 곡 폴더로 `CD`한 뒤 파일명만으로 다시 열어 주세요. 같은 폴더에 해당 곡의 음색·PCM 파일과 `MUCPLAY.COM`과 `MUCPLAY.MXR`, `MUCEDIT.COM`을 준비합니다.
 
 ### 2.4 디스크는 쓰기 가능해야 합니다
 
@@ -784,6 +795,8 @@ D o4 l4 {c>c}4 d4
 
 길이는 `{c>c}4` 또는 `{c4>c}`처럼 한 곳에만 지정합니다. `{c>c}4.`는 점음표, `{c>c}%48`은 48클록입니다. 양쪽에 길이를 중복 지정한 `{c4>c}8`은 오류입니다. 반복 뒤의 타이·길이 연장도 사용할 수 있습니다: `[c%7]4 &c%50`, `[c%7]4 ^%50`. 이전 버전에서 이 구문으로 만든 MUB는 원본 MUC를 다시 컴파일해 주세요.
 
+**셔플과 포르타멘토** `s`는 일반 음표 외에 `&`로 이은 같은 음, `^`로 연장한 길이, 중괄호 포르타멘토에도 적용됩니다. 중괄호에서는 최종 길이에 한 번만 적용하며 쉼표는 셔플 순서를 바꾸지 않습니다. `C96 l16 s1 {f8g} d+`의 길이는 차례로 13틱, 5틱입니다. 조정한 길이가 1~255틱을 벗어나면 오류 1(`Invalid parameter`)이므로 셔플 폭을 줄이거나 음 길이를 바꾸세요. `c {f8f+}& f`에서 마지막 `f`의 길이는 슬라이드 음에 더해집니다. 이 구문을 사용한 이전 MUB는 원본 MUC를 다시 컴파일해 주세요.
+
 ### 17.6 고급 명령 빠른 안내
 
 아래는 기존 곡을 읽을 때 자주 만나는 명령들입니다. “이 기호가 대략 무엇을 조절하는가”를 찾기 위한 표이며, 모든 채널에서 같은 인수를 받는다는 뜻은 아닙니다.
@@ -1280,7 +1293,7 @@ MUCEDIT의 편집 한계는 줄바꿈 정규화 후 60,000바이트입니다. �
 
 ## MSX-MUSIC·내부 PSG 확장
 
-최신 통합 빌드는 MSX 접두어 파트와 전용 msPb 출력, CPU 자동 가속을 지원합니다(Panasonic MSX2+ 5.37MHz, turbo R R800, One Chip MSX 8.06MHz. 2026-11-20부터 MUCEDIT도 편집하는 동안 빠른 CPU로 돌고, 종료하거나 MUCPLAY를 부를 때 되돌립니다. 이미 빠른 상태면 그대로 둡니다). 기존 파트는 OPNA로 유지됩니다. 사용 조건·용량·근사 변환의 제한은 새 안내를 우선 확인해 주세요.
+기존 OPNA 파트와 MSX 접두어 파트를 함께 쓸 수 있으며, MSX 확장을 포함한 곡은 msPb로 출력할 수 있습니다. 지원하는 Panasonic MSX2+는 5.37MHz, turbo R은 R800으로 전환합니다. One Chip MSX에서는 CPU를 8.06MHz로, 카트리지 슬롯을 3.58MHz로 설정합니다.
 
 [MSX target guide](../shared/docs/MSX_TARGETS.md)
 
@@ -1292,7 +1305,7 @@ MUCEDIT의 편집 한계는 줄바꿈 정규화 후 60,000바이트입니다. �
 
 예: `SCCA @0 o4 v15 l8 cdefgab>c`
 
-MUB에는 파형이 포함되어 재생 시 DAT가 필요 없습니다. MUCEDIT에서 컴파일·연주·MUB 내보내기를 그대로 사용할 수 있습니다. 새 `msPb0102` 형식이므로 최신 MUC2MUB/MUCPLAY/MUCEDIT/MUBPLAY를 함께 설치하세요. 일반 SCC에서는 4·5번 파형이 공유되며, 다섯 독립 파형에는 SCC+가 필요합니다. `#SSGExtend On` 및 raw SCC와는 혼합하지 마세요. 512KiB 매퍼, MUCEDIT 60,000바이트, 음악 DATA 96KiB 한도는 유지됩니다. 자세한 명령과 파일 규격은 공통 MSX_TARGETS 안내의 SCC 전용 5채널 항목에 있습니다.
+MUB에는 파형이 포함되어 재생 시 DAT가 필요 없습니다. MUCEDIT와 MUCVIEW에서도 컴파일·연주·MUB 내보내기를 사용할 수 있습니다. `msPb0102`를 사용하려면 같은 배포본의 COM과 MXR을 함께 설치하세요. 일반 SCC에서는 4·5번 파형이 공유되며, 다섯 독립 파형에는 SCC+가 필요합니다. `#SSGExtend On` 및 raw SCC와는 혼합하지 마세요. 512KiB 매퍼, MUCEDIT 60,000바이트, 음악 DATA 96KiB 한도는 유지됩니다. 자세한 명령과 파일 규격은 공통 MSX_TARGETS 안내의 SCC 전용 5채널 항목에 있습니다.
 
 
 ## MUC 안에 SCC 파형 직접 정의

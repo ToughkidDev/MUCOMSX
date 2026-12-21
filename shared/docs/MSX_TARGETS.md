@@ -1,5 +1,9 @@
 # MSX-MUSIC·내부 PSG 호환 연주
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+
+PSG·SCC·OPLL 행에서 사용하는 MSX 칩 확장 명령은 패킹 형식 `msPb0103–010A`로 컴파일됩니다. [MSX 칩 확장 명령](../../MucoMSXExtension/readme.ko.md).
+
 MUC2MUB·MUCPLAY·MUBPLAY는 각 COM과 같은 빌드의 `.MXR`을 현재 DOS 폴더 또는 `PATH`에 함께 설치합니다. 모듈은 실행 시작 시 읽으며 연주 틱 중 디스크 코드 로드는 없습니다. 음악 DATA 상한은 96KiB(98,304바이트)입니다.
 
 MSX PSG/SCC+의 짧은 음표·공유 구절·파형 변형·스윕·포락선 문법은 [MSX 제어 안내](SCC_CONTROL.md)와 문서 ZIP의 `docs/MSX_MML_KO.TXT`에 있습니다. 전역 모드 없이 OPNA와 함께 사용합니다.
@@ -75,10 +79,9 @@ OPLL에 없는 RIM은 생략하고 경고합니다. 반복 드럼 트리거와 �
   OPLL 레지스터에 직접 쓰는 문법이 아닙니다.
 - 변환 손실 경고는 종료 시 `MSX mapping: omitted/approximated ...`로 표시합니다.
   이는 무조건 출력하는 안내가 아니라 생략·범위·팬 등 진단 플래그가 있을 때 나옵니다.
-- 현재 네이티브 재생 프로파일은 MAKOTO와 MSX-MUSIC이 있는 환경을 대상으로 합니다.
-  PSG만 사용한 MSX 곡도 MSX-MUSIC 존재 검사를 거칩니다. PSG 단독 무카트리지 플레이어가 아닙니다.
+- 음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다. Makoto(YM2608)는 OPNA의 FM·SSG·리듬·ADPCM을 들을 때 사용합니다. 내장 PSG만 쓰는 곡은 Makoto 없이도 들을 수 있습니다.
 
-## 네 도구의 사용
+## 도구 사용
 
 추가 실행 옵션은 없습니다. MUC 행의 접두어로 자동 구분합니다.
 
@@ -88,20 +91,20 @@ MUCPLAY SONG.MUC
 MUBPLAY SONG.MUB
 ```
 
-MUCEDIT에서는 기존처럼 열기 → 컴파일 → 연주 → MUB 내보내기를 사용합니다.
+MUCEDIT와 MUCVIEW에서는 열기 → 컴파일 → 연주 → MUB 내보내기를 사용합니다.
 MUCEDIT 자체 바이너리는 변경할 필요 없이 E2 연계 규약으로 새 MUCPLAY를 사용합니다.
-혼용을 피하려면 동일 패키지의 네 COM을 함께 설치하십시오.
+혼용을 피하려면 동일 패키지의 COM 5개와 MXR 3개를 함께 설치하십시오.
 
 Panasonic 지원 기종은 연주 시 고속 Z80, turbo R은 R800으로 자동 가속하며
 종료 시 원래 상태로 돌립니다. `/N`은 호출자가 선택한 CPU를 유지합니다.
-컴파일은 자동 CPU 전환 대상이 아닙니다.
-다만 One Chip MSX(OCM)에서는 네 도구 모두 `/N`과 관계없이 카트리지 슬롯 클럭을
+MUC2MUB도 컴파일하는 동안 지원되는 Panasonic MSX2+에서 5.37MHz, turbo R에서 R800을 사용하고 종료 시 원래 속도로 돌아갑니다.
+다만 One Chip MSX(OCM)에서는 다섯 도구 모두 `/N`과 관계없이 카트리지 슬롯 클럭을
 3.58MHz로 맞춘 뒤 CPU를 8.06MHz로 올리고(MUC2MUB는 컴파일 동안, MUCEDIT는
-편집기 실행 동안), 종료·오류·중단 때 원래 속도와 슬롯 클럭으로 되돌립니다.
+편집기 실행 동안), 종료·오류·중단 때 실행 전 활성 속도와 슬롯 클럭으로 되돌립니다. 표준 또는 Turbo Pana 모드에서 시작했다면 저장된 사용자 지정 속도가 7단계로 바뀔 수 있습니다.
 
 ## 파일 형식과 크기
 
-일반 곡의 MUB8/muPb 형식은 유지합니다. `MSX` 파트가 있으면 확장 컨테이너의
+일반 곡의 MUB8/muPb 형식은 유지합니다. MSX-MUSIC·내장 PSG 기본 호환 형식은 확장 컨테이너의
 매직을 `msPb0100`으로 기록합니다. 일반 mucomDotNET `muPb0100`의 두 번째 OPNA를
 임의로 OPLL로 바꾸지 않습니다. 파일 확장자는 계속 `.MUB`입니다.
 이 프로파일은 MUCOMSX 전용이므로 기존 MUCOM88·mucomDotNET·MDPlayer에서
@@ -194,9 +197,9 @@ SCCE @4 o5 v10 l8 rcrc rcrc
 
 SCC+는 다섯 파형이 독립적입니다. 일반 SCC에서도 다섯 음정을 연주하지만 **SCCD/SCCE의 파형 RAM은 공유**하므로 마지막 파형 변경이 두 채널에 적용됩니다. 서로 다른 다섯 음색이 필요하면 SCC+를 사용하세요.
 
-MUC2MUB, MUCPLAY와 MUCEDIT의 컴파일·연주·MUB 출력, MUBPLAY의 MUB 연주에 적용됩니다. MUB에는 실제 파형이 들어가므로 재생 시 DAT가 필요 없습니다. 외부 DAT 대신 아래의 인라인 파형 정의를 사용하면 재컴파일 시에도 DAT가 필요 없습니다.
+MUC2MUB, MUCPLAY·MUCEDIT·MUCVIEW의 컴파일·연주·MUB 출력, MUBPLAY의 MUB 연주에 적용됩니다. MUB에는 실제 파형이 들어가므로 재생 시 DAT가 필요 없습니다. 외부 DAT 대신 아래의 인라인 파형 정의를 사용하면 재컴파일 시에도 DAT가 필요 없습니다.
 
-SCC 전용 악보는 **msPb0102** MUB를 만듭니다. 최신 네 COM을 함께 설치해야 하며, 이전 msPb0100/0101 전용 플레이어나 별도로 갱신되지 않은 외부 플레이어와 호환된다고 가정하지 마세요. 기존 악보의 형식은 유지됩니다.
+SCC 전용 악보는 **msPb0102** MUB를 만듭니다. 같은 배포본의 COM과 MXR을 함께 설치해야 하며, 이전 msPb0100/0101 전용 플레이어나 별도로 갱신되지 않은 외부 플레이어와 호환된다고 가정하지 마세요. 기존 악보의 형식은 유지됩니다.
 
 최소 512KiB 매퍼, MUC 입력 65,536바이트, MUCEDIT 편집 60,000바이트, 음악 DATA 98,304바이트 한도를 유지합니다. SCWD 음색 캐시는 필요한 경우 별도 뱅크를 할당하며, 16KiB 확장 코드 뱅크와 분리합니다. SCC 재생 페이지 상태는 기존 네이티브 그룹에 16KiB 뱅크 하나를 더 사용하며, DOS/다른 상주 프로그램이 차지한 메모리에 따라 여유가 달라집니다. 메모리 부족 시 다른 세션을 해제하세요.
 

@@ -2,6 +2,10 @@
 
 [English](readme.md) · [한국어](readme.ko.md) · **日本語**
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+
+`MSXD`、`MSXE`、`MSXF` は Makoto がなくても内蔵 PSG で鳴ります。曲で使う OPLL や SCC が見つからない場合は警告を表示し、使用できる音源で演奏を続けます。 SCC 専用パートは対応する SCC 音源がない場合は鳴りません。`#SSGExtend On` を使う OPNA の D・E・F パートは、Makoto があれば通常の SSG で演奏します。
+
 **MucoMSXExtension**は、MucoMSXがMUCOM88のMMLに加えたMSXサウンドチップ用のコマンドセットです。対象はPSG（AY-3-8910）、SCC/SCC+、MSX-MUSIC（YM2413/OPLL）とそのドラムです。曲はMUCOM88の文法とOPNAパートをそのまま使い、MSXのパートは専用のチャンネル行（`MSXD`、`SCCA`、`MSXA` …）に、エンベロープ、音程、ゲート、波形、OPLL音色、共有フレーズ、エフェクトプログラムを2文字の`?`コマンドで書きます。
 
 このコマンドを使った曲は、MucoMSXのpacked形式 **msPb0103–010A** にコンパイルされます。同じソースが、MSX実機のMucoMSXツールチェーンとビジュアルプレイヤー、MacのMDPlayer4Mac、ブラウザーのMUCPlaygroundで演奏されます。

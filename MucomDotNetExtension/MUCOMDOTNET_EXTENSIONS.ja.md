@@ -1,8 +1,12 @@
 # MUCOMSX mucomDotNET 拡張コマンドガイド
 
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+
+1 曲で使える FM 音色は最大 96 種類です。FM パートの `@255` はエラー 1 になります。シャッフル `s` と `&`、`^`、中括弧のポルタメントを併用した曲は再コンパイルしてください。例えば `C96 l16 s1 {f8g} d+` の音長は 13 ティックと 5 ティックです。
+
 > A–Kの110ページはOPNAパートの説明です。MSXパート・msPb形式・ネイティブ上限は[MSX出力ガイド](MSX_TARGETS.ja.md)を参照してください。
 
-更新日 2026-10-13。MAKOTO 1台のYM2608向けに実装した機能を説明します。mucomDotNETの全チップ・全形式への対応ではありません。[更新と互換性](RELEASE_NOTES.md)、追加説明のある[韓国語詳細版](MUCOMDOTNET_EXTENSIONS.md)も参照してください。
+MAKOTO 1台のYM2608向けに実装した機能を説明します。mucomDotNETの全チップ・全形式への対応ではありません。[更新と互換性](RELEASE_NOTES.md)、追加説明のある[韓国語詳細版](MUCOMDOTNET_EXTENSIONS.md)も参照してください。
 
 [更新・互換性ガイド](RELEASE_UPDATE_261013.ja.md)も参照してください。MSX-MUSIC/PSG・演奏高速化/N・SCC/SCC+ SSG・PCMInvertに対応します。古いプレイヤーがmsPb0101に対応するとは限りません。
 
@@ -63,7 +67,7 @@ C0–C3に異なるスロットを割り当ててもALG/FB、パン、ハード�
 | vm3 vN4,N3,N2,N1 | キャリア音量、オペレータ4,3,2,1順、各0–127 |
 | KDd1,d2,d3,d4 | オペレータ1,2,3,4順のキーオン遅延、tick |
 | MTmask,baseTL | FM TLへのLFO、mask 0–15、TL 0–127 |
-| @開始,目標,速度[,reset] | 音色モーフ。番号0–255、速度1–255 tick、reset 0/1、省略時1 |
+| @開始,目標,速度[,reset] | 音色モーフ。番号0–254、速度1–255 tick、reset 0/1、省略時1 |
 
 vm3は2個・3個の値も受理します。末尾省略は参照実装の省略値を記録し、ゼロ埋めや先頭値の複製ではありません。明示制御には4個すべてを指定してください。#CarrierCorrection Yes/No、V、相対音量も結果に関係します。
 

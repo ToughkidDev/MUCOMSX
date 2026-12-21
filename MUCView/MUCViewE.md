@@ -2,7 +2,9 @@
 
 A viewer that opens MUC source on the MSX and compiles, plays and exports it to MUB on the spot
 
-As of: 21 November 2026 · MUCVIEW v0.2
+MUCVIEW v0.2 · [MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MucoMSX_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip)
+
+[한국어](MUCView.md) · [English](MUCViewE.md) · [日本語](MUCViewJ.md)
 
 ---
 
@@ -23,9 +25,11 @@ It is handy when you want to
 - MSX2 or later (80-column screen), MSX-DOS 2 or Nextor
 - 4 free memory-mapper segments (64 KiB, for the document). The file list uses 1 more (16 KiB); without it you type the file name.
 - Compiling, playing and exporting need `MUCPLAY.COM` and `MUCPLAY.MXR` of the same release. They are looked up in the working folder, the folder MUCVIEW is in, and the PATH, in that order.
-- To hear anything you need the same sound hardware as MUCPLAY (Makoto and so on). See the MUCPLAY manual.
+- Makoto (YM2608) plays the OPNA FM, SSG, rhythm and ADPCM parts. You can hear a song that uses only the built-in PSG without Makoto.
 
 Compiling and playing need as much mapper memory as MUCPLAY needs when run from the prompt. MUCVIEW gives back all of its own memory before it calls MUCPLAY and reads the document again when it comes back.
+
+Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence. If Makoto is absent at playback startup, MUCPLAY and MUBPLAY display `Makoto (OPNA) not detected.` When a score first requests OPLL or SCC, a failed check gives `MSX-MUSIC (OPLL) not detected.` or `SCC/SCC+ not detected.` A song may produce more than one warning.
 
 It cannot run on an MSX1, which has no 80-column screen: `MUCVIEW: MSX2 required.` is shown and the program ends. To play a MUC on an MSX1, use `MUCPLAY SONG.MUC`.
 
@@ -151,7 +155,9 @@ Keep `MUCVIEW.COM`, `MUCPLAY.COM` and `MUCPLAY.MXR` together in a folder on the 
 
 ## 9. CPU speed
 
-MUCVIEW runs on the fast CPU while it is in use: 5.37 MHz on Panasonic MSX2+ machines, the R800 on a turbo R in Z80 mode, 8.06 MHz on a One Chip MSX. It puts the CPU back when it ends or calls MUCPLAY. A machine that was already fast is left as it is.
+MUCVIEW uses 5.37 MHz on supported Panasonic MSX2+ machines, the R800 on turbo R, and 8.06 MHz on One Chip MSX. It restores the active CPU speed on exit and before calling MUCPLAY.
+
+**OCM custom speed.** If you start in standard or Turbo Pana mode, the active speed and slot clock are restored on exit. A saved custom level from 1 to 6 may change to level 7 (8.06 MHz). Select the previous level again before switching back to custom mode.
 
 ## 10. Messages
 

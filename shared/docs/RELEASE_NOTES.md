@@ -1,4 +1,58 @@
-# MUCOMSX 변경 내역
+# MucoMSX - v1.6
+
+변경 내역 / Release notes / 変更履歴
+
+[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+
+## 2026-12-21 · MUC2MUB · MUCPLAY `/MUB` · 저장 오류 / Save errors / 保存エラー
+
+### 한국어
+
+- MUC2MUB와 MUCPLAY `/MUB`가 저장에 실패한 단계를 구분해 표시합니다. `Cannot close output file`은 임시 파일 닫기, `Cannot rename output file`은 기존 파일의 백업 이름 변경 또는 새 MUB의 최종 이름 변경, `Cannot delete backup file`은 교체 후 백업 삭제 실패입니다. 마지막 경우에는 새 MUB가 이미 최종 이름으로 저장됐습니다. 세 오류 중 하나가 발생하면 MUC2MUB와 MUCPLAY `/MUB`는 모두 DOS 종료 코드 1을 반환합니다.
+- Sunrise IDE의 Nextor 2.0.1 커널에서는 배치 실행 중 이름 변경이 실패할 수 있습니다. 일괄 변환에는 검증한 2.1.4 커널을 권장합니다. 2.0.1에서는 배치를 끝내고 DOS 프롬프트에서 직접 실행하세요. 다시 시도하기 전에 기존 MUB와 남은 `M2MTEMP.$$$`·`M2MBACK.$$$`를 별도로 보관하세요.
+
+### English
+
+- MUC2MUB and MUCPLAY `/MUB` now identify which save step failed. `Cannot close output file` means the temporary file failed to close. `Cannot rename output file` means the old MUB could not be renamed as a backup or the new MUB could not take its final name. `Cannot delete backup file` means the new MUB already has its final name, but the old backup could not be removed. MUC2MUB and MUCPLAY `/MUB` both return DOS status 1 for any of these three errors.
+- The Nextor 2.0.1 kernel on Sunrise IDE can reject renames during a batch job. We recommend the tested 2.1.4 kernel for batch conversion. On 2.0.1, finish the batch and run the command directly at the DOS prompt. Before retrying, keep separate copies of the MUB and any remaining `M2MTEMP.$$$` or `M2MBACK.$$$` files.
+
+### 日本語
+
+- MUC2MUB と MUCPLAY `/MUB` は保存のどの段階で失敗したかを表示します。`Cannot close output file` は一時ファイルを閉じる処理、`Cannot rename output file` は既存の MUB をバックアップ名に変更する処理または新しい MUB を最終名に変更する処理の失敗です。`Cannot delete backup file` は古いバックアップの削除に失敗したことを示します。この場合、新しい MUB はすでに最終名で保存されています。この 3 種類のエラーのいずれでも、MUC2MUB と MUCPLAY `/MUB` はともに DOS に終了コード 1 を返します。
+- Sunrise IDE の Nextor 2.0.1 カーネルでは、バッチ実行中に名前の変更に失敗する場合があります。一括変換には動作を確認した 2.1.4 カーネルを推奨します。2.0.1 ではバッチを終了してから DOS プロンプトで直接実行してください。再試行の前に、既存の MUB と残っている `M2MTEMP.$$$`、`M2MBACK.$$$` を別の場所に保管してください。
+
+## 2026-12-21 · v1.5.3 이후 / Since v1.5.3 / v1.5.3 以降
+
+### 한국어
+
+- **다시 컴파일할 곡**  셔플 `s`를 쓰면서 같은 음을 `&`로 이었거나, `^`로 길이를 늘렸거나, 중괄호 포르타멘토를 쓴 곡은 원본 MUC에서 MUB를 다시 만드세요. 이제 각 길이에 셔플을 적용하고 다음 음에서 가감 순서를 바꿉니다. 예를 들어 `C96 l16 s1 {f8g} d+`의 길이는 13틱과 5틱입니다. 셔플 결과가 1~255틱을 벗어나면 오류 1(`Invalid parameter`)을 표시합니다. 포르타멘토 뒤에 같은 높이로 이은 음은 슬라이드 음의 길이에 합칩니다. 기존 MUB의 길이는 재생만으로 바뀌지 않습니다.
+- **재생과 일괄 처리**  음원 칩을 찾지 못해도 연주는 계속됩니다. 사용할 수 있는 음원의 파트만 들리며, 곡에서 쓰는 음원이 모두 없으면 무음으로 진행합니다. DOS에서 직접 실행하면 칩 경고가 있어도 곡 종료와 키 정지는 종료 코드 0입니다. 파일·컴파일·연주 시작 오류는 1입니다.
+- MUCPLAY와 MUBPLAY는 연주 시작 시 Makoto가 감지되지 않으면 `Makoto (OPNA) not detected.`를 표시합니다. 악보가 OPLL이나 SCC를 처음 요청할 때 해당 칩을 찾지 못하면 `MSX-MUSIC (OPLL) not detected.` 또는 `SCC/SCC+ not detected.`를 표시합니다. 한 곡에서 두 가지 이상의 경고가 나올 수 있습니다. MSX1에서는 Makoto가 있으면 Timer B를 사용하고, 감지하지 못하면 화면의 수직 귀선 신호(VBlank)로 박자를 맞춥니다. 이때 빠른 음표가 한 화면 주기에 몰릴 수 있습니다.
+- **MUCScope · MUBScope**  곡이 사용하는 음원을 감지하지 못하면 제목 앞에 `NOT DETECTED`와 해당 칩 이름이 표시됩니다. 예를 들어 `NOT DETECTED OPLL SCC`는 MSX-MUSIC과 SCC 계열 음원을 모두 감지하지 못했다는 뜻입니다. 감지하지 못한 칩에는 연주 데이터를 쓰지 않으며 곡 도중에 다시 탐색하지 않습니다. 카트리지를 바꾸려면 전원을 끄세요. 구성을 확인한 뒤 프로그램을 다시 실행하세요. 악보 오류나 손상된 파일은 여전히 연주를 막을 수 있습니다.
+- **화면과 조작**  별도 배포하는 MUCScope와 MUBScope는 MSX2 이상에서 동작합니다. 일반 Z80에서는 파일 목록을 표시합니다. 고속 모드에서는 Tab으로 채널과 시각화 화면을 전환합니다. 폴더 또는 화면을 전환하는 동안에는 연주가 잠시 멈춥니다. 전환 도중 누른 키는 버리므로 연주가 재개된 뒤 다음 키를 누르세요. 부하가 큰 곡은 일반 Z80에서 간헐적으로 늦어질 수 있습니다.
+- **OCM**  WebMSX의 내장 SD에서 SCC+가 필요하면 `?MACHINE=OCM&OCM_DIP_SW=136`을 사용하세요. OCMMFR에서 쓰기 오류가 나면 내장 SD에서 컴파일하거나 내보내세요. 큰 소리가 찌그러지면 URL에 `&VOL=0.4`를 추가해 볼륨을 낮춰 보세요. 표준 속도 또는 Turbo Pana로 시작할 때 저장된 사용자 지정 속도가 7단계로 바뀔 수 있습니다. 종료 후 사용자 지정 속도를 다시 사용하기 전에 설정값을 확인하세요.
+
+### English
+
+- **Scores to recompile.** Rebuild the MUB from its MUC if the score combines shuffle `s` with same-pitch ties `&`, length extensions `^` or braced portamento. These durations now use the alternating shuffle adjustment. For example, `C96 l16 s1 {f8g} d+` produces 13 and 5 ticks. An adjusted length outside 1–255 ticks gives error 1 (`Invalid parameter`). A matching tied note after a slide now extends the slide. Playing an existing MUB leaves its encoded durations unchanged.
+- **Playback and batch jobs.**  Playback continues when a chip is missing. You hear the parts for the available chips. If none of the chips the song uses are available, the song advances in silence. Normal completion and stopping with a key return DOS status 0, including when a chip warning appears. File, compilation and startup errors return 1.
+- If Makoto is absent at playback startup, MUCPLAY and MUBPLAY display `Makoto (OPNA) not detected.` When a score first requests OPLL or SCC, a failed check gives `MSX-MUSIC (OPLL) not detected.` or `SCC/SCC+ not detected.` A song may produce more than one warning. On MSX1 the player uses Makoto Timer B when available. Otherwise it uses the vertical blanking signal (VBlank). Several short notes may then fall within one video frame.
+- **MUCScope · MUBScope**  The title begins with `NOT DETECTED` and the names of any missing chips the song uses. For example, `NOT DETECTED OPLL SCC` means the player found neither MSX-MUSIC nor a suitable SCC device. The player skips music writes to undetected chips and does not retry detection during the song. Turn off the machine before changing cartridges. Check the configuration, then restart the player. Invalid scores and damaged files can still prevent playback.
+- **Display and controls.** The separate MUCScope and MUBScope packages require MSX2 or later. Standard Z80 playback shows the file browser. In accelerated modes, use Tab to switch between channels and the visualizer. Folder or view changes pause the music briefly. Wait for playback to resume before pressing another key. Keys pressed during the transition are discarded. Demanding songs may occasionally run late on a standard Z80.
+- **OCM.** For internal SD with SCC+ in WebMSX, use `?MACHINE=OCM&OCM_DIP_SW=136`. If OCMMFR reports a write error, compile or export on internal SD. If loud passages distort, try adding `&VOL=0.4` to the URL. Starting in standard or Turbo Pana mode may change the stored custom CPU speed to level 7. Check the setting before returning to custom speed.
+
+### 日本語
+
+- **再コンパイルする曲**　シャッフル `s` と同音のタイ `&`、音長の延長 `^`、または波括弧のポルタメントを併用した曲は、元の MUC から MUB を作り直してください。これらの音長にもシャッフルの加減算を交互に適用します。`C96 l16 s1 {f8g} d+` の音長は 13 ティックと 5 ティックです。調整後の音長が 1～255 ティックの範囲を外れると、エラー 1（`Invalid parameter`）になります。ポルタメントの直後に同じ高さの音をタイでつなぐと、スライド音が延びます。既存の MUB は再生しても記録済みの音長が変わりません。
+- **演奏とバッチ処理**  音源チップを検出できなくても演奏は続きます。使える音源のパートだけが鳴り、曲が使う音源が一つもなければ無音で進みます。 DOS から直接実行した場合、音源の警告が出ても、曲の終了とキーによる停止は終了コード 0 です。ファイル、コンパイル、演奏開始のエラーは 1 です。
+- 演奏開始時に Makoto を検出できないと、MUCPLAY と MUBPLAY は `Makoto (OPNA) not detected.` と表示します。曲が初めて OPLL または SCC を要求した時点で検出できなければ、`MSX-MUSIC (OPLL) not detected.` または `SCC/SCC+ not detected.` と表示します。複数の警告が出る場合もあります。 MSX1 では Makoto を検出するとタイマー B を使い、検出できなければ垂直帰線信号（VBlank）で拍を進めます。短い音符が同じフレームにまとまる場合があります。
+- **MUCScope · MUBScope**  曲で使う音源を検出できない場合は、曲名の前に `NOT DETECTED` と該当するチップ名が表示されます。たとえば `NOT DETECTED OPLL SCC` は MSX-MUSIC も対応する SCC 音源も検出できなかったことを示します。 検出できなかったチップには演奏データを書き込まず、曲の途中で再検索もしません。カートリッジを変更する前に電源を切ってください。構成を確認してからプレイヤーを起動し直してください。楽譜の誤りやファイルの破損があると再生できない場合があります。
+- **画面と操作**　別配布の MUCScope と MUBScope には MSX2 以上が必要です。通常の Z80 ではファイル一覧を表示します。高速モードでは Tab でチャンネル表示とビジュアライザーを切り替えます。フォルダーや画面の切り替え中は演奏が一時停止し、キー入力は破棄されます。演奏が再開してから次のキーを押してください。通常の Z80 では負荷の高い曲で一時的に遅れることがあります。
+- **OCM**　WebMSX の内蔵 SD で SCC+ を使う場合は `?MACHINE=OCM&OCM_DIP_SW=136` を指定してください。OCMMFR で書き込みエラーが出たら内蔵 SD でコンパイルや書き出しを行ってください。大音量で音がひずむときは URL に `&VOL=0.4` を追加してみてください。標準速度または Turbo Pana で起動すると、保存済みのカスタム速度がレベル 7 に変わる場合があります。終了後にカスタム速度に戻す前に設定を確認してください。
+
+---
+
+## 이전 릴리즈 / Earlier releases / 過去のリリース
 
 2026-10-13 업데이트 안내(기록): [한국어](RELEASE_UPDATE_261013.md) · [English](RELEASE_UPDATE_261013.en.md) · [日本語](RELEASE_UPDATE_261013.ja.md)
 
@@ -239,9 +293,7 @@ MSX1에서 초당 60틱(50Hz 기종은 50틱)보다 빠른 곡이 MUBPLAY·MUCPL
 않았습니다. MSX1은 미리 계산 없이 직접 출력하므로, 3.58MHz로 계산이 벅찬 곡은
 조금 늘어질 수 있습니다.
 
-MucoMSX는 Makoto(YM2608) 카트리지를 기본 사양으로 합니다. MUBPLAY와 MUCPLAY는
-Makoto가 없으면 `ERROR: YM2608 (Makoto) not detected.`를 표시하고 끝납니다.
-PSG·SCC·OPLL만 쓰는 곡도 마찬가지입니다. MUC2MUB의 컴파일에는 필요하지 않습니다.
+이때는 MUBPLAY와 MUCPLAY에 Makoto가 필요했습니다. 2026-12-21 버전부터는 감지에 실패해도 경고를 표시하고 연주를 계속합니다.
 
 파트마다 반복 길이나 반복 시작점이 다른 곡에서 MUBPLAY·MUCPLAY의 `/L<n>`이
 일찍 끝나던 문제를 고쳤습니다. 이전 판은 반복점이 있는 첫 파트만 세었습니다.
@@ -257,9 +309,7 @@ same speed. MSX2 or later and turbo R are unchanged. An MSX1 plays with direct
 output, without computing ahead, so a song that is too heavy for 3.58 MHz can
 still stretch a little.
 
-MucoMSX takes the Makoto (YM2608) cartridge as its base hardware. Without it
-MUBPLAY and MUCPLAY show `ERROR: YM2608 (Makoto) not detected.` and end, also
-for songs that use only PSG, SCC or OPLL. MUC2MUB compiles without it.
+That release required Makoto for MUBPLAY and MUCPLAY. As of 2026-12-21 a failed check produces a warning and playback continues.
 
 `/L<n>` in MUBPLAY and MUCPLAY no longer ends early in songs whose parts loop
 with different lengths or from different points. Earlier versions counted only
@@ -275,9 +325,7 @@ MSX1で、毎秒60ティック（50Hz機は50ティック）より速い曲がMU
 変わりません。MSX1は先の計算をせず直接出力するため、3.58MHzでは計算が追いつか
 ない重い曲は少し伸びることがあります。
 
-MucoMSXはMakoto（YM2608）カートリッジを基本仕様とします。MUBPLAYとMUCPLAYは
-Makotoがないと`ERROR: YM2608 (Makoto) not detected.`を表示して終了します。
-PSG・SCC・OPLLだけを使う曲でも同じです。MUC2MUBのコンパイルには不要です。
+この時点では MUBPLAY と MUCPLAY は Makoto を必要としていました。2026-12-21 版では、検出できなくても警告を出して演奏を続けます。
 
 パートごとにループの長さや開始位置が違う曲で、MUBPLAY・MUCPLAYの`/L<n>`が
 早く終わる問題を直しました。以前の版はループ点のある最初のパートだけを数えて
