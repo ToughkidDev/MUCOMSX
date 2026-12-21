@@ -25,7 +25,7 @@ def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20, cap=0.40):
     conv300.GROUP = 'split'; conv300.MINSAVE = 8
     def build(cs, sp):
         conv300.CHIPS = set(cs); conv300.SPLIT = set(sp)
-        return conv300.build(src, dst, True, False, stg)
+        return conv300.build(src, dst, False, False, stg)   # (no load levelling: every write stays in its tick)
     CS, SP = set(), set()
     res = build(CS, SP); hist = [(res, set(CS), set(SP))]; steps = 1; top = limit * mub
     while res['size'] > top:

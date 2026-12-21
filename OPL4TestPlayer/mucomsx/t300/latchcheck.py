@@ -13,7 +13,9 @@ Key and trigger registers (28h, 10h, ADPCM 00h, SSG/PSG 0Dh ...) are compared as
 per tick. A song that repeats is compared over two passes.
 
   python latchcheck.py plain.mub other.mub [ticks]      (0200 or 0300, by the file's id)
-  python latchcheck.py --notes plain.mub other.mub [ticks]   (key-on pitches only, for moved writes)"""
+  python latchcheck.py --notes plain.mub other.mub [ticks]   (key-on pitches only, for moved writes)
+  python latchcheck.py --bychannel d5.mub song0300.mub [ticks]   (events in order per channel: a 0300
+                       file holds each channel's writes in order, not across channels and chips)"""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'test'))
@@ -51,15 +53,28 @@ def run(w, upto):
             ev[t].append((p, r, v))
             if p == 4 and r == 0x28 and v & 0xF0:
                 c = v & 7; c = (c >> 2) << 2 | (c & 3); keys.append((t, v, fa.get(c), fp.get(c)))
-        reg[p, r] = v
+        reg[(p, r, v & 7) if (p == 4 and r == 0x28) else (p, r)] = v      # (28h: each channel's key)
     while last_t <= upto:
         ends[last_t] = (dict(reg), dict(fa), dict(fp)); last_t += 1
     return ends, keys, ev
 
-def check(a, b, upto=None):
+def by_channel(ev):
+    """events of each tick in order per register (28h: per channel): the 0300 converter keeps each
+    channel's order, not the order across channels and chips"""
+    out = {}
+    for t, xs in ev.items():
+        m = collections.defaultdict(list)
+        for p, r, v in xs: m[(p, r, v & 7) if (p == 4 and r == 0x28) else (p, r)].append(v)
+        out[t] = dict(m)
+    return out
+
+def check(a, b, upto=None, bychannel=False):
     wa, ha = writes(a); wb, hb = writes(b)
     if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
     ea, ka, va = run(wa, upto); eb, kb, vb = run(wb, upto)
+    if bychannel:
+        va, vb = by_channel(va), by_channel(vb)
+        ka, kb = sorted(ka, key=lambda k: (k[1] & 7, k[0])), sorted(kb, key=lambda k: (k[1] & 7, k[0]))   # (stable: each channel's order)
     bad_end = [t for t in range(upto + 1) if ea[t] != eb[t]]
     bad_key = sum(x != y for x, y in zip(ka, kb)) + abs(len(ka) - len(kb))
     bad_ev = [t for t in set(va) | set(vb) if va.get(t) != vb.get(t)]
@@ -86,5 +101,6 @@ if __name__ == '__main__':
     if sys.argv[1] == '--notes':
         r = notes(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else None)
         print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_notes'] == 0 else 'DIFF'); sys.exit()
-    r = check(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
+    bc = '--bychannel' in sys.argv; a = [x for x in sys.argv[1:] if x != '--bychannel']
+    r = check(a[0], a[1], int(a[2]) if len(a) > 2 else None, bc)
     print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_keys'] == r['bad_ticks'] == r['bad_events'] == 0 else 'DIFF')
