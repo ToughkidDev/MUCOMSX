@@ -25,9 +25,27 @@ def writes(path, passes=2, maxticks=None):
     d = open(path, 'rb').read(8)
     if d == b'msPs0300':
         dd, h = msps300.read(path); w, *_ = msps300.play(dd, h, passes=passes, **({'maxticks': maxticks} if maxticks else {}))
+        h['v'] = 300
     else:
         dd, h = msps.read(path); w, *_ = msps.play(dd, h, passes=passes)
+        h['v'] = 200; h['restores'] = dd[0x20] | dd[0x21] << 8 if h['flags'] & 1 and not h['flags'] & 2 else 0
     return w, h
+
+def first_pass_restores_out(w, h):
+    '''a 0200 stream against a 0300 one: the 0200 plays its restore writes (header 20h: so many at the
+    head of the loop tick) every time it reaches the loop tick; the 0300 only on the way back from F2h
+    (they write the values the chip has the first time). So the first time they are left out here.'''
+    n = h.get('restores', 0); L = h['loop_tick']
+    if not n: return w
+    i = next(i for i, x in enumerate(w) if x[0] == L)
+    assert all(x[0] == L for x in w[i:i + n])
+    return w[:i] + w[i + n:]
+
+def pair(a, b):
+    wa, ha = writes(a); wb, hb = writes(b)
+    if ha['v'] == 200 and hb['v'] == 300: wa = first_pass_restores_out(wa, ha)
+    if hb['v'] == 200 and ha['v'] == 300: wb = first_pass_restores_out(wb, hb)
+    return wa, ha, wb, hb
 
 def event_reg(p, r):
     return (p == 4 and r in (0x28, 0x10)) or (p == 5 and r == 0) or (p == 3 and r == 13) or (p == 4 and r == 13) \
@@ -69,7 +87,7 @@ def by_channel(ev):
     return out
 
 def check(a, b, upto=None, bychannel=False):
-    wa, ha = writes(a); wb, hb = writes(b)
+    wa, ha, wb, hb = pair(a, b)
     if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
     ea, ka, va = run(wa, upto); eb, kb, vb = run(wb, upto)
     if bychannel:
@@ -84,7 +102,7 @@ def check(a, b, upto=None, bychannel=False):
 def notes(a, b, upto=None):
     """For a stream whose writes moved in time (converter's stagger / level): each FM channel's
     key-ons in order, with the block/F-number committed at each, against the plain stream."""
-    wa, ha = writes(a); wb, hb = writes(b)
+    wa, ha, wb, hb = pair(a, b)
     if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
     ka = run(wa, upto)[1]; kb = run(wb, upto)[1]
     def per(k):

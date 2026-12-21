@@ -89,6 +89,7 @@ def play(d, h, passes=1, maxticks=None):
                     if t['wait'] == 0: pos = t['pos']; continue
                     pos = t['pos']; break
                 elif c == 0xF3: t['end'] = True; break
+                elif c == 0xF4: pos = s[pos + 1] * SEG + s[pos + 2] + 256 * s[pos + 3]    # F4h ss ll hh: go on there (a re-entry block's end)
                 elif c == 0xF5: pos = (pos // SEG + 1) * SEG
                 elif c == 0xF7: out.append((tick, 4, 0x27, (s[pos + 1] & 0xC0) | 0x2A)); pos += 2
                 else: raise SystemExit('bad command %02x at %d' % (c, pos))

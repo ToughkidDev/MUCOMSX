@@ -19,6 +19,8 @@
 ;   F2h               common track: the song's loop. Every track goes to its loop position
 ;                     and comes at its loop time (loop table, from the header)
 ;   F3h the track's end; F5h next segment
+;   F4h ss ll hh      go on at (ss, hhll): ends a re-entry block (the loop table points there for a
+;                     track with restore writes: played only on the way back from F2h)
 ;   F7h mm            YM2608 27h mode bits (common track)
 ;
 ; Entry points: irqb (YM2608 timer-B interrupt: reset its flag, play a tick), tick.
@@ -389,6 +391,8 @@ ctrl:   cp 0F0h
         jp z,cjump
         cp 0F3h
         jr z,cend
+        cp 0F4h
+        jr z,cgoto
         cp 0F5h
         jr z,cseg
         cp 0F7h
@@ -405,6 +409,17 @@ cmode:  ld a,(hl)               ; F7h mm: 27h = mm | 2Ah
         ld a,c
         or 2Ah
         out (OPNA0+1),a
+        jp next
+
+cgoto:  ld a,(hl)               ; F4h ss ll hh: go on at (ss, hhll)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        set 6,b                 ; (page 1)
+        ld h,b
+        ld l,c
+        call map
         jp next
 
 cseg:   ld a,(seg)              ; F5h: the next segment

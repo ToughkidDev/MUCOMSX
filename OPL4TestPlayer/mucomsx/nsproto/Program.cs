@@ -234,6 +234,21 @@ if (loopTick >= 0)
     keepFirstMode = exact && entMode != curMode;
     preEnt = ent; preCur = cur; preEntFr = entFr; preFr = fr; preEntMode = entMode; preCurMode = curMode;
 }
+// The tail of a song that ends (F3h): the player stops writing there and leaves the chips as they
+// are, so notes keyed off near the end go on in their release. The engine plays the song again with
+// its chip emulators (MDSound, as MUCPlayground sounds) to TailSeconds after the stream's end, and
+// the tail is the time from the end to the last output sample over TailLevel (16-bit, either
+// channel): 0200/0300 header 22h/16h in ms, FFFFh = still sounding at TailSeconds (a held SSG/PSG/
+// SCC volume or a long release). A guide for the player's host (how long before the next song's
+// setup); the player itself does nothing at F3h.
+int tailMs = 0;
+if (loopTick < 0 && !capped && ticks0.Count > 0)
+{
+    double per = 0;
+    foreach (var t in ticks0) if (t.Period > 0) per = t.Period;
+    long endAt = ticks0[^1].At + (long)Math.Round(endTicks * per * MucEngine.SampleRate);
+    tailMs = MeasureTail(r.Mub, Open, endAt);
+}
 foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant == "d5" })
 {
 string outPath = variant == "both" && d5 ? args[1].Substring(0, args[1].Length - 4) + ".d5.mub" : args[1];
@@ -252,6 +267,7 @@ int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
 // every sample the song starts, the bytes the driver did not write 00h (a stop address one unit
 // past the data: 59 songs, 236 bytes). adOdd: sessions with different control 2 values.
 int[] areg = new int[16]; var adRam = new Dictionary<int, byte>(); int adAt = 0, adCtl2 = -1, adSessions = 0, adEnd = 0; bool adOdd = false;
+var adPages = new SortedSet<int>();            // the 256-byte RAM pages the samples the song starts read (the block's range table)
 int AdUnit() => (areg[1] & 3) == 0 ? 4 : 32;
 int AdAddr() => (areg[3] << 8 | areg[2]) * AdUnit();
 var last = new Dictionary<int, int>(); bool[] used = new bool[16]; int dropped = 0;
@@ -344,7 +360,12 @@ for (int i = 0; i < ticks.Count; i++)
             if (inMem) { inMem = false; ctl = val; }
         }
         if (src == 1 && reg < 16 && !inMem) areg[reg] = val;
-        if (src == 1 && reg == 0 && !inMem && (val & 0x80) != 0 && (val & 0x01) == 0) adEnd = Math.Max(adEnd, ((areg[5] << 8 | areg[4]) + 1) * AdUnit());
+        if (src == 1 && reg == 0 && !inMem && (val & 0x80) != 0 && (val & 0x01) == 0)
+        {
+            int a0 = (areg[3] << 8 | areg[2]) * AdUnit(), a1 = ((areg[5] << 8 | areg[4]) + 1) * AdUnit();
+            adEnd = Math.Max(adEnd, a1);
+            for (int pg = a0 >> 8; pg < Math.Min(a1, 0x40000) + 255 >> 8; pg++) adPages.Add(pg);
+        }
         if (src == 1 && inMem)
         {
             if (reg == 8) { adpcm++; adRam[adAt & 0x3FFFF] = (byte)val; adAt++; }
@@ -473,13 +494,29 @@ if (loopUnit >= 0) tail.Write(new[] { (byte)0xF2, (byte)seg[loopUnit], (byte)add
 Room((int)tail.Length); s.Write(tail.ToArray());
 byte[] stream = s.ToArray();
 if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); continue; }
-byte[] block = Array.Empty<byte>();
+byte[] block = Array.Empty<byte>(); int adData = 0, adRuns = 0, adUp = 0;
 if (adRam.Count > 0)
 {
     int lo = adRam.Keys.Min(), hi = Math.Max(adRam.Keys.Max(), Math.Min(adEnd, 0x40000) - 1);
-    block = new byte[16 + hi - lo + 1];
-    block[0] = (byte)adCtl2; BitConverter.GetBytes(lo).CopyTo(block, 4); BitConverter.GetBytes(hi - lo + 1).CopyTo(block, 8);
+    // the range table after the data: runs of the 256-byte pages the song's samples read (first
+    // page, pages; 2 bytes each), for a loader that uploads only those (the rest of the RAM is never read)
+    var runs = new List<(int, int)>();
+    foreach (int pg in adPages)
+        if (runs.Count > 0 && runs[^1].Item1 + runs[^1].Item2 == pg) runs[^1] = (runs[^1].Item1, runs[^1].Item2 + 1); else runs.Add((pg, 1));
+    int dn = hi - lo + 1;
+    block = new byte[16 + dn + 4 * runs.Count];
+    block[0] = (byte)adCtl2; block[2] = (byte)runs.Count; block[3] = (byte)(runs.Count >> 8);
+    BitConverter.GetBytes(lo).CopyTo(block, 4); BitConverter.GetBytes(dn).CopyTo(block, 8);
     foreach (var (a, v) in adRam) block[16 + a - lo] = v;
+    uint crc = 0xFFFFFFFF;                     // CRC-32 (the zlib one) of the data: a loader's cache key with the length
+    for (int i = 16; i < 16 + dn; i++) { crc ^= block[i]; for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (uint)-(int)(crc & 1)); }
+    BitConverter.GetBytes(~crc).CopyTo(block, 12);
+    for (int i = 0; i < runs.Count; i++)
+    {
+        int at = 16 + dn + 4 * i;
+        block[at] = (byte)runs[i].Item1; block[at + 1] = (byte)(runs[i].Item1 >> 8); block[at + 2] = (byte)runs[i].Item2; block[at + 3] = (byte)(runs[i].Item2 >> 8);
+    }
+    adData = dn; adRuns = runs.Count; adUp = runs.Sum(r => Math.Min((r.Item1 + r.Item2) << 8, lo + dn) - Math.Max(r.Item1 << 8, lo));
 }
 byte[] file = new byte[64 + stream.Length + block.Length];
 block.CopyTo(file, 64 + stream.Length);
@@ -493,10 +530,12 @@ U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFF
 file[0x14] = (byte)(loopUnit >= 0 ? seg[loopUnit] : 0); file[0x15] = (byte)((stream.Length + SegmentSize - 1) / SegmentSize);
 U16(0x16, loopUnit >= 0 ? addr[loopUnit] : 0);
 U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
+U16(0x20, loopUnit >= 0 ? restored : 0);
+U16(0x22, loopUnit >= 0 ? 0 : tailMs);           // the tail after F3h, ms (see MeasureTail)       // (no OPL4 sample block in 0200: bit1 = 0) the restore writes at the head of the loop tick
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
 if (block.Length > 0) { U32(0x38, 64 + stream.Length); U32(0x3C, block.Length); }
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? block.Length - 16 - adRam.Count : 0)} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? adData - adRam.Count : 0)} adruns={adRuns} adup={adUp} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut} tail={tailMs}");
 }
 return 0;
 
@@ -505,6 +544,28 @@ return 0;
 // count is the smaller of the two and stays at 0: such a song ran to the time limit, as if it never
 // ended). The loop point is the YM2608 parts' first loop back after the MSX parts end, and the log
 // ends at the next one (one pass). capped: the song reached maxSeconds without ending or looping.
+static int MeasureTail(byte[] mub, Func<string, Stream> openFile, long endAt)
+{
+    const int TailSeconds = 10, TailLevel = 64;
+    MucPlayer p = new();
+    if (!p.Start(mub, openFile)) return 0;
+    short[] buf = new short[2 * 441];
+    long pos = 0, last = -1, stop = endAt + TailSeconds * (long)MucEngine.SampleRate;
+    bool dbg = Environment.GetEnvironmentVariable("NSTAIL") != null; int peak = 0;
+    while (pos < stop)
+    {
+        int n = p.Render(buf, 0, buf.Length);
+        if (n <= 0) break;
+        int pk = 0;
+        for (int i = 0; i < n; i++) { int a = Math.Abs((int)buf[i]); if (a > pk) pk = a; if (a > TailLevel) last = pos + i / 2; }
+        if (dbg && pos >= endAt - 44100 && (pos / 441) % 10 == 0) Console.Error.WriteLine($"tail {(pos - endAt) / 44.1:F0} ms peak {pk}");
+        peak = Math.Max(peak, pk);
+        pos += n / 2;
+    }
+    if (dbg) Console.Error.WriteLine($"tail end {endAt} rendered {pos} last {last} songpeak {peak}");
+    if (last >= stop - 441) return 0xFFFF;
+    return last <= endAt ? 0 : (int)Math.Min(0xFFFE, (last - endAt) * 1000 / MucEngine.SampleRate);
+}
 static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, out bool capped, out long passEnd)
 {
     const System.Reflection.BindingFlags BF = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;

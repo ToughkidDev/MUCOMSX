@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 import frameload
-GENERATOR = 6        # header 36h: the converter's revision (the set of files: 5 the fifth, 6 the sixth; 0 before)
+GENERATOR = 7        # header 36h: the converter's revision (the set of files: 5 the fifth, 6 the sixth, 7 the seventh; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -229,6 +229,13 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     ticks = [[] for _ in range(total)]
     for t, p, r, v in w:
         if t < total: ticks[t].append((p, r, v))
+    # the restore writes (0200 header 20h: so many writes at the head of the loop tick, put there for
+    # the way back from the loop's end) leave the stream: each track's go into its re-entry block,
+    # which the loop table points to (the block ends with F4h, a jump to the track's loop frame), so
+    # the first pass through the loop tick does not play them
+    nres = struct.unpack_from('<H', d, 0x20)[0] if loop >= 0 and not h['flags'] & 2 else 0
+    restores = ticks[loop][:nres] if nres else []
+    if nres: ticks[loop] = ticks[loop][nres:]
     # tick lengths: timer B with the 26h writes (the new value from the next interval on)
     nb = h['timer'] if not h['flags'] & 0x10 else 198; per = []
     for t in range(total):
@@ -254,17 +261,20 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     # tracks
     tr = collections.OrderedDict()
     # a channel written only in tick 0 (setup) gets no track: its writes go to the common track
-    busy = {track_any(p, r, v)[0] for t in ticks[1:] for p, r, v in t}
+    busy = {track_any(p, r, v)[0] for t in ticks[1:] + [restores] for p, r, v in t}
     def assign(p, r, v):
         k, rel, val = track_any(p, r, v)
         if k not in busy and k != (K_COM, 0) and rel not in ('key', 'mode'): return (K_COM, 0), (p, r), v
         if k not in busy and rel == 'key': return (K_COM, 0), (p, r), v
         return k, rel, val
-    order = sorted({assign(p, r, v)[0] for t in ticks for p, r, v in t} | {(K_COM, 0)})
+    order = sorted({assign(p, r, v)[0] for t in ticks + [restores] for p, r, v in t} | {(K_COM, 0)})
     for k in order: tr[k] = collections.defaultdict(list)
     for t, ws in enumerate(ticks):
         for p, r, v in ws:
             k, rel, val = assign(p, r, v); tr[k][t].append((rel, val))
+    rest = collections.defaultdict(list)
+    for p, r, v in restores:
+        k, rel, val = assign(p, r, v); rest[k].append((rel, val))
     # frames per track (a frame at tick 0 for every track); a wait over 256 ticks is F6h ll hh;
     # the loop starts each track at its first frame at or after the loop tick (loopat: that frame, and
     # the ticks from the loop tick to it)
@@ -330,6 +340,19 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
                 sg, ad = where[u['target']]; s += bytes([0xF1, sg, ad & 255, ad >> 8, u['count'] - 1]); deepest = max(deepest, u['depth'])
         tail = bytes([0xF2]) if (loop >= 0 and k == (K_COM, 0)) else bytes([0xF3])
         room(len(tail)); tailat[k] = (len(s) // SEG, len(s) % SEG); s += tail
+    # re-entry blocks: the track's restore writes, the wait to its loop frame (when it has none at
+    # the loop tick), F4h ss ll hh to that frame (or to its F3h: nothing after the loop tick)
+    rpos = {}; rbytes = 0
+    for k in units:
+        if not rest.get(k): continue
+        b = bytearray(encode_body(k[0], rest[k]))
+        if k in loopframe:
+            lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[lu['idx']]; wt = loopwait[k]
+        else: (tsg, tad), wt = tailat[k], 0
+        assert wt <= 65536
+        if wt: b += bytes([0xE0 + wt - 1]) if wt <= 16 else bytes([0xF0, wt - 1]) if wt <= 256 else bytes([0xF6, (wt - 1) & 255, (wt - 1) >> 8])
+        b += bytes([0xF4, tsg, tad & 255, tad >> 8])
+        room(len(b)); rpos[k] = (len(s) // SEG, len(s) % SEG); s += b; rbytes += len(b)
     assert len(s) <= 255 * SEG
     table = bytearray()
     for k in units:
@@ -337,6 +360,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         if loop >= 0 and k in loopframe:
             lu = next(u for u in units[k] if u['start'] == loopframe[k]); lsg, lad = where[lu['idx']]; lw = loopwait[k] + 1
         else: lsg, lad = tailat[k]; lw = 65535                   # nothing after the loop tick: asleep
+        if k in rpos: (lsg, lad), lw = rpos[k], 1                # its re-entry block, at the loop tick
         table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
     out = bytearray(64)
@@ -350,11 +374,13 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     mx = max((len(t) for t in ticks[1:]), default=0)
     struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
     out[0x36] = GENERATOR
+    tail = struct.unpack_from('<H', d, 0x22)[0] if loop < 0 else 0   # the tail after F3h (0200 22h, ms): 35h in 50 ms (FFh: still sounding at 10 s)
+    out[0x35] = 255 if tail == 0xFFFF else min(254, (tail + 49) // 50)
     ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
     size = len(out)                                 # (the size without it: the sample data is not the stream's)
     if an: struct.pack_into('<II', out, 0x38, len(out), an); out += d[ao:ao + an]
     open(dst, 'wb').write(out)
-    pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per,
+    pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per, reentry=restores,
                      group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
     # the frame load the cost model expects (frameload.py, as sim300)
     est = 0.0
@@ -377,7 +403,8 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         dur = [per[t] * Z for t in range(1, total)]
         est, _ = frameload.busiest(cost, dur, Z * FR)
     return dict(size=size, adpcm=an, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
-                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled)
+                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled,
+                restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35])
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]

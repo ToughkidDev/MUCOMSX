@@ -16,7 +16,8 @@ def check(path):
     bad = 0
     for t in range(n):
         src = t if t < total else loop + (t - total) % (total - loop)
-        want = sorted(keyed(*x) for x in ticks[src]); g = sorted(got.get(t, []))
+        ws = (e.get('reentry', []) if t >= total and src == loop else []) + ticks[src]   # (the restores: on the way back only)
+        want = sorted(keyed(*x) for x in ws); g = sorted(got.get(t, []))
         if want != g:
             bad += 1
             if bad <= 3: print('tick', t, 'want', want[:6], 'got', g[:6])
@@ -28,7 +29,7 @@ def check(path):
                 k = conv300.track_any(*x)[0]
                 m[k if k in busy or k == (conv300.K_COM, 0) else (conv300.K_COM, 0)].append(x)
             return m
-        if bytrack([keyed(*x) for x in ticks[src]]) != bytrack(got.get(t, [])):
+        if bytrack([keyed(*x) for x in ws]) != bytrack(got.get(t, [])):
             bad += 1
             if bad <= 3: print('order differs in tick', t)
     # within a channel the order must be kept: compare per track
