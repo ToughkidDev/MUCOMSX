@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps
 import frameload
-GENERATOR = 7        # header 36h: the converter's revision (the set of files: 5 the fifth, 6 the sixth, 7 the seventh; 0 before)
+GENERATOR = 8        # header 36h: the converter's revision (the set of files: 5 the fifth ... 8 the eighth; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -47,6 +47,7 @@ def track_of(p, r, v):
         return ((K_COM, 0), (p, r), v)
     raise ValueError((p, r))
 
+NCAND, REFSTART = 64, False             # candidates looked at for a reference; True: a reference may also start at a reference
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
 GROUP = 'channel'                       # 'channel' (a track per channel), 'chip' (a track per chip port), 'split' (the SPLIT channels
 SPLIT = set()                           #  get tracks; the rest of a chip in CHIPS goes to that chip's track (K_CHIP, coded as the
@@ -303,7 +304,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         while i < n:
             lim = lf if lf > i else n
             best = None; bs = 0
-            for q in starts[(kind, fid[i])][-64:][::-1]:
+            for q in starts[(kind, fid[i])][-NCAND:][::-1]:
                 m = b = cnt = dep = 0; pidx = q
                 while pidx < len(allunits) and cnt < 256:
                     u = allunits[pidx]
@@ -315,6 +316,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
                 q, m, cnt, dep = best
                 u = dict(n=m, fid=fid[i:i + m], size=5, depth=dep + 1, target=q, count=cnt, start=i, track=k)
                 nrefs += 1
+                if REFSTART and dep + 1 < 4: starts[(kind, fid[i])].append(len(allunits))
             else:
                 u = dict(n=1, fid=fid[i:i + 1], size=len(fl[i]), depth=0, target=None, start=i, track=k, body=fl[i])
                 starts[(kind, fid[i])].append(len(allunits))
@@ -371,9 +373,15 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     pos = 64; struct.pack_into('<II', out, 0x20, pos, len(table)); out += table; pos += len(table)
     if tags: struct.pack_into('<II', out, 0x28, pos, len(tags)); out += tags; pos += len(tags)
     struct.pack_into('<II', out, 0x18, pos, len(s)); out += s
+    # 30h: the most writes in a tick: the first pass (1..N-1), and the way back from F2h (the loop tick
+    # with its restores: L..N-1; a song looping to tick 0 plays tick 0 again in the repeat)
     mx = max((len(t) for t in ticks[1:]), default=0)
+    if loop >= 0: mx = max(mx, len(ticks[loop]) + len(restores))
     struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
     out[0x36] = GENERATOR
+    # 37h: what a player must know (a set bit it does not know: refuse before tick 0): bit0 F4h (re-entry
+    # blocks), bit1 the ADPCM block with the range table and CRC (form 4 of the format text)
+    out[0x37] = (1 if rpos else 0) | (2 if struct.unpack_from('<I', d, 0x3C)[0] else 0)
     tail = struct.unpack_from('<H', d, 0x22)[0] if loop < 0 else 0   # the tail after F3h (0200 22h, ms): 35h in 50 ms (FFh: still sounding at 10 s)
     out[0x35] = 255 if tail == 0xFFFF else min(254, (tail + 49) // 50)
     ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it

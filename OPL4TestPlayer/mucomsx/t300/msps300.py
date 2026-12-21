@@ -3,9 +3,12 @@ others in table order; a track plays a frame when its wait runs out). -> [(tick,
 import struct
 SEG = 16384
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)
+KNOWN = 0x03
 CODEOF = [0, 1, 2, 4, 5, 6]; COMPORTS = [3, 4, 5, 6, 7]
 def read(path):
     d = open(path, 'rb').read(); assert d[:8] == b'msPs0300', d[:8]
+    # 37h: features the file needs (bit0 F4h, bit1 the ADPCM range table): any other bit is unknown here
+    assert not d[0x37] & ~KNOWN, 'needs features %02Xh' % (d[0x37] & ~KNOWN)
     h = dict(flags=d[8], chips=d[9], timer=d[10], clock=d[11], ntracks=d[0x14], segs=d[0x15])
     h['ticks'], h['loop_tick'] = struct.unpack_from('<II', d, 0x0C)
     h['stream'], h['stream_size'], h['table'], h['table_size'] = struct.unpack_from('<4I', d, 0x18)

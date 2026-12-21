@@ -1,6 +1,7 @@
 """Reader check: the writes msps300 reads, tick by tick (as multisets: the order across tracks
-differs from the driver's), against what conv300 meant (.expect). Two passes for a song that repeats."""
-import sys, pickle, collections
+differs from the driver's), against what conv300 meant (.expect). Two passes for a song that repeats.
+And header 30h against the most writes of a played tick."""
+import sys, pickle, collections, struct
 sys.path.insert(0, __import__('os').path.dirname(__file__) or '.')
 import msps300, conv300
 def keyed(p, r, v): return (p, r, v if not (p == 4 and r == 0x27) else (v & 0xC0) | 0x2A)
@@ -32,7 +33,10 @@ def check(path):
         if bytrack([keyed(*x) for x in ws]) != bytrack(got.get(t, [])):
             bad += 1
             if bad <= 3: print('order differs in tick', t)
-    # within a channel the order must be kept: compare per track
+    # header 30h: the most writes of a played tick (after tick 0, the way back from F2h included)
+    mx = max((len(g) for t, g in got.items() if t >= 1), default=0)
+    if mx != struct.unpack_from('<H', d, 0x30)[0]:
+        bad += 1; print('30h', struct.unpack_from('<H', d, 0x30)[0], 'played', mx)
     return bad, len(out), deep
 if __name__ == '__main__':
     if '--chip' in sys.argv: conv300.GROUP = 'chip'

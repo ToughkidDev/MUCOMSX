@@ -497,7 +497,12 @@ if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); cont
 byte[] block = Array.Empty<byte>(); int adData = 0, adRuns = 0, adUp = 0;
 if (adRam.Count > 0)
 {
-    int lo = adRam.Keys.Min(), hi = Math.Max(adRam.Keys.Max(), Math.Min(adEnd, 0x40000) - 1);
+    // the data: the uploaded bytes (from the lowest address), then one zero unit (4 bytes, 32 with
+    // 8-bit RAM) past the last whole unit, so that a sample's end address, which the driver sets one
+    // unit past the sample, reads zeros: the same bank gives the same data (length, CRC) in every
+    // song, whichever samples it plays (and longer when a START reads further)
+    int adu = (adCtl2 & 3) == 0 ? 4 : 32, lo = adRam.Keys.Min();
+    int hi = Math.Min(Math.Max((adRam.Keys.Max() / adu + 2) * adu, adEnd), 0x40000) - 1;
     // the range table after the data: runs of the 256-byte pages the song's samples read (first
     // page, pages; 2 bytes each), for a loader that uploads only those (the rest of the RAM is never read)
     var runs = new List<(int, int)>();

@@ -8,7 +8,9 @@ else the most bytes saved per expected frame load added (conv300's cost model, a
 A song whose size can't be met (over the limit with every channel split) puts the load first: of
 all the groupings tried, the smallest whose expected frame load is within 20%, else the lightest.
 A song within the size but expected over the ceiling (40%) takes the smallest grouping tried within
-it, else the lightest.
+it, else the lightest. References must save more than 8 bytes and start at a frame, except in the first grouping (all
+in the common track) when only harder packing brings it within the limit: references that start at
+a reference, then every reference that saves a byte.
   python adaptive.py in0200.mub out0300.mub mub_bytes [limit] [--stagger] [--nochip]"""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +24,19 @@ def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20, cap=0.40):
         if k == (conv300.K_COM, 0): continue
         cnt[k] += 1; chipof[k] = conv300.CHIPOF[p] if k[0] != conv300.K_FM else 4
     chans = [k for k, n in cnt.most_common()]
-    conv300.GROUP = 'split'; conv300.MINSAVE = 8
+    conv300.GROUP = 'split'; conv300.MINSAVE = 8; conv300.REFSTART = False
     def build(cs, sp):
         conv300.CHIPS = set(cs); conv300.SPLIT = set(sp)
         return conv300.build(src, dst, False, False, stg)   # (no load levelling: every write stays in its tick)
     CS, SP = set(), set()
-    res = build(CS, SP); hist = [(res, set(CS), set(SP))]; steps = 1; top = limit * mub
+    res = build(CS, SP); steps = 1; top = limit * mub
+    if res['size'] > top:                                 # all in the common track over: harder packing
+        for rs, ms in ((True, 8), (True, 0)):             #  (references from references, then every one that
+            conv300.REFSTART, conv300.MINSAVE = rs, ms    #  saves a byte: more references entered, so only
+            r0 = build(CS, SP); steps += 1                #  when it brings the song within the size)
+            if r0['size'] <= top: res = r0; break
+        else: conv300.REFSTART, conv300.MINSAVE = False, 8
+    hist = [(res, set(CS), set(SP))]
     while res['size'] > top:
         cands = []
         left = collections.Counter()
