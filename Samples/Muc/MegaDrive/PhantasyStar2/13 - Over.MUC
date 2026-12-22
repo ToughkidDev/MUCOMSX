@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title Over
+#composer Tokuhiko Uwabo
+#author ToughkidCST
+#comment Phantasy Star II (USA, Europe)
+#driver mucomDotNET
+#voice PSTAR2.DAT
+#pcm PSTAR2.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1 FM2 FM3 FM4 FM5, K = DAC (FM6)
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{p1 o5d+& p2 d+& p3}
+#*2{p1 o5c& p2 c& p3}
+#*3{D15 p1 o4g+& p2 g+& p3}
+#*4{D14 p1 o5g& p2 g& p3}
+#*5{p1 o5f& p2 f& p3 f%70}
+#*6{p1 o5g+& p2 g+& p3}
+#*7{D15 o2g+8. >g+8. D11 d+8. d%54 r4. D15 <g+8. >g+8. D10}
+#*8{D11 *1}
+#*9{p1 o5a+& p2 a+& p3}
+#*10{o3c8. >c8. D14 <g8. D12 f%90}
+
+A C96 l96 vm2 L @7 v111 q3 D14 p3 o6g16. g4. D11 d+%27 D9 c4. r4. D11 d+16.
+A d+%27 D9 c4. D14 <g4. D12 f4. D14 g%108 r%180 D9 >c16. c16. c8. D11 d+16.
+A d+%27 D16 <a+16. a+16. a+8. D9 >c16. c16. c8. D14 g16. g16. g4. r4. D11 d+4.
+A D9 c8. D16 <a+%54 D9 >c%90 D14 g2. D12 f4. D14 g4. g+16. D11 d+8. [ D9 c16.
+A D16 <a+16. ]2 g+%45 r%45 D11 d+8. D15 g+16. D9 >c16. D15 <g+8. D9 >c16. D16
+A <a+16. D9 >c16. d8. c16. D11 d+16. d8. D14 g8. D11 d+%27 D15 g+8. g%27 a+8.
+A g+%27 q0 D9 >c8. q3 D15 <g+8. g%117
+
+B C96 l96 vm2 L @2 v107 q3 D9 p3 [ *10 D9 ]7 *10 *7 d8. d+%54 r4. *7 d8. d+4.
+B D15 g+%54
+
+C C96 l96 vm2 L @3 v107 q3 D9 *2 c%70 D12 *5 *4 g%70 D12 *5 *4 g%142 *8 d+%142
+C *4 g%70 *6 g+%70 p1 g& p2 g& p3 g%70 *8 d+%70 *1 d+%52 q0 *1 d+%232 q3 *1
+C d+%142 p1 <d+& p2 d+& p3 d+%142 *3 g+%106 *8 d+%34 *3 g+%70 *8 d+%70
+
+G C96 l96 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198 r%255 r%115
+G t199 r%65 t198 r%255 r%120 t199 r%65 t198 r%169
+
+H C96 l96 vm2 L @3 v107 q3 *8 d+%70 D15 *6 g+%70 *9 a+%70 *6 g+%70 *8 d+%142 *3
+H g+%142 *8 d+%70 *5 D9 [ *2 c%70 ]2 p1 >d& p2 d& p3 d%52 q0 D15 *6 g+%232 q3
+H p1 <g+& p2 g+& p3 g+%142 D9 *2 c%142 *8 d+%106 *4 g%34 D12 *5 D9 *2 c%70
+
+I C96 l96 vm2 L @3 v107 q3 *4 g%70 D9 [ *2 c%70 ]3 [ *2 c%142 ]2 [ *2 c%70 ]2
+I D16 *9 a+%70 *4 g%70 *9 a+%52 q0 D9 p1 >c& p2 c& p3 c%232 q3 *2 c%142 *3
+I g+%142 D9 *2 c%106 *3 g+%34 D10 p1 >d& p2 d& p3 d%70 *3 g+%70
+
+K C96 l96 p3 L @2 v62 D19327 o1b48 r%34 @3 D21715 b32 r%33 @1 D14908 b8 r4 @3
+K D21715 b32 r%33
