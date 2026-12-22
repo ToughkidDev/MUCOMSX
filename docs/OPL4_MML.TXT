@@ -13,6 +13,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
     FM 파트에서 받는 명령은 OP3 줄에서, K(ADPCM) 파트에서 받는 명령은 WAV 줄에서 같은
     문법과 같은 뜻으로 씁니다 (5.1절, 6.8절). 칩이 달라 같은 소리를 낼 수 없는 것은
     그 절에 따로 적습니다.
+  - 원칙 [결정, 2026-12-22]: #opl4 태그는 기존 MUC를 OPL4로 옮겨 울리기 위한 것입니다.
+    #opl4가 있는 곡에서는 이 문서의 OPL4 MML(OP3, WAV, RHTM, ADPB 줄, #opl3voice,
+    #opl4wav 태그, 새 ? 명령)을 쓸 수 없습니다 (2.4절).
   - 원칙 [안]: 음색과 샘플 파일은 Furnace 트래커의 악기 파일(.fui)과도 호환되게 합니다
     (3.4절). MUCPlayground의 FM 음색 편집기와 PCM 편집기가 이미 Furnace의 화면을
     본떴으므로, OPL4용 편집기도 같은 Furnace 화면을 기준으로 늘립니다 (7.1절).
@@ -23,9 +26,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
   곡                         채널                              출력           MUB
   -------------------------  --------------------------------  -------------  -----------
   OP3·WAV 채널 없음, #opl4 없음   기존 그대로                       기존 그대로    기존 MUB
-  #opl4 있음                 A~K, MSX 채널 (+ WAV, 2.4절)       OPL4 + PSG     스트림 MUB
+  #opl4 있음                 A~K, MSX 채널 (지금 그대로, 2.4절)  OPL4 + PSG     스트림 MUB
                                                                + SCC
-  #opl4 없음, OP3·WAV 사용    A~K, MSX 채널, OP3A~L, WAVA~X,     OPNA + OPL4    스트림 MUB
+  #opl4 없음, OPL4 MML 사용   A~K, MSX 채널, OP3A~L, WAVA~X,     OPNA + OPL4    스트림 MUB
                              RHTM, ADPB
                                                                + PSG + SCC
                                                                + MSX-MUSIC
@@ -82,18 +85,22 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
 2.3 기존 채널과 함께 쓸 때
 
   - #opl4가 없는 곡: OP3·WAV 채널은 OPL4에만 있으므로 기존 채널과 겹치지 않습니다.
-  - #opl4가 있는 곡: 2.4절.
+  - #opl4가 있는 곡: OPL4 MML의 줄을 쓸 수 없습니다 (2.4절).
 
-2.4 #opl4 곡에서 OP3·WAV 채널 [안]
+2.4 #opl4 곡에서는 OPL4 MML을 쓸 수 없음 [결정, 2026-12-22]
 
-  #opl4는 A~J와 MSX-MUSIC을 OPL4의 FM 슬롯으로 옮기는데, 음색에 따라 한 채널이
-  2~3개의 슬롯을 쓰고 보조 슬롯은 OP3G~L 자리에 놓입니다 (docs/OPL4_STREAM_MUB.TXT
-  5절). 그래서 FM의 빈 자리가 곡마다 달라집니다. 제안:
-  - #opl4 곡에서는 OP3 채널을 쓸 수 없습니다 (컴파일 오류).
-  - WAV 채널은 쓸 수 있습니다. 사용자는 WAVA부터 쓰고, 변환(K의 ADPCM, G의 ROM
-    드럼 최대 6개)은 WAVX부터 거꾸로 잡습니다. 겹치면 컴파일 오류입니다.
-  - D·E·F(SSG)가 PSG 3채널을 차지하므로 MSXD~F와 함께 쓸 수 없는 것은 지금과
-    같습니다.
+  #opl4는 기존 MUC(OPNA의 A~K와 MSX 채널로 쓴 곡)를 OPL4로 옮겨 울리기 위한 태그입니다.
+  그래서 #opl4가 있는 곡에서는 OPL4를 위해 새로 두는 것을 하나도 쓸 수 없습니다.
+  만나면 컴파일 오류입니다.
+  - 줄: OP3A~OP3L, WAVA~WAVX, RHTM, ADPB.
+  - 태그: #opl3voice, #opl4wav.
+  - 명령: 이 문서가 새로 두는 ? 명령 (5.2절, 6절).
+  - #opl4 곡의 문법은 지금 그대로입니다. #opl4bits(3.3절)는 #opl4 곡의 K 채널을 위한
+    기존 태그이므로 그대로 씁니다.
+  - OPL4 MML을 쓰려면 #opl4를 빼야 합니다. 그 곡은 OPNA와 OPL4를 함께 울립니다 (1절).
+  - 참고: #opl4 변환기는 음색에 따라 한 채널에 FM 슬롯을 2~3개 쓰고 (docs/
+    OPL4_STREAM_MUB.TXT 5절) G와 K를 웨이브 채널 17~23에 놓으므로, 섞어 쓰게 하면 빈
+    자리가 곡마다 달라집니다. 이 결정으로 그 문제도 없어집니다.
 
 2.5 RHTM: OPL4의 리듬 줄 [결정, 2026-12-22]
 
@@ -109,35 +116,31 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
     표). MUCPlayground에서는 yrw801.rom을 넣지 않으면 무료 호환 세트로 들려 실기와
     소리가 다릅니다 (6.1절의 ROM 웨이브와 같은 사정).
   - [결정, 2026-12-22] 리듬이 차지하는 채널은 17~22이고 (WAVR~WAVW의 자리), RHTM을 쓰면
-    23(WAVX의 자리)도 K 파트의 ADPCM 자리로 함께 묶입니다. 곧 RHTM을 쓰는 곡에서는
+    23(WAVX의 자리)도 ADPCM 줄 ADPB(2.6절)의 자리로 함께 묶입니다. 곧 RHTM을 쓰는 곡에서는
     17~23을 WAV 줄로 쓸 수 없습니다. OPNA의 G와 K가 짝을 이루는 것과 같은 배치이고,
     #opl4 변환기가 G와 K에 쓰는 자리 그대로이므로 MUBPLAY와 MUBScope가 17~22를 리듬
     표시등으로, 23을 ADPCM 레벨로 보이는 것(docs/OPL4_MUBPLAY_MUBSCOPE_SPEC.TXT)이 RHTM
     곡에도 그대로 맞습니다.
-    - #opl4 곡에서는 K의 ADPCM이 23에서 납니다 (지금의 변환기와 같음).
-    - #opl4가 없는 곡에서는 23을 ADPB 줄로 씁니다 (2.6절).
   - [안] 명령은 G 파트와 같습니다: @마스크로 칠 드럼을 고르고 음표로 치며,
     v전체,BD,SD,TOP,HH,TOM,RIM으로 음량을, p로 드럼별 팬을 정합니다. 음량 한 칸은 OPNA의
     리듬처럼 0.75 dB이고 웨이브의 TL(0.375 dB 단위) 두 칸으로 옮깁니다. OPNA의 리듬과
     크기를 맞추는 보정은 변환기의 값(DrumShortfall)을 씁니다.
   - [안] mucomDotNET이 리듬 파트에 더한 명령도 받습니다: 고른 드럼 하나의 v, vm, pm,
     고른 드럼 하나의 ) (.
-  - [안] #opl4 곡에서는 G 파트가 이미 같은 채널로 옮겨지므로 G와 RHTM을 함께 쓸 수
-    없습니다 (컴파일 오류). G가 없는 #opl4 곡에서는 RHTM을 쓸 수 있습니다.
+  - [결정, 2026-12-22] #opl4 곡에서는 RHTM을 쓸 수 없습니다 (2.4절). #opl4가 없는
+    곡에서는 G가 OPNA의 리듬으로 나므로 G와 RHTM을 함께 쓸 수 있습니다 (리듬 줄이 둘).
   - mucomDotNET의 표기로는 RHTM이 파트 R, H, T, M의 나열로 읽힙니다. MSX·SCC 줄처럼
     이 이름을 먼저 알아보며, 그래서 OP3·WAV·RHTM 줄이 있는 곡에서는 둘째 OPNA, OPNB,
     OPM의 파트를 함께 쓸 수 없습니다.
 
 2.6 ADPB: OPL4의 ADPCM 줄 [결정, 2026-12-22]
 
-  #opl4가 없는 곡에서 웨이브 채널 23을 쓰는 줄 하나입니다. 이름은 ADPB이고 뒤에 글자가
-  붙지 않습니다.
+  웨이브 채널 23을 쓰는 줄 하나입니다. 이름은 ADPB이고 뒤에 글자가 붙지 않습니다.
+  다른 OPL4 MML처럼 #opl4가 없는 곡에서만 씁니다 (2.4절).
 
   - [결정] OPNA의 K 파트처럼 쓰며 소리는 OPL4의 웨이브 채널 23에서 납니다. #opl4 곡에서
     변환기가 K를 23으로 옮겨 내는 것과 같은 방식입니다.
-  - [결정] #opl4가 없는 곡에서는 K가 OPNA의 ADPCM으로 나므로 K와 ADPB를 함께 쓸 수
-    있습니다 (ADPCM 줄이 둘).
-  - #opl4 곡에서는 K가 23을 쓰므로 ADPB를 쓸 수 없습니다 (컴파일 오류).
+  - [결정] K는 OPNA의 ADPCM으로 나므로 K와 ADPB를 함께 쓸 수 있습니다 (ADPCM 줄이 둘).
   - [결정] K 파트와 완전히 같게 씁니다. 받는 명령은 K 파트의 명령뿐입니다 (@번호로
     샘플을 고름, v 0~255, p, 음표로 음높이 등). WAV 줄만의 명령(?HE, ?TL, ?PA, ?LS 등)은
     ADPB에서 받지 않습니다.
@@ -520,7 +523,7 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
 
 9. 검토해 주실 것
 
-  1. 2.4절: #opl4 곡에서 OP3 채널을 막고 WAV만 허용하는 것.
+  1. (정함, 2026-12-22) 2.4절: #opl4 곡에서는 OPL4 MML을 쓸 수 없습니다.
   2. 3.2절: #opl4wav의 인수(기준음, 음역으로 멀티샘플)와 기본 엔벨로프 값
      (Furnace의 새 악기 값을 따름).
   3. 4절: 음색 정의의 열 순서 (mucom88 순서를 따라 AR,DR,RR,SL,TL,KSL,ML 다음에
@@ -537,8 +540,8 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
   9. 3.4절: Furnace .fui를 #opl4wav, #opl3voice에서 받을지, 반대로 저장할지.
   10. (정함, 2026-12-22) 2.1절: FM은 6 + 6 고정(12음)으로 둡니다. 18채널 방식은 쓰지
       않습니다.
-  11. 2.5절: RHTM이 받는 명령, #opl4 곡에서 G와 함께 쓰지 못하게 하는 것. (채널은 리듬
-      17~22, K의 ADPCM 자리 23으로 정함, 2026-12-22.)
+  11. 2.5절: RHTM이 받는 명령. (채널은 리듬 17~22, ADPB 자리 23으로 정함. #opl4 곡에서는
+      쓸 수 없음. 2026-12-22.)
   12. (정함, 2026-12-22) 2.6절: ADPB는 K와 같은 #pcm 뱅크를 쓰고 K 파트의 명령만
       받으며, ADPB만 쓰는 곡의 WAV 줄은 23개입니다. 남은 것: #opl4bits를 ADPB에도
       적용할지, K가 쓰지 않고 ADPB만 쓰는 샘플을 OPNA의 ADPCM RAM에서 뺄지.
