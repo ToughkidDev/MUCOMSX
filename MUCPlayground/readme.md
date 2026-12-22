@@ -178,6 +178,7 @@ the heaviest chip); the interpreter managed 2.2× and 0.6×.
 | `chip-notes.js` | The notes of a .vgm / .mub, read from its chip writes for the tracker and keys beside the channel view |
 | `channel-keys.js` | The keys while playing: one keyboard per part, the playing keys pressed in the part colours |
 | `keys-worklet.js` | The keys' synthesizer (AudioWorklet: FM, wave table, sine, noise) |
+| `mml-macro.js` | Reads nested braces in MML macro definitions for the tracker, line playback and channel checks |
 | `line-play.js` | Rewrites the song so only the chosen lines sound (the ▶ at the end of a line) |
 | `engine-worker.js` | Loads the engine and renders audio (and, in a worker of its own, a whole song for an .mp3 / .wav) |
 | `chview/` | The channel view: MDPlayer4Mac's chip visualizers ported to JavaScript (`ym2608.js` …), MDPlayer's drawing routines (`draw.js`), the view itself (`channel-view.js`) and MDPlayer's panel bitmaps |
@@ -190,6 +191,47 @@ the heaviest chip); the interpreter managed 2.2× and 0.6×.
 | `src/` | Engine glue (`Engine`), browser bindings (`Web`, `VgmWeb`), native check tool, build script, the free OPL4 wave set's builder (`opl4rom/`) |
 | `logo/`, `fonts/` | The MUC mark of the logo (`logo/muc.jpg`, as it was drawn) and the wordmark's font. The header of the page and of the manual is the logo: a line of MML, the mark, "Playground" and a cursor on the logo's navy, with the page's colours (both themes) taken from it |
 | `LICENSES/` | License texts |
+
+## MucoMSX v1.6.0 compatibility
+
+The editor plays the same MUB layout that it exports. Note highlights follow
+the music bytes when the page table changes. Paged OPNA scores keep the
+FM3 or wide page directory, initial Timer B and loop offsets used by MUC2MUB.
+Packed MSX scores retain PCM, composer, author and comment tags. A leading
+SSG tempo command in classic mode sets the shared timer. Timed writes after
+the transition to extended mode remain in the score.
+
+The browser build applies `src/mucomsx-v16.patch` to the pinned dependency
+while publishing the MUC engine. It restores ties to the starting pitch of a
+slide and routes a slide to the pitch registers while MT is enabled. Apply
+the same patch in a clean, dedicated checkout before using NativeCheck
+to compare the browser build. The VGM player uses the original dependency.
+
+To compare every sample, compile the same files and adjacent banks on MSX
+with MUC2MUB v1.6.0 `/P` (embed PCM). Mirror the folder structure under a
+reference directory with the original basenames and a `.MUB` extension.
+Run the following from the repository root with Node 22 or later.
+
+```sh
+node MUCPlayground/src/sample-parity.mjs /path/to/reference > parity.jsonl
+```
+
+Each line reports an exact file comparison and checks the first three seconds
+of PCM and chip events from the editor against the reference MUB in the same
+WebAssembly player. The optional final two arguments select a range by sorted
+path, starting at zero with the end excluded. The command exits with a nonzero
+status on missing references, compiler errors or mismatches.
+
+### Portamento inside macros
+
+A slide in a macro can carry its length after the closing brace. For example,
+`#*1{{g+f}%3&{fc}%5d}` plays slides of 3 and 5 ticks, then `d` at the current
+default length. This also applies to MUB and VGM export. The editor keeps the
+original spelling. Recompile the source to update a previously exported MUB.
+
+Run `node MUCPlayground/src/macro-slides.mjs` from the repository root with
+Node 22 or later to check the built engine and the tracker against
+[Is This What You Desired?](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?sample=Muc/MucoMSXChipExtension%28msPb%29Format/Various/Is_This_What_You_Desired.muc).
 
 ## Rebuilding the engine
 

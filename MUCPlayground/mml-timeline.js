@@ -23,6 +23,8 @@
 // Other commands are skipped with their numbers. This is a reading for display and
 // editing, not a compiler: what it cannot follow it leaves out.
 
+import { readMacro } from './mml-macro.js';
+
 const PART = /^([ \t]*)(PSGS|SCCS|OPLS|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 const SHARED = { PSGS: 'MSXD', SCCS: 'SCCA', OPLS: 'MSXA' };
 const EXTENDED = /^(?:MSX[A-K]|SCC[A-E])[ \t][^;\n]*(?:\?|@[A-Za-z]|:\d)|^(?:PSGS|SCCS|OPLS)[ \t]/m;
@@ -30,7 +32,6 @@ const EXTENDED = /^(?:MSX[A-K]|SCC[A-E])[ \t][^;\n]*(?:\?|@[A-Za-z]|:\d)|^(?:PSG
 const MSX_ORDER = ['MSXD', 'MSXE', 'MSXF', 'SCCA', 'SCCB', 'SCCC', 'SCCD', 'SCCE', 'MSXA', 'MSXB', 'MSXC', 'MSXH', 'MSXI', 'MSXJ', 'MSXG'];
 // MucoMSX one-letter forms of the commands that change timing.
 const MSX_ALIAS = { u: 'XU', p: 'FC', r: 'FR', j: 'FJ', b: 'FB', D: 'ID', P: 'FD', R: 'XD', k: 'XT', x: 'XM', z: 'XS', f: 'XP' };
-const MACRO = /^#\s*\*(\d+)\{([^}]*)\}/;
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const ROUTE = '\u0001';   // where a channel's own code starts (msxTracks)
 const ORDER = 'ABCDEFGHIJKLMNOPQRSTUV';
@@ -118,6 +119,9 @@ function parse(s, msx = false, lex = null) {
     }
     return args;
   };
+  // MUCOM88 x repeats the last written pitch class in the current octave.
+  // Resolve it while parsing, before the repeat blocks are played.
+  let lastPitch = 0;
   const nodes = [];
   const stack = [{ body: nodes }];
   const top = () => stack[stack.length - 1].body;
@@ -165,10 +169,11 @@ function parse(s, msx = false, lex = null) {
       continue;
     }
     if (lex && c === 'l') { i++; lex.def = length(); continue; }
-    if (c in SEMI || c === 'r') {
+    if (c in SEMI || c === 'x' || c === 'r') {
       i++;
-      let semi = c === 'r' ? null : SEMI[c];
+      let semi = c === 'r' ? null : c === 'x' ? lastPitch : SEMI[c];
       while (c !== 'r' && /[+\-#]/.test(peek())) semi += peek() === '-' ? -1 : 1, i++;
+      if (semi !== null) lastPitch = (semi + 12) % 12;
       const letterLen = i - start;
       const len = length();
       if (lex && len.div === undefined && (len.clocks === undefined || len.clocks === null)) Object.assign(len, lex.def ? { ...lex.def, l: true } : { deflt: true });
@@ -186,6 +191,7 @@ function parse(s, msx = false, lex = null) {
           i++;
           let semi = SEMI[k];
           while (/[+\-#]/.test(peek())) semi += peek() === '-' ? -1 : 1, i++;
+          lastPitch = (semi + 12) % 12;
           const letterLen = i - st;
           const len = length();
           const node = { t: 'note', semi, len, ties: [], porta: true, src: { at: s[st], letterLen, len: i - st } };
@@ -195,7 +201,8 @@ function parse(s, msx = false, lex = null) {
         else i++;
       }
       i++;
-      // {c>c}4 (the length after the braces) is read too, though the compiler rejects it.
+      // The compiler also accepts {c>c}4 and {c>c}%n, including in macros.
+      while (peek() === ' ' || peek() === '\t') i++;
       const after = length();
       if (first && (after.div !== undefined || after.clocks !== undefined)) first.len = after;
       top().push({ t: 'porta', inner });
@@ -242,8 +249,9 @@ function parse(s, msx = false, lex = null) {
       else top().push({ t: 'echo', src: { at, letterLen: 1, len: 1 } });
     }
     else {
-      // Any other command: its letter(s), then numbers, signs, commas.
+      // A named OPNA register such as yTL,2,14 contains no loop marker.
       i++;
+      if (c === 'y' && /[A-Z]/.test(peek()) && /[A-Z]/.test(peek(1)) && peek(2) === ',') i += 2;
       while (/[-+\d,.$%]/.test(peek())) i++;
     }
   }
@@ -496,8 +504,8 @@ export function timeline(text) {
   const lines = text.split('\n');
   const macros = new Map();
   lines.forEach((line, k) => {
-    const m = MACRO.exec(line);
-    if (m) macros.set(m[1], { text: m[2], row: k + 1, col: line.indexOf('{') + 1, macro: true });
+    const m = readMacro(line);
+    if (m) macros.set(m.id, { text: m.text, row: k + 1, col: m.col, macro: true });
   });
   const extended = EXTENDED.test(text);
   const segments = new Map();

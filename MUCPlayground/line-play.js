@@ -8,8 +8,9 @@
 // Every row stays where it is (and its columns too), so the playing position is shown on
 // the editor's own text. Other lines (tags, voices, macros, waves) are kept.
 
+import { readMacro } from './mml-macro.js';
+
 const PART = /^([ \t]*)((?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
-const MACRO = /^#\s*\*(\d+)\{([^}]*)\}/;
 
 // The part line a row holds: { head (indent and name), name, body }, or null.
 export function partLine(line) {
@@ -20,7 +21,7 @@ export function partLine(line) {
 // Whether a part line has anything that takes time (a note, rest or macro call).
 export function playsSomething(line) {
   const p = partLine(line);
-  return !!p && /[a-gr]|\*\d/.test(p.body.split(';')[0]);
+  return !!p && /[a-grx]|\*\d/.test(p.body.split(';')[0]);
 }
 
 // An "L" that is the loop point, not the last letter of a command's name (ML, yTL, ySL …):
@@ -46,7 +47,7 @@ function commandsOnly(body, macros, depth = 0) {
       const close = body.indexOf('"', i + 1), end = close < 0 ? body.length : close + 1;
       out += body.slice(i, end); i = end; continue;
     }
-    if (/[a-gr]/.test(c)) {
+    if (/[a-grx]/.test(c)) {
       i++;
       while (/[+\-#]/.test(body[i] || '')) i++;
       length();
@@ -54,6 +55,7 @@ function commandsOnly(body, macros, depth = 0) {
     else if (c === '{') {
       const close = body.indexOf('}', i);
       i = close < 0 ? body.length : close + 1;
+      while (body[i] === ' ' || body[i] === '\t') i++;
       length();
     } else if (c === ']') { i += /^\][ \t]*\d*/.exec(body.slice(i))[0].length; }   // with its count ("] 2" too)
     else if (c === '&' || c === '|' || c === '[' || c === '/' || loopPointAt(body, i)) i++;
@@ -71,8 +73,8 @@ export function lineSnippet(text, from, to) {
   const lines = text.split('\n');
   const macros = new Map();
   for (const line of lines) {
-    const m = MACRO.exec(line);
-    if (m) macros.set(m[1], m[2]);
+    const m = readMacro(line);
+    if (m) macros.set(m.id, m.text);
   }
   // Repeat marks in the selected rows, per part, to find the ones without a partner.
   const marks = new Map();   // part name -> [{ row, i, kind }]

@@ -7,8 +7,9 @@
 //   (MSXG)
 // Only what comes before a part's first note counts; macros (*n) are followed.
 
+import { readMacro } from './mml-macro.js';
+
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
-const MACRO = /^#\s*\*(\d+)\{([^}]*)\}/;
 
 // The parts one part line writes to: 'D', 'MSXD', 'SCCA' … (page digits ignored).
 function partsOf(name) {
@@ -39,8 +40,8 @@ export function silentParts(text) {
   const ssgExtend = /^#SSGExtend[ \t]+On\b/im.test(text);
   const macros = new Map();
   for (const line of lines) {
-    const m = MACRO.exec(line);
-    if (m) macros.set(m[1], m[2]);
+    const m = readMacro(line);
+    if (m) macros.set(m.id, m.text);
   }
   const state = new Map();   // part -> { env, vol, done, need }
   const found = [];
@@ -69,7 +70,7 @@ export function silentParts(text) {
         if (c !== 'v') st.env = true;
         if (c === 'v' || c === 'S') st.vol = true;
         while (/[\d,]/.test(s[i + 1] || '')) i++;
-      } else if (c >= 'a' && c <= 'g') return i;
+      } else if ((c >= 'a' && c <= 'g') || c === 'x') return i;
     }
     return -1;
   };

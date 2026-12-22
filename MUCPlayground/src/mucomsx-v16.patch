@@ -1,0 +1,41 @@
+--- a/macos/MucomCompiler/muc88.cs
++++ b/macos/MucomCompiler/muc88.cs
+@@ -410,8 +410,5 @@
+             FC162p_write(before_note, (byte)clk, (byte)q, false, true);
+-            // The note a slide plays is not one a tied note is joined to. "{ff+}32 &f16."
+-            // names the slide's first note again, and joining the two (rewinding over
+-            // the note and the FD, FCOMP13) made the slide's note 12 clocks long with the
+-            // pitch left where the slide stopped. The tied note is written after the FD,
+-            // as it is when any command stands between the & and the note.
+-            lastMergeNoteEnd = -1;
++            // MucoMSX v1.6 merges a tie back to the slide's starting note.
++            // Keep the native DotNet rule outside the extended MSX pass.
++            if (!mucoMsxExtended.Value) lastMergeNoteEnd = -1;
+         }
+--- a/macos/MucomDriver/music2.cs
++++ b/macos/MucomDriver/music2.cs
+@@ -1167,2 +1167,9 @@
+             prcLFO();
++            // MucoMSX PO_EffectsGeneral: MT routes the LFO to total level,
++            // but the slide still writes pitch, including its final tick.
++            bool slidePitch = work.pg.portaFlg && work.pg.tlLfoflg
++                && work.header.mupb != null && work.soundWork.currentChip == 0
++                && work.soundWork.PCMFLG == 0 && work.soundWork.SSGF1 == 0
++                && (CheckCh3SpecialMode() || work.pg.pageNo == work.cd.currentPageNo);
++            if (slidePitch && fnum != work.pg.fnum) LFOP6(work.pg.fnum);
+             prcPortament();
+@@ -1177,3 +1184,4 @@
+
+-                prcWriteFnum();
++                if (slidePitch) LFOP5(work.pg.fnum, pitchOnly: true);
++                else prcWriteFnum();
+             }
+@@ -4298,5 +4306,5 @@
+
+-        public void LFOP5(int hl)
+-        {
+-            if (work.pg.tlLfoflg)
++        public void LFOP5(int hl, bool pitchOnly = false)
++        {
++            if (work.pg.tlLfoflg && !pitchOnly)
+             {

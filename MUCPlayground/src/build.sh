@@ -37,7 +37,13 @@ publish() {
   (cd "$out/$2/wwwroot/_framework" && find . -type f ! -name '*.gz' ! -name '*.br' ! -name '*.pdb' -exec cp --parents {} "$playground/$2/" \;)
 }
 
-publish Web/MucPlaygroundWeb.csproj engine          # MUC editor, MUB playback, exports
+# Apply v1.6.0 compatibility only to the MUC engine, never to VGM playback.
+compat="$here/mucomsx-v16.patch"
+git -C "$mdp" apply "$compat"
+trap 'git -C "$mdp" apply -R "$compat"; rm -rf "$out"' EXIT
+publish Web/MucPlaygroundWeb.csproj engine
+git -C "$mdp" apply -R "$compat"
+trap 'rm -rf "$out"' EXIT
 publish VgmWeb/VgmPlaygroundWeb.csproj engine-vgm   # VGM/VGZ playback, loaded on first use
 
 python3 "$here/make_samples.py" "$playground/../Samples/Muc" "$playground/samples.json"

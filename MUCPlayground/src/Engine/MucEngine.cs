@@ -24,10 +24,6 @@ public sealed class CompileResult
     // MUCOMSX native MSX songs (an msPb container) it is rebuilt by MsxTrace when asked
     // for, and null when the positions could not be recovered.
     internal MmlDatum[] Data;
-    // What plays, when it is not Mub byte for byte: the compiler's own MUB in the mode
-    // MucoMSX chose, whose bytes Data traces (Mub is that song in MucoMSX's layout, for
-    // saving and exporting).
-    internal byte[] PlayMub;
     public List<CompileMessage> Errors = new();
     public List<CompileMessage> Warnings = new();
     public bool Ok => Mub != null && Errors.Count == 0;
@@ -124,6 +120,55 @@ public static class MucEngine
         return match == null ? null : Resource(match);
     }
 
+    // The pinned normalizer skips # tags, including #*n{...} definitions. A
+    // trailing length in a macro, e.g. {g+f}%3, would then change the default
+    // length of later notes. Normalize only the body, never the outer braces.
+    // Moving bytes in a private copy keeps source rows and later columns intact.
+    static byte[] NormalizeMacroSlides(byte[] source)
+    {
+        byte[] result = null;
+        for (int start = 0, end; start < source.Length; start = end + 1)
+        {
+            end = start;
+            while (end < source.Length && source[end] != '\r' && source[end] != '\n') end++;
+            if (source[start] != '#') continue;
+
+            int p = start + 1;
+            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
+            if (p == end || source[p++] != '*') continue;
+            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
+            int digits = p;
+            while (p < end && source[p] >= '0' && source[p] <= '9') p++;
+            if (p == digits) continue;
+            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
+            if (p == end || source[p++] != '{') continue;
+
+            // Keep quoted voice names (including braces and semicolons) and
+            // comments verbatim. Neither delimiter can be a Shift-JIS trail byte.
+            while (p < end)
+            {
+                ReadOnlySpan<byte> body = source.AsSpan(p, end - p);
+                int stop = body.IndexOfAny((byte)'"', (byte)';');
+                if (stop < 0) stop = body.Length;
+                if (body[..stop].Contains((byte)'{'))
+                {
+                    byte[] normalized = body[..stop].ToArray();
+                    MucSourceNormalization.MovePortamentoLengths(normalized);
+                    if (!body[..stop].SequenceEqual(normalized))
+                    {
+                        result ??= (byte[])source.Clone();
+                        normalized.CopyTo(result, p);
+                    }
+                }
+                if (stop == body.Length || body[stop] == ';') break;
+                int quote = body[(stop + 1)..].IndexOf((byte)'"');
+                if (quote < 0) break;
+                p += stop + quote + 2;
+            }
+        }
+        return result ?? source;
+    }
+
     // Same framing and normalization as MDPlayer4Mac's MucomDotNET.CompileMuc.
     public static CompileResult Compile(byte[] source, Func<string, Stream> openFile, bool traceMsx = false)
     {
@@ -144,6 +189,9 @@ public static class MucEngine
 
         try
         {
+            byte[] original = source;
+            source = NormalizeMacroSlides(source);
+
             // MUCOMSX: MSX parts with the chip extension commands (?EP, ?WD, PSGS …) become a
             // packed msPb0103–010A score, older native MSX songs an msPb0100–0102 one; both
             // through MDPlayer4Mac's native core, as MDPlayer4Mac compiles them.
@@ -152,7 +200,12 @@ public static class MucEngine
             {
                 result.Mub = NativeMucCompiler.Compile(source, openFile, "song.muc");
                 if (result.Mub == null) result.Errors.Add(new(-1, -1, "MUCOMSX native MSX compilation failed."));
-                else if (traceMsx && !MsxMubProfile.Parse(result.Mub).IsPacked) result.Data = MsxTrace.Build(source, result.Mub, openFile);
+                else
+                {
+                    result.Mub = MsxPackedExport.Adapt(result.Mub, original);
+                    if (traceMsx && !MsxMubProfile.Parse(result.Mub).IsPacked)
+                        result.Data = MsxTrace.Build(source, result.Mub, openFile);
+                }
                 return result;
             }
 
@@ -196,7 +249,6 @@ public static class MucEngine
             int[] tempo = { -1 };
             MmlDatum[] compiled = classic ? mucomDotNET.Compiler.Muc88.CaptureTempo(tempo, Run)
                 : mucomDotNET.Compiler.Muc88.CompileMucoMsxExtended(Run, tempo);
-            if (compiled != null && tempo[0] < 0) SetDefaultTempo(compiled);
             if (mub == null && result.Errors.Count == 0)
                 result.Errors.Add(string.IsNullOrEmpty(modeError) ? new(-1, -1, "MUCOM88 compilation failed.") : Refusal(modeError));
             if (result.Errors.Count == 0)
@@ -204,8 +256,8 @@ public static class MucEngine
                 result.Mub = mub;
                 if (compiled != null)
                 {
-                    result.PlayMub = compiled.Select(d => d == null ? (byte)0 : (byte)d.dat).ToArray();
                     result.Data = compiled.Select(d => d ?? new MmlDatum(0)).ToArray();
+                    OpnaLayout.Finish(result, original, source, tempo[0]);
                 }
             }
         }
@@ -265,17 +317,6 @@ public static class MucEngine
             message += ": " + reason.Replace('\n', ' ');
         }
         return new(row, row > 0 ? 1 : -1, message, "MSX" + m.Groups[2].Value);
-    }
-
-    // The tempo byte of a MUB8's DATA block (DATA + 5), as MucoMsxMubWriter sets it for a
-    // score without t/T.
-    static void SetDefaultTempo(MmlDatum[] mub)
-    {
-        if (mub.Length < 0x50 || mub[0]?.dat != 'M' || mub[1]?.dat != 'U' || mub[3]?.dat != '8') return;
-        int offset = 0;
-        for (int i = 0; i < 4; i++) offset |= (mub[4 + i]?.dat ?? 0) << (8 * i);
-        int at = offset + 5;
-        if (at < mub.Length) mub[at] = new MmlDatum(MucoMsxMubWriter.DefaultTempo);
     }
 
     internal static byte[] NormalizeTrackDeclarationIndentation(byte[] source)
@@ -373,7 +414,7 @@ public sealed class MucPlayer
     // tags a packed MUB does not carry (#opl4bits).
     public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false, byte[] source = null)
     {
-        byte[] mub = compiled.PlayMub ?? compiled.Mub;
+        byte[] mub = compiled.Mub;
         if (!Start(mub, openFile, trace ? compiled.Data : null)) return false;
         return !opl4 || StartOpl4(mub, openFile, source);
     }
