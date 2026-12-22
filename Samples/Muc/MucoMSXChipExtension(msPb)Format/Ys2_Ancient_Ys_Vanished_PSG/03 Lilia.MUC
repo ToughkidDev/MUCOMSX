@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title Ys II TTLM33 song 0
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 v12 M40,1,10,4 E255,255,255,254,1,10 o6 d%96& d%16 c+%8 d%8 o5 b%16
+MSXD a%16 g%16 b%16 a%16 g%16 f+%16 a%16 g%16 f+%16 e%16 g%16 f+%16 e%16 d%16
+MSXD f+%16 e%16 d%16& d%96 o6 c%96& c%16 o5 b%8 o6 c%8 d%16 c%16 e%16 c%16 f%16
+MSXD e%16 d%16 f%16 e%16 d%16 c%16 e%16 d%16 c%16 o5 b%16 o6 d%16 c%16 o5 b%16
+MSXD o6 c%16 d%16 e%16 c%48 [ o5 e%16 d%8 o4 a%8& a%48 b%16 o5 c%16 d%16 e%16
+MSXD d%16 c%16 d%8 o4 a%8& a%64 ]2 o5 e%16 d%8 o4 a+%8& a+%48 o5 c%16 d%16 e%16
+MSXD f%32 d%32 o4 a+%32 o5 c%16 d%16 e%192& ( [ e%8& ( ( ]8 !
+MSXE v13 M10,1,4,4 E255,255,255,199,1,40 [ o2 d%16 a%16 o3 d%48 o2 a%16 o3 d%16
+MSXE / o2 a%16 ]4 o3 c+%16 c%16 o2 g%16 c%48 g%16 o3 c%16 o2 g%16 [ c%16 g%16
+MSXE o3 c%48 o2 g%16 o3 c%16 o2 g%16 ]3 [ f%16 o3 c%16 f%16 c%16 ]3 o2 f%16 o3
+MSXE f%16 o2 e%16 o3 e%16 [ o2 d%16 a%16 o3 d%16 o2 a%16 ]3 d%16 o3 d%16 o2
+MSXE c%16 o3 c%16 [ o1 a+%16 a+%32 a+%32 a+%32 a+%16 ]2 a%192& ( [ a%8& ( ]8 !
+MSXF D16 v12 M40,1,10,4 E255,255,255,254,1,10 o5 f+%96& f+%16 e%8 f+%8 g%16
+MSXF f+%16 e%16 g%16 f+%16 e%16 d%16 f+%16 e%16 d%16 c+%16 e%16 d%16 c+%16 o4
+MSXF b%16 o5 d%16 c+%16 o4 a%16& a%96 o5 e%96& e%16 d%8 e%8 f%16 e%16 g%16 e%16
+MSXF a%16 g%16 f%16 a%16 g%16 f%16 e%16 g%16 f%16 e%16 d%16 f%16 e%16 d%16 e%16
+MSXF f%16 g%16 e%48 ( [ o4 a%16 f%8 f%8& f%48 e%16 f%16 g%16 a%16 a%16 f%16 a%8
+MSXF / c%8& c%64 ]2 d%8& d%64 g%16 f%8 f%8& f%48 f%16 a+%16 o5 c%16 d%32 o4
+MSXF a+%32 f%16 d%16 f%16 a+%16 a%192& ( [ a%8& ( ( ]8 !

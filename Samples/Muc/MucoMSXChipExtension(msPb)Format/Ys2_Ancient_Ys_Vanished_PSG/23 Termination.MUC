@@ -1,0 +1,76 @@
+#mucom88 1.7
+#title Ys II ZBSMU3 song 0
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t204 r%128 r%32 v7 P2 w0 E255,255,255,180,10,10 [ o4 c+%4 ]15 [ c+%4 ) ]5
+MSXD P2 v12 w10 E255,255,255,186,4,10 c+%24 P1 L [ P1 v13 E255,255,255,199,1,10
+MSXD [ c+%8 c+%8 c+%8 g+%16 g+%8 [ c+%8 ]6 d%8 d%8 d%8 a%16 a%8& d%8 b%8& d%8
+MSXD a%8& d%8 b%8 ]2 v13 E255,255,255,200,0,10 g+%96 c+%8 d+%8 e%8 f+%8 e%8
+MSXD d+%8 e%8 d+%8 c+%8 d+%8 c+%8 o3 b%8 o4 c+%48 o3 f+%48 o4 c+%48 d+%48 g+%96
+MSXD c+%8 d+%8 e%8 d+%8 e%8 f+%8 e%8 f+%8 g+%8 f+%8 g+%8 b%8 o5 c%2& c+%64&
+MSXD c+%24& c+%6 c+%8 o4 b%8 g+%8 b%8 g+%8 f+%8 g+%8 f+%8 e%8 f+%8 e%8 o3 b%8
+MSXD M40,1,8,6 o4 g+%128& g+%16 a%16 o5 d%16 a%16 g+%128& g+%16 f+%8 e%8 d+%8
+MSXD e%8 d+%8 o4 b%8 o5 c+%128& M1,1,-8,220 c+%16 M40,1,8,6 o4 a%16 b%16 a%16
+MSXD g+%128& g+%16 o5 c+%8 e%8 a%8 d+%8 f+%8 b%8 ]2 E255,255,255,199,1,10 [ [
+MSXD o4 c+%8 ]6 e%8 [ c+%8 ]5 f+%8 [ c+%8 ]5 g%8 f+%8 e%8 o3 g+%8 b%8 o4 e%8 ]2
+MSXD M30,1,33,254 E255,255,255,200,0,10 c+%64& M20,1,20,6 o5 c+%128
+MSXD E255,255,255,190,0,10 d+%24 v12 E200,100,255,255,1,10 c+%96 d+%48 f+%48
+MSXD e%8 d+%8 e%8& e%48& e%24 d+%96 g+%96 f+%48 o4 b%48 o5 c+%48 c+%16 d+%16
+MSXD e%16 d+%48 ) E255,255,255,200,0,10 g+%8 f+%8 d+%8 b%8 g+%8 f+%8
+MSXD M20,1,-8,200 E255,255,255,199,1,10 g+%48 MF0 E255,255,255,190,0,10 o6
+MSXD c+%16 d+%16 e%16 f+%24 e%16 d+%24 e%32 o5 g+%8 o6 c+%8 d+%8 e%8 d+%8 c+%8
+MSXD g+%8 f+%8 e%8 a%8 g+%8 f+%8 b%8 a%8 g+%8 f+%8 e%8 d+%8 g+%8 f+%8 e%8 d+%8
+MSXD g+%8 b%8 [ b%2& o7 c+%16& c+%6 c+%8 o6 b%8 g+%8 ]3 o7 c+%8 o6 b%8 g+%8
+MSXD f+%8 g+%8 b%8 o7 c+%16 d+%16 e%16 f+%16 e%16 f+%16 M40,1,-30,250
+MSXD E255,255,255,199,1,10 g+%96 MF0 E255,255,255,189,1,10 [ o3 g+%8 g+%8 g+%8
+MSXD o4 g+%24 o3 f+%8 f+%8 f+%8 o4 f+%24 ]2 o3 a%8 o4 c+%8 e%8 a%8 e%8 c+%8 o5
+MSXD c+%8 ( o4 a%8 e%8 o5 e%8 c+%8 o4 a%8 ( o5 a%8 e%8 c+%8 o6 c+%8 o5 a%8 e%8
+MSXD o3 d+%8 d+%8 d+%8 b%8 g+%8 f+%8
+MSXE v10 M1,1,-70,2 v5 E255,255,255,200,0,10 [ o1 d+%8& ) ) ]4 d+%8& [ d+%8&
+MSXE ]15 [ d+%24& ( ]4 d+%8 MF0 L v13 E255,255,255,186,4,10 [ [ [ P1 o3 c+%8
+MSXE c+%8 c+%8 P2 w10 c+%8 P1 c+%8 c+%8 ]2 d%8 d%8 d%8 P2 w10 c+%8 P1 d%8 d%8
+MSXE d%8 P2 w10 c+%8 P1 d%8 P2 w0 c+%8 P1 d%8 P2 w10 c+%8 ]2 [ [ P1 c+%8 c+%8
+MSXE c+%8 P2 w10 c+%8 P1 c+%8 c+%8 ]4 [ o2 b%8 b%8 b%8 P2 w10 c+%8 P1 b%8 b%8
+MSXE ]2 / a%8 a%8 a%8 P2 w10 c+%8 P1 a%8 a%8 b%8 b%8 b%8 b%8 P2 w10 c+%8 c+%8
+MSXE ]2 a%8 P2 w0 c+%4 c+%4 P1 a%8 P2 w10 c+%8 P1 a%8 a%8 P2 w0 c+%2 c+%6 P1
+MSXE b%8 b%8 b%8 P2 w10 c+%8 c+%8 [ [ P1 o3 c+%8 c+%8 c+%8 P2 w10 c+%8 P1 c+%8
+MSXE c+%8 ]3 d%8 d%8 f+%8 f+%8 P2 w10 c+%8 c+%8 P1 [ c+%8 c+%8 c+%8 P2 w10 c+%8
+MSXE P1 c+%8 c+%8 ]3 / P2 w10 o2 c+%8 P1 a%8 a%8 P2 w10 c+%8 P1 b%8 b%8 ]2 P1
+MSXE a%8 P2 w10 c+%8 P1 a%8 P2 w10 c+%8 c+%8 c+%8 ]2 [ P1 o3 c+%8 c+%8 c+%8 P2
+MSXE w10 c+%8 P1 c+%8 c+%8 e%8 c+%8 c+%8 P2 w10 c+%8 P1 c+%8 c+%8 f+%8 c+%8
+MSXE c+%8 / P2 w10 c+%8 P1 c+%8 c+%8 g%8 f+%8 P2 w5 c+%8 P1 o2 g+%8 b%8 P2 w10
+MSXE c+%8 ]2 P2 w0 c+%4 w5 c+%4 w10 c+%8 P1 c+%8 g%8 f+%8 P2 w5 c+%8 P1 o1 g+%8
+MSXE P2 w10 c+%8 c+%8 P1 o2 c+%96& c+%24 P2 [ w0 c+%8 w5 c+%8 w10 c+%8 ]3 w10
+MSXE c+%2 c+%6 P1 g+%16 [ [ [ P1 o3 c+%8 c+%8 c+%8 P2 w10 c+%8 P1 c+%8 c+%8 ]2
+MSXE / [ o2 b%8 b%8 b%8 P2 w10 c+%8 P1 b%8 b%8 ]2 [ a%8 a%8 a%8 P2 w10 c+%8 P1
+MSXE a%8 a%8 ]2 g+%8 g+%8 g+%8 P2 w10 c+%8 P1 g+%8 g+%8 g+%8 g+%8 g+%8 b%8 P2
+MSXE w0 c+%8 c+%8 ]2 [ b%8 b%8 b%8 P2 w10 c+%8 P1 / b%8 b%8 ]2 o3 e%8 e%8 [ o2
+MSXE a%8 a%8 a%8 P2 w10 c+%8 P1 a%8 a%8 ]2 g+%8 g+%8 g+%8 P2 w10 c+%8 P1 g+%8
+MSXE g+%8 g+%8 g+%8 g+%8 b%8 P2 w0 c+%8 c+%8 ]2 [ P1 o3 c+%8 c+%8 c+%8 o4 c+%8
+MSXE P2 w0 c+%8 c+%8 P1 o2 b%8 b%8 b%8 o3 b%8 P2 w0 c+%8 c+%8 ]2 o2 a%8 P2 w0
+MSXE c+%4 c+%4 c+%8 w5 c+%8 w10 c+%8 w20 c+%8 w15 c+%8 w20 c+%8 w0 c+%8 w10
+MSXE c+%8 c+%8 c+%8 P1 a%48 g+%8 g+%8 g+%8 o3 e%8 c+%8 o2 b%8
+MSXF D8 v10 M1,1,-80,2 v5 E255,255,255,200,0,10 [ o1 c+%8& ) ) ]4 c+%8& [ c+%8&
+MSXF ]15 [ c+%24& ( ]4 c+%8 MF0 L [ v13 E255,255,255,199,1,10 [ o3 g+%8 g+%8
+MSXF g+%8 o4 e%16 e%8& o3 g+%16 g+%8 g+%16 g+%8 a%16 a%8 o4 f+%16 f+%8 r%8 g+%8
+MSXF r%8 f+%8 r%8 g+%8 ]2 [ [ g+%8 g+%8 g+%8 o5 e%8 o4 g+%8 g+%8 o5 d+%8 o4
+MSXF g+%8 g+%8 o5 e%8 o4 g+%8 g+%8 o5 f+%8 o4 g+%8 g+%8 o5 e%8 o4 g+%8 g+%8 o5
+MSXF d+%8 o4 g+%8 g+%8 / o5 e%8 o4 g+%8 g+%8 ]2 b%8 g+%8 e%8 ]2 [ [ o3 c+%8 e%8
+MSXF g+%8 b%8 g+%8 e%8 a+%8 f+%8 c+%8 o4 c+%8 e%8 g+%8 b%8 g+%8 e%8 a+%8 f+%8
+MSXF c+%8 / a%8 f+%8 d%8 o3 a%8 o4 d%8 f+%8 ]2 / o3 a%8 a%8 a%8 b%8 b%8 b%8 ]2
+MSXF o4 a%8 o5 c+%8 e%8 o4 b%8 o5 d+%8 f+%8 ]2 [ [ o3 g+%8 ]6 b%8 [ g+%8 ]5 o4
+MSXF c+%8 [ o3 g+%8 ]5 d%8 c+%8 o2 b%8 d+%8 f+%8 b%8 ]2 E255,255,255,200,0,10
+MSXF o3 g+%192 g+%24 v9 E200,100,255,255,1,255 r%24 E200,100,255,255,1,10 o5
+MSXF c+%96 d+%48 f+%48 e%8 d+%8 e%8& e%48& e%24 d+%96 g+%96 f+%48 o4 b%48 o5
+MSXF c+%48 c+%16 d+%16 e%16 d+%48 D28 E255,255,255,200,0,10 g+%8 f+%8 d+%8 b%8
+MSXF g+%8 f+%8 M20,1,-8,200 E255,255,255,199,1,10 g+%48 MF0
+MSXF E255,255,255,190,0,10 o6 c+%16 d+%16 e%16 f+%24 e%16 d+%24 e%32 o5 g+%8 o6
+MSXF c+%8 d+%8 e%8 d+%8 c+%8 g+%8 f+%8 e%8 a%8 g+%8 f+%8 b%8 a%8 g+%8 f+%8 e%8
+MSXF d+%8 g+%8 f+%8 e%8 d+%8 g+%8 b%8 [ b%2& o7 c+%16& c+%6 c+%8 o6 b%8 g+%8 ]3
+MSXF o7 c+%8 o6 b%8 g+%8 f+%8 g+%8 b%8 o7 c+%16 d+%16 e%16 f+%16 e%16 f+%16
+MSXF E255,255,255,199,1,10 g+%64& g+%8 MF0 v12 E255,255,255,190,0,10 [ o3 c+%8
+MSXF c+%8 c+%8 o4 c+%24 o2 b%8 b%8 b%8 o3 b%24 ]2 e%96& e%48 g+%8 g+%8 g+%8 o4
+MSXF e%8 c+%8 o3 b%8

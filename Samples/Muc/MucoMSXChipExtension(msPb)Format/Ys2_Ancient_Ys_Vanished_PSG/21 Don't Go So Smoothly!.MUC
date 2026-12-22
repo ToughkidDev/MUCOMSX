@@ -1,0 +1,27 @@
+#mucom88 1.7
+#title Ys II Y27MU3 song 4
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t205 v14 E255,255,255,200,0,255 r%32 E255,255,255,200,0,10 o4 a%16&
+MSXD M1,1,-20,254 a%16 MF0 L [ f%8 a%8 o5 d%24 e%8 f%8 o4 a%8 b%16 g%8 o5 d%16
+MSXD c+%8 o4 a%16 ]4 [ g%96& g%16& M1,1,20,254 g%16 MF0 o5 g%64& g%4 r%4 g%8
+MSXD f%8 e%8 f%8 e%8 f%8 g%8 ]2
+MSXE D-8 v13 P2 w20 E255,255,255,180,10,10 o3 c%16 w0 c%8 c%8 w5 c%8 c%8 w10
+MSXE c%8 c%8 v14 L [ P1 E255,255,255,200,0,10 d%16 P2 w10
+MSXE E255,255,255,180,10,10 c%8 P1 E255,255,255,200,0,10 d%8 r%8 c%8 P2 w10
+MSXE E255,255,255,180,10,10 c%8 P1 E255,255,255,200,0,10 c%8 ]7 d%8 o4 d%8 P2
+MSXE w10 E255,255,255,180,10,10 c%8 P1 E255,255,255,200,0,10 e%8 o3 f%8 o4 f%8
+MSXE P2 w10 E255,255,255,180,10,10 c%8 P1 E255,255,255,200,0,10 d%8 [ [ P1
+MSXE E255,255,255,200,0,10 o3 c%8 r%8 P2 w10 E255,255,255,180,10,10 c%8 P1
+MSXE E255,255,255,200,0,10 c%16 o4 c%8 P2 w10 E255,255,255,180,10,10 o3 c%8 P1
+MSXE E255,255,255,200,0,10 c%8 ]3 / c%8 o4 c%8 P2 w10 E255,255,255,180,10,10 o3
+MSXE c%8 P1 E255,255,255,200,0,10 a%8 a+%8 a%8 P2 w10 E255,255,255,180,10,10
+MSXE c%8 P1 E255,255,255,200,0,10 o4 c%8 ]2 o3 c%8 P2 w0 E255,255,255,180,10,10
+MSXE c%8 P1 E255,255,255,200,0,10 c%8 c%8 P2 w0 E255,255,255,180,10,10 c%8 w10
+MSXE c%8 c%8 c%8
+MSXF D8 v12 P2 E255,255,255,200,0,10 [ w0 o4 c%16 w10 c%16 ]2 P1 v13 L [ d%8
+MSXF f%8 a%24 o5 c%8 d%8 o4 f%8 g%16 e%8 a%16 f%8 d%16 ]4 [ e%32 d%32 c%32 d%32
+MSXF e%32 o5 e%32& e%4 r%4 e%8 d%8 c%8 d%8 c%8 d%8 e%8 ]2

@@ -1,0 +1,32 @@
+#mucom88 1.7
+#title Ys II SHPMU3 song 2
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 L v12 M30,1,8,4 E200,100,255,255,1,10 [ o5 d%24 e%24 a%48 e%24 d%24
+MSXD e%36 g%12 f%24 / e%72 ]2 d%72 d%24 e%24 f%24 d%72 c%24 d%24 e%24 c%72 o4
+MSXD b%24 o5 c%24 d%24 e%24 f%24 g%24 a%24 b%12 r%9 o6 d%3 c%24 o5 b%72 c%48
+MSXD d%12 e%12 f%24 e%24 f%24 g%72 d%72 d%48 e%12 f%12 f%24 e%24 d%24 e%72 c%72
+MSXD c%24 o4 b%24 o5 c%24 o4 a%24 b%24 o5 c%24 d%24 e%24 f%24 d%48 f%24 [ e%12
+MSXD f%12 e%12 d+%12 e%12 o4 b%12 / o5 e%12 d+%12 e%12 o4 b%12 o5 e%12 d+%12 ]2
+MSXD o4 e%12 o5 e%12 d+%12 e%12 d+%12 e%12
+MSXE L v13 E255,100,255,199,1,10 [ o2 a%24 o3 e%24 a%24 o4 c%24 o3 a%24 e%24 ]3
+MSXE o2 a%24 e%24 a%24 g%24 o3 d%24 g%24 d%24 f%24 a%24 o4 d%24 o3 a%24 f%24
+MSXE c%24 e%24 g%24 o4 c%24 o3 g%24 e%24 o2 b%24 o3 c%24 d%24 e%24 f%24 g%24
+MSXE f%24 g%24 a%24 b%24 g+%24 e%24 [ c%24 o4 g%24 g%24 ]2 [ o2 g%24 o4 g%24
+MSXE g%24 ]4 [ o3 c%24 o4 g%24 g%24 ]2 o2 a%24 o3 a%24 a%24 o2 a%24 o3 a%24
+MSXE g%24 [ o2 f%24 o4 f%24 f%24 ]2 o2 e%24 g+%24 b%24 o3 e%24 g+%24 b%24 o4
+MSXE e%24 o3 b%24 g+%24 e%24 o2 b%24 g+%24
+MSXF D-16 L v12 E255,255,255,199,1,10 o5 a%12 o6 c%12 e%12 a%12 o7 c%48 o6 b%12
+MSXF o7 c%12 o6 b%12 a%12 o7 c%96 o6 b%12 o7 c%12 o6 b%12 a%12 e%96 b%12 o7
+MSXF c%12 o6 b%12 a%12 o7 c%24 o6 b%12 o7 c%12 o6 b%12 a%12 g%12 d%12 o5 b%12
+MSXF o6 d%12 o5 g%12 b%12 [ a%12 f%12 d%12 o4 a%12 o5 d%12 f%12 ]2 [ g%12 e%12
+MSXF c%12 o4 b%12 o5 c%12 e%12 ]2 E200,100,255,255,1,10 o4 g%24 a%24 b%24 o5
+MSXF c%24 d%24 e%24 f%24 g%12 r%9 b%3 a%24 g+%48 b%24 E255,100,255,199,1,255 [
+MSXF r%24 E255,100,255,199,1,10 o4 e%24 e%24 ]2 [ r%24 d%24 d%24 ]2 [ r%24 o3
+MSXF a+%24 a+%24 ]2 [ r%24 o4 e%24 e%24 ]2 [ r%24 c%24 c%24 ]4
+MSXF E255,255,255,199,1,10 e%12 g+%12 b%12 g+%12 b%12 o5 e%12 o4 b%12 o5 e%12
+MSXF g+%12 e%12 g+%12 b%12 g+%12 b%12 o6 e%12 o5 b%12 o6 e%12 g+%12 e%12 g+%12
+MSXF b%12 g+%12 b%12 o7 e%12

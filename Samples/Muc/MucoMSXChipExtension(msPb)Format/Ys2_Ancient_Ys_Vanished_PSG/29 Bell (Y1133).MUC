@@ -1,0 +1,11 @@
+#mucom88 1.7
+#title Ys II song 3 common to 2 area files
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 v14 M10,1,4,6 E255,255,255,250,5,1 [ o6 a+%72 ( ( ]4 !
+MSXE D-16 v12 M1,1,8,20 E255,255,255,247,8,1 [ [ o7 e%24 ( ( ]3 ) ]4 !
+MSXF D-18 v11 M1,1,8,10 E255,255,255,250,5,255 r%18 E255,255,255,250,5,1 [ o6
+MSXF a+%72 ( ( ]3 a+%48& a+%6 !
