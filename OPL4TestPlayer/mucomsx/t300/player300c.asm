@@ -22,7 +22,8 @@
 ; jumps csccv and csccw. When an entry returns the YM2608 takes a new register at once (every
 ; wait is over).
 ; OPNB = 1 (pasmo --equ OPNB=1): 155 master clocks (70 T) after each YM2608 value instead of 83 (38 T),
-; for a chip that needs them (the YM2608B's data sheet, as quoted in the tenth review: not checked here).
+; for a chip that needs them (the YM2608B's data sheet, p. 2-27: after FM 21h-9Eh and rhythm 11h-1Dh;
+; this build waits after every YM2608 value, more than that table asks).
 ; OPNA0/OPNA1 are placeholders: the Makoto's I/O address is to be checked.
 ; Assembler: Pasmo 0.5.3.  pasmo --bin player300c.asm player300c.bin player300c.sym
 ; =============================================================================

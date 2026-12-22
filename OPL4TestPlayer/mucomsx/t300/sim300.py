@@ -1,7 +1,7 @@
 """player300.asm (one track: player300c.asm) on a msPs 0300 stream in the z80 module with MSX timing (M1 waits), as sim200.py:
 YM2608 waits (17 master clocks from register to value; from a value to the next register on either port 83, and 576
-after register 10h of port 0, the rhythm key; --b: 155 after FM 21h-9Eh and rhythm 11h-1Dh, the YM2608B figures of
-the tenth review), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading 26h at each overflow. Tick 0 is the
+after register 10h of port 0, the rhythm key: the YM2608 application manual, p. 14, which asks less of FM A0h-B6h, the
+SSG and the ADPCM; --b: 155 after FM 21h-9Eh and rhythm 11h-1Dh, the YM2608B data sheet, p. 2-27), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading 26h at each overflow. Tick 0 is the
 player's start (27h = 20h, 29h, 26h = the header's, the stream's tick 0 with no timer load, 27h = mode | 2Ah): the
 first tick lasts what the last 26h of tick 0 says. A song that ends plays its end call too (tick N: the F3h; endT).
 Checks the writes against msps300.py (order included). frame: the frame load (frameload.py);
