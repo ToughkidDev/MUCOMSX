@@ -1,0 +1,55 @@
+#mucom88 1.7
+#title Fastest Lap
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{E255,255,0,255,124,255 v12 o4c r E255,255,0,255,0,255}
+#*2{o4c r E255,255,0,255,100,255 v10 c c r}
+#*3{v10 o4c32 r96 c32 r%5 c32 r96}
+#*4{E255,255,0,255,0,255 o4c32}
+#*5{E255,255,0,255,124,255 v12}
+#*6{o1b @3 D13727 b12}
+#*7{@26 v104 D0 MF0 p3}
+#*8{E255,255,0,255,100,255 o4c}
+#*9{*2 *4 r96 *1 *3 *5 *2}
+#*10{E255,255,0,255,84,255 v12}
+
+A C96 l24 vm2 r2 *7 o6f8 r12 D2 e8 r D0 d+16 r%26 c >d+4& d+1 r12 <f d+8 d12
+A d+8 D-3 <b D0 >c D-3 <b D0 a+ g+8 f8 d+12 D2 e D0 o7d+%20 d6 c32 r%58
+
+B C96 l24 vm2 r2 @2 v109 D0 MF0 p3 o3d%20 c+6 c16 r%30 <f+4& f+1 r12 >f d+8 d12
+B d+8 D-3 <b D0 >c D-3 <b D0 a+ g+8 f8 d+12 D2 e a+%20 D-3 b6 D0 >c16 r%55
+
+C C96 l24 vm2 r2 *7 o5a+8 r12 D-3 b8 r D0 >c32 r%29 c D-3 b4& b2 D0 a+32 r96
+C D-3 b32 r96 D1 g+32 r96 f8 a+8 g+8 r12 <a+ g+8 g12 g+8 e f e d+ c+8 <a+8 g+12
+C a+ >d+%20 e6 f32 r%58
+
+D C96 l24 @0 r%240 P1 E208,1,0,255,0,255 v13 D-4 MF0 o6c2 d2 d+%20 d6 c32 r%58
+
+E C96 l24 @0 r%244 P1 E192,1,0,255,0,255 v11 D-4 M2,1,-36,3 o6c2 d2 d+%20 d6
+E c32 r%58
+
+F C96 l24 @0 r2 P2 w1 *5 D0 MF0 *9 c *1 *3 *1 v10 c32 r96 *8 r c
+F E255,255,0,255,60,255 v12 c%5 r32 [ E255,255,0,255,0,255 *3 *1 v10 c32 r96
+F c32 r%5 *8 *10 c r ]2 E255,255,0,255,100,255 v10 c *4 r%5 c32 r96 *1 *3 *10
+F *9 *4 r96
+
+G C96 l24 t185 r%124 t184 r%71 t185 r%242
+
+H C96 l24 vm2 r%240 @26 v104 D1 MF0 p3 o6g+2 a+2 D-3 b%20 D0 a+6 g+32 r%58
+
+I C96 l24 vm2 r%240 *7 o6f2 f2 f%20 f6 f32 r%58
+
+K C96 l24 p3 r96 @12 v62 D22822 o1b%108 r%7 @2 D13594 b @6 D12268 b%23 r%13 @2
+K D13594 b b b @10 D10334 b12 b8 b @5 D1094 b12 D1464 b8 b @15 D67 b @22 D27 b
+K @15 D67 b @5 D53 f+ @22 D27 b @15 D67 [ *6 @1 D13594 b8 @2 ]2 *6 @2 D13594 *6
+K b @1 D13594 b12 @2 [ *6 @2 D13594 ]2 b @1 b12 @3 D13727 b @1 D13594 b12 @2 b
+K @4 D13727 b%20 r%40

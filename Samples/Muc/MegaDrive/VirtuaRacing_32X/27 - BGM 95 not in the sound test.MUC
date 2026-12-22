@@ -1,0 +1,44 @@
+#mucom88 1.7
+#title BGM $95 (not in the sound test)
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX95.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o4c r E255,255,0,255,0,255 v8}
+#*2{E255,255,0,255,100,255 v12 o4c r E255,255,0,255,116,255}
+#*3{o4c48 r48 *2 v10 c *1 c32 r96}
+#*4{*1 *3 E255,255,0,255,84,255 v12 o4c r}
+#*5{o3a g D2 e D0 d+ d c}
+#*6{E255,255,0,255,100,255 v10}
+
+A C96 l24 vm2 r2 @4 v112 D0 MF0 p3 [ o3g12 a16 r16 a16 r16 a g8 ]3 v115 >a g D2
+A e D0 d+ d c *5 <a4
+
+B C96 l24 vm2 r2 @36 v114 D0 MF0 p3 [ o2g12 a16 r16 a16 r16 a g8 ]3 *5 <a g D2
+B e D0 d+ d c <a4
+
+C C96 l24 vm2 r2 @37 v124 D0 MF0 p3 [ o2d8 @38 v124 d8 @37 v124 ]7 d8 d8 d8
+
+F C96 l24 @0 P2 w1 *6 D0 MF0 *1 c32 r96 E255,255,0,255,52,255 v12 c%5 r32 [
+F E255,255,0,255,116,255 v10 c *4 ]2 E255,255,0,255,60,255 v10 c
+F E255,255,0,255,116,255 *4 *6 c E255,255,0,255,60,255 c%5 r32
+F E255,255,0,255,0,255 v8 *3 E255,255,0,255,100,255 v12 c r v10 c *1 c48 r48 *2
+F v10 c
+
+G C96 l24 t185 r%126 t184 r%71 t185 r%67
+
+H C96 l24 vm2 r%56 @39 v115 D1 MF0 p3 o4a >a12 <a >g12 <a >d+12 e c16 r48 <a16
+H r8. g a12 g r12 >c d16 r%14 d+ e12 <a g16 r48 a8 g a12 g >c12 <a
+
+K C96 l24 p3 @10 v62 D13594 o1b8 @7 D13727 b b b b12 b6 @2 D11857 b4 @5 D12407
+K b%23 r96 @3 D12412 b4 @6 D12403 b4 @1 D25360 b @8 D10334 b D9961 b @1 D25360
+K b12 b D13895 b b @4 D13437 b b12 @1 D13895 b @4 D-450 b @1 D98 b @4 D67 b
+K D-450 b12 @1 D98 b @13 D12757 b @7 D13727 b b b12 @14 b @12 D12334 b4 @11
+K D13893 b4 @9 D13876 b%20 r

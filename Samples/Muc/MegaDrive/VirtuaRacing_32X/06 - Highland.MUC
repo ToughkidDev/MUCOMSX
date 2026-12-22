@@ -1,0 +1,70 @@
+#mucom88 1.7
+#title Highland
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{E255,255,0,255,52,255 v13 o4c%5 r96 E255,255,0,255,60,255}
+#*2{o1b @1 D13594 b8}
+#*3{o4c24 r48 E255,255,0,255,60,255}
+#*4{o7c+ r%30 c+ r8. c+ r8. c+ d+}
+#*5{o7f+8 d+ r}
+#*6{o4c%5 r96}
+#*7{@3 D13316}
+#*8{*2 o1b8 @3 D13727 b}
+#*9{*1 v11 *6}
+#*10{*8 *2 *7 o1b @2 D13594 b @3 D13727 b8}
+#*11{o6g+8 <g+ r}
+#*12{o7c+8 <a+ r v103 >c+8 <a+ r v95 >c+8 <a+}
+#*13{o6c d+ f f+ g+ a+ >c c+1 *4}
+#*14{o6a+ r g+ f+ g+& g+8 <g+ r}
+#*15{r1 P1 E200,1,0,255,0,255 v12}
+#*16{o6g+ r%30 g+ r8. g+ r8. g+ a+}
+#*17{o7d+ a+ g+ f+ g+8 <g+ r}
+#*18{*6 E255,255,0,255,92,255}
+#*19{*2 @2 o1b}
+#*20{o4d+ d+}
+
+A C96 l16 vm2 @51 v114 D0 M17,1,5,5 p3 *4 *5 v106 *5 v98 f+8 d+ v114 *14 v106
+A *11 v98 *11 v114 >g+ a+ >c+ d+ *5 v106 *5 v98 *5 v114 *17 v106 >g+8 <g+ r
+A v114 <g+ *13
+
+B C96 l16 vm2 @52 v112 D0 MF0 p3 [ o2a+ >a+ <a+ ]3 >a+ [ <a+ ]4 o4c+ d+ [ <d+8
+B d+8 <g g8 g+8 g+ a a+ D-3 b D0 >c d8 g+8 g+8 c c8 c+ r c+ d d+ f f+ g8 ]2 [
+B <a+ >a+ <a+ a+ >a+ <a+ a+ >a+ ]3 <a+ >a+ [ <a+ ]4 o4c+ d+ r4 o2d+%25
+
+C C96 l16 vm2 @51 v111 D1 MF0 p3 *16 *12 v111 <a+ r g+ f+ g+& g+8 <g+ r8. v103
+C g+ r8. v95 g+ r v111 o6c+ d+ f+ g+ *12 r v111 d+ a+ g+ f+ *11 v103 *11 v111
+C <g+ >c d+ f f+ g+ a+ >c g+1 *16
+
+D C96 l16 @0 *15 D-6 M32,1,-13,4 o5g1 D3 f+1 D-6 g1 D3 f+1
+
+E C96 l16 @0 *15 D14 M32,1,-13,4 o5c+1 D-4 c1 D14 c+1 D-4 c1
+
+F C96 l16 @0 P2 w1 E255,255,0,255,6,255 v11 D0 MF0 o4c%22 r48 c%22 r48 c%21 r32
+F c%21 r32 [ E255,255,0,255,108,255 *3 *6 *9 ]3 [ E255,255,0,255,92,255 *3 *6
+F *9 ]2 [ *6 *6 *9 ]3 [ *6 E255,255,0,255,108,255 c24 r48 *9 ]5 [ *18 c24 r48
+F *9 ]2 [ *6 *6 *9 ]3 [ *6 *18 v13 *3 v11 *6 ]5 *6 *6 E255,255,0,255,76,255 v13
+F *3 v11 *6
+
+G C96 l16 t196 r%154 t195 r%67 t196 r%255 r%52 t195 r%67 t196 r%126
+
+H C96 l16 vm2 @51 v111 D0 MF0 p3 o6f r%30 f r8. f r8. f g @53 v114 [ *20 >d+
+H *20 >d+ *20 >c+ d+ *20 d+ >f+ *20 g+ >g+ <g+ g+ >f+ <g+ g+ >d+ <g+ g+ >c+ d+
+H <g+ g+ >d+ f+ ]2 [ <a+ >a+ <a+ a+ >a+ <a+ a+ >a+ ]3 <a+ >a+ [ <a+ ]4 o6c+ d+
+
+I C96 l16 vm2 r4 @51 v104 D0 M17,1,5,5 p2 *4 *5 v96 *5 v88 f+8 d+ v104 *14 v96
+I *11 v88 *11 v104 >g+ a+ >c+ d+ *5 v96 *5 v88 *5 v104 *17 v96 >g+8 <g+ r v104
+I <g+ *13
+
+K C96 l16 p3 @9 v28 D29 o1b @3 v62 D13727 *10 b b @17 D12334 b4 *7 *2 b8 *7 *2
+K @3 D13727 *19 @1 [ b8 b8 *7 b @1 D13594 ]2 [ b8 *7 *19 @1 b8 b8 *7 *8 @1
+K D13594 ]2 b8 *7 *19 *7 b *8 [ *19 *7 b D13727 ]2 *10 D13316 b D13727 b b @10
+K D10334 b @5 D-155 f+ @1 D9343 b%30
