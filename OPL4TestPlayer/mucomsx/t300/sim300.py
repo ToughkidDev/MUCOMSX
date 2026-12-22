@@ -1,19 +1,30 @@
 """player300.asm (one track: player300c.asm) on a msPs 0300 stream in the z80 module with MSX timing (M1 waits), as sim200.py:
-YM2608 waits (17 / 83 master clocks), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading
-26h at each overflow. Checks the writes against msps300.py (order included). frame: the frame load (frameload.py);
+YM2608 waits (17 master clocks from register to value; from a value to the next register on either port 83, and 576
+after register 10h of port 0, the rhythm key; --b: 155 after FM 21h-9Eh and rhythm 11h-1Dh, the YM2608B figures of
+the tenth review), YM2413 waits (12 / 84 clocks), timer-B interrupts reloading 26h at each overflow. Tick 0 is the
+player's start (27h = 20h, 29h, 26h = the header's, the stream's tick 0 with no timer load, 27h = mode | 2Ah): the
+first tick lasts what the last 26h of tick 0 says. A song that ends plays its end call too (tick N: the F3h; endT).
+Checks the writes against msps300.py (order included). frame: the frame load (frameload.py);
 frameavg: the earlier measure (ticks covering a frame, averaged); first: the first tick, apart;
 frametick: a tick of the busiest frame interval; peaks: the five busiest intervals with no tick in common
 (load:first-last tick); frame50: the load for a 50 Hz frame; keyspreadT: the widest FM chord (T from the
 tick's first YM2608 key on to its last, after tick 0), its tick, when that tick is due (ms after tick 0's end), its first
 and last key on, end of work and length (T from the interrupt), its channels; late: ticks whose work
-ends after the next interrupt; slackT: the least time left before it.
-  python sim300.py SONG.mub [seconds]   -> one line; per tick list to SONG.mub.sim"""
+ends after the next interrupt; slackT: the least time left before it; busyretT: the longest the YM2608 is still
+busy when an entry returns (0: the host may write at once); load0: tick 0 writes that load or start a timer;
+frameplay: the frame load without the end call.
+  python sim300.py SONG.mub [seconds] [--b]   -> one line (exit code 1 when a check fails); per tick list to SONG.mub.sim"""
 import os, sys, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test')); sys.path.insert(0, HERE)
 import z80, msps300, frameload
 Z = 3579545.0; PHI = 7987200.0
 A2D, D2A = 17 * Z / PHI, 83 * Z / PHI
+def after(pn, r, chipb=False):
+    """master clocks from a value written to register r of port pn (4, 5) to the next register"""
+    if pn == 4 and r == 0x10: return 576
+    if chipb and ((0x21 <= r <= 0x9E and (pn == 4 or r >= 0x30)) or (pn == 4 and 0x11 <= r <= 0x1D)): return 155
+    return 83
 LA2D, LD2A = 12, 84
 STEPB = 2304 * Z / PHI
 PFX = {0xCB, 0xED, 0xDD, 0xFD}
@@ -56,10 +67,10 @@ def tracks(m, mem, SYM, h, nsegs, sccp):
         D = lw - 1
         m.set_memory_block(SYM['loopt'] + 6 * i, bytes([(0x4000 + lad) & 255, (0x4000 + lad) >> 8, lsg, D & 255, ((D - 1) >> 8) if D else 0, 1 if D == 0 else 0]))
 
-def run(path, secs=1e9, verify=True, one=True):
+def run(path, secs=1e9, verify=True, one=True, chipb=False, player=None):
     d, h = msps300.read(path)
     one = one and h['ntracks'] == 1                          # one track: player300c.asm (else, or one=False: player300.asm)
-    name = 'player300c' if one else 'player300'; SYM = symbols(name)
+    name = player or ('player300c' if one else 'player300') + ('b' if chipb else ''); SYM = symbols(name)   # (player: a build to try against the rule)
     s = d[h['stream']:h['stream'] + h['stream_size']]
     segs = [s[i:i + 16384].ljust(16384, b'\0') for i in range(0, len(s), 16384)]
     loop = bool(h['flags'] & 1)
@@ -85,10 +96,11 @@ def run(path, secs=1e9, verify=True, one=True):
         m.set_memory_block(SYM['loopa'], struct.pack('<H', 0x4000 + lad)); mem[SYM['loopg']] = lsg
     else: tracks(m, mem, SYM, h, len(segs), sccp)
     m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irqb']) + b'\0')
-    m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')
+    m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['start']) + b'\0')
+    mem[SYM['timer0']] = h['timer']; R29 = mem[SYM['r29']]
     m.sp = 0xF000
     st = dict(now=0.0, pre=0.0, ft0=0, latch={}, writes=[], tick=0, viol=0, oviol=0, maps=0, NB=None,
-              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, ack=False, keys=[], t0=0.0, spread=(0, 0), spreadinfo=None, late=0, slack=(1e9, 0))
+              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, ack=False, keys=[], t0=0.0, spread=(0, 0), spreadinfo=None, late=0, slack=(1e9, 0), busyret=0.0, vlog=[])
     def now(): return st['pre'] + (m.frame_tick - st['ft0']) % 100000
     def scc_reg(a):
         if a >= 0xB800: return a - 0xB800
@@ -97,12 +109,12 @@ def run(path, secs=1e9, verify=True, one=True):
     def out(port, v):
         p = port & 0xFF; t = now()
         if p in (OPNA0, OPNA1):
-            if t < st['opfree']: st['viol'] += 1
+            if t < st['opfree']: st['viol'] += 1; st['vlog'].append((st['tick'], p, v, round(st['opfree'] - t, 1)))
             st['latch'][p] = v; st['opaddr'] = t
         elif p in (OPNA0 + 1, OPNA1 + 1):
             if t < st['opaddr'] + A2D: st['viol'] += 1
-            st['opfree'] = t + D2A
             r = st['latch'].get(p - 1, 0); pn = 4 if p == OPNA0 + 1 else 5
+            st['opfree'] = t + after(pn, r, chipb) * Z / PHI
             if pn == 4 and r == 0x27 and st['ack']: st['ack'] = False; return
             if pn == 4 and r == 0x26: st['NB'] = v
             if pn == 4 and r == 0x28 and v & 0xF0: st['keys'].append((t - st['t0'], v & 7))     # an FM key on: when, in the tick
@@ -126,12 +138,17 @@ def run(path, secs=1e9, verify=True, one=True):
             st['pre'] = st['now'] + (2 if mem[m.pc] in PFX else 1); st['ft0'] = m.frame_tick
             m.ticks_to_stop = 1; m.run()
             st['now'] = st['pre'] + (m.frame_tick - st['ft0']) % 100000
-            if m.pc == stop: return st['now'] - start
+            if m.pc == stop:
+                st['busyret'] = max(st['busyret'], st['opfree'] - st['now']); return st['now'] - start
             if mem[m.pc] == 0x76 and m.pc >= 0xC000: raise RuntimeError('HALT at %04x' % m.pc)
     first = call(0x0110)
-    if st['NB'] is None: st['NB'] = h['timer']
+    # the start's own writes: 27h = 20h, 29h, 26h before the stream's tick 0, 27h = mode | 2Ah after it; in between no
+    # write may load or start a timer (27h bits 0-3)
+    w = st['writes']; mode = mem[SYM['mode27']]
+    assert w[:3] == [(0, 4, 0x27, 0x20), (0, 4, 0x29, R29), (0, 4, 0x26, h['timer'])] and w[-1] == (0, 4, 0x27, mode | 0x2A), (w[:3], w[-1])
+    del w[:3]; del w[-1]; load0 = sum(1 for x in w if x[1] == 4 and x[2] == 0x27 and x[3] & 0x0F)
     run_nb = st['NB']; clock = st['now']; ticks = []
-    nticks = h['ticks'] + (h['ticks'] - h['loop_tick'] if loop else 0) - 1
+    nticks = h['ticks'] + (h['ticks'] - h['loop_tick'] if loop else 0) - (1 if loop else 0)   # (a song that ends: its end call, tick N)
     st['tick'] = 1; played = 0
     while st['tick'] <= nticks and clock / Z < secs:
         period = (256 - run_nb) * STEPB
@@ -149,22 +166,26 @@ def run(path, secs=1e9, verify=True, one=True):
         ticks.append((spent, length, len(st['writes']) - w0)); played = st['tick']
         if mem[SYM['ended']]: break
         st['tick'] += 1
+    ended = bool(mem[SYM['ended']])
     ok = None
     if verify:
         want, *_ = msps300.play(d, h, passes=2, maxticks=played + 1)
         want = [w for w in want if w[0] <= played]
         if not (h['flags'] & 8): want = [w for w in want if not (w[1] == 7 and 0x80 <= w[2] <= 0x9F)]   # a plain SCC has no fifth waveform: the player leaves those out
+        m0 = lambda ws: [(t, p, r, v & 0xC0) if (t, p, r) == (0, 4, 0x27) else (t, p, r, v) for t, p, r, v in ws]   # (tick 0: the mode bits only)
+        want = m0(want); st['writes'] = m0(st['writes'])
         got = st['writes'][:len(want)]
         ok = got == want and len(st['writes']) == len(want)
         if not ok:
             i = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
             print('first difference at write', i, 'got', got[max(0, i - 2):i + 3], 'want', want[max(0, i - 2):i + 3], len(st['writes']), len(want))
     return dict(first=first, ticks=ticks, viol=st['viol'], oviol=st['oviol'], ok=ok, nwrites=len(st['writes']), maps=st['maps'], spread=st['spread'],
-                spreadinfo=st['spreadinfo'], late=st['late'], slack=st['slack'])
+                spreadinfo=st['spreadinfo'], late=st['late'], slack=st['slack'], busyret=st['busyret'], load0=load0, ended=ended, vlog=st['vlog'])
 
 if __name__ == '__main__':
-    secs = float(sys.argv[2]) if len(sys.argv) > 2 else 1e9
-    r = run(sys.argv[1], secs); ts = r['ticks']
+    a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    secs = float(a[1]) if len(a) > 1 else 1e9
+    r = run(a[0], secs, chipb='--b' in sys.argv); ts = r['ticks']
     tot = sum(x[0] for x in ts); dur = sum(x[1] for x in ts)
     FR = Z / 59.94; wa = 0; j = 0; acc = 0; span = 0
     for i in range(len(ts)):                  # (the earlier measure: ticks covering a frame, averaged)
@@ -178,9 +199,13 @@ if __name__ == '__main__':
         (k[0] - r['first']) / Z * 1000, k[1] + k[2][0][0], k[1] + k[2][-1][0], '+'.join('%d' % (c - (c > 3) + 1) for _, c in k[2]), k[1] + k[3], k[4])
     wf, wfat = frameload.busiest([x[0] for x in ts], [x[1] for x in ts], FR)   # the frame load (frameload.py) and a tick of its interval
     w = max(range(len(ts)), key=lambda i: ts[i][0] / ts[i][1]) if ts else 0
-    print('OK match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.4f frameavg=%.4f firstms=%.2f worstT=%d worstw=%d worstms=%.2f maps=%d frametick=%d keyspreadT=%d keyspreadtick=%d%s frame50=%.4f late=%d slackT=%d slacktick=%d peaks=%s' % (
-        r['ok'], r['nwrites'], r['viol'], r['oviol'], len(ts), r['first'], tot / dur if dur else 0,
+    tp = ts[:-1] if r['ended'] else ts                                            # without the end call
+    fplay = max(frameload.busiest([x[0] for x in tp], [x[1] for x in tp], f)[0] for f in (FR, Z / 50)) if tp else 0.0
+    good = r['ok'] and not r['viol'] and not r['oviol'] and not r['late'] and not r['load0'] and r['busyret'] <= 0
+    print('%s match=%s writes=%d ym2608viol=%d opllviol=%d ticks=%d first=%d cpu=%.5f worst=%.4f frame=%.5f frameavg=%.4f firstms=%.2f worstT=%d worstw=%d worstms=%.2f maps=%d frametick=%d keyspreadT=%d keyspreadtick=%d%s frame50=%.5f late=%d slackT=%d slacktick=%d peaks=%s busyretT=%d load0=%d endT=%d frameplay=%.5f' % (
+        'OK' if good else 'DIFF', r['ok'], r['nwrites'], r['viol'], r['oviol'], len(ts), r['first'], tot / dur if dur else 0,
         ts[w][0] / ts[w][1] if ts else 0, wf, wa, r['first'] / Z * 1000, ts[w][0] if ts else 0, ts[w][2] if ts else 0, ts[w][1] / Z * 1000 if ts else 0, r['maps'],
         wfat + 1, r['spread'][0], r['spread'][1], key, f50, r['late'], r['slack'][0] if ts else 0, r['slack'][1],
-        ','.join('%.4f:%d-%d' % (a, i + 1, j + 1) for a, i, j in pk)))
-    open(sys.argv[1] + '.sim', 'w').write(''.join('%d %d %d\n' % (int(a), int(b), c) for a, b, c in ts))
+        ','.join('%.4f:%d-%d' % (a, i + 1, j + 1) for a, i, j in pk), max(0, r['busyret']), r['load0'], ts[-1][0] if r['ended'] and ts else 0, fplay))
+    open(a[0] + ('.simb' if '--b' in sys.argv else '.sim'), 'w').write(''.join('%d %d %d\n' % (int(a), int(b), c) for a, b, c in ts))
+    sys.exit(0 if good else 1)

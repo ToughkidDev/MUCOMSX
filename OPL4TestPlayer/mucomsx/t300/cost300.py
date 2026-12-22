@@ -17,13 +17,16 @@ Z = 3579545.0; STEPB = 2304 * Z / 7987200
 #   it; key: 80h; f0..f7: commands (f3c: the common track's F3h, added); ref, close: F1h and its end, wrap: the unit counter goes round; m...: with
 #   a segment change; map1: one segment; plm: another track's segment; round: a wait's 256 ticks; jnow, jlater:
 #   a track set to its loop position; byte2: each 8 tracks more
-T1 = dict(tick=107, frame=217, fmgr0=84, fmgr1=89, after0=5, again0=11, psggr=111, group3=180, group4=193, psg=56, fm=56, opll=103,
+T1 = dict(tick=112, frame=217, fmgr0=84, fmgr1=89, after0=5, again0=11, psggr=111, group3=180, group4=193, psg=56, fm=56, opll=103,
           sccp=44, scc=89, wave=700, waves=723, f0=36, f3=113, f3c=0, f6=75, ref=357, close=179, wrap=48, f5=274, map=44, f2=307, f4=259, f7=215,
-          map1=-20, mref=139, mclose=119, round=43)
-TN = dict(tick=205, frame=593, fmgr0=95, fmgr1=100, psggr=111, group3=180, group4=193, psg=56, fm=56, opll=103, sccp=44, scc=89,
+          map1=-20, mref=139, mclose=119, round=43, w5=161)
+TN = dict(tick=210, frame=593, fmgr0=95, fmgr1=100, psggr=111, group3=180, group4=193, psg=56, fm=56, opll=103, sccp=44, scc=89,
           wave=782, waves=809, f0=31, f3=142, f3c=9, f6=70, ref=457, close=269, wrap=48, f5=308, map=34, f2=930, f4=320, f7=220, round=270,
           cgroup=60, kfm=61, ktone=77, kvol=82, kopll=103, kscc=73, key=161, jnow=698, jlater=684, byte2=527, kgroupsc=66, map1=-55,
-          plm=76, mref=107, mclose=107)
+          plm=76, mref=107, mclose=107, w5=161)
+# OPNB = 1 (the players' build with 155 clocks after a YM2608 value): 32 T more a pair, 35 T more a tick
+T1B = dict(T1, fm=T1['fm'] + 32, tick=T1['tick'] + 35)
+TNB = dict(TN, tick=TN['tick'] + 35, fm=TN['fm'] + 32, kfm=TN['kfm'] + 32)
 
 def runs(s, one, plus, K):
     """-> f(pos, kind): the groups, keys and waveforms from pos on -> (T, the next command's position, its 26h value or None)"""
@@ -36,6 +39,7 @@ def runs(s, one, plus, K):
             c = s[pos]
             if c < 0x80 and com:
                 p = c >> 4; m = (c & 15) + 1
+                if c == 0x50: m = 0                 # (the rhythm key's wait: its dispatch)
                 if one:
                     if prev == 1: e = e + K['after0'] * (1 if c < 0x20 else -1)
                     if prev and p == 1: e = e + K['again0']
@@ -43,6 +47,7 @@ def runs(s, one, plus, K):
                     e = e + K['fmgr0'] + K['fm'] * m
                     if 0x26 in s[pos + 1:pos + 1 + 2 * m:2]: nb = s[pos + 2 + 2 * max(i for i in range(m) if s[pos + 1 + 2 * i] == 0x26)]
                 elif p == 2: e = e + K['fmgr1'] + K['fm'] * m
+                elif p == 5: e = e + K['w5']
                 elif p == 0: e = e + K['psggr'] + K['psg'] * m
                 elif p == 3: e = e + K['group3'] + K['opll'] * m
                 else: e = e + K['group4'] + K['sccp' if plus else 'scc'] * m
@@ -61,12 +66,12 @@ def runs(s, one, plus, K):
         memo[p0] = (e, pos, nb); return memo[p0]
     return go
 
-def costs(d, h, refs=None, K=None):
+def costs(d, h, refs=None, K=None, chipb=False):
     """-> T of each tick 1.. (the first pass, and once more round for a song that repeats), their lengths in T.
     refs: a dict to fill: tick -> [(0, stream position of a reference entered) or (1, .. ended) or (2, .. an F5h)]"""
-    s = d[h['stream']:h['stream'] + h['stream_size']]; one = h['ntracks'] == 1; K = K or (T1 if one else TN)
+    s = d[h['stream']:h['stream'] + h['stream_size']]; one = h['ntracks'] == 1; K = K or ((T1B if one else TNB) if chipb else (T1 if one else TN))
     T = [dict(kind=k, pos=sg * SEG + lo + 256 * hi, seg=sg, at=0, w=0, stack=[], u=0) for k, c, sg, lo, hi in h['tracks']]
-    n = h['ticks'] + (h['ticks'] - h['loop_tick'] if h['flags'] & 1 else 0); nt = len(T)
+    n = h['ticks'] + (h['ticks'] - h['loop_tick'] if h['flags'] & 1 else 1); nt = len(T)   # (a song that ends: its end call, tick N)
     single = h['segs'] == 1; seg = T[0]['seg'] if one or single else 255; go = runs(s, one, bool(h['flags'] & 8), K)
     base = K['tick'] + (K['byte2'] * ((nt + 7) // 8 - 1) if nt > 8 else 0)
     c = [base] * n; per = [0.0] * n; nb = h['timer']; due = {0: list(range(nt))}; ended = False; last = n
@@ -146,5 +151,6 @@ if __name__ == '__main__':
     path = sys.argv[1]; (f, i), cpu = load(path); r = 'frame=%.4f frametick=%d cpu=%.5f' % (f, i, cpu)
     if os.path.exists(path + '.sim'):
         d, h = msps300.read(path); c, p = costs(d, h); s = [int(l.split()[0]) for l in open(path + '.sim')]
-        r += ' ticks=%d simticks=%d maxdiff=%d' % (len(c), len(s), max((abs(a - b) for a, b in zip(c, s)), default=0))
+        df = max((abs(a - b) for a, b in zip(c, s)), default=0); r += ' ticks=%d simticks=%d maxdiff=%d' % (len(c), len(s), df)
+        print(r); sys.exit(0 if df <= 1 and len(c) == len(s) else 1)
     print(r)

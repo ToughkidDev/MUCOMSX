@@ -10,7 +10,11 @@
 ;   00h-3Fh  n+1 pairs (register relative to the track's channel, value)
 ;   00h-7Fh  in the common track and in a chip track (all the writes of one chip not in a
 ;            channel track): 0pppnnnn, nnnn+1 pairs to port ppp (PSG, YM2608 0, YM2608 1,
-;            MSX-MUSIC, SCC), absolute registers
+;            MSX-MUSIC, SCC), absolute registers. 50h (no pairs): the rhythm key's wait, after a
+;            YM2608 port 0 group that ends with register 10h, so that 576 master clocks (259 T)
+;            pass before the next YM2608 register: from that group's last OUTI through cgr3,
+;            ctab + 80 and next to the next group's first OUT it is 294 T at the least. (A 10h
+;            that is a frame's last YM2608 write has no 50h: the frame's end takes longer.)
 ;   80h-8Fh  FM track: key, YM2608 28h = (low nibble << 4) | the channel's code
 ;   90h rr v0..v31   a whole SCC waveform from register rr (+ the channel's 32 x channel)
 ;   E0h-EFh, F0h nn   the frame ends; the track's next frame comes 1-16 / nn+1 ticks on
@@ -23,13 +27,21 @@
 ;                     track with restore writes: played only on the way back from F2h)
 ;   F7h mm            YM2608 27h mode bits (common track)
 ;
-; Entry points: irqb (YM2608 timer-B interrupt: reset its flag, play a tick), tick.
+; Entry points: start (tick 0: the YM2608's mode, 29h and 26h, the stream's tick 0, then timer B),
+; irqb (YM2608 timer-B interrupt: reset its flag, play a tick), tick (a tick, no chip set-up).
 ; They change AF, BC, DE, HL, IX, IY. The host sets the variables, the track blocks, the loop
-; table and slot 0 of the wheel (all tracks) (see sim300.py).
+; table and slot 0 of the wheel (all tracks) (see sim300.py). When an entry returns the YM2608
+; takes a new register at once (every wait is over).
+; OPNB = 1 (pasmo --equ OPNB=1): 155 master clocks (70 T) after each YM2608 value instead of 83 (38 T),
+; for a chip that needs them (the YM2608B's data sheet, as quoted in the tenth review: not checked here).
 ; OPNA0/OPNA1 are placeholders: the Makoto's I/O address is to be checked.
 ; Assembler: Pasmo 0.5.3.  pasmo --bin player300.asm player300.bin player300.sym
 ; =============================================================================
 
+  if defined OPNB
+  else
+OPNB    equ 0
+  endif
 OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (placeholder)
 OPNA1   equ 16h                 ; YM2608 port 1 (placeholder)
 OPLLP   equ 7Ch                 ; MSX-MUSIC: 7Ch register, 7Dh data
@@ -59,12 +71,54 @@ WHL     equ 0D800h              ; the wheel: 4 pages, byte k of slot s at WHL + 
 
         org 0C000h
 
+; start: tick 0. The host has set the variables (r29, timer0 too), the track blocks, the loop table
+; and the wheel. Timer B is stopped and the FM3 mode cleared (27h = 20h), 29h (six FM channels, the
+; interrupt mask) and 26h (the header's 0Ah) written, then the stream's tick 0 played with its F7h
+; commands writing the mode bits only; timer B is loaded and its interrupt let through when that is
+; done, so the first tick lasts what the last 26h of tick 0 says.
+start:  ld a,27h
+        ld c,20h
+        call wr0
+        ld a,(r29)
+        ld c,a
+        ld a,29h
+        call wr0
+        ld a,(timer0)
+        ld c,a
+        ld a,26h
+        call wr0
+        xor a
+        ld (cmor+1),a
+        call tick
+        ld a,2Ah
+        ld (cmor+1),a
+        ld a,(mode27)
+        or 2Ah
+        ld c,a
+        ld a,27h
+wr0:    out (OPNA0),a           ; (register A, value C; 97 T to the next register and 53 T to the return)
+        ld a,c
+        out (OPNA0+1),a
+        ex (sp),hl
+        ex (sp),hl
+  if OPNB
+        ex (sp),hl
+        ex (sp),hl
+  endif
+        ret
+
 ; irqb: one YM2608 timer-B interrupt = one tick. Resets the timer-B flag first.
 irqb:   ld a,27h
         out (OPNA0),a
         ld a,(mode27)
         or 2Ah
         out (OPNA0+1),a
+  if OPNB
+        ex (sp),hl              ; (27h is one of the registers with the longer wait: over when a tick with no frame returns)
+        ex (sp),hl
+  else
+        nop                     ; (the wait after 27h is over when a tick with no frame returns)
+  endif
 
 ; tick: the tracks of this tick's slot, in table order. The slot's bits go to mbuf (cjump may add to them).
 tick:   ld iyh,TRK shr 8
@@ -308,6 +362,12 @@ cg1:    ld a,(hl)
         inc hl
         out (OPNA0),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,cg1
         jp next
 cgr2:   sub 1Fh                 ; 20h-2Fh
@@ -319,6 +379,12 @@ cg2:    ld a,(hl)
         inc hl
         out (OPNA1),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,cg2
         jp next
 cgrps:  add a,10h               ; 00h-0Fh: PSG
@@ -360,6 +426,12 @@ hfm0l:  ld a,(hl)
         add a,e
         out (OPNA0),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,hfm0l
         jp next
 hfm1:   inc a                   ; B = pairs
@@ -370,6 +442,12 @@ hfm1l:  ld a,(hl)
         add a,e
         out (OPNA1),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,hfm1l
         jp next
 ; YM2608 SSG: tone registers (0, 1) + 2 x channel, volume (8) + channel
@@ -544,7 +622,7 @@ cmode:  ld a,27h                ; F7h mm: 27h = mm | 2Ah
         inc hl
         and 0C0h
         ld (mode27),a
-        or 2Ah
+cmor:   or 2Ah                  ; (start: 0 in tick 0)
         out (OPNA0+1),a
         jp next
 
@@ -714,6 +792,8 @@ cg0:    ld a,(hl)
         jp copl                 ; 3: MSX-MUSIC
         ds ctab+64-$
 csccv:  jp csccp                ; 4: SCC+ (the host makes it cscc for an SCC)
+        ds ctab+80-$
+        jp next                 ; 5 (50h): the rhythm key's wait: this way round is the wait
 
 ; LSB: 32 x the lowest set bit (the block's low byte)
         org LSB
@@ -830,3 +910,5 @@ now:    db 0                    ; the tick (low byte): the wheel slot; with the 
         db WHL shr 8            ;  the address of the slot's byte 0
 mbuf:   ds 4                    ; this tick's track bits (at xx08h: TKPG)
 nbyte:  db 1                    ; bytes of track bits: (tracks + 7) / 8
+r29:    db 82h                  ; start: the YM2608's 29h (bit 7: six FM channels; bit 1: timer B's interrupt)
+timer0: db 0C8h                 ; start: 26h before tick 0 (the header's 0Ah)

@@ -7,20 +7,30 @@
 ;
 ;   00h-7Fh  0pppnnnn, nnnn+1 pairs (register, value) to port ppp (PSG, YM2608 0, YM2608 1,
 ;            MSX-MUSIC, SCC)
+;   50h      the rhythm key's wait (no pairs): after a YM2608 port 0 group that ends with register
+;            10h, so that 576 master clocks pass before the next YM2608 register
 ;   90h rr v0..v31   a whole SCC waveform from register rr
 ;   E0h-EFh, F0h nn, F6h ll hh   the frame ends; the next comes 1-16 / nn+1 / hhll+1 ticks on
 ;   F1h ss ll hh cc  reference: cc+1 units at (ss, hhll), then back (4 deep)
 ;   F2h  the song's loop (loopa, loopg: from the header's loop entry)     F3h  the end
 ;   F4h ss ll hh  go on at (ss, hhll)     F5h  next segment     F7h mm  YM2608 27h mode bits
 ;
-; Entry points: irqb (YM2608 timer-B interrupt: reset its flag, play a tick), tick.
+; Entry points: start (tick 0: the YM2608's mode, 29h and 26h, the stream's tick 0, then timer B),
+; irqb (YM2608 timer-B interrupt: reset its flag, play a tick), tick (a tick, no chip set-up).
 ; They change AF, BC, DE, HL. The host sets the variables (see sim300.py), and for a stream of one
 ; segment the first byte of map to RET (with segment 0 mapped), for an SCC (no SCC+) the two
-; jumps csccv and csccw.
+; jumps csccv and csccw. When an entry returns the YM2608 takes a new register at once (every
+; wait is over).
+; OPNB = 1 (pasmo --equ OPNB=1): 155 master clocks (70 T) after each YM2608 value instead of 83 (38 T),
+; for a chip that needs them (the YM2608B's data sheet, as quoted in the tenth review: not checked here).
 ; OPNA0/OPNA1 are placeholders: the Makoto's I/O address is to be checked.
 ; Assembler: Pasmo 0.5.3.  pasmo --bin player300c.asm player300c.bin player300c.sym
 ; =============================================================================
 
+  if defined OPNB
+  else
+OPNB    equ 0
+  endif
 OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (placeholder)
 OPNA1   equ 16h                 ; YM2608 port 1 (placeholder)
 OPLLP   equ 7Ch                 ; MSX-MUSIC: 7Ch register, 7Dh data
@@ -42,6 +52,44 @@ cg0:    ld a,(hl)
         jp copl                 ; 3: MSX-MUSIC
         ds ctab+64-$
 csccv:  jp csccp                ; 4: SCC+ (the host makes it cscc for an SCC)
+        ds ctab+80-$
+        jp next                 ; 5 (50h): the rhythm key's wait: this way round is the wait
+
+; start: tick 0. The host has set the variables (r29, timer0 too). Timer B is stopped and the FM3
+; mode cleared (27h = 20h), 29h (six FM channels, the interrupt mask) and 26h (the header's 0Ah)
+; written, then the stream's tick 0 played with its F7h commands writing the mode bits only; timer B
+; is loaded and its interrupt let through when that is done, so the first tick lasts what the last
+; 26h of tick 0 says (a 27h in the middle of tick 0 would load the value before it).
+start:  ld a,27h
+        ld c,20h
+        call wr0
+        ld a,(r29)
+        ld c,a
+        ld a,29h
+        call wr0
+        ld a,(timer0)
+        ld c,a
+        ld a,26h
+        call wr0
+        xor a
+        ld (cmor+1),a
+        call tick
+        ld a,2Ah
+        ld (cmor+1),a
+        ld a,(mode27)
+        or 2Ah
+        ld c,a
+        ld a,27h
+wr0:    out (OPNA0),a           ; (register A, value C; 97 T to the next register and 53 T to the return)
+        ld a,c
+        out (OPNA0+1),a
+        ex (sp),hl
+        ex (sp),hl
+  if OPNB
+        ex (sp),hl
+        ex (sp),hl
+  endif
+        ret
 
 ; irqb: one YM2608 timer-B interrupt = one tick. Resets the timer-B flag first.
 irqb:   ld a,27h
@@ -49,6 +97,12 @@ irqb:   ld a,27h
         ld a,(mode27)
         or 2Ah
         out (OPNA0+1),a
+  if OPNB
+        ex (sp),hl              ; (27h is one of the registers with the longer wait: over when a tick with no frame returns)
+        ex (sp),hl
+  else
+        nop                     ; (the wait after 27h is over when a tick with no frame returns)
+  endif
 
 tick:   ld hl,wait              ; ticks to the next frame: low byte (0 = 256), then rounds of 256
         dec (hl)
@@ -64,7 +118,10 @@ tk1:    ld hl,(ptr)
 ; next: one command (HL = the stream in page 1). A group's register: OUT (n),A; value: OUTI (B counts).
 ; YM2608: 17 master clocks from register to data (here 18 T = 40), 83 (37.2 T) from data to the next
 ; register (here JP 11 + LD 8 + INC 7 + OUT 12 = 38 T): no wait code is needed, and no less would do
-; (the simulator checks every write).
+; (the simulator checks every write). Register 10h (the rhythm key) needs 576 (258.2 T): the stream has a
+; 50h after its group, and from that group's last OUTI through nx3, ctab + 80 and next to the next
+; group's first OUT it is 289 T at the least. (A faster way there must keep that.)
+; OPNB: four loads more (32 T) in the two loops.
 next:   ld a,(hl)
         inc hl
         or a
@@ -80,6 +137,12 @@ cg1:    ld a,(hl)
         inc hl
         out (OPNA0),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,cg1
         ld a,(hl)               ; (next, again)
         inc hl
@@ -96,6 +159,12 @@ cg2:    ld a,(hl)
         inc hl
         out (OPNA1),a
         outi
+  if OPNB
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+        ld a,(hl)
+  endif
         jp nz,cg2
         ld a,(hl)               ; (next, again)
         inc hl
@@ -239,7 +308,7 @@ cmode:  ld a,27h                ; F7h mm: 27h = mm | 2Ah
         inc hl
         and 0C0h
         ld (mode27),a
-        or 2Ah
+cmor:   or 2Ah                  ; (start: 0 in tick 0)
         out (OPNA0+1),a
         jp next
 
@@ -387,7 +456,7 @@ csc2:   cp 80h
         jp next
 
 ; ---- variables ----
-        org 0C2C0h                  ; (after the code)
+        org ($ + 63) and 0FFC0h     ; (after the code: the variables in one page)
 wait:   db 1,0                  ; ticks to the next frame (1: it plays at tick 0; low byte 0 = 256), rounds of 256
 ptr:    dw 4000h                ; the next frame (page 1 address; the track table's start)
 u:      db 0                    ; units left in the innermost reference (0 = 256)
@@ -400,3 +469,5 @@ loopg:  db 0
 mode27: db 0                    ; the YM2608's 27h mode bits
 ended:  db 0                    ; 1 when the track ends
 loops:  db 0                    ; the song's loops
+r29:    db 82h                  ; start: the YM2608's 29h (bit 7: six FM channels; bit 1: timer B's interrupt)
+timer0: db 0C8h                 ; start: 26h before tick 0 (the header's 0Ah)

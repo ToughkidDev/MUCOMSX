@@ -1,5 +1,6 @@
 """Per song arrangement for msPs 0300. Every candidate file's frame load is counted exactly
-(cost300.py), and the size limit is LIMIT x the MUB size:
+(cost300.py): the larger of the 59.94 Hz and the 50 Hz screen's (--rate=60 or --rate=50: that screen's only),
+compared as counted, not rounded. The size limit is LIMIT x the MUB size:
   1. all writes in the common track (as 0200; played by the one-track player, the lightest). When
      it is over the size, harder packing: references that start at a reference, then every
      reference that saves a byte.
@@ -16,10 +17,11 @@
   3. over the target: references moved out of the busiest frames (conv300 PEEL_TO), up to the size limit in
      no more segments, on the two best candidates; the lower load is taken.
 References must save more than 8 bytes and start at a frame, except in harder packing.
-  python adaptive.py in0200.mub out0300.mub mub_bytes [limit] [--stagger] [--nochip] [--nopeel] [--game]
+  python adaptive.py in0200.mub out0300.mub mub_bytes [limit] [--stagger] [--nochip] [--nopeel] [--game] [--rate=60|50] [--dropunused]
 --game: the load before the size: when nothing within the size is within the target, the smallest candidate
 within the target that needs no more 16 KB segments is taken though it is over the size (without --game the
-result only names it: light = size, load, segments, tracks, CPU)."""
+result only names it: light = size, load, segments, tracks, CPU).
+--dropunused: the ADPCM block of a song that starts no sample is left out (for a set of files that need not keep it)."""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import conv300, cost300
@@ -75,5 +77,8 @@ def run(src, dst, mub, limit=3.0, stg=False, chips=True, lim=0.20, cap=0.30, pee
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    if '--rate=60' in sys.argv: conv300.RATES = (59.94,)
+    if '--rate=50' in sys.argv: conv300.RATES = (50.0,)
+    conv300.DROP_UNUSED = '--dropunused' in sys.argv
     print(run(a[0], a[1], int(a[2]), float(a[3]) if len(a) > 3 else 3.0, '--stagger' in sys.argv, '--nochip' not in sys.argv,
               peel='--nopeel' not in sys.argv, game='--game' in sys.argv))

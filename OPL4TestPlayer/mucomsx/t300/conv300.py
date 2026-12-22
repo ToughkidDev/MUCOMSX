@@ -11,13 +11,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
 import msps, msps300, cost300
 import frameload
-GENERATOR = 10       # header 36h: the converter's revision (the set of files: 5 the fifth ... 10 the tenth; 0 before)
+GENERATOR = 11       # header 36h: the converter's revision (the set of files: 5 the fifth ... 11 the eleventh; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
+RATES = (59.94, 50.0)                   # the frame load is the larger of these screens' (one of them: a build for that screen only)
+DROP_UNUSED = False                     # True: the ADPCM block of a song that starts no sample is left out
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
 FMCODE = {0: 0, 1: 1, 2: 2, 4: 3, 5: 4, 6: 5}
 CODEOF = [0, 1, 2, 4, 5, 6]
 COMPORT = {3: 0, 4: 1, 5: 2, 6: 3, 7: 4}
+RHY = (K_CHIP, 16)   # the rhythm track: coded as the common track (absolute registers), for the rhythm key's wait (50h)
 
 def track_of(p, r, v):
     """-> (kind, channel), relative register, value; or a key write: (K_FM, c), 'key', slots."""
@@ -26,10 +29,13 @@ def track_of(p, r, v):
             c = FMCODE.get(v & 7)
             return ((K_FM, c), 'key', v >> 4) if c is not None else ((K_COM, 0), (p, r), v)
         if p == 4 and r == 0x27: return ((K_COM, 0), 'mode', v & 0xC0)
+        # FM3's slot frequencies (A8h-AAh, their latch ACh-AEh) are FM3's: in its track, in their order with its key
+        # (relative register = register - 2: the track's handler adds the channel, 2)
+        if p == 4 and r in (0xA8, 0xA9, 0xAA, 0xAC, 0xAD, 0xAE): return ((K_FM, 2), r - 2, v)
         if 0x30 <= r <= 0xB6 and (r & 3) != 3: c = (r & 3) + 3 * (p - 4); return ((K_FM, c), r - (r & 3), v)
         if p == 4 and r < 6: return ((K_SSG, r >> 1), r & 1, v)
         if p == 4 and 8 <= r <= 10: return ((K_SSG, r - 8), 8, v)
-        if p == 4 and 0x10 <= r < 0x20: return ((K_RHY, 0), r, v)
+        if p == 4 and 0x10 <= r < 0x20: return (RHY, (p, r), v)
         if p == 5 and r <= 0x10: return ((K_ADP, 0), r, v)
         return ((K_COM, 0), (p, r), v)
     if p == 3:
@@ -47,6 +53,15 @@ def track_of(p, r, v):
         return ((K_COM, 0), (p, r), v)
     raise ValueError((p, r))
 
+# the tracks in the driver's channel order (the common track first): FM1-3, SSG, rhythm, FM4-6, ADPCM, then the MSX's chips
+def TORDER(k):
+    kind, c = k
+    if kind == K_COM: return (0, 0, 0)
+    if kind == K_FM: return (1, 0, c) if c < 3 else (1, 3, c)
+    if kind == K_SSG: return (1, 1, c)
+    if k == RHY: return (1, 2, c)
+    if kind == K_ADP: return (1, 4, c)
+    return (2, kind, c)
 PEEL_TO = None; PEEL_LIM = 0.20         # see peel: references moved out of the busiest frames, up to this file size; the load to reach
 NCAND, REFSTART = 64, False             # candidates looked at for a reference; True: a reference may also start at a reference
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
@@ -173,9 +188,16 @@ def stagger(ticks, per, loop, lim=0.20):
                 delays.append(per[i] * 1000)
     return delays
 
-def encode_body(kind, ws, nw=None):
-    """ws: [(rel, v)] or ('key', n) / ('mode', m) / ((p, r), v) for the common track -> bytes."""
+def encode_body(kind, ws, nw=None, one=False, feat=None):
+    """ws: [(rel, v)] or ('key', n) / ('mode', m) / ((p, r), v) for the common track -> bytes.
+    The rhythm key (YM2608 port 0, 10h) needs 576 master clocks before the next YM2608 register: it ends its group,
+    and 50h (the wait) follows when the file has one track (one) or a YM2608 write follows in the frame; as a frame's
+    last YM2608 write in a file of more tracks the frame's end takes longer than the wait.
+    feat: a set, 5 added when a 50h is written."""
     b = bytearray(); i = 0
+    ym = lambda x: x[0] in ('key', 'mode') or (isinstance(x[0], tuple) and x[0][0] in (4, 5))
+    lastym = max((j for j, x in enumerate(ws) if ym(x)), default=-1) if kind in (K_COM, K_CHIP) else -1
+    key10 = lambda j: ws[j][0] == (4, 0x10)
     def wave(j):
         r = ws[j][0]
         if kind == K_SCC: return r == 0 and j + 32 <= len(ws) and [x[0] for x in ws[j:j + 32]] == list(range(32))
@@ -191,9 +213,12 @@ def encode_body(kind, ws, nw=None):
         if rel == 'mode': b += bytes([0xF7, v]); i += 1; continue
         if kind in (K_COM, K_CHIP):
             p, r = rel; k = 1
-            while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p and not wave(i + k): k += 1
+            while k < 16 and i + k < len(ws) and isinstance(ws[i + k][0], tuple) and ws[i + k][0][0] == p and not wave(i + k) and not key10(i + k - 1): k += 1
             b.append(COMPORT[p] << 4 | (k - 1))
             for x in range(k): b += bytes([ws[i + x][0][1], ws[i + x][1]])
+            if key10(i + k - 1) and (one or i + k - 1 < lastym):
+                b.append(0x50)
+                if feat is not None: feat.add(5)
         else:
             k = 1
             while k < 64 and i + k < len(ws) and isinstance(ws[i + k][0], int) and not wave(i + k): k += 1
@@ -281,7 +306,8 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         if k not in busy and k != (K_COM, 0) and rel not in ('key', 'mode'): return (K_COM, 0), (p, r), v
         if k not in busy and rel == 'key': return (K_COM, 0), (p, r), v
         return k, rel, val
-    order = sorted({assign(p, r, v)[0] for p, r, v in {x for t in ticks + [restores] for x in t}} | {(K_COM, 0)})
+    order = sorted({assign(p, r, v)[0] for p, r, v in {x for t in ticks + [restores] for x in t}} | {(K_COM, 0)}, key=TORDER)
+    one = len(order) == 1; feat = set()
     for k in order: tr[k] = collections.defaultdict(list)
     for t, ws in enumerate(ticks):
         for p, r, v in ws:
@@ -298,9 +324,10 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         fl = []
         for j, t in enumerate(ts):
             if loop >= 0 and t >= loop and k not in loopframe: loopframe[k] = len(fl); loopwait[k] = t - loop
-            nw = []; body = encode_body(k[0], byt.get(t, []), nw)
+            nw = []; body = encode_body(k[0], byt.get(t, []), nw, one, feat)
             frat[(t, k[0] in (K_COM, K_CHIP))] += 1; w90[t] += sum(nw)
-            wait = (ts[j + 1] if j + 1 < len(ts) else total) - t
+            # (a song that ends: the common track's F3h at tick N is the end; the other tracks sleep past it)
+            wait = (ts[j + 1] if j + 1 < len(ts) else total + (1 if loop < 0 and k != (K_COM, 0) else 0)) - t
             while wait > 65536:                                   # (longer: empty frames of 65,536)
                 fl.append(body + bytes([0xF6, 255, 255])); body = b''; wait -= 65536
             if wait <= 16: body += bytes([0xE0 + wait - 1])
@@ -367,7 +394,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         rpos = {}; rbytes = 0
         for k in units:
             if not rest.get(k): continue
-            b = bytearray(encode_body(k[0], rest[k]))
+            b = bytearray(encode_body(k[0], rest[k], None, one, feat))
             if k in loopframe:
                 lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[id(lu)]; wt = loopwait[k]
             else: (tsg, tad), wt = tailat[k], 0
@@ -386,6 +413,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
             table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
         return s, where, tstart, tailat, deepest, rpos, rbytes, table
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
+    adstarts = any(p == 5 and r == 0 and v & 0x80 and not v & 0x41 for t in ticks + [restores] for p, r, v in t)   # a sample is started
     def pack(lo):
         s, where, tstart, tailat, deepest, rpos, rbytes, table = lo
         out = bytearray(64)
@@ -404,10 +432,11 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         out[0x36] = GENERATOR
         # 37h: what a player must know (a set bit it does not know: refuse before tick 0): bit0 F4h (re-entry
         # blocks), bit1 the ADPCM block with the range table and CRC (form 4 of the format text)
-        out[0x37] = (1 if rpos else 0) | (2 if struct.unpack_from('<I', d, 0x3C)[0] else 0)
+        ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
+        if DROP_UNUSED and not adstarts: an = 0; out[8] &= ~0x20
+        out[0x37] = (1 if rpos else 0) | (2 if an else 0) | (4 if 5 in feat else 0)   # (bit2: 50h, the rhythm key's wait)
         tail = struct.unpack_from('<H', d, 0x22)[0] if loop < 0 else 0   # the tail after F3h (0200 22h, ms): 35h in 50 ms (FFh: still sounding at 10 s)
         out[0x35] = 255 if tail == 0xFFFF else min(254, (tail + 49) // 50)
-        ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
         size = len(out)                                 # (the size without it: the sample data is not the stream's)
         if an: struct.pack_into('<II', out, 0x38, len(out), an); out += d[ao:ao + an]
         return out, size
@@ -418,7 +447,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     # goes one unit earlier. Repeated while the busiest frame's load falls
     def measure(out):
         dd, hh = msps300.parse(bytes(out)); rf = {}; c, p = cost300.costs(dd, hh, refs=rf)
-        return (round(frameload.busiest(c, p, Z * FR)[0], 4) if c else 0.0), c, p, rf
+        return (max(frameload.busiest(c, p, Z / f)[0] for f in RATES) if c else 0.0), c, p, rf
     def clone(us):
         m = {}
         for ul in us.values():
@@ -459,7 +488,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         for turn in range(24):
             at = {sg * SEG + ad: i for i, (sg, ad) in lo[1].items()}             # stream position -> the unit there
             before = {id(b): id(a) for ul in units.values() for a, b in zip(ul, ul[1:])}
-            hot = frameload.over(c, p, Z * FR, max(PEEL_LIM, est - 0.004)); cnt = collections.Counter()
+            hot = set().union(*(frameload.over(c, p, Z / f, max(PEEL_LIM, est - 0.004)) for f in RATES)); cnt = collections.Counter()
             for t in hot:
                 for how, pos in rf.get(t + 1, ()):
                     if how == 2:                                                 # the unit before the one after the F5h
@@ -491,8 +520,9 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     open(dst, 'wb').write(out)
     pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per, reentry=restores,
                      group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
-    an = struct.unpack_from('<I', d, 0x3C)[0]
-    return dict(size=size, adpcm=an, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
+    an = struct.unpack_from('<I', out, 0x3C)[0]
+    e60, e50 = (frameload.busiest(c, p, Z / f)[0] if c else 0.0 for f in (59.94, 50.0))
+    return dict(size=size, adpcm=an, est60=e60, est50=e50, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
                 staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=est, wavefill=filled,
                 restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35], peeled=npeel, cpu=round(sum(c) / sum(p), 5) if c else 0.0)
 

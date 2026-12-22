@@ -40,4 +40,4 @@ def check(path):
     return bad, len(out), deep
 if __name__ == '__main__':
     if '--chip' in sys.argv: conv300.GROUP = 'chip'
-    print(check(sys.argv[1]))
+    r = check(sys.argv[1]); print(r); sys.exit(1 if r[0] else 0)      # (bad, writes, deepest reference)

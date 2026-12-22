@@ -8,9 +8,14 @@ high then reaches this channel. This check models the latch both as one for the 
 port, and compares, at the end of every tick:
   - each channel's committed block/F-number (both models),
   - every other register's last value,
-and, at every key-on (28h with slots on), the channel's committed block/F-number.
+and, at every key-on (28h with slots on), the channel's committed block/F-number; for FM3 also its three
+slot frequencies (A8h-AAh with their latch ACh-AEh: the FM3 special mode plays those).
 Key and trigger registers (28h, 10h, ADPCM 00h, SSG/PSG 0Dh ...) are compared as events, in order,
 per tick. A song that repeats is compared over two passes.
+order_ticks (with --bychannel): the ticks whose key-ons (FM, rhythm, ADPCM, MSX-MUSIC) come in another order
+across the channels than in the first file. It is counted, not an error: a 0300 file of more tracks plays
+track by track.
+The exit code is 1 when the files differ.
 
   python latchcheck.py plain.mub other.mub [ticks]      (0200 or 0300, by the file's id)
   python latchcheck.py --notes plain.mub other.mub [ticks]   (key-on pitches only, for moved writes)
@@ -70,7 +75,7 @@ def run(w, upto):
         if event_reg(p, r):
             ev[t].append((p, r, v))
             if p == 4 and r == 0x28 and v & 0xF0:
-                c = v & 7; c = (c >> 2) << 2 | (c & 3); keys.append((t, v, fa.get(c), fp.get(c)))
+                c = v & 7; c = (c >> 2) << 2 | (c & 3); keys.append((t, v, fa.get(c), fp.get(c), (fa.get(8), fa.get(9), fa.get(10)) if c == 2 else None))
         reg[(p, r, v & 7) if (p == 4 and r == 0x28) else (p, r)] = v      # (28h: each channel's key)
     while last_t <= upto:
         ends[last_t] = (dict(reg), dict(fa), dict(fp)); last_t += 1
@@ -90,6 +95,9 @@ def check(a, b, upto=None, bychannel=False):
     wa, ha, wb, hb = pair(a, b)
     if upto is None: upto = min(max(t for t, *_ in wa), max(t for t, *_ in wb))
     ea, ka, va = run(wa, upto); eb, kb, vb = run(wb, upto)
+    kon = lambda xs: [(p, r, v) for p, r, v in xs if (p == 4 and r == 0x28 and v & 0xF0) or (p == 4 and r == 0x10 and v & 0x3F and not v & 0x80)
+                      or (p == 5 and r == 0 and v & 0x80) or (p == 6 and ((0x20 <= r <= 0x28 and v & 0x10) or (r == 0x0E and v & 0x1F)))]
+    order = sum(1 for t in set(va) | set(vb) if kon(va.get(t, [])) != kon(vb.get(t, [])) and sorted(kon(va.get(t, []))) == sorted(kon(vb.get(t, []))))
     if bychannel:
         va, vb = by_channel(va), by_channel(vb)
         ka, kb = sorted(ka, key=lambda k: (k[1] & 7, k[0])), sorted(kb, key=lambda k: (k[1] & 7, k[0]))   # (stable: each channel's order)
@@ -97,7 +105,7 @@ def check(a, b, upto=None, bychannel=False):
     bad_key = sum(x != y for x, y in zip(ka, kb)) + abs(len(ka) - len(kb))
     bad_ev = [t for t in set(va) | set(vb) if va.get(t) != vb.get(t)]
     return dict(ticks=upto + 1, keys=len(ka), bad_keys=bad_key, bad_ticks=len(bad_end), first_bad=bad_end[0] if bad_end else -1,
-                bad_events=len(bad_ev), first_bad_event=min(bad_ev) if bad_ev else -1)
+                bad_events=len(bad_ev), first_bad_event=min(bad_ev) if bad_ev else -1, order_ticks=order)
 
 def notes(a, b, upto=None):
     """For a stream whose writes moved in time (converter's stagger / level): each FM channel's
@@ -107,7 +115,7 @@ def notes(a, b, upto=None):
     ka = run(wa, upto)[1]; kb = run(wb, upto)[1]
     def per(k):
         m = collections.defaultdict(list)
-        for t, v, x, y in k: m[v & 7].append((v, x, y))
+        for t, v, *x in k: m[v & 7].append((v,) + tuple(x))
         return m
     pa, pb = per(ka), per(kb); bad = 0
     for c in set(pa) | set(pb):
@@ -118,7 +126,8 @@ def notes(a, b, upto=None):
 if __name__ == '__main__':
     if sys.argv[1] == '--notes':
         r = notes(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else None)
-        print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_notes'] == 0 else 'DIFF'); sys.exit()
+        print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_notes'] == 0 else 'DIFF'); sys.exit(1 if r['bad_notes'] else 0)
     bc = '--bychannel' in sys.argv; a = [x for x in sys.argv[1:] if x != '--bychannel']
     r = check(a[0], a[1], int(a[2]) if len(a) > 2 else None, bc)
-    print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if r['bad_keys'] == r['bad_ticks'] == r['bad_events'] == 0 else 'DIFF')
+    good = r['bad_keys'] == r['bad_ticks'] == r['bad_events'] == 0
+    print(' '.join('%s=%s' % kv for kv in r.items()), 'OK' if good else 'DIFF'); sys.exit(0 if good else 1)
