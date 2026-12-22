@@ -393,7 +393,7 @@ MSXD E255,0,30,4,120,60 v12 o4 l4 cdef
 
 **Form:** `Mdelay,rate,depth,count  MF0/1  MW MC ML MD` · **Works on:** `PSG`, `SCC`, `OPLL`
 
-MUCOM88's software LFO and its subcommands; the depth moves the pitch the same way on every chip.
+MUCOM88's software LFO and its subcommands; the depth of M moves the pitch the same way on every chip. ML is the exception on PSG rows: it takes the depth with the sign opposite to M's, so ML-2 continues the vibrato of M12,1,2,4 and ML2 turns it upside down (MUCOM88 does the same on its SSG rows).
 
 ```
 MSXD @0 v12 o4 l2 M12,1,2,4 c d
