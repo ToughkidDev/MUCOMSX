@@ -1,0 +1,22 @@
+#mucom88 1.7
+#title Ys II Y03MU3 song 3
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 v15 M1,1,-100,8 E255,255,255,255,0,255 [ o2 g%4 ( ]8 v14 MF0 P2 w10
+MSXD E200,100,255,255,1,10 o8 c%32 P3 b%8& b%96 v15 P2 w0
+MSXD E255,255,255,255,0,255 c%16 ( w10 c%16 ( w20 c%16 ( w30 c%16 ( w20 c%16
+MSXD w10 c%16 w0 c%16 [ w0 c%8 w10 c%8 w20 ( c%8 w30 c%8 w20 ( c%8 w10 c%8 w0
+MSXD c%8 ( ]2 r%2 !
+MSXE v14 P2 P2 w30 E255,255,255,199,1,10 o4 c%64& c%8 w0 b%64 w10 c%128 ( P2
+MSXE w30 ( E255,255,255,200,0,10 c%16 w25 ( c%16 w20 ( c%16 w15 ( c%16 w10 (
+MSXE c%16 w5 ( c%16 w0 ( c%32 r%22 !
+MSXF D-128 v14 M1,1,-1000,8 E255,255,255,255,0,255 [ [ o2 g%1 a+%1 d%1 b%1 (
+MSXF g%1 a+%1 d%1 b%1 g%1 a+%1 ) ]2 [ g%1 a+%1 o1 g%1 b%1 o2 g%1 b%1 ]4 ( ]7
+MSXF r%4 v13 M1,1,20,40 P3 o8 b%8& ( MF0 D-128 b%1& MF1 D0 b%7& ( MF0 D-128
+MSXF b%1& MF1 D128 b%7& ( MF0 D-128 b%1& MF1 D256 b%7& ( MF0 D-128 b%1& MF1
+MSXF D128 b%7& ( MF0 D-128 b%1& MF1 b%7& ( MF0 D-128 b%1& MF1 D-256 b%7& ( MF0
+MSXF D-128 b%1& MF1 D-384 b%7& ( MF0 D-128 b%1& MF1 D-512 b%7& ( MF0 D-128 b%1&
+MSXF MF1 D-512 b%7& ( r%2 !

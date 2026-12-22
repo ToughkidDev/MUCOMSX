@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title Ys II Y05MU3 song 3
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 v12 M20,1,10,4 E255,255,255,253,2,10 o5 e%24 a%24 o6 e%24 o5 a%24
+MSXD g%24 a+%24 o6 d%48 o5 e%24 a%24 o6 e%24 o5 a%24 o6 d%24 o5 a+%24 g%48 e%24
+MSXD a%24 o6 e%24 o5 a%24 g%24 a+%24 o6 d%24 f%24 e%24 d%24 o5 a%24 o6 c%24
+MSXD d%48 o5 b%48 L e%24 a%24 o6 e%24 o5 a%24 g%24 a+%24 o6 d%48 o5 e%24 a%24
+MSXD o6 e%24 o5 a%24 o6 d%24 o5 a+%24 g%48 e%24 a%24 o6 e%24 o5 a%24 g%24 a+%24
+MSXD o6 d%24 f%24 e%24 d%24 o5 a%24 o6 c%24 d%48 o5 b%48
+MSXE v14 E255,255,255,200,0,10 [ o2 e%12 r%12 e%12 e%12 ]2 [ d%12 r%12 d%12
+MSXE d%12 ]2 [ e%12 r%12 e%12 e%12 ]2 [ d%12 r%12 d%12 d%12 ]2 [ e%12 r%12 e%12
+MSXE e%12 ]2 [ d%12 r%12 d%12 d%12 ]2 [ e%12 r%12 e%12 e%12 ]2 [ d%12 r%12 d%12
+MSXE d%12 ]2 L [ e%12 r%12 e%12 e%12 ]2 [ d%12 r%12 d%12 d%12 ]2 [ e%12 r%12
+MSXE e%12 e%12 ]2 [ d%12 r%12 d%12 d%12 ]2 [ e%12 r%12 e%12 e%12 ]2 [ d%12 r%12
+MSXE d%12 d%12 ]2 [ e%12 r%12 e%12 e%12 ]2 [ d%12 r%12 d%12 d%12 ]2
+MSXF D16 v9 M20,1,10,4 E255,255,255,253,2,255 r%24 E255,255,255,253,2,10 o5
+MSXF e%24 a%24 o6 e%24 o5 a%24 g%24 a+%24 o6 d%48 o5 e%24 a%24 o6 e%24 o5 a%24
+MSXF o6 d%24 o5 a+%24 g%48 e%24 a%24 o6 e%24 o5 a%24 g%24 a+%24 o6 d%24 f%24
+MSXF e%24 d%24 o5 a%24 o6 c%24 d%48 o5 b%48 L e%24 a%24 o6 e%24 o5 a%24 g%24
+MSXF a+%24 o6 d%48 o5 e%24 a%24 o6 e%24 o5 a%24 o6 d%24 o5 a+%24 g%48 e%24 a%24
+MSXF o6 e%24 o5 a%24 g%24 a+%24 o6 d%24 f%24 e%24 d%24 o5 a%24 o6 c%24 d%48 o5
+MSXF b%48

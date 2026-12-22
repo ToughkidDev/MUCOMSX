@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Ys II Z22MU3 song 0
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t180 v14 E255,255,255,199,1,10 [ o5 d+%2 e%24& e%6& e%64& e%16 d%8 e%8
+MSXD d%48 c%16& c%64 ]2 e%2 f%96& f%12& f%2 e%8 f%8 g+%2 a%12& a%2 g%32 f%32
+MSXD d+%2 e%12& e%2 f%16 g%16 d+%2 e%12& e%2 d%8 c%24& c%32 o4 a%16 o5 c%16
+MSXD d%16 d+%2 e%12& e%2 d%8 c%8& c%32 e%2 f%6& f%24 d+%2 e%6& e%24 L
+MSXD E255,255,255,189,1,10 [ e%96& e%16 d%8 e%8 d%48 c%16& c%64 ]2 f%24& f%8&
+MSXD f%64& f%16 e%8 f%8 a%8& a%8 g%32 f%32 e%16 f%16 g%16 M28,1,4,6
+MSXD E255,255,255,198,2,10 g%96& g%16 d+%16 c%96& c%16 o4 a+%16 o5 c%96& c%16
+MSXD g%16 f%64 a+%16 b%48 a+%64 g%32 f%32 g%48 a+%16& a+%64 d+%64 d+%64 d%8
+MSXD d+%8 d%8 d+%8 d%64& d%8 d+%8 d%8 d+%8 c+%4 d%8& d%24& d%96 v14
+MSXD E255,255,255,198,2,1 [ d+%2 e%24& e%6& e%64& e%16 d%8 e%8 d%48 c%16& c%64
+MSXD ]2 e%2 f%96& f%12& f%2 e%8 f%8 g+%2 a%12& a%2 g%32 f%32 d+%2 e%12& e%2
+MSXD f%16 g%16 d+%2 e%12& e%2 d%8 c%8& c%48 o4 a%16 o5 c%16 d%16 d+%2 e%12& e%2
+MSXD d%8 c%8& c%32 e%2 f%6& f%24 d+%2 e%6& e%24
+MSXE D16 v12 E255,255,255,197,3,1 [ [ o5 c%8 o4 a%8 o5 c%8 ) e%8 c%8 o4 a%8 o5
+MSXE c%8 ( e%8 ]2 ]4 [ d%8 o4 a+%8 o5 d%8 f%8 d%8 o4 a+%8 o5 d%8 f%8 ]2 [ c%8
+MSXE o4 a+%8 o5 c%8 e%8 c%8 o4 a+%8 o5 c%8 e%8 ]2 [ c%8 o4 a%8 o5 c%8 e%8 ]4
+MSXE v13 M10,1,6,6 E255,255,255,200,0,10 o3 f%64 c%64 L [ o2 f%16 o3 c%16 e%16
+MSXE f%16 o4 c%16 e%48 ]2 [ o3 d%16 o2 a%16 o3 d%16 e%16 f%16 o4 c%48 ]2 o2
+MSXE g%16 o3 d%16 f+%16 g%16 a+%16 o4 d%48 o3 c%16 o2 a+%16 o3 c%16 d%16 e%16
+MSXE a+%48 o2 d+%16 a+%16 o3 d%16 d+%16 g%16 o4 d%48 o3 c%16 d+%16 g%16 o4 c%16
+MSXE d+%16 a+%48 o2 g+%16 o3 d+%16 f%16 g+%16 o4 c%16 d+%48 o2 a+%16 o3 d%16
+MSXE f%16 g%16 b%16 o4 d%48 o2 g%16 o3 d%16 f%16 g%16 a+%16 o4 d%48 o3 c%16 o2
+MSXE g%16 o3 c%16 d%16 d+%16 a+%48 o2 g+%16 o3 g+%16 o4 c%16 d+%16 o2 g+%16 o3
+MSXE g+%16 b%16 o4 d+%16 o3 d+%128 d+%128& d+%4 [ o2 f%16 o3 c%16 e%16 f%16 o4
+MSXE c%16 e%48 ]2 [ o2 d%16 a%16 o3 d%16 e%16 f%16 o4 c%48 ]2 o2 g%16 o3 d%16
+MSXE f+%16 g%16 a+%16 o4 d%48 o3 c%16 g%16 o4 c%16 d%16 e%16 a+%48 o2 f%16 o3
+MSXE c%16 e%16 f%16 a%16 o4 c%48 o3 f%64 c%64
+MSXF D16 v11 E255,255,255,199,1,255 r%12 E255,255,255,199,1,10 [ o5 d+%2 e%24&
+MSXF e%6& e%64& e%16 d%8 e%8 d%48 c%16& c%64 ]2 e%2 f%96& f%12& f%2 e%8 f%8
+MSXF g+%2 a%12& a%2 g%32 f%32 d+%2 e%12& e%2 f%16 g%16 d+%2 e%12& e%2 d%8 c%24&
+MSXF c%32 o4 a%16 o5 c%16 d%16 d+%2 e%12& e%2 d%8 c%8& c%32 e%2 f%6& f%24 d+%2
+MSXF e%2& e%16 L v13 E255,255,255,189,1,10 [ c%96& c%16 o4 a%8 o5 c%8 o4 a%48
+MSXF a%16& a%64 ]2 o5 d%24& d%8& d%64& d%16 o4 a+%8 o5 d%8 f%8& f%8 e%32 d%32
+MSXF c%16 d%16 e%16 M20,1,8,2 E255,255,255,199,1,1 d+%96& d+%16 o4 a+%16 g%96&
+MSXF g%16 g%16 g+%96& g+%16 o5 d+%16 g+%16 g%16 f%16 d+%32 d%16 d+%16 f%16 d%96
+MSXF f%16 d%16 d%48 d+%16& d+%64 c%64 o4 b%64 a+%8 ( ( o5 d%8 d+%8 d%8 d+%8
+MSXF d%64& d%8 d+%8 d%8 ) ) o4 a+%128 r%4 v11 E255,255,255,199,1,255 r%12
+MSXF E255,255,255,199,1,1 [ o5 d+%2 e%24& e%6& e%64& e%16 d%8 e%8 d%48 c%16&
+MSXF c%64 ]2 e%2 f%96& f%12& f%2 e%8 f%8 g+%2 a%12& a%2 g%32 f%32 d+%2 e%12&
+MSXF e%2 f%16 g%16 d+%2 e%12& e%2 d%8 c%8& c%48 o4 a%16 o5 c%16 d%16 d+%2 e%12&
+MSXF e%2 d%8 c%8& c%32 e%2 f%6& f%24 d+%2 e%2& e%16

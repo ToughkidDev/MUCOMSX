@@ -1,0 +1,16 @@
+#mucom88 1.7
+#title Ys II Y27MU3 song 3
+#composer Yuzo Koshiro, Mieko Ishikawa, Hideya Nagata
+#author ToughkidCST
+#comment Ys II (Sharp X1, PSG only)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+MSXD t198 v13 E255,200,255,254,1,10 o4 d%6& d+%6& e%6& f%6 M40,1,4,2 [ f+%12
+MSXD e%12 f+%12 b%12 f+%96 / e%48 ]2 d%48 e%48 o3 a%96 o4 c%48 e%48 o3 a%96 o4
+MSXD d%24& d%6& c+%9& c%9 o3 b%96& b%24& [ b%12& ( ( ]6 !
+MSXE D18 v11 E255,200,255,254,1,10 o4 g%6& g+%6& a%6& a+%6 [ b%12 a%12 b%12 o5
+MSXE e%12 o4 b%96 / a%48 ]2 g%48 a%48 e%96 g%48 a%48 e%96 a%24& a%6& g+%9& g%9
+MSXE f+%96& f+%24& [ f+%12& ( ( ]6 !
+MSXF D18 v10 E255,200,255,254,1,255 r%36 E255,200,255,254,1,10 [ o4 f+%12 e%12
+MSXF f+%12 b%12 f+%96 / e%48 ]2 d%48 e%48 o3 a%96 o4 c%48 e%48 o3 a%96 o4 d%24&
+MSXF d%6& c+%9& c%9 o3 b%96& b%24& [ b%12& ( ( ]5 !
