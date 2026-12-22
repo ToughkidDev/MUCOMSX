@@ -138,12 +138,13 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
   - [결정] #opl4가 없는 곡에서는 K가 OPNA의 ADPCM으로 나므로 K와 ADPB를 함께 쓸 수
     있습니다 (ADPCM 줄이 둘).
   - #opl4 곡에서는 K가 23을 쓰므로 ADPB를 쓸 수 없습니다 (컴파일 오류).
-  - [안] 명령은 K 파트와 같습니다 (@번호로 샘플을 고름, v 0~255, p, 음표로 음높이).
-    6.8절의 WAV 줄 명령 가운데 K에 없는 것(?HE 등)을 ADPB에서도 받을지는 검토.
-  - [안] 샘플은 K와 같은 #pcm 뱅크에서 고르고, #opl4 변환기가 K에 하듯이 OPL4의 RAM에
-    올립니다. K와 ADPB가 한 뱅크를 함께 쓰게 되며, ADPB만의 뱅크를 줄 태그가 필요한지는
-    검토. #opl4bits(3.3절)도 같이 적용합니다.
-  - [안] RHTM 없이 ADPB만 쓰는 곡에서는 23만 묶이고 WAV 줄은 WAVA~WAVW 23개입니다.
+  - [결정] K 파트와 완전히 같게 씁니다. 받는 명령은 K 파트의 명령뿐입니다 (@번호로
+    샘플을 고름, v 0~255, p, 음표로 음높이 등). WAV 줄만의 명령(?HE, ?TL, ?PA, ?LS 등)은
+    ADPB에서 받지 않습니다.
+  - [결정] 샘플은 K와 같은 #pcm 뱅크의 것입니다. MUB로 컴파일할 때 그 PCM을 OPL4의
+    형식으로 바꿔 MUB에 넣습니다 (#opl4 변환기가 K에 하는 변환과 같음. 8.2절).
+    #opl4bits(3.3절)도 같이 적용합니다 [안].
+  - [결정] RHTM 없이 ADPB만 쓰는 곡에서는 23만 묶이고 WAV 줄은 WAVA~WAVW 23개입니다.
   - mucomDotNET의 표기로는 ADPB가 파트 A, D, P, B의 나열로 읽힙니다. RHTM과 같이 이
     이름을 먼저 알아봅니다.
 
@@ -206,7 +207,8 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
 
   #pcm(K 채널의 ADPCM)은 K 채널과 ADPB 줄(2.6절)이 씁니다. #opl4 곡에서는 OPL4 RAM으로
   변환되고, #opl4가 없는 곡에서는 OPNA의 ADPCM RAM에 그대로 올라갑니다 (8.2절).
-  [안] #opl4가 없는 곡이 ADPB를 쓰면 같은 뱅크를 OPL4 RAM에도 변환해 올립니다.
+  [결정] #opl4가 없는 곡이 ADPB를 쓰면 컴파일할 때 같은 뱅크를 OPL4의 형식으로도 바꿔
+  MUB에 넣습니다 (2.6절).
 
   #opl4bits 8 | 12 | auto [구현, 2026-12-15]: #opl4 곡에서 K 채널의 ADPCM을 OPL4
   RAM에 넣을 때의 비트 수. auto(기본)는 웨이브마다 8비트로 넣어도 ADPCM이 원래
@@ -537,8 +539,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
       않습니다.
   11. 2.5절: RHTM이 받는 명령, #opl4 곡에서 G와 함께 쓰지 못하게 하는 것. (채널은 리듬
       17~22, K의 ADPCM 자리 23으로 정함, 2026-12-22.)
-  12. 2.6절: ADPB의 샘플을 K와 같은 #pcm 뱅크에서 고르는 것, 받는 명령, RHTM 없이 ADPB만
-      쓰는 곡.
+  12. (정함, 2026-12-22) 2.6절: ADPB는 K와 같은 #pcm 뱅크를 쓰고 K 파트의 명령만
+      받으며, ADPB만 쓰는 곡의 WAV 줄은 23개입니다. 남은 것: #opl4bits를 ADPB에도
+      적용할지, K가 쓰지 않고 ADPB만 쓰는 샘플을 OPNA의 ADPCM RAM에서 뺄지.
 
 
 10. 확인하지 않은 것
