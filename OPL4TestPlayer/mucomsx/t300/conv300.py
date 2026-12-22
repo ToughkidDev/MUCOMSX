@@ -9,9 +9,9 @@ Also writes out0300.mub.expect: the writes each tick (or frame) should make, for
 import sys, os, struct, collections, pickle
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'test'))
-import msps
+import msps, msps300, cost300
 import frameload
-GENERATOR = 9        # header 36h: the converter's revision (the set of files: 5 the fifth ... 9 the ninth; 0 before)
+GENERATOR = 10       # header 36h: the converter's revision (the set of files: 5 the fifth ... 10 the tenth; 0 before)
 SEG = 16384; Z = 3579545.0; TB = 2304.0 / 7987200; FR = 1 / 59.94
 # track kinds: (handler, channels)
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)   # K_CHIP: one chip, coded as the common track
@@ -47,7 +47,7 @@ def track_of(p, r, v):
         return ((K_COM, 0), (p, r), v)
     raise ValueError((p, r))
 
-INLINE_TO = None                        # see the layout: short references written out up to this file size
+PEEL_TO = None; PEEL_LIM = 0.20         # see peel: references moved out of the busiest frames, up to this file size; the load to reach
 NCAND, REFSTART = 64, False             # candidates looked at for a reference; True: a reference may also start at a reference
 MINSAVE = 0                             # a reference must save more than this many bytes (CPU vs size)
 GROUP = 'channel'                       # 'channel' (a track per channel), 'chip' (a track per chip port), 'split' (the SPLIT channels
@@ -129,11 +129,10 @@ def level(ticks, per, lim=0.20):
     return moved
 
 # the direct track player's cost of a tick, T (fitted to sim300: 1,179,938 ticks of the 212-song
-# sample). Before the references are known (stagger): CT + per frame (common/chip track, channel
-# track) + per write (in such a track) + per SCC waveform byte. After (est): the same with the
-# references entered.
+# sample), for stagger, before the references are known: CT + per frame (common/chip track, channel
+# track) + per write (in such a track) + per SCC waveform byte. (The players are faster since; the
+# finished file is counted exactly by cost300.py.)
 CT, CFC, CFK, CWC, CWK, CWAVE = 255, 1154, 940, 93.6, 101.3, 33.7
-ET, EFC, EFK, EW, EWAVE, EREF = 271, 1050, 874, 94, 32, 510
 def tcost(ws):
     if not ws: return CT
     c = CT; tr = set(); nwv = collections.Counter(r >> 5 for p, r, v in ws if p == 7 and r < 0xA0)
@@ -223,7 +222,10 @@ def wavefill(ticks, loop, sccp):        #  is completed to all 32 (90h): the oth
             if p == 7 and r < 0xA0: st[r] = v
     return filled
 
-def build(src, dst, do_level=False, screen=False, do_stagger=False):
+PREP = {}
+def prepare(src):
+    """the 0200 file as ticks: the same for every arrangement of a song (the last one kept)"""
+    if src in PREP: return PREP[src]
     d, h = msps.read(src)
     assert d[:8] == b'msPs0200'
     w, *_ = msps.play(d, h, passes=1)
@@ -245,6 +247,11 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         for p, r, v in ticks[t]:
             if p == 4 and r == 0x26 and not h['flags'] & 0x10: nb = v
     filled = wavefill(ticks, loop, bool(h['flags'] & 8)) if WAVEFILL else 0
+    PREP.clear(); PREP[src] = (d, h, total, loop, ticks, restores, nres, per, filled)
+    return PREP[src]
+
+def build(src, dst, do_level=False, screen=False, do_stagger=False):
+    d, h, total, loop, ticks, restores, nres, per, filled = prepare(src); ticks = [t[:] for t in ticks]
     moved = level(ticks, per) if do_level and not screen else 0
     delays = stagger(ticks, per, loop) if do_stagger and not screen else []
     if screen:
@@ -263,13 +270,18 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
     # tracks
     tr = collections.OrderedDict()
     # a channel written only in tick 0 (setup) gets no track: its writes go to the common track
-    busy = {track_any(p, r, v)[0] for t in ticks[1:] + [restores] for p, r, v in t}
+    busy = {track_any(p, r, v)[0] for p, r, v in {x for t in ticks[1:] + [restores] for x in t}}
+    memo = {}
     def assign(p, r, v):
+        x = memo.get((p, r, v))
+        if x is None: x = memo[(p, r, v)] = assign1(p, r, v)
+        return x
+    def assign1(p, r, v):
         k, rel, val = track_any(p, r, v)
         if k not in busy and k != (K_COM, 0) and rel not in ('key', 'mode'): return (K_COM, 0), (p, r), v
         if k not in busy and rel == 'key': return (K_COM, 0), (p, r), v
         return k, rel, val
-    order = sorted({assign(p, r, v)[0] for t in ticks + [restores] for p, r, v in t} | {(K_COM, 0)})
+    order = sorted({assign(p, r, v)[0] for p, r, v in {x for t in ticks + [restores] for x in t}} | {(K_COM, 0)})
     for k in order: tr[k] = collections.defaultdict(list)
     for t, ws in enumerate(ticks):
         for p, r, v in ws:
@@ -324,9 +336,11 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
             u['idx'] = len(allunits); allunits.append(u); ul.append(u); i += u['n']
         allunits.append(None)                                   # no unit spans two tracks
         units[k] = ul
+    for u in allunits:                                          # a reference: its first and last unit
+        if u is not None and u['target'] is not None: u['a'], u['b'] = allunits[u['target']], allunits[u['target'] + u['count'] - 1]
     # layout
     def lay():
-        s = bytearray(); where = {}
+        s = bytearray(); where = {}; nth = {}; depth = {}
         def room(size):
             used = len(s) % SEG
             if used + size <= SEG - 1: return
@@ -335,13 +349,17 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         tstart = {}; deepest = 0; tailat = {}
         for k, ul in units.items():
             first = True
-            for u in ul:
-                room(u['size'] + (0 if not first else 0))
+            for i, u in enumerate(ul):
+                if u.get('brk') and len(s) % SEG > SEG - 1024: room(SEG)      # (a segment ended here, before a busy frame)
+                room(u['size'])
                 if first: tstart[k] = (len(s) // SEG, len(s) % SEG); first = False
-                where[u['idx']] = (len(s) // SEG, len(s) % SEG)
-                if u['target'] is None: s += u['body']
+                where[id(u)] = (len(s) // SEG, len(s) % SEG); nth[id(u)] = i
+                if u['target'] is None: s += u['body']; depth[id(u)] = 0
                 else:
-                    sg, ad = where[u['target']]; s += bytes([0xF1, sg, ad & 255, ad >> 8, u['count'] - 1]); deepest = max(deepest, u['depth'])
+                    a, b = nth[id(u['a'])], nth[id(u['b'])]; cnt = b - a + 1
+                    if not 1 <= cnt <= 256: return None         # (after peel: too many units)
+                    sg, ad = where[id(u['a'])]; s += bytes([0xF1, sg, ad & 255, ad >> 8, cnt - 1])
+                    depth[id(u)] = dp = 1 + max(depth[id(x)] for x in units[u['a']['track']][a:b + 1]); deepest = max(deepest, dp)
             tail = bytes([0xF2]) if (loop >= 0 and k == (K_COM, 0)) else bytes([0xF3])
             room(len(tail)); tailat[k] = (len(s) // SEG, len(s) % SEG); s += tail
         # re-entry blocks: the track's restore writes, the wait to its loop frame (when it has none at
@@ -351,7 +369,7 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
             if not rest.get(k): continue
             b = bytearray(encode_body(k[0], rest[k]))
             if k in loopframe:
-                lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[lu['idx']]; wt = loopwait[k]
+                lu = next(u for u in units[k] if u['start'] == loopframe[k]); tsg, tad = where[id(lu)]; wt = loopwait[k]
             else: (tsg, tad), wt = tailat[k], 0
             assert wt <= 65536
             if wt: b += bytes([0xE0 + wt - 1]) if wt <= 16 else bytes([0xF0, wt - 1]) if wt <= 256 else bytes([0xF6, (wt - 1) & 255, (wt - 1) >> 8])
@@ -362,97 +380,121 @@ def build(src, dst, do_level=False, screen=False, do_stagger=False):
         for k in units:
             sg, ad = tstart[k]
             if loop >= 0 and k in loopframe:
-                lu = next(u for u in units[k] if u['start'] == loopframe[k]); lsg, lad = where[lu['idx']]; lw = loopwait[k] + 1
+                lu = next(u for u in units[k] if u['start'] == loopframe[k]); lsg, lad = where[id(lu)]; lw = loopwait[k] + 1
             else: lsg, lad = tailat[k]; lw = 65535                   # nothing after the loop tick: asleep
             if k in rpos: (lsg, lad), lw = rpos[k], 1                # its re-entry block, at the loop tick
             table += bytes([k[0], k[1], sg, ad & 255, ad >> 8, lsg, lad & 255, lad >> 8, lw & 255, lw >> 8, 0, 0])
         return s, where, tstart, tailat, deepest, rpos, rbytes, table
-    s, where, tstart, tailat, deepest, rpos, rbytes, table = lay()
-    # short references written out (INLINE_TO: the file may grow to so many bytes, in no more segments):
-    # a reference to one unit of writes becomes those writes where it saves the most F1h entered per
-    # byte added (entered: so many times in a pass of the song, through the references holding it)
-    ninl = 0
-    if INLINE_TO:
-        def size_of(s, table): return 64 + len(table) + (len(d[h['tags']:h['tags'] + h['tag_size']]) if h['tags'] else 0) + len(s)
-        segs0 = (len(s) + SEG - 1) // SEG; room0 = INLINE_TO - size_of(s, table)
-        runs = collections.Counter()
-        for ul in units.values():
-            for u in ul: runs[u['idx']] += 1
-        for u in reversed([x for x in allunits if x is not None]):
-            if u['target'] is not None and runs[u['idx']]:
-                for j in range(u['target'], u['target'] + u['count']): runs[j] += runs[u['idx']]
-        cands = [u for u in allunits if u is not None and u['target'] is not None and u['count'] == 1
-                 and allunits[u['target']]['target'] is None and runs[u['idx']]]
-        cands.sort(key=lambda u: -runs[u['idx']] / max(len(allunits[u['target']]['body']) - 5, 0.5))
-        pick = []; used = 0
-        for u in cands:
-            add = len(allunits[u['target']]['body']) - 5
-            if used + add <= room0: pick.append(u); used += add
-        saved = {}
-        def depths():                                     # (a reference's depth: 1 + the deepest unit it plays)
-            for u in allunits:
-                if u is not None and u['target'] is not None:
-                    u['depth'] = 1 + max(allunits[j]['depth'] for j in range(u['target'], u['target'] + u['count']))
-        while pick:
-            for u in pick:
-                saved[u['idx']] = (u['target'], u['size'], u['depth'])
-                u['body'] = allunits[u['target']]['body']; u['size'] = len(u['body']); u['target'] = None; u['depth'] = 0
-            depths(); r = lay()
-            if size_of(r[0], r[7]) <= INLINE_TO and (len(r[0]) + SEG - 1) // SEG <= segs0:
-                s, where, tstart, tailat, deepest, rpos, rbytes, table = r; ninl = len(pick); break
-            for u in pick:                                # (over: back, and half as many)
-                u['target'], u['size'], u['depth'] = saved[u['idx']]; u.pop('body')
-            depths(); pick = pick[:len(pick) // 2]
-        if not ninl: s, where, tstart, tailat, deepest, rpos, rbytes, table = lay()
     tags = d[h['tags']:h['tags'] + h['tag_size']] if h['tags'] else b''
-    out = bytearray(64)
-    out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0xE9) | (1 if loop >= 0 else 0); out[9] = h['chips']
-    out[0x0A] = h['timer']; out[0x0B] = 2 if screen else 1
-    struct.pack_into('<II', out, 0x0C, total, loop if loop >= 0 else 0xFFFFFFFF)
-    out[0x14] = len(units); out[0x15] = (len(s) + SEG - 1) // SEG
-    pos = 64; struct.pack_into('<II', out, 0x20, pos, len(table)); out += table; pos += len(table)
-    if tags: struct.pack_into('<II', out, 0x28, pos, len(tags)); out += tags; pos += len(tags)
-    struct.pack_into('<II', out, 0x18, pos, len(s)); out += s
-    # 30h: the most writes in a tick: the first pass (1..N-1), and the way back from F2h (the loop tick
-    # with its restores: L..N-1; a song looping to tick 0 plays tick 0 again in the repeat)
-    mx = max((len(t) for t in ticks[1:]), default=0)
-    if loop >= 0: mx = max(mx, len(ticks[loop]) + len(restores))
-    struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
-    out[0x36] = GENERATOR
-    # 37h: what a player must know (a set bit it does not know: refuse before tick 0): bit0 F4h (re-entry
-    # blocks), bit1 the ADPCM block with the range table and CRC (form 4 of the format text)
-    out[0x37] = (1 if rpos else 0) | (2 if struct.unpack_from('<I', d, 0x3C)[0] else 0)
-    tail = struct.unpack_from('<H', d, 0x22)[0] if loop < 0 else 0   # the tail after F3h (0200 22h, ms): 35h in 50 ms (FFh: still sounding at 10 s)
-    out[0x35] = 255 if tail == 0xFFFF else min(254, (tail + 49) // 50)
-    ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
-    size = len(out)                                 # (the size without it: the sample data is not the stream's)
-    if an: struct.pack_into('<II', out, 0x38, len(out), an); out += d[ao:ao + an]
+    def pack(lo):
+        s, where, tstart, tailat, deepest, rpos, rbytes, table = lo
+        out = bytearray(64)
+        out[0:8] = b'msPs0300'; out[8] = (h['flags'] & 0xE9) | (1 if loop >= 0 else 0); out[9] = h['chips']
+        out[0x0A] = h['timer']; out[0x0B] = 2 if screen else 1
+        struct.pack_into('<II', out, 0x0C, total, loop if loop >= 0 else 0xFFFFFFFF)
+        out[0x14] = len(units); out[0x15] = (len(s) + SEG - 1) // SEG
+        pos = 64; struct.pack_into('<II', out, 0x20, pos, len(table)); out += table; pos += len(table)
+        if tags: struct.pack_into('<II', out, 0x28, pos, len(tags)); out += tags; pos += len(tags)
+        struct.pack_into('<II', out, 0x18, pos, len(s)); out += s
+        # 30h: the most writes in a tick: the first pass (1..N-1), and the way back from F2h (the loop tick
+        # with its restores: L..N-1; a song looping to tick 0 plays tick 0 again in the repeat)
+        mx = max((len(t) for t in ticks[1:]), default=0)
+        if loop >= 0: mx = max(mx, len(ticks[loop]) + len(restores))
+        struct.pack_into('<HH', out, 0x30, min(mx, 65535), min(len(ticks[0]), 65535)); out[0x34] = deepest
+        out[0x36] = GENERATOR
+        # 37h: what a player must know (a set bit it does not know: refuse before tick 0): bit0 F4h (re-entry
+        # blocks), bit1 the ADPCM block with the range table and CRC (form 4 of the format text)
+        out[0x37] = (1 if rpos else 0) | (2 if struct.unpack_from('<I', d, 0x3C)[0] else 0)
+        tail = struct.unpack_from('<H', d, 0x22)[0] if loop < 0 else 0   # the tail after F3h (0200 22h, ms): 35h in 50 ms (FFh: still sounding at 10 s)
+        out[0x35] = 255 if tail == 0xFFFF else min(254, (tail + 49) // 50)
+        ao, an = struct.unpack_from('<II', d, 0x38)     # the ADPCM block, as the 0200 file has it
+        size = len(out)                                 # (the size without it: the sample data is not the stream's)
+        if an: struct.pack_into('<II', out, 0x38, len(out), an); out += d[ao:ao + an]
+        return out, size
+    # peel (PEEL_TO: the file may grow to so many bytes, in no more segments): entering a reference and
+    # coming back from it cost some 540 T (a track player: 730), 1% of a frame. Where they fall in a frame
+    # over PEEL_LIM (cost300.py), the reference gives up its first (or last) unit, written out there, so
+    # that it is entered a frame later (left a frame earlier); a short one is written out whole. An F5h there (318 T)
+    # goes one unit earlier. Repeated while the busiest frame's load falls
+    def measure(out):
+        dd, hh = msps300.parse(bytes(out)); rf = {}; c, p = cost300.costs(dd, hh, refs=rf)
+        return (round(frameload.busiest(c, p, Z * FR)[0], 4) if c else 0.0), c, p, rf
+    def clone(us):
+        m = {}
+        for ul in us.values():
+            for u in ul: m[id(u)] = dict(u)
+        for v in m.values():
+            if v['target'] is not None: v['a'], v['b'] = m[id(v['a'])], m[id(v['b'])]
+        return collections.OrderedDict((k, [m[id(u)] for u in ul]) for k, ul in us.items())
+    def copyunit(u, start, track): v = dict(u); v.pop('brk', None); v['start'] = start; v['track'] = track; return v
+    def replace(todo):
+        """todo: {id(ref): (first, last)}: write out its first / last unit"""
+        new = {}                                        # id(old unit) -> its units now
+        old = {k: ul for k, ul in units.items()}; nth = {id(u): i for ul in old.values() for i, u in enumerate(ul)}
+        for k, ul in old.items():
+            nl = []
+            for u in ul:
+                if u['target'] is not None and id(u) in todo:
+                    fi, la = todo[id(u)]; src = old[u['a']['track']][nth[id(u['a'])]:nth[id(u['b'])] + 1]
+                    if len(src) <= 2 or sum(x['size'] for x in src) <= 24: part = [('u', x) for x in src]
+                    else:
+                        part = [('u', src[0])] * bool(fi); mid = src[bool(fi):len(src) - bool(la)]
+                        part += [('r', mid)] + [('u', src[-1])] * bool(la)
+                    got = []; at = u['start']
+                    for w, x in part:
+                        if w == 'u': v = copyunit(x, at, k); at += x['n']
+                        else: v = dict(u); v['n'] = sum(y['n'] for y in x); v['start'] = at; v['a'], v['b'] = x[0], x[-1]; at += v['n']
+                        got.append(v)
+                    new[id(u)] = got; nl += got
+                else: nl.append(u)
+            units[k] = nl
+        for ul in units.values():
+            for u in ul:
+                if u['target'] is not None:
+                    if id(u['a']) in new: u['a'] = new[id(u['a'])][0]
+                    if id(u['b']) in new: u['b'] = new[id(u['b'])][-1]
+    lo = lay(); out, size = pack(lo); est, c, p, rf = measure(out); npeel = 0
+    if PEEL_TO and est > PEEL_LIM:
+        segs0 = out[0x15]; keep = (lo, out, size, est); room = 0
+        for turn in range(24):
+            at = {sg * SEG + ad: i for i, (sg, ad) in lo[1].items()}             # stream position -> the unit there
+            before = {id(b): id(a) for ul in units.values() for a, b in zip(ul, ul[1:])}
+            hot = frameload.over(c, p, Z * FR, max(PEEL_LIM, est - 0.004)); cnt = collections.Counter()
+            for t in hot:
+                for how, pos in rf.get(t + 1, ()):
+                    if how == 2:                                                 # the unit before the one after the F5h
+                        i = before.get(at.get((pos // SEG + 1) * SEG))
+                        if i is not None: cnt[(i, how)] += 1
+                    elif pos in at: cnt[(at[pos], how)] += 1
+            if not cnt: break
+            todo = [x for x, _ in cnt.most_common()]; done = False; back = units
+            while todo:
+                units = clone(back); m = {id(a): b for k in back for a, b in zip(back[k], units[k])}
+                w = collections.defaultdict(lambda: [False, False])
+                for i, how in todo:
+                    if how == 2: m[i]['brk'] = True
+                    else: w[id(m[i])][how] = True
+                replace(w); lo2 = lay()
+                if lo2:
+                    out2, size2 = pack(lo2)
+                    if size2 <= PEEL_TO and out2[0x15] <= segs0: done = True; break
+                todo = todo[:len(todo) // 2]
+            if not done: units = back; break
+            lo, out, size = lo2, out2, size2; est, c, p, rf = measure(out); npeel += len(todo)
+            if (est, size) < (keep[3], keep[2]): keep = (lo, out, size, est); room = 0
+            else:
+                room += 1
+                if room >= 3: break
+            if est <= PEEL_LIM: break
+        lo, out, size, est = keep; est, c, p, rf = measure(out)
+    s, where, tstart, tailat, deepest, rpos, rbytes, table = lo
     open(dst, 'wb').write(out)
     pickle.dump(dict(ticks=ticks, loop=loop, total=total, per=None if screen else per, reentry=restores,
                      group=GROUP, split=set(SPLIT), chips=set(CHIPS)), open(dst + '.expect', 'wb'))
-    # the frame load the cost model expects (frameload.py, as sim300)
-    est = 0.0
-    if not screen:
-        memo = {}
-        def entries(q, cnt):                              # references entered at each frame of cnt units from q
-            if (q, cnt) in memo: return memo[(q, cnt)]
-            e = []
-            for u in allunits[q:q + cnt]:
-                e += [0] * u['n'] if u['target'] is None else entries(u['target'], u['count'])[:]
-                if u['target'] is not None: e[len(e) - u['n']] += 1
-            memo[(q, cnt)] = e; return e
-        refat = collections.Counter()
-        for k, ul in units.items():
-            e = entries(ul[0]['idx'], len(ul)) if ul else []
-            for i, x in enumerate(e):
-                if x: refat[tsof[k][i]] += x
-        cost = [ET + EFC * frat[(t, True)] + EFK * frat[(t, False)] + EREF * refat[t]
-                + EW * (len(ticks[t]) - w90[t]) + EWAVE * w90[t] for t in range(1, total)]
-        dur = [per[t] * Z for t in range(1, total)]
-        est, _ = frameload.busiest(cost, dur, Z * FR)
+    an = struct.unpack_from('<I', d, 0x3C)[0]
     return dict(size=size, adpcm=an, stream=len(s), tracks=len(units), refs=nrefs, segs=out[0x15], moved=moved,
-                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=round(est, 4), wavefill=filled,
-                restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35], inlined=ninl)
+                staggered=len(delays), stagger_ms=round(max(delays), 2) if delays else 0, est=est, wavefill=filled,
+                restores=nres, rtracks=len(rpos), rbytes=rbytes, tail=out[0x35], peeled=npeel, cpu=round(sum(c) / sum(p), 5) if c else 0.0)
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]

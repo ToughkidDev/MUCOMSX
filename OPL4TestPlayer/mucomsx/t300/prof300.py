@@ -1,7 +1,7 @@
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sim300
-SYM = sim300.symbols()
+SYM = sim300.symbols('player300c' if open(sys.argv[1], 'rb').read(21)[20] == 1 else 'player300')   # (one track: its own player)
 labels = sorted((v, k) for k, v in SYM.items() if 0xC000 <= v < 0xD000)
 def label(pc):
     lo = None

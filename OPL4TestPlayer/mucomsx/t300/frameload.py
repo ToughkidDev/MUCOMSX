@@ -25,6 +25,35 @@ def busiest(cost, dur, fr, first=0):
         if b > best: best = b; at = i
     return best / fr, at
 
+def peaks(cost, dur, fr, top=5):
+    """-> the busiest intervals of one frame that share no tick: [(share, first tick, last tick)] (indexes)"""
+    starts = []; t = 0.0
+    for d in dur: starts.append(t); t += d
+    ends = [s + c for s, c in zip(starts, cost)]; n = len(cost); all_ = []
+    for i in range(n):
+        for w0 in (starts[i], ends[i] - fr):
+            j = bisect.bisect_right(ends, w0); a = j; tot = 0.0
+            while j < n and starts[j] < w0 + fr: tot += min(ends[j], w0 + fr) - max(starts[j], w0); j += 1
+            if j > a: all_.append((tot / fr, a, j - 1))
+    all_.sort(key=lambda x: (-x[0], x[1])); got = []; used = set()
+    for x in all_:
+        if used.isdisjoint(range(x[1], x[2] + 1)):
+            got.append(x); used.update(range(x[1], x[2] + 1))
+            if len(got) == top: break
+    return got
+
+def over(cost, dur, fr, lim):
+    """-> the ticks with work inside an interval of one frame whose share is over lim"""
+    starts = []; t = 0.0
+    for d in dur: starts.append(t); t += d
+    ends = [s + c for s, c in zip(starts, cost)]; n = len(cost); got = set()
+    for i in range(n):
+        for w0 in (starts[i], ends[i] - fr):
+            j = bisect.bisect_right(ends, w0); tot = 0.0; js = []
+            while j < n and starts[j] < w0 + fr: tot += min(ends[j], w0 + fr) - max(starts[j], w0); js.append(j); j += 1
+            if tot > lim * fr: got.update(js)
+    return got
+
 def around(cost, starts, i, fr):
     """The busiest frame-long interval that holds tick i's work (cost, starts: lists; for moving
     writes tick by tick: starts fixed, costs changing)."""

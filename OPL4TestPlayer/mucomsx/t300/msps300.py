@@ -5,8 +5,9 @@ SEG = 16384
 K_COM, K_FM, K_SSG, K_RHY, K_ADP, K_PSG, K_SCC, K_OPLL, K_OPLR, K_CHIP = range(10)
 KNOWN = 0x03
 CODEOF = [0, 1, 2, 4, 5, 6]; COMPORTS = [3, 4, 5, 6, 7]
-def read(path):
-    d = open(path, 'rb').read(); assert d[:8] == b'msPs0300', d[:8]
+def read(path): return parse(open(path, 'rb').read())
+def parse(d):
+    assert d[:8] == b'msPs0300', d[:8]
     # 37h: features the file needs (bit0 F4h, bit1 the ADPCM range table): any other bit is unknown here
     assert not d[0x37] & ~KNOWN, 'needs features %02Xh' % (d[0x37] & ~KNOWN)
     # (from the eighth converter, 36h = 8, the bits say what is there: bit1 = an ADPCM block. The seventh
