@@ -1,0 +1,55 @@
+#mucom88 1.7
+#title 2P Battle
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D-3 M6,1,31,2}
+#*2{@3 D13316 o1b}
+#*3{o5b D1 M6,1,15,2 g+}
+#*4{@1 D13594 o1b}
+#*5{o5b& b *3 r8 g+ *1 b D0 M6,1,15,2 >c+}
+#*6{*3 *1 o5b& b D0 M6,1,15,2 a+ g+ a+ r}
+#*7{M6,1,15,2 o5d+ f+ g+ *1 *5 c+ d c+}
+#*8{@3 D13316 o1b32 @1 D13023 b @2 D13594 b32}
+#*9{*7 o6d c+ *1 *6 g+ a+ >c& c%30}
+#*10{r4 P1 E208,1,0,255,0,255 v13}
+#*11{D-4 M9,1,-36,2}
+#*12{@3 D13727 o1b32 *4 @2 b32}
+
+A C96 l16 vm2 r4 @50 v108 D0 M17,1,-61,255 p3 o6c4 *9 f+ r g+
+
+B C96 l16 vm2 r4 @2 v111 D1 MF0 p3 o3g+ c c+ d r d+ r f r c+ r <f f+ g g+ a+ e
+B D-3 b D2 >e8 <f+ >c+ f+ <e& e D-3 b D2 >e <f+8 >c+ f+ <g+& g+ g+ r8. f+ r g+
+
+C C96 l16 vm2 r4 @4 v111 D1 MF0 p3 o4g+ c c+ d r d+ r f r c+ r <f f+ g g+ a+ e
+C D-3 b D2 >e8 <f+ >c+ f+ <e& e D-3 b D2 >e <f+8 >c+ f+ <g+& g+ g+ r8. f+ r g+
+
+D C96 l16 @0 *10 *11 o5c%42 D5 M9,1,-18,2 <b& b2 b4 M9,1,-36,2 >c+8. M9,1,-18,2
+D <b& b8. M9,1,-36,2 >c+4 D-4 d+& M0,1,-18,255 d+96& M2,1,-36,2 d+%29 D9
+D M9,1,-18,2 <a+ r *11 >c
+
+E C96 l16 @0 *10 D3 M9,1,-18,2 o4g+%42 g+& g+2 g+4 a+8. g+& g+8. a+4 *11
+E >c& M0,1,-19,255 c96& M2,1,-36,2 c%29 M9,1,-18,2 <f+ r D3 g+
+
+F C96 l16 @0 r4 P2 w1 E255,255,0,255,10,255 v12 D0 MF0 [ o4c%11 r96 ]17
+
+G C96 l16 t140 r%93 t141 r%78 t140 r%97
+
+H C96 l16 vm2 r4 @50 v107 D1 M17,1,-31,120 p3 o5g+4 M6,1,15,2 c d+ f g+& g+ g+
+H f r8 f g+ a+ [ a+ *1 b D0 M6,1,15,2 ]2 a+ g+ D2 e g+& g+ f+ e f+ r e f+
+H g+& g+%30 >c+ r D0 d+
+
+I C96 l16 vm2 r%28 @50 v102 D0 M17,1,-61,255 p2 o6c4 *9 f+ r g+
+
+K C96 l16 p3 @5 v62 D53 o1f+ @3 D13727 b48 b96 b32 b32 b32 @5 D53 f+ @9 v26
+K D132 b @1 v62 D13594 b *2 *4 *8 [ *2 *4 ]3 *12 [ *2 *4 ]3 *8 *2 @1 D13023 [ b
+K *2 @1 D13594 ]2 b *12 *2 @6 D11737 b8 @3 D13316 b48 D13727 b96 D13316 b32 b32
+K b32 @5 D-155 f+32 @2 D13594 b32 *2 @6 D11737 b @3 D9814 b%23 r%7

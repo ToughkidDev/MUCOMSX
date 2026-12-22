@@ -1,0 +1,62 @@
+#mucom88 1.7
+#title Pit In
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX90.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v124 o2d8 @37 v124 d8 @38 v124 d8 @37 v124 d8}
+#*2{E255,255,0,255,52,255 v14 o4c%5 r96 E255,255,0,255,60,255}
+#*3{v14 o4c24 r48 E255,255,0,255,124,255 v12}
+#*4{o4c24 r48 E255,255,0,255,108,255}
+#*5{o4c%5 r96 E255,255,0,255,84,255}
+#*6{o4c24 r48}
+#*7{E255,255,0,255,68,255 v14 *6 E255,255,0,255,84,255 v12 *6}
+#*8{D-6 MF0 o5g8. r D3 f+8. f+ r f+8 r D12 e8.}
+#*9{@2 D8511 o1b%11 @1 D15126}
+#*10{r D5 o4b8. r >c+8 r d r d8 r D12 e8.}
+#*11{r o5d8 r c8. r <a8. r D-3 b8 r D0 >c}
+#*12{E255,255,0,255,52,255 v14 *5 v12}
+#*13{o4c%5 r96}
+#*14{*2 v12 *13 *5 *6 *7}
+
+A C96 l16 vm2 @43 v106 D2 MF0 p3 o5e8. r D0 d8. d *11 r c8 r d8. r D2 e8. r D0
+A d8 r d *11 r c8. d4 r%108 d%49
+
+B C96 l16 vm2 @36 v119 D1 MF0 p3 o2a8 >g a <a8 a32 r32 a32 r16. a r g32 r32 a8
+B g r e8 >d e <f+8 >f+ <g r g8 >g <a a >g a <f8 >d+ f <e8 >e c r c8 >c <c c a+
+B >c o2d8 >c d <e8 >e <f32 r16. f8 >f <g g >f+ g r%108 a%49
+
+C C96 l16 vm2 @37 v124 D0 MF0 p3 [ o2d8 @38 *1 @38 *1 @38 *1 @38 v124 d8 @37
+C v124 d8 d8 ]2 [ d8 @38 v124 d8 @37 v124 ]4 d d d%49 d
+
+D C96 l16 @0 P1 E200,1,0,255,0,255 v12 *8 *10 r%174 D3 f4
+
+E C96 l16 @0 r8 P1 E192,1,0,255,0,255 v11 *8 *10 r%174 D3 f4
+
+F C96 l16 @0 P2 w1 E255,255,0,255,60,255 v12 D0 MF0 *13 *13 *12 [ *6 ]3
+F E255,255,0,255,68,255 [ *3 *6 *6 *4 ]2 *3 [ *6 ]3 *2 v12 [ *13 ]3 *14 *6
+F E255,255,0,255,124,255 [ *4 *3 *6 *6 ]2 *4 *3 *6 E255,255,0,255,60,255 *13
+F *13 *2 v12 [ *13 ]3 *12 [ *6 ]3 E255,255,0,255,68,255 [ *3 *6 *6 *4 ]2 *3 [
+F *6 ]3 *2 v12 [ *13 ]3 *14
+
+G C96 l16 t188 r%255 r%21 t189 r%61 t188 r%210
+
+H C96 l16 vm2 @43 v106 D0 MF0 p3 o5c8. r D-3 <b8. b r b8 r D1 a8. r f+8. r g+8
+H r a r a8 r D-3 b8. r D0 >c8. r D-3 <b8 r D0 a+ r a+8 r a+8. r f8. r g8 r a r
+H a8. D-3 b4 r%108 b%49
+
+I C96 l16 vm2 @43 v106 D-3 MF0 p3 o4b8. r D1 a8. a r a8 r g8. r d8. r e8 r f r
+I f8 r g8. r g8. r g8 r f r f8 r e8. r c8. r d8 r e r e8. a4 r%108 g%49
+
+K C96 l16 p3 r4 @1 v62 D15126 o1b16. r%39 b12 r%10 D14506 b12 r%22 D15126 b16.
+K r%39 b16. r16. D14506 b16. r%21 D15126 b12 r%40 b16. r16. D14506 b16. r%10 *9
+K b16. r24 *9 b12 r24 @2 D8511 b8 @8 D14885 b32 r%10 *9 b16. r32 b16. r32 @3
+K D11869 b @1 D14506 b16. r32 D15126 b @5 b @7 D12066 b @1 D15126 b16. r32 @3
+K D11869 b%11 r%7 b @1 D15126 b @6 b @4 D12334 b4

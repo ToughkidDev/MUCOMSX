@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Time Extend 3
+#composer Sega
+#author ToughkidCST
+#comment Virtua Racing Deluxe (32X, Japan)
+#driver mucomDotNET
+#voice VRDX.DAT
+#pcm VRDX.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{E255,255,0,255,124,255 o4c24 r48 E255,255,0,255,100,255 v10}
+#*2{E255,255,0,255,124,255 v12 o4c24 r48 E255,255,0,255,60,255}
+#*3{E255,255,0,255,60,255 v12 o4c%5 r96 *1 c24 r48 c24}
+#*4{o1b8 @4 D13727 b8. @2 D13594 b @1}
+#*5{r8 E255,255,0,255,2,255}
+#*6{E255,255,0,255,100,255 v10}
+#*7{E255,255,0,255,1,255 v10}
+#*8{E255,255,0,255,1,255 v12}
+#*9{*3 r48 *2 o4c%5 r96}
+#*10{o1b8 *4 b @3 v46 D13908 b @1 v62 D13594}
+#*11{r8. E255,255,0,255,3,255 v8}
+#*12{@2 D13594 o1b}
+
+A C96 l16 vm2 @20 v107 D0 M9,1,6,4 p3 o5f8 r f r8 v101 f r8. v95 f r8 v89 f r8
+A v107 g+8 r g+ r8 v101 g+ r8. v95 g+ r8 v89 g+ r%84 v107 a4.
+
+B C96 l16 vm2 @11 v108 D0 MF0 p3 o2g g f r g r f g8. f8. g32 r32 g+ a a+ a+ g+
+B r a+ r g+ a+8. g+8. a+ D-3 b D0 >c32 r%75 D2 <e4.
+
+C C96 l16 vm2 @20 v107 D0 M9,1,6,4 p2 o6c8 r c r8 v101 c r8. v95 c r8 v89 c r8
+C v107 d+8 r d+ r8 v101 d+ r8. v95 d+ r8 v89 d+ r%84 v107 f+4.
+
+D C96 l16 @0 P1 *8 D2 MF0 o4a8 r a *5 v11 a r8. v10 a r8 v9 a r8 *8 D-4 >c8 r c
+D *5 v11 c r8. v10 c r8 v9 c r%84 *8 d4
+
+E C96 l16 @0 r8 P1 *7 D2 M4,1,-7,4 o4a8 r a *5 v9 a *11 a r8 v7 a r8 *7 D-4
+E M4,1,-13,4 >c8 r c *5 v9 c *11 c r8 v7 c r%84 *7 d4
+
+F C96 l16 @0 P2 w1 *6 D0 MF0 [ o4c24 r48 E255,255,0,255,0,255 c32 r32 *9 *6 ]2
+F c24 r48 c24 r48 *9 *6 c24 r48 c24 r48 *9 E255,255,0,255,0,255 v10 c32 r32
+F E255,255,0,255,100,255 c24 r48 *9
+
+G C96 l16 t192 r%163 t193 r%66 t192 r%71
+
+H C96 l16 vm2 @7 v107 D0 MF0 p3 o3g g f r g r f g8. f8. g32 r32 g+ a a+ a+ g+ r
+H a+ r g+ a+8. g+8. a+ D-3 b D0 >c32 r%75 D2 <e4.
+
+I C96 l16 vm2 @21 v120 D0 MF0 p1 o4g >g <g r >g <g r f r g a >c f g <g >g <a+
+I >a+ <a+ r >a+ <a+ r g+ r a+ >c d+ g+ a+ <a+ >a+ r2. @20 v106 >a4.
+
+K C96 l16 p3 @1 v62 D13594 *10 *4 *10 b8 @4 D13727 b8. [ *12 @3 D13727 b b ]2
+K *12 [ b32 ]4 @4 D13727 b%21 r32 @6 D12268 b%26 r%10 @18 D13588 b32 @3 D13727
+K b32 *12
