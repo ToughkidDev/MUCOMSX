@@ -1,4 +1,4 @@
-OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
+OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 초안
 
   - 작성: 2026-12-12. 상태: 초안. 아직 만든 것은 없습니다.
   - [결정]은 이미 정한 것, [안]은 검토를 받을 제안입니다.
@@ -26,7 +26,7 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
   #opl4 있음                 A~K, MSX 채널 (+ WAV, 2.4절)       OPL4 + PSG     스트림 MUB
                                                                + SCC
   #opl4 없음, OP3·WAV 사용    A~K, MSX 채널, OP3A~L, WAVA~X,     OPNA + OPL4    스트림 MUB
-                             RHTM
+                             RHTM, ADPB
                                                                + PSG + SCC
                                                                + MSX-MUSIC
 
@@ -115,9 +115,7 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
     표시등으로, 23을 ADPCM 레벨로 보이는 것(docs/OPL4_MUBPLAY_MUBSCOPE_SPEC.TXT)이 RHTM
     곡에도 그대로 맞습니다.
     - #opl4 곡에서는 K의 ADPCM이 23에서 납니다 (지금의 변환기와 같음).
-    - [안] #opl4가 없는 곡에서는 K가 OPNA의 ADPCM으로 나므로 23은 비어 있습니다. 그
-      자리에서 무엇을 낼지(비워 둠, 또는 K와 같은 방식의 샘플 줄)는 아직 정하지
-      않았습니다.
+    - #opl4가 없는 곡에서는 23을 ADPB 줄로 씁니다 (2.6절).
   - [안] 명령은 G 파트와 같습니다: @마스크로 칠 드럼을 고르고 음표로 치며,
     v전체,BD,SD,TOP,HH,TOM,RIM으로 음량을, p로 드럼별 팬을 정합니다. 음량 한 칸은 OPNA의
     리듬처럼 0.75 dB이고 웨이브의 TL(0.375 dB 단위) 두 칸으로 옮깁니다. OPNA의 리듬과
@@ -129,6 +127,25 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
   - mucomDotNET의 표기로는 RHTM이 파트 R, H, T, M의 나열로 읽힙니다. MSX·SCC 줄처럼
     이 이름을 먼저 알아보며, 그래서 OP3·WAV·RHTM 줄이 있는 곡에서는 둘째 OPNA, OPNB,
     OPM의 파트를 함께 쓸 수 없습니다.
+
+2.6 ADPB: OPL4의 ADPCM 줄 [결정, 2026-12-22]
+
+  #opl4가 없는 곡에서 웨이브 채널 23을 쓰는 줄 하나입니다. 이름은 ADPB이고 뒤에 글자가
+  붙지 않습니다.
+
+  - [결정] OPNA의 K 파트처럼 쓰며 소리는 OPL4의 웨이브 채널 23에서 납니다. #opl4 곡에서
+    변환기가 K를 23으로 옮겨 내는 것과 같은 방식입니다.
+  - [결정] #opl4가 없는 곡에서는 K가 OPNA의 ADPCM으로 나므로 K와 ADPB를 함께 쓸 수
+    있습니다 (ADPCM 줄이 둘).
+  - #opl4 곡에서는 K가 23을 쓰므로 ADPB를 쓸 수 없습니다 (컴파일 오류).
+  - [안] 명령은 K 파트와 같습니다 (@번호로 샘플을 고름, v 0~255, p, 음표로 음높이).
+    6.8절의 WAV 줄 명령 가운데 K에 없는 것(?HE 등)을 ADPB에서도 받을지는 검토.
+  - [안] 샘플은 K와 같은 #pcm 뱅크에서 고르고, #opl4 변환기가 K에 하듯이 OPL4의 RAM에
+    올립니다. K와 ADPB가 한 뱅크를 함께 쓰게 되며, ADPB만의 뱅크를 줄 태그가 필요한지는
+    검토. #opl4bits(3.3절)도 같이 적용합니다.
+  - [안] RHTM 없이 ADPB만 쓰는 곡에서는 23만 묶이고 WAV 줄은 WAVA~WAVW 23개입니다.
+  - mucomDotNET의 표기로는 ADPB가 파트 A, D, P, B의 나열로 읽힙니다. RHTM과 같이 이
+    이름을 먼저 알아봅니다.
 
 
 3. 태그
@@ -187,8 +204,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
 
 3.3 그 밖의 태그
 
-  #pcm(K 채널의 ADPCM)은 지금처럼 K 채널 전용입니다. #opl4 곡에서만 OPL4 RAM으로
+  #pcm(K 채널의 ADPCM)은 K 채널과 ADPB 줄(2.6절)이 씁니다. #opl4 곡에서는 OPL4 RAM으로
   변환되고, #opl4가 없는 곡에서는 OPNA의 ADPCM RAM에 그대로 올라갑니다 (8.2절).
+  [안] #opl4가 없는 곡이 ADPB를 쓰면 같은 뱅크를 OPL4 RAM에도 변환해 올립니다.
 
   #opl4bits 8 | 12 | auto [구현, 2026-12-15]: #opl4 곡에서 K 채널의 ADPCM을 OPL4
   RAM에 넣을 때의 비트 수. auto(기본)는 웨이브마다 8비트로 넣어도 ADPCM이 원래
@@ -517,8 +535,10 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, #opl3voice, #opl4wav) — 명세 초안
   9. 3.4절: Furnace .fui를 #opl4wav, #opl3voice에서 받을지, 반대로 저장할지.
   10. (정함, 2026-12-22) 2.1절: FM은 6 + 6 고정(12음)으로 둡니다. 18채널 방식은 쓰지
       않습니다.
-  11. 2.5절: RHTM이 받는 명령, #opl4 곡에서 G와 함께 쓰지 못하게 하는 것, #opl4가 없는
-      곡에서 23의 쓰임. (채널은 리듬 17~22, K의 ADPCM 자리 23으로 정함, 2026-12-22.)
+  11. 2.5절: RHTM이 받는 명령, #opl4 곡에서 G와 함께 쓰지 못하게 하는 것. (채널은 리듬
+      17~22, K의 ADPCM 자리 23으로 정함, 2026-12-22.)
+  12. 2.6절: ADPB의 샘플을 K와 같은 #pcm 뱅크에서 고르는 것, 받는 명령, RHTM 없이 ADPB만
+      쓰는 곡.
 
 
 10. 확인하지 않은 것
