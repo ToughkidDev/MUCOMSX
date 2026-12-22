@@ -3,7 +3,7 @@
 // WebAssembly with the wasm-media-encoders wrapper) is loaded only when an MP3 is asked for.
 //   { type: 'start', kind: 'mp3' | 'wav', bitrate?: kbps (CBR) | vbr?: LAME -V quality, title, composer }
 //   { type: 'pcm', data: ArrayBuffer of interleaved Int16 }   (as many as there are)
-//   { type: 'end' }  ->  { type: 'file', data: ArrayBuffer, bytes, frames }  or { type: 'error', message }
+//   { type: 'end' }  ->  { type: 'file', data: Blob (WAV) or ArrayBuffer (MP3), bytes, frames }  or { type: 'error', message }
 'use strict';
 
 const SAMPLE_RATE = 44100;
@@ -31,7 +31,9 @@ async function handle(m) {
     const pcm = new Int16Array(m.data);
     const frames = pcm.length >> 1;
     job.frames += frames;
-    if (job.kind === 'wav') { job.parts.push(pcm); return; }
+    // Keep long WAV renders in browser-managed chunks. A one-hour stereo
+    // recording would otherwise need another contiguous 635 MB at the end.
+    if (job.kind === 'wav') { job.parts.push(new Blob([pcm])); return; }
     const l = new Float32Array(frames), r = new Float32Array(frames);
     for (let i = 0; i < frames; i++) { l[i] = pcm[2 * i] / 32768; r[i] = pcm[2 * i + 1] / 32768; }
     const out = job.enc.encode([l, r]);
@@ -39,8 +41,13 @@ async function handle(m) {
     return;
   }
   if (m.type === 'end') {
-    const file = job.kind === 'wav' ? wavFile(job) : mp3File(job);
-    postMessage({ type: 'file', data: file.buffer, bytes: file.length, frames: job.frames }, [file.buffer]);
+    if (job.kind === 'wav') {
+      const data = wavFile(job);
+      postMessage({ type: 'file', data, bytes: data.size, frames: job.frames });
+    } else {
+      const file = mp3File(job);
+      postMessage({ type: 'file', data: file.buffer, bytes: file.length, frames: job.frames }, [file.buffer]);
+    }
     job = null;
   }
 }
@@ -56,17 +63,15 @@ const concat = (parts) => {
 function wavFile(j) {
   const data = j.frames * 4;
   const info = infoChunk({ INAM: j.title, IART: j.composer, ISFT: 'MUCPlayground' });
-  const out = new Uint8Array(44 + data + info.length);
+  if (36 + data + info.length > 0xffffffff) throw new Error('WAV exceeds the RIFF size limit.');
+  const out = new Uint8Array(44);
   const v = new DataView(out.buffer);
   const tag = (at, s) => { for (let i = 0; i < 4; i++) out[at + i] = s.charCodeAt(i); };
   tag(0, 'RIFF'); v.setUint32(4, 36 + data + info.length, true); tag(8, 'WAVE');
   tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
   v.setUint32(24, SAMPLE_RATE, true); v.setUint32(28, SAMPLE_RATE * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
   tag(36, 'data'); v.setUint32(40, data, true);
-  let at = 44;
-  for (const p of j.parts) { out.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), at); at += p.byteLength; }
-  out.set(info, at);
-  return out;
+  return new Blob([out, ...j.parts, info], { type: 'audio/wav' });
 }
 // RIFF INFO strings are bytes; UTF-8 is what most readers take now.
 function infoChunk(fields) {
@@ -94,9 +99,11 @@ function infoChunk(fields) {
 // without it players guess the length from the first frame's bitrate), then LAME's frames.
 function mp3File(j) {
   j.parts.push(j.enc.finalize().slice());
+  const header = id3({ TIT2: j.title, TPE1: j.composer, TCOM: j.composer, TSSE: 'MUCPlayground (LAME 3.100)' });
+  if (!j.vbr) return concat([header, ...j.parts]);
   const audio = concat(j.parts);
-  const xing = j.vbr ? xingFrame(audio) : new Uint8Array(0);
-  return concat([id3({ TIT2: j.title, TPE1: j.composer, TCOM: j.composer, TSSE: 'MUCPlayground (LAME 3.100)' }), xing, audio]);
+  j.parts.length = 0;
+  return concat([header, xingFrame(audio), audio]);
 }
 
 function id3(fields) {

@@ -120,55 +120,6 @@ public static class MucEngine
         return match == null ? null : Resource(match);
     }
 
-    // The pinned normalizer skips # tags, including #*n{...} definitions. A
-    // trailing length in a macro, e.g. {g+f}%3, would then change the default
-    // length of later notes. Normalize only the body, never the outer braces.
-    // Moving bytes in a private copy keeps source rows and later columns intact.
-    static byte[] NormalizeMacroSlides(byte[] source)
-    {
-        byte[] result = null;
-        for (int start = 0, end; start < source.Length; start = end + 1)
-        {
-            end = start;
-            while (end < source.Length && source[end] != '\r' && source[end] != '\n') end++;
-            if (source[start] != '#') continue;
-
-            int p = start + 1;
-            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
-            if (p == end || source[p++] != '*') continue;
-            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
-            int digits = p;
-            while (p < end && source[p] >= '0' && source[p] <= '9') p++;
-            if (p == digits) continue;
-            while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
-            if (p == end || source[p++] != '{') continue;
-
-            // Keep quoted voice names (including braces and semicolons) and
-            // comments verbatim. Neither delimiter can be a Shift-JIS trail byte.
-            while (p < end)
-            {
-                ReadOnlySpan<byte> body = source.AsSpan(p, end - p);
-                int stop = body.IndexOfAny((byte)'"', (byte)';');
-                if (stop < 0) stop = body.Length;
-                if (body[..stop].Contains((byte)'{'))
-                {
-                    byte[] normalized = body[..stop].ToArray();
-                    MucSourceNormalization.MovePortamentoLengths(normalized);
-                    if (!body[..stop].SequenceEqual(normalized))
-                    {
-                        result ??= (byte[])source.Clone();
-                        normalized.CopyTo(result, p);
-                    }
-                }
-                if (stop == body.Length || body[stop] == ';') break;
-                int quote = body[(stop + 1)..].IndexOf((byte)'"');
-                if (quote < 0) break;
-                p += stop + quote + 2;
-            }
-        }
-        return result ?? source;
-    }
-
     // Same framing and normalization as MDPlayer4Mac's MucomDotNET.CompileMuc.
     public static CompileResult Compile(byte[] source, Func<string, Stream> openFile, bool traceMsx = false)
     {
@@ -189,9 +140,6 @@ public static class MucEngine
 
         try
         {
-            byte[] original = source;
-            source = NormalizeMacroSlides(source);
-
             // MUCOMSX: MSX parts with the chip extension commands (?EP, ?WD, PSGS …) become a
             // packed msPb0103–010A score, older native MSX songs an msPb0100–0102 one; both
             // through MDPlayer4Mac's native core, as MDPlayer4Mac compiles them.
@@ -202,7 +150,6 @@ public static class MucEngine
                 if (result.Mub == null) result.Errors.Add(new(-1, -1, "MUCOMSX native MSX compilation failed."));
                 else
                 {
-                    result.Mub = MsxPackedExport.Adapt(result.Mub, original);
                     if (traceMsx && !MsxMubProfile.Parse(result.Mub).IsPacked)
                         result.Data = MsxTrace.Build(source, result.Mub, openFile);
                 }
@@ -257,7 +204,7 @@ public static class MucEngine
                 if (compiled != null)
                 {
                     result.Data = compiled.Select(d => d ?? new MmlDatum(0)).ToArray();
-                    OpnaLayout.Finish(result, original, source, tempo[0]);
+                    OpnaLayout.AlignTrace(result);
                 }
             }
         }
@@ -533,6 +480,7 @@ public sealed class MucPlayer
                 MDSound.K051649 scc = sccChip = new();
                 chips.Add(new() { type = MDSound.MDSound.enmInstrumentType.K051649, ID = 0, Instrument = scc,
                     Update = scc.Update, Start = scc.Start, Stop = scc.Stop, Reset = scc.Reset,
+                    Option = new object[] { "mucom-exact-clock" },
                     SamplingRate = MucEngine.SampleRate, Volume = 0, Clock = 1_789_773 });
                 names.Add(msx.UsesSccPlus ? "SCC+" : "SCC");
             }
@@ -744,8 +692,10 @@ public sealed class MucPlayer
                 Trace.Add((int)frame); Trace.Add(-1); Trace.Add((int)Math.Min(int.MaxValue, packedTicks - 1)); Trace.Add(0); Trace.Add(0);
             }
             if (ScopeOn && vgm == null) scope?.Capture(frame);
-            frame++;
+            // The terminal key-offs belong to the sample that ended the sequence.
+            // NativeMucomSession also emits its mute writes before advancing the output clock.
             if (Status < 1) { opl4?.Silence(); Silence(); Stopped = true; }
+            frame++;
         }
         catch (Exception e)
         {
@@ -937,8 +887,10 @@ public sealed class MucPlayer
         {
             p.OneFrame();
             int loop = p.LoopCount;
-            if (loop >= 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
             if (loop >= 2) break;
+            // A surviving tempo track can already have repeated many times
+            // when the last musical part ends. It has no second pass to mark.
+            if (loop == 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
         }
         error = p.Error;
         return p.vgm.Finish(p.frame, p.Title, p.Composer);

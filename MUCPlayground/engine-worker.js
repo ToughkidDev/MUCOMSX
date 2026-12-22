@@ -66,14 +66,39 @@ let wake = null;       // resolves when the worklet reports progress
 // a song with a loop plays through, then its loop once more (1+1).
 let maxLoops = 2;
 const FADE = SAMPLE_RATE * 3;   // frames the fade-out takes
+// File exports need a guard for malformed scores that neither stop nor loop.
+// Some normal 1+1 passes exceed ten minutes. Live playback has no time limit.
+const EXPORT_MAX_SECONDS = 60 * 60;
 
-async function boot(language) {
+const mixerSpec = levels => Object.entries(levels).map(([k, v]) => `${k}=${v}`).join(';');
+const DEFAULT_MIX = mixerSpec(CHIP_LEVELS);
+const OPNA_HEADROOM = mixerSpec({
+  ...CHIP_LEVELS, 'YM2608 FM': -12, 'YM2608 SSG': -24, 'YM2608 RHYTHM': -12, 'YM2608 ADPCM': -12,
+});
+let headroom = false;
+
+// OPL4 conversion reads the OPNA mixer when building the stream itself.
+// Apply the optional trim only to MUC/MUB audio, never to a saved score.
+function originalMix(action) {
+  if (!headroom) return action();
+  E.SetChipLevels(DEFAULT_MIX);
+  try { return action(); } finally { E.SetChipLevels(OPNA_HEADROOM); }
+}
+function startSong(start, score) {
+  const opl4 = headroom && (typeof score === 'string'
+    ? /^\s*#opl4(?![\p{L}\p{Nd}])/imu.test(score)
+    : String.fromCharCode(...score.subarray(0, 4)) === 'msPs');
+  return JSON.parse(opl4 ? originalMix(start) : start());
+}
+
+async function boot(language, mucomHeadroom) {
   const { dotnet } = await import(ENGINE_DIR + 'dotnet.js');
   const { getAssemblyExports, getConfig } = await dotnet.create();
   E = (await getAssemblyExports(getConfig().mainAssemblyName)).MucPlayground.Interop;
   E.Init(language);
   // chip-levels.js: applied by the engine to every song it opens
-  if (E.SetChipLevels) E.SetChipLevels(Object.entries(CHIP_LEVELS).map(([k, v]) => `${k}=${v}`).join(';'));
+  headroom = !VGM_ENGINE && mucomHeadroom === true;
+  E.SetChipLevels?.(headroom ? OPNA_HEADROOM : DEFAULT_MIX);
   // the OPL4's sample ROM: yours when you have opened one (opl4-rom.js), else the free set
   if (E.SetOpl4Rom) {
     const rom = await loadOpl4Rom();
@@ -90,9 +115,83 @@ function stopPlayback() {
   if (wake) { wake(); wake = null; }
 }
 
+// A one-shot can leave a clock track or silent rests repeating. Their hidden
+// count appears all at once when the last musical part ends. Check the score
+// before hiding it. Real short loops can also repeat within a single block.
+function silentTail(start, score, previous, next, trace) {
+  if (VGM_ENGINE || start.opl4 || previous > 0 || next < 2) return false;
+  // A packed musical part can still be looping beside the OPNA clock.
+  // Each packed tick has a five-field trace entry with channel -1.
+  if (trace?.[1] === -1 && next <= trace.length / 5) return false;
+  if (typeof score === 'string') {
+    const parts = new Map();
+    for (const row of score.split(/\r\n?|\n/)) {
+      const line = row.split(';', 1)[0];
+      if (/^[A-K][ \t]/.test(line)) parts.set(line[0], (parts.get(line[0]) || '') + line.slice(1).replace(/\s/g, ''));
+      else if (line.includes('L') && (!line.startsWith('#') || line.startsWith('#*'))) return false;
+    }
+    let found = false;
+    for (const part of parts.values()) {
+      const at = part.lastIndexOf('L');
+      if (at < 0) continue;
+      const tail = part.slice(at + 1);
+      if (!tail.includes('r') || !/^(?:t\d+|r%?\d*\.*)+(?:v0)?$/.test(tail)) return false;
+      found = true;
+    }
+    return found;
+  }
+
+  // For direct MUB playback check the loop destinations in the file itself.
+  // Unknown layouts and commands leave the displayed count alone.
+  if (!score || score.length < 0x50) return false;
+  const header = String.fromCharCode(...score.subarray(0, 8));
+  const view = new DataView(score.buffer, score.byteOffset, score.byteLength);
+  const word = at => view.getUint16(at, true);
+  const size = at => view.getUint32(at, true);
+  const rest = at => score[at] > 0x80 && score[at] < 0xf0;
+  let found = false;
+  if (header.startsWith('MUB8')) {
+    const data = size(4);
+    if (data + 50 > score.length) return false;
+    for (let i = 0; i < 11; i++) {
+      const loop = word(data + 8 + i * 4);
+      if (!loop) continue;
+      let pos = data + 5 + loop;
+      if (!rest(pos++)) return false;
+      if (score[pos] === 0xf1) pos += 2; // final volume
+      if (score[pos] !== 0) return false;
+      found = true;
+    }
+    return found;
+  }
+  // MucoMSX's 11 OPNA parts and an optional packed MSX page before F.
+  if (!/^m[us]Pb01/.test(header) || score[9] !== 5 || word(10) !== 55 || word(14) !== 1 || word(16) !== 1) return false;
+  const pages = word(12);
+  if (pages !== 11 && pages !== 12) return false;
+  const directory = 218; // header, five chip descriptors and 55 part counts
+  let pos = directory + pages * 8 + 8;
+  if (pos > score.length) return false;
+  for (let i = 0; i < pages; i++) {
+    const entry = directory + 8 * i, end = pos + size(entry);
+    if (end > score.length) return false;
+    const loop = size(entry + 4);
+    if (loop !== 0xffffffff) {
+      if (i !== pages - 6 || loop !== 0 || score[end - 1] !== 0) return false;
+      while (pos < end - 1) {
+        if (rest(pos)) { pos++; found = true; continue; }
+        // Extended Timer B write FF F7 00 00 26 tt.
+        if (pos + 6 >= end || view.getUint32(pos) !== 0xfff70000 || score[pos + 4] !== 0x26) return false;
+        pos += 6;
+      }
+    }
+    pos = end;
+  }
+  return found;
+}
+
 // `start` begins the song in the engine and returns its JSON status.
-async function play(id, start) {
-  start = JSON.parse(start());
+async function play(id, start, score) {
+  start = startSong(start, score);
   if (!start.ok) { postMessage({ type: 'error', message: start.error }); return; }
   start.opl4RomMissing = romMissing(start);
   postMessage({ type: 'started', info: start, session: id });
@@ -108,7 +207,7 @@ async function play(id, start) {
       await new Promise((resolve) => { wake = resolve; setTimeout(resolve, 50); });
       continue;
     }
-    const bytes = E.Render(CHUNK);
+    const bytes = E.Render(fadeFrom < 0 ? CHUNK : Math.min(CHUNK, fadeFrom + FADE - rendered));
     if (id !== session) return;
     if (bytes.length === 0) {
       audio.postMessage({ type: 'end' });
@@ -155,11 +254,14 @@ async function play(id, start) {
       }
     }
     const status = JSON.parse(E.Status());
-    if (status.loop !== loop) {
+    // A short loop may repeat inside the fade. It is still the tail of the
+    // pass already counted, not a new pass in the displayed total.
+    if (fadeFrom < 0 && status.loop !== loop) {
+      const tail = silentTail(start, score, loop, status.loop, trace);
       loop = status.loop;
-      postMessage({ type: 'loop', loop, at: rendered });
+      if (!tail) postMessage({ type: 'loop', session: id, loop, at: rendered });
       // at a loop point: enough loops played, fade out from here
-      if (maxLoops && loop >= maxLoops && fadeFrom < 0) fadeFrom = rendered;
+      if (tail || (maxLoops && loop >= maxLoops)) fadeFrom = rendered;
     }
     // Yield so stop/compile messages are handled between chunks.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -170,33 +272,41 @@ async function play(id, start) {
 // song with a loop through it and its loop once more (1+1) with the 3-second fade-out the
 // loop button's Once plays. At most maxSeconds (then faded out at the end too). Pieces go
 // out as { type: 'pcm', id, data }, with how far it is; 'stop' (or a new job) ends it.
-async function renderSong(id, start, maxSeconds) {
-  start = JSON.parse(start());
+async function renderSong(id, start, score, maxSeconds = EXPORT_MAX_SECONDS) {
+  start = startSong(start, score);
   if (!start.ok) { postMessage({ type: 'renderDone', id, error: start.error }); return; }
   // Not a file with its ROM tones silent: the page says so, and the next try asks for the ROM again.
   if (romMissing(start)) { E.Stop(); postMessage({ type: 'renderDone', id, error: 'opl4RomMissing' }); return; }
   const mine = ++session;
-  const PIECE = SAMPLE_RATE / 2;                // half a second a message
-  const most = Math.max(FADE, Math.round(maxSeconds * SAMPLE_RATE));
+  // Keep the same loop observation boundaries as live playback. Batch the
+  // messages without changing the size of the engine's render calls.
+  const PIECE = CHUNK * 11;
+  const limit = maxSeconds > 0 ? Math.min(maxSeconds, EXPORT_MAX_SECONDS) : EXPORT_MAX_SECONDS;
+  const most = Math.max(FADE, Math.round(limit * SAMPLE_RATE));
   let done = 0, loop = 0, fadeFrom = -1, capped = false, last = 0;
-  const drain = [E.TakeTrace, E.TakeChipLog, E.TakeLevels, E.TakeScope].filter(Boolean);
+  const drain = [E.TakeChipLog, E.TakeLevels, E.TakeScope].filter(Boolean);
   while (mine === session) {
     const out = new Int16Array(PIECE * 2);
     let n = 0, ended = false;
     while (n < PIECE) {
-      const bytes = E.Render(Math.min(CHUNK * 4, PIECE - n));
+      const end = fadeFrom < 0 ? most : fadeFrom + FADE;
+      const bytes = E.Render(Math.min(CHUNK, PIECE - n, end - done - n));
       if (bytes.length === 0) { ended = true; break; }
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1);
       out.set(pcm, n * 2);
       const frames = pcm.length >> 1;
+      const trace = E.TakeTrace();
       for (const take of drain) take();          // (kept for the views; nobody asks here)
       const status = JSON.parse(E.Status());
-      if (status.loop !== loop) {
-        loop = status.loop;
-        if (loop >= 2 && fadeFrom < 0) fadeFrom = done + n + frames;
+      if (fadeFrom < 0 && status.loop !== loop) {
+        loop = silentTail(start, score, loop, status.loop, trace) ? 0 : status.loop;
+        if (status.loop >= 2) fadeFrom = done + n + frames;
       }
       n += frames;
-      if (fadeFrom < 0 && done + n >= most - FADE) { fadeFrom = done + n; capped = true; }
+      if ((fadeFrom < 0 || fadeFrom > most - FADE) && done + n >= most - FADE) {
+        fadeFrom = most - FADE;
+        capped = true;
+      }
       if (fadeFrom >= 0 && done + n >= fadeFrom + FADE) { ended = true; break; }
     }
     if (fadeFrom >= 0) {
@@ -225,7 +335,7 @@ onmessage = async (event) => {
   const m = event.data;
   try {
     if (m.type === 'boot') {
-      booted = boot(m.language);
+      booted = boot(m.language, m.mucomHeadroom);
       await booted;
       return;
     }
@@ -263,13 +373,13 @@ onmessage = async (event) => {
         const result = JSON.parse(E.Compile(m.text));
         result.ms = Math.round(performance.now() - t);
         postMessage({ type: 'compiled', result, play: m.play });
-        if (result.ok && m.play && await wantOpl4Rom(m.text, null)) play(session, () => E.Start());
+        if (result.ok && m.play && await wantOpl4Rom(m.text, null)) play(session, () => E.Start(), m.text);
         break;
       }
       case 'playFile': {
         stopPlayback();
         const data = new Uint8Array(m.data);
-        if (await wantOpl4Rom('', data)) play(session, () => E.StartFile(data));
+        if (await wantOpl4Rom('', data)) play(session, () => E.StartFile(data), data);
         break;
       }
       case 'scope':
@@ -295,7 +405,7 @@ onmessage = async (event) => {
         stopPlayback();
         const result = JSON.parse(E.Compile(m.text));
         if (!result.ok) { postMessage({ type: 'renderDone', id: m.id, error: (result.errors || []).map((x) => (x.code ? x.code + ' ' : '') + (x.text || x.message || '')).join('; ') || 'compile error' }); break; }
-        if (await wantOpl4Rom(m.text, null)) renderSong(m.id, () => E.Start(), m.maxSeconds || 600);
+        if (await wantOpl4Rom(m.text, null)) renderSong(m.id, () => E.Start(), m.text, m.maxSeconds);
         else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
@@ -303,12 +413,12 @@ onmessage = async (event) => {
         // a .mub (this engine) or a .vgm / .vgz (the VGM engine) as PCM, as renderSong does a MUC
         stopPlayback();
         const data = new Uint8Array(m.data);
-        if (await wantOpl4Rom('', data)) renderSong(m.id, () => E.StartFile(data), m.maxSeconds || 600);
+        if (await wantOpl4Rom('', data)) renderSong(m.id, () => E.StartFile(data), data, m.maxSeconds);
         else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
       case 'export': {
-        const bytes = m.kind === 'vgm' ? E.ExportVgm(m.text, 600) : E.ExportMub(m.text);
+        const bytes = originalMix(() => m.kind === 'vgm' ? E.ExportVgm(m.text, EXPORT_MAX_SECONDS) : E.ExportMub(m.text));
         if (!bytes) {
           postMessage({ type: 'exported', id: m.id, kind: m.kind, error: E.ExportError() });
         } else {
@@ -321,7 +431,7 @@ onmessage = async (event) => {
       // copy of this worker, so the one playing is never held up by it.
       case 'exportFile': {
         let vgm = null;
-        try { vgm = E.ExportVgmFile ? E.ExportVgmFile(new Uint8Array(m.data), 600) : null; } catch { vgm = null; }
+        try { vgm = E.ExportVgmFile ? E.ExportVgmFile(new Uint8Array(m.data), EXPORT_MAX_SECONDS) : null; } catch { vgm = null; }
         const copy = vgm ? vgm.slice() : null;
         postMessage({ type: 'exportedFile', id: m.id, data: copy?.buffer || null }, copy ? [copy.buffer] : []);
         break;

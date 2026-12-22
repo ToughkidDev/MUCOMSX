@@ -59,9 +59,9 @@ The user's guide (English, 한국어, 日本語), with the full MML reference: *
 - **Silent parts:** besides the compiler's messages, the page warns about a part that compiles but cannot make a sound: an SSG / PSG part (`D E F`, `MSXD`–`MSXF`) with no `@` or `E` (or hardware envelope `S`) before its first note, and an SSG, PSG, SCC or `MSXG` part with no `v` (MUCOM88 starts them silent). The warnings (PG01, PG02) mark the first note's line like any other warning.
 - **`#opl4` stream MUB:** a song with a `#opl4` line saves its `.mub` as **msPs**, a register stream a Z80 can play on an MSX with an OPL4 without a sequencer ([format](../docs/OPL4_STREAM_MUB.TXT)): the song is compiled and run as usual and what the driver writes each tick is converted, FM `A`–`C`, `H`–`J` to the OPL4's FM part, SSG to the MSX PSG, rhythm to the OPL4's ROM drums and ADPCM to waves in the OPL4's RAM (inside the file). **MSX-MUSIC** parts go to the OPL4's FM too (the same operators, voice for voice, its rhythm on the OPL's rhythm mode), and **MSX PSG** and **SCC / SCC+** parts are written as they are; a song with both YM2608 SSG parts and MSX PSG parts loses the MSX PSG parts, as there is one PSG and the SSG parts take it. **The balance of the chips is the page's**: the page plays a song's chips at the levels of `chip-levels.js` (the SSG 6 dB under the OPNA's FM, the MSX's own chips 10 dB down beside an OPNA), and the stream's chips have no such rule, so in a song with a YM2608 the converter writes the SSG parts 9 dB and the MSX PSG, the SCC and MSX-MUSIC 13 dB quieter (those levels, and 3 dB by which the converted FM comes out under the PSG and the SCC): PSG volume steps, the SCC's waveforms written smaller so its 15 volume steps stay, MSX-MUSIC by its total level. A song without a YM2608 is written as it is. Repeated ticks are stored once. Not for songs with a second YM2608, a YM2610 or a YM2151. **Play** sounds as the stream does: the engine converts the song as it starts and plays the stream on an OPL4, the PSG and an SCC of its own (`Opl4Play.cs`), beside the song's driver, whose chips stay silent and whose ticks it follows, so the source highlight, the speed and the loop count work as usual; the channel view shows the OPL4, the PSG and the SCC with their channel faders (the oscilloscope shows the PSG and SCC channels only). **Save .vgm** and audio export give the same sound, and a saved stream MUB opened in the page plays (on the stream's own tick length). ROM drum tones need the OPL4 sample ROM: yours, or the free wave set, which the MUC engine fetches the first time such a song plays. There is no MSX player for it yet. **ADPCM samples in 8 or 12 bits:** the OPL4 cannot play ADPCM, so the samples go into the file decoded; each wave is stored in 8 bits when that raises the noise the ADPCM already has by 1 dB or less, else in 12 bits (`#opl4bits 8` or `#opl4bits 12` stores every wave so). On the repository's samples that is 84% of the waves and 26% less sample data. **OPL4 albums (`.mua`):** saving `.mub` with a playlist offers *the whole playlist as one OPL4 album*, the playlist's `#opl4` songs in one file that keeps each wave several songs load once (`opl4-album.js`, `Opl4Album.cs`; [format](../docs/OPL4_STREAM_MUB.TXT) section 7); opening or dropping a `.mua` puts its songs in the playlist, each the `.mub` it was, byte for byte. On the repository's samples, albums of each folder take 36% less than the `.mub` files.
 - **💾 Save…** writes the song to your computer, for samples as well as your own songs, in the form picked in a dialog (the one picked last comes first; `Ctrl+S` saves the `.muc` at once): `.muc` (always Shift-JIS with CR+LF, ready for the MSX: a save asked for while the engine, which encodes it, is still loading waits for it with the text as it was; if the text holds characters Shift-JIS cannot, Korean, emoji … or ones it would change, é to e, the page lists them and asks first, because they would be saved as `?` or as that other character), `.mub`, `.vgm`, `.mp3` or `.wav`. With a playlist of two songs or more open, for a `.vgm` or an `.mp3` it then asks (`.muc`, `.mub` and `.wav` save this song only): this song, or the whole playlist, saved in one ZIP (each song read from its file without opening it in the editor, with the voice and PCM files it names found as opening it finds them, an `.mgs` / `.mdx` converted; a `.mub` in the list made into a `.vgm` or an MP3, a `.vgm` / `.vgz` saved as it is or as an MP3; a song that fails is left out and named with the reason, a few names or a count). Checked on three playlists: six MSX songs (then in all five forms; a WAV in the ZIP was sample for sample the native engine's), 22 Mega Drive songs with their voice file as MP3 (each at the level of the native render), 15 VGZ files as MP3 through the VGM engine and as `.vgm`, with Cancel in the middle. The forms:
-  - `.mub` is the playground compiler's output, the same as MDPlayer4Mac produces from that MUC (MDPlayer4Mac v0.3.2 reports it byte for byte the same as MucoMSX's MUC2MUB `/P` on 1,925 of 1,955 test songs; check it on the machine before relying on it there). A song whose MUC has a `#pcm` tag (with a name, or bare for `MUCOMPCM.BIN`) asks where the PCM goes (`mub-pcm.js`, `zip.js`): **inside the .mub**, one file as MUC2MUB `/P` writes it, or **as a separate file**, as MUC2MUB writes without `/P`: the .mub without its PCM block (the PCM fields cleared, a muPb's PCM set sizes too) and the attached `#pcm` file as it is, saved together in a ZIP; the player (MUBPLAY, MUBScope, MDPlayer4Mac) reads that file from the .mub's folder. The last choice is the default. Without a `#pcm` tag the .mub is saved as compiled, with no question. Checked with MDPlayer4Mac v0.3.3: saved separately and with the file beside it, a song plays sample for sample the same as with the PCM inside.
-  - `.vgm` (VGM 1.71) logs every chip write. A looping song is written as intro + one more pass, with the VGM loop point set so the loop is exactly one pass; songs are capped at 10 minutes. Played back in MDPlayer4Mac it matches the playground's own audio (correlation 1.0000 on the test songs).
-  - `.mp3` and `.wav` are the sound as the page plays it: the chip levels, the channel view's faders (a channel turned off there is silent in the file), speed 100% whatever the slider says. A song with a loop plays through and its loop once more (1+1) and fades out over 3 seconds, as the loop button's Once plays it; a song without one plays to its end; at most 10 minutes (then faded out at the end). A third engine worker renders it beside the song playing, as fast as it goes (a 91-second song in about 6 s, 10 minutes in 33 s in Chromium), with a progress window and Cancel. An MP3 is 192, 320 or 128 kbps constant, or VBR V0 or V2, by LAME 3.100 in WebAssembly (60 to 100 times real time; lamejs, a JavaScript port, was 8 times), with the title and composer as ID3 tags and, for VBR, a Xing frame so players read its length; a WAV is 44.1 kHz 16-bit stereo. Checked: the WAV is sample for sample what the native engine renders up to the fade (the same with a channel off in the mixer and off in the engine), the fade starts at the second loop point, and decoded MP3s are within 0.3 dB of the WAV (correlation 0.9997 and up).
+  - `.mub` is the output from the compiler shared with MDPlayer4Mac. Use MUC2MUB v1.6.0 `/P` as the reference for byte comparisons with embedded PCM. A song whose MUC has a `#pcm` tag (with a name, or bare for `MUCOMPCM.BIN`) asks where the PCM goes (`mub-pcm.js`, `zip.js`): **inside the .mub**, one file as MUC2MUB `/P` writes it, or **as a separate file**, as MUC2MUB writes without `/P`: the .mub without its PCM block (the PCM fields cleared, a muPb's PCM set sizes too) and the attached `#pcm` file as it is, saved together in a ZIP; the player (MUBPLAY, MUBScope, MDPlayer4Mac) reads that file from the .mub's folder. The last choice is the default. Without a `#pcm` tag the .mub is saved as compiled, with no question. Checked with MDPlayer4Mac v0.3.3: saved separately and with the file beside it, a song plays sample for sample the same as with the PCM inside.
+  - `.vgm` (VGM 1.71) logs every chip write. A looping song is written as intro + one more pass, with the VGM loop point set so the loop is exactly one pass; songs are capped at 60 minutes. Played back in MDPlayer4Mac it matches the playground's own audio (correlation 1.0000 on the test songs).
+  - `.mp3` and `.wav` are the sound as the page plays it: the chip levels, the channel view's faders (a channel turned off there is silent in the file), speed 100% whatever the slider says. A song with a loop plays through and its loop once more (1+1) and fades out over 3 seconds, as the loop button's Once plays it; a song without one plays to its end; at most 60 minutes (then faded out at the end). A third engine worker renders it beside the song playing, as fast as it goes (a 91-second song in about 6 s, 10 minutes in 33 s in Chromium), with a progress window and Cancel. An MP3 is 192, 320 or 128 kbps constant, or VBR V0 or V2, by LAME 3.100 in WebAssembly (60 to 100 times real time; lamejs, a JavaScript port, was 8 times), with the title and composer as ID3 tags and, for VBR, a Xing frame so players read its length; a WAV is 44.1 kHz 16-bit stereo. Checked: the WAV is sample for sample what the native engine renders up to the fade (the same with a channel off in the mixer and off in the engine), the fade starts at the second loop point, and decoded MP3s are within 0.3 dB of the WAV (correlation 0.9997 and up).
 - What you type is kept in your browser between visits. Nothing is uploaded anywhere.
 - Plays YM2608 (FM, SSG, rhythm, ADPCM), the extended `muPb` layouts, and the MUCOMSX native MSX parts: MSX-MUSIC, PSG, SCC/SCC+, including the five dedicated SCC/SCC+ parts `SCCA`–`SCCE` of msPb0102 (MDPlayer4Mac v0.2.3) with inline `@Wn:{…}` waves and `#sccvoice` wave banks, and the MucoMSX chip extension commands of MDPlayer4Mac v0.2.4 and later (`?EP`, `?FD`, `?WD` … compiled into the packed msPb0103–010A score and played by MDPlayer4Mac's native MSX session, alone or together with OPNA).
 
@@ -91,8 +91,8 @@ both engines when they start, and `src/Engine/ChipLevels.cs` applies it after MD
 every song (MUC / .mub, and VGM files), with the MDSound setters MDPlayer4Mac's Balance
 settings use; `NativeCheck` reads the same file (`CHIP_LEVELS="YM2608 SSG=-12;…"` overrides
 it). It sets the OPNA's SSG to -12 (6 dB, ×0.5): on the real YM2608 the SSG sounds 6 dB
-quieter against the FM than in the emulator, so an OPNA song's SSG parts here sound half as
-loud as in MDPlayer4Mac, whose default leaves them at 0. The value is measured on a recording
+quieter against the FM than in the emulator. MDPlayer4Mac uses the same default for MUC
+and MUB playback. The value is measured on a recording
 of the chip: MUCScope on an MSX turbo R with a YM2608 cartridge playing Ys III "Premonition",
 fitted in short frames and 1/6-octave bands as a sum of the engine's FM and SSG rendered
 apart (a gain for each band, so the recording's own tone does not count). In every band from
@@ -113,6 +113,15 @@ MSX-MUSIC, so the MSX's chips are lowered together, taking the difference as the
 output against the MSX's. The MSX's chips are lowered rather than the OPNA raised: MDSound
 raises a whole chip by only about 6 dB, and a louder OPNA would clip. Songs for the OPNA alone
 or the MSX alone are left as they are; songs with both play 10 dB quieter on the MSX side.
+
+**Optional OPNA headroom.** Open [MUCPlayground with 6 dB of headroom](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?mucomHeadroom=1)
+for scores that clip when several OPNA parts play together. Append `&mucomHeadroom=1`
+if the URL already has a query. The setting applies to MUC and MUB playback and WAV/MP3
+exports. It sets FM, rhythm and ADPCM to −6 dB and SSG to −12 dB
+(−12, −12, −12 and −24 mixer steps respectively) before the chip mixes its parts.
+Other chips keep their levels. VGM/VGZ playback, `#opl4` songs, OPL4 streams and saved
+MUB/VGM files are unchanged. Remove the parameter and reload for the default mix.
+
 `src/Engine/ChannelScope.cs` reads each channel's output from inside the chip emulators for
 the oscilloscope view.
 `src/Engine/MsxTrace.cs` recovers the source positions of MUCOMSX songs for the playback
@@ -201,11 +210,19 @@ Packed MSX scores retain PCM, composer, author and comment tags. A leading
 SSG tempo command in classic mode sets the shared timer. Timed writes after
 the transition to extended mode remain in the score.
 
-The browser build applies `src/mucomsx-v16.patch` to the pinned dependency
-while publishing the MUC engine. It restores ties to the starting pitch of a
-slide and routes a slide to the pitch registers while MT is enabled. Apply
-the same patch in a clean, dedicated checkout before using NativeCheck
-to compare the browser build. The VGM player uses the original dependency.
+The MUC build uses MDPlayer4Mac v0.3.9 (6267eb3) with
+`src/mucomsx-v16.patch`. Apply the patch in a clean checkout of that
+revision before running NativeCheck. The VGM engine keeps its own pin.
+
+The initial FM chord starts after the first pitch and LFO writes. Slides
+use integer interpolation. SCC+ initializes all five voices at zero
+volume before opening the gates. For MUC and MUB playback the SCC
+oscillator retains the remainder of each clock division. This prevents
+rounding errors from accumulating between frequency writes. VGM and
+OPL4 streams keep their previous timing. Packed parts count completed route
+passes individually, including a one-shot part until it ends. An OPNA
+part can complete a pass after all packed parts have finished. Playback
+can continue past the displayed loop count.
 
 To compare every sample, compile the same files and adjacent banks on MSX
 with MUC2MUB v1.6.0 `/P` (embed PCM). Mirror the folder structure under a
@@ -240,7 +257,7 @@ dotnet workload install wasm-tools   # .NET 8 SDK
 MUCPlayground/src/build.sh
 ```
 
-`build.sh` checks out MDPlayer4Mac at the pinned commit (v0.3.8, the OPL4 12-bit nibble order fix and ^ after a rest as MUC2MUB compiles it), publishes `src/Web` and
+`build.sh` uses the two pinned MDPlayer4Mac revisions, publishes `src/Web` and
 `src/VgmWeb`, and copies only the files the browser loads into `engine/` (about 11 MB, 4.2 MB
 compressed) and `engine-vgm/` (about 20 MB, 7.3 MB compressed); AOT compilation takes a
 few minutes. Run it again after
