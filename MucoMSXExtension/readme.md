@@ -453,7 +453,7 @@ MSXD @0 v12 o4 l8 c&c d4&d8 e
 
 **Form:** `c4^8` · **Works on:** `PSG`, `SCC`, `OPLL`, `MSXG`
 
-Adds a length to the note or rest before.
+Adds a length to the note or rest before. After a rest that holds only in a song with the chip extensions; in other songs ^ after a rest plays the last note's pitch for that length, tied (r4^16 after e is r4&e16), so write r4r16 or r%n for a longer rest.
 
 ```
 MSXD @0 v12 o4 c4^8 d8
