@@ -1,6 +1,8 @@
 # MUBPLAY 사용설명서
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko)
+
+> **v1.6.1** — 일부 곡에서 PSG 톤이 들리지 않던 믹서 초기화 문제를 수정했습니다. 첫 틱에 FM 음색 설정과 키온이 몰릴 때 발음 간격이 짧아지는 현상도 줄였습니다.
 
 [한국어](MUBPlay.md) · [English](MUBPlayE.md) · [日本語](MUBPlayJ.md)
 
@@ -10,7 +12,7 @@ MSX PSG `MSXD/E/F`, SCC+ `SCCA..E`와 OPLL `MSXA/B/C/H/I/J`·리듬 `MSXG`는 OP
 
 ## 업데이트 안내
 
-음원 칩이 빠져도 곡의 시간은 계속 흐릅니다. 기존 MUB의 음 길이는 그대로입니다. 셔플 `s`와 `&`·`^`·중괄호 포르타멘토의 수정 사항을 적용하려면 원본 MUC를 v1.6으로 다시 컴파일하세요.
+음원 칩이 빠져도 곡의 시간은 계속 흐릅니다. 기존 MUB의 음 길이는 그대로입니다. 셔플 `s`와 `&`·`^`·중괄호 포르타멘토의 수정 사항을 적용하려면 원본 MUC를 v1.6.1으로 다시 컴파일하세요.
 
 [변경 내역](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)
 
@@ -119,18 +121,18 @@ MUCPLAY와 MUBPLAY는 연주 시작 시 Makoto가 감지되지 않으면 `Makoto
 
 처음에는 `MUBPLAY.COM`과 `MUBPLAY.MXR`과 MUB 파일을 같은 디렉토리에 놓고 실행해 보세요.
 
-예를 들어 다음 두 파일이 있다면,
+예를 들어 다음 세 파일이 있다면,
 
 ```text
 MUBPLAY.COM
 MUBPLAY.MXR
-SIN002.MUB
+SONG.MUB
 ```
 
 DOS에서 이렇게 입력하면 됩니다.
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 `.COM`은 생략해도 됩니다. 곡 파일은 `.MUB`까지 적어 주세요.
@@ -142,13 +144,13 @@ MUBPLAY SIN002.MUB
 `MUBPLAY.COM`을 실행할 수 있는 위치에서 곡의 경로를 지정할 수도 있습니다.
 
 ```text
-MUBPLAY D:\SIN002.MUB
+MUBPLAY D:\SONG.MUB
 ```
 
 하위 디렉토리에 있는 곡이라면 이렇게 입력합니다.
 
 ```text
-MUBPLAY D:\MUSIC\SIN002.MUB
+MUBPLAY D:\MUSIC\SONG.MUB
 ```
 
 파일 이름은 DOS에서 보이는 이름을 사용해 주세요. 처음에는 짧은 8.3 형식의 이름과 간단한 경로를 사용하는 것이 편합니다. 현재 명령줄에서는 공백이 들어간 경로를 따옴표로 묶어 처리하는 기능을 제공하지 않습니다.
@@ -164,11 +166,11 @@ MUBPLAY - MUCOM88 MUB Player for MSX
 Written by ToughkidCST
 
 Loading MUB file (Makoto YM2608)
-Title : THE SHINOBI
-Composer : Yuzo Koshiro
-Author : Yuzo Koshiro
+Title : Sample Song
+Composer : Sample Composer
+Author : Sample Author
 Date : 2018/12/12
-Comment : sin002
+Comment : Demo
 PCM 100% Buffer 100%
 Press any key to stop.
 
@@ -201,11 +203,11 @@ Press any key to stop.
 
 | 입력 예 | 동작 |
 | --- | --- |
-| `MUBPLAY SIN002.MUB` | 기본 한 번 연주 |
-| `MUBPLAY SIN002.MUB /L1` | 한 번 연주 |
-| `MUBPLAY SIN002.MUB /L2` | 두 번째 연주 구간까지 반복 |
-| `MUBPLAY SIN002.MUB /L3` | 세 번째 연주 구간까지 반복 |
-| `MUBPLAY SIN002.MUB /L0` | 반복 횟수 제한 없이 연주 |
+| `MUBPLAY SONG.MUB` | 기본 한 번 연주 |
+| `MUBPLAY SONG.MUB /L1` | 한 번 연주 |
+| `MUBPLAY SONG.MUB /L2` | 두 번째 연주 구간까지 반복 |
+| `MUBPLAY SONG.MUB /L3` | 세 번째 연주 구간까지 반복 |
+| `MUBPLAY SONG.MUB /L0` | 반복 횟수 제한 없이 연주 |
 
 계속 틀어두고 싶다면 다음처럼 실행하면 됩니다.
 
@@ -409,7 +411,7 @@ ESC로 중간에 종료한 영상이라면 그 사실도 적어 주세요. 캡�
 한 곡 듣기:
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 반복 구간을 세 번째 연주까지 듣기:
@@ -427,7 +429,7 @@ MUBPLAY GH002.MUB /L0
 D: 드라이브의 곡 듣기:
 
 ```text
-MUBPLAY D:\BARE75.MUB
+MUBPLAY D:\SONG02.MUB
 ```
 
 Makoto가 연결된 환경에서 로딩 점검하기:

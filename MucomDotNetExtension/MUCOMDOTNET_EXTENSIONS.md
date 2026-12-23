@@ -1,6 +1,6 @@
 # MUCOMSX mucomDotNET 확장 명령 안내
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [변경 내역](RELEASE_NOTES.md)
 
 한 곡에 서로 다른 FM 음색을 최대 96개 사용할 수 있습니다. FM 파트의 `@255`는 오류 1입니다. 셔플 `s`를 `&`·`^`·중괄호 포르타멘토와 함께 쓴 곡은 다시 컴파일하세요. 예를 들어 `C96 l16 s1 {f8g} d+`의 길이는 13틱과 5틱입니다.
 

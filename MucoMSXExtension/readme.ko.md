@@ -2,7 +2,9 @@
 
 [English](readme.md) · **한국어** · [日本語](readme.ja.md)
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko)
+
+> **v1.6.1** — OPNA와 MSX 확장 파트를 함께 쓰는 곡은 컴파일한 내부 DATA가 최대 16,383바이트입니다. 디렉터리·음색·종료 바이트를 포함해 16,384바이트 이상이면 `Mix >=16KiB`와 오류 18이 표시됩니다. MSX 음악 객체 자체는 공유 음색을 포함해 최대 4,096바이트입니다. 원본 MUC나 최종 MUB의 파일 크기로 판정하지 않습니다. 기존 MUB는 그대로 남으므로 컴파일 성공 여부를 확인한 뒤 연주하세요.
 
 `MSXD`·`MSXE`·`MSXF`는 내장 PSG로 연주합니다. Makoto가 없어도 이 파트는 들립니다. OPLL이나 SCC가 필요한 곡에서 해당 칩을 찾지 못하면 경고를 표시하고 사용 가능한 칩으로 연주를 계속합니다. SCC 파형을 내장 PSG로 자동 변환하지 않습니다. SCC 계열 칩이 없으면 전용 SCC 파트는 들리지 않습니다. `#SSGExtend On`을 쓴 OPNA의 D·E·F 파트는 Makoto가 있으면 기본 SSG로 연주합니다.
 
@@ -1278,7 +1280,7 @@ MSXD ?XU1 ?XT1 ?EP2,129,115 ?VF0,4,1,0 v12 o4 c%16 c%16 !
 - **[F-1 Spirit 3D Special — 01 Is it Domingo Today](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special/01%20Is%20it%20Domingo%20Today.MUC)** — MSX-MUSIC 선율과 ?IT 키트를 쓰는 MSXG 드럼 · [▶ MUCPlayground에서 열기](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special&song=01%20Is%20it%20Domingo%20Today.MUC&view=scope)
 - **[Space Manbow — 03 Battle Ship (1st.BGM)](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow/03%20Battle%20Ship%20%281st.BGM%29.MUC)** — ?WD로 정의한 SCC 파형, PSG와 ?XD 효과음 · [▶ MUCPlayground에서 열기](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow&song=03%20Battle%20Ship%20%281st.BGM%29.MUC&view=scope)
 
-전체: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension(msPb)Format). MUCScope와 MUBScope 패키지에는 이 세 곡이 msPb 샘플(MUC와 컴파일한 MUB)로 들어 있습니다.
+전체: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format). MUCScope와 MUBScope 패키지에는 이 세 곡이 msPb 샘플(MUC와 컴파일한 MUB)로 들어 있습니다.
 
 ## 영상
 

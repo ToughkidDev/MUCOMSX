@@ -387,8 +387,8 @@ Envelopes and effects
   independent SCC+ waves; 1 shares D onto E and ignores E selections;
   2 lets either D or E update the shared wave. Bare ?k keeps its meaning.
   ?eA,B / ?e-: existing packed envelope / off. ?eA,B,0 is identical.
-  ?eA,B,1: Space Manbow fractional Q4 envelope; low nibble of A must be nonzero.
-  ?eA,B,2: Space Manbow integer envelope (direction, level and release).
+  ?eA,B,1: fractional Q4 envelope; low nibble of A must be nonzero.
+  ?eA,B,2: integer envelope (direction, level and release).
   ?eA,B,4 / ,5 / ,6: early SCC integer release variants. Profile 4 checks Q
     throughout the envelope; 5 checks during periodic sustain; 6 waits for the
     sustain count to finish. Level holds when remaining duration equals Q,
@@ -468,7 +468,11 @@ Format and limits
   on SCC+. Ordinary SCC shares CH4/5, so the last upload wins for both.
   New musical objects, including waves, are at most 4096 bytes; MUC source
   uses one input window (in practice about 14,900 bytes;
-  a larger source fails with code 9); mixed OPNA DATA is <16KiB. OPNA FM 6ch,
+  a larger source fails with code 9). Mixed OPNA and packed MSX DATA is
+  limited to 16,383 bytes including the directory, voices and terminator.
+  At 16,384 bytes or more, Mix >=16KiB (error 18) stops compilation before
+  a MUB is created or replaced. With file headers and tags the exported MUB
+  can exceed 16 KiB. OPNA FM 6ch,
   SSG 3ch and rhythm retain commands, loops, inline voices, CarrierCorrection
   and RhythmMute. FM3 multi-page, PCM and mixing other native MSX formats
   are explicitly rejected in this path. Legacy score compilation is unchanged.

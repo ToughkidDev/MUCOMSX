@@ -1,6 +1,8 @@
 # MUBScope Player 사용설명서
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUBSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUBSCOPE_261221.zip)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MUBSCOPE_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUBSCOPE_261224.zip)
+
+> **v1.6.1** — 일부 곡에서 PSG 톤이 들리지 않던 믹서 초기화 문제를 수정했습니다. 첫 틱에 FM 음색 설정과 키온이 몰릴 때 발음 간격이 짧아지는 현상도 줄였습니다.
 
 **언어:** [한국어](MUBScope_User_Guide_KO.md) · [English](MUBScope_User_Guide_EN.md) · [日本語](MUBScope_User_Guide_JA.md)
 

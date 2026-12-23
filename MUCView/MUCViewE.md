@@ -2,7 +2,9 @@
 
 A viewer that opens MUC source on the MSX and compiles, plays and exports it to MUB on the spot
 
-MUCVIEW v0.2 · [MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MucoMSX_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip)
+MUCVIEW v0.2 · [MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MucoMSX_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MucoMSX_261224.zip)
+
+> **v1.6.1** — Use MUCPLAY from the same release for compilation, playback and EXPMUB. For mixed OPNA and MSX extension scores, compilation stops with error 18 before saving if DATA reaches 16,384 bytes. Any existing MUB is preserved.
 
 [한국어](MUCView.md) · [English](MUCViewE.md) · [日本語](MUCViewJ.md)
 

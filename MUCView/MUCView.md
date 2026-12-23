@@ -2,7 +2,9 @@
 
 MUC 소스를 MSX에서 열어 보고, 그 자리에서 컴파일·연주·MUB 내보내기를 하는 뷰어
 
-MUCVIEW v0.2 · [MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MucoMSX_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip)
+MUCVIEW v0.2 · [MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MucoMSX_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MucoMSX_261224.zip)
+
+> **v1.6.1** — 컴파일·연주·EXPMUB에는 같은 배포본의 MUCPLAY를 사용하세요. OPNA와 MSX 확장 파트를 함께 쓰는 곡은 내부 DATA가 16,384바이트 이상이면 저장 전에 오류 18로 중단합니다. 이전 MUB는 보존됩니다.
 
 [한국어](MUCView.md) · [English](MUCViewE.md) · [日本語](MUCViewJ.md)
 

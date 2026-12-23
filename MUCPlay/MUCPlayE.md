@@ -1,6 +1,8 @@
 # MUCPLAY User Guide
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224)
+
+> **v1.6.1** — For mixed OPNA and MSX extension scores, compilation stops with error 18 before saving if DATA reaches 16,384 bytes. Any existing MUB is preserved. Fixed PSG mixer initialization that muted tones in some songs. Notes are less likely to start too close together when FM voice setup and key-ons coincide on the first tick.
 
 [한국어](MUCPlay.md) · [English](MUCPlayE.md) · [日本語](MUCPlayJ.md)
 

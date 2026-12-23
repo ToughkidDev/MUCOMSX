@@ -1,0 +1,72 @@
+#mucom88 1.7
+#title Star Trader Half Tone (Stage 7 Zone Hugi)
+#composer Keishi Yonao
+#author ToughkidCST
+#comment Star Trader (X68000)
+#voice STARTRAD.DAT
+#pcm STAR_10.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension SCC/OPLL parts).
+; YM2151 FM -> OPNA FM: A=ch3 B=ch4 C=ch5 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch2
+; YM2151 FM -> SCC wave+envelope: SCCA=ch1
+; K = MSM6258 ADPCM -> ADPCM-B (STAR_10.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; SCC waves: steady-state shape of the YM2151 voices
+  @W0:{ -23,39,-24,-29,-17,-34,-86,-46,14,-66,-125,-88,-76,-93,-84,37,2,-30,89,99,79,93,127,71,-12,50,87,39,17,35,31,-77 }
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={1,1,21,7,195,205,33,33}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5g1 g1 a2 b2}
+#*2{o5f+1 e1 g2 M10,2,8,2 a2}
+#*3{q2 o3e e q1}
+#*4{q1 o3e16. q2 >e q1 d q2 <e e}
+#*5{*4 q0 o3e%5 r%22 q13 e%15 *3 e16 q0 e96 r%20 *4}
+#*6{*4 q0 o3e%5 r%22 q1 e%15 *3 f+16 q2 e q4 >f+16.}
+#*7{*6 *3 o3f+ q2 e q1 e16 >e <b16 b}
+#*8{o4a& D-32 a+ D0 a q2 e q1 g q2 <e q1}
+#*9{o5c c c c}
+#*10{o5c v118 c v114 *9 c c}
+#*11{v118 o5c v114}
+#*12{o5c c}
+#*13{@1 D13234 p3 v240 o1c8 @2 D31695}
+#*14{o1c8 @3 c8 @2}
+#*15{o1c4 *14 c16 @3 c}
+#*16{@0 E255,255,255,128,1,18}
+#*17{q2 o4e b e >d <e a e}
+#*18{o4e D-13 >g D-3 q5 d16 q2 f+ D-11 e D-3 q3}
+#*19{q2 o5e b e >d <e a e}
+
+A C96 l32 vm2 r%25 L M10,2,7,2 @72 v113 p3 D0 q1 *1 a%84 [ a ]4 *1 b%84 [ b ]4
+
+B C96 l32 vm2 r4 L M10,2,6,2 @72 v115 p2 D0 q1 *2 M10,2,6,2 f+%84 [ f+ ]4 *2
+B a%84 [ a ]4
+
+C C96 l32 vm2 r4 L M10,2,5,2 @72 v115 p1 D0 q1 o5d1 d1 d2 e2 e%84 [ e ]4 d1 d1
+C d2 e2 f+2 >d4. [ d ]4
+
+F C96 l32 t141 r12 t138 r6 L t139 r%25 t138 r%20
+
+H C96 l32 vm2 r%28 L M11,1,7,2 @72 v107 p3 D4 q1 *1 a%84 [ a ]4 *1 b%84 [ b ]4
+
+I C96 l32 vm2 r8 MF0 @73 v125 p3 *3 e q2 >e L M8,1,11,2 @73 v125 p3 D0 *5 q1
+I e16 q2 >e q13 <d8. e%15 *3 e16 q16 >d& e8. *7 *8 e16 M8,1,9,2 d& e4. *3 e q2
+I >e *5 q1 e16 q2 >e q16 <d8. q13 e%15 *3 e16 q2 e q13 >e& d%15 *7 *8 e16
+I d& e8. e e8 *3 e e q2 >e
+
+J C96 l32 vm2 @74 v110 p3 D4 q4 o5c16 v114 [ q0 c96 q1 c48 ]2 q2 [ c ]4 L @74
+J v114 p3 D4 q2 [ c *10 *11 *9 *12 ]3 *12 *11 [ c ]6 *11 *12 [ q0 c96 q1 c48 ]2
+J q2 *12 q1 c q2 [ *10 *11 *9 *12 c ]3 c *11 [ c ]6 *11 *12 c q1 *12 q2 c
+
+K C96 l32 *13 c96 c48 c c c L *13 [ *15 c8 r @2 *14 ]3 c4 *14 c8 c @1 D13234
+K c16. @2 D31695 [ c ]4 @1 D13234 c8 @2 D31695 [ *15 c8 r @2 *14 ]3 *15 c16. @2
+K [ c ]6
+
+SCCA C96 l32 r *16 v13 D-3 *17 L *16 v9 D-11 q2 [ >e D-3 *18 <b16 *17 D-11 ]3
+SCCA >e D-3 *18 <b16 *17
+
+MSXA C96 l32 r8 ?IU0 v12 D2 *19 L ?IU0 v11 D2 q2 [ >e <e >g q5 d16 q2 f+ e q3
+MSXA <b16 *19 ]4

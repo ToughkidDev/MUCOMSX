@@ -1,8 +1,8 @@
 # SCC/SCC+ SSG 확장과 PCMInvert
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [변경 내역](RELEASE_NOTES.md)
 
-도구를 모두 종료한 다음 v1.6의 COM 5개와 MXR 3개를 함께 교체하세요. MUC2MUB·MUCPLAY·MUBPLAY는 각 COM과 같은 빌드의 MXR을 사용합니다.
+도구를 모두 종료한 다음 v1.6.1의 COM 5개와 MXR 3개를 함께 교체하세요. MUC2MUB·MUCPLAY·MUBPLAY는 각 COM과 같은 빌드의 MXR을 사용합니다.
 
 ## 어떤 소리가 바뀌나요?
 

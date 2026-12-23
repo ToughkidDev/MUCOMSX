@@ -35,6 +35,7 @@ Compose in MML · Compile on the MSX itself · Play on real hardware · Export M
 
 | Date | | |
 |---|---|---|
+| **2026-12-24** | `RELEASE` | [MucoMSX v1.6.1-Stable fixes muted PSG tones, improves initial FM timing and prevents corrupt MUBs when mixed OPNA and MSX data exceed the size limit.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) |
 | **2026-12-21** | `RELEASE` | [MucoMSX v1.6.0-Stable released — playback with available chips, corrected shuffle and portamento, faster Z80 playback and 53 rebuilt MUBs. Both scope players now require MSX2 or later.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) **NEW** |
 | **2026-12-12** | `RELEASE` | [MucoMSX v1.5.3-Stable released — up to 96 FM voices per song, `@255` is an error, faster LFO on MSX PSG rows, repeats wait for parts without `L`, tags kept in packed-format MUBs, MUBScope drops keys pressed while a song loads](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable) |
 | **2026-12-01** | `RELEASE` | [MucoMSX v1.5.1-Stable released — fixes after v1.5-Stable: MSX-MUSIC ties and vibrato across a block, PSG notes left between songs, a compile error when a macro is called before the first extension command, and the channel display of MUBScope and MUCScope](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable) |
@@ -58,13 +59,15 @@ Compose in MML · Compile on the MSX itself · Play on real hardware · Export M
 
 ### Latest features / 최신 기능 / 最新機能
 
-**[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0)** (2026-12-21) plays the parts for the chips it detects. You can hear built-in PSG parts without Makoto. Missing chips trigger a warning and their parts advance silently. On MSX1, the DOS players use the Timer B output queue when Makoto and enough free mapper space are available. Without Makoto they use VBlank, so several short notes can fall in one video frame.
+**[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1)** (2026-12-24) — For mixed OPNA and MSX extension scores, compilation stops with error 18 before saving if DATA reaches 16,384 bytes. Any existing MUB is preserved. Fixed PSG mixer initialization that muted tones in some songs. Notes are less likely to start too close together when FM voice setup and key-ons coincide on the first tick.
+
+Playback continues with the available sound chips. You can hear built-in PSG parts without Makoto. Missing chips trigger a warning and their parts advance silently. On MSX1, the DOS players use the Timer B output queue when Makoto and enough free mapper space are available. Without Makoto they use VBlank, so several short notes can fall in one video frame.
 
 **Updating from v1.5.3** — Replace the matching COM and MXR files together. MUCEDIT and MUCVIEW use the new MUCPLAY. Recompile songs that use shuffle (`s`) with ties (`&`), extra lengths (`^`) or portamento (`{ }`), or a tie immediately after a slide. A shuffled length outside 1–255 ticks now gives error 1 (`Invalid parameter`).
 
-**v1.6 변경점** — Makoto 없이도 내장 PSG 파트를 들을 수 있습니다. 감지되지 않은 칩은 경고를 표시하고 해당 파트만 무음으로 진행합니다. MSX1에서는 MUC2MUB·MUCPLAY·MUBPLAY를 사용하세요. 두 스코프는 MSX2 이상이 필요합니다. 셔플과 이음·길이 연장·포르타멘토를 함께 쓰거나 슬라이드 직후 음을 이은 곡은 다시 컴파일하세요.
+**v1.6.1 변경점** — OPNA와 MSX 확장 파트를 함께 쓰는 곡은 내부 DATA가 16,384바이트 이상이면 저장 전에 오류 18로 중단합니다. 이전 MUB는 보존됩니다. 일부 곡에서 PSG 톤이 들리지 않던 믹서 초기화 문제를 수정했습니다. 첫 틱에 FM 음색 설정과 키온이 몰릴 때 발음 간격이 짧아지는 현상도 줄였습니다. Makoto 없이도 내장 PSG 파트를 들을 수 있습니다. 감지되지 않은 칩은 경고를 표시하고 해당 파트만 무음으로 진행합니다. MSX1에서는 MUC2MUB·MUCPLAY·MUBPLAY를 사용하세요. 두 스코프는 MSX2 이상이 필요합니다. 셔플과 이음·길이 연장·포르타멘토를 함께 쓰거나 슬라이드 직후 음을 이은 곡은 다시 컴파일하세요.
 
-**v1.6 の変更点** — Makoto がなくても内蔵 PSG のパートを聴けます。検出できなかった音源は警告を表示し、そのパートを無音で進めます。MSX1 では MUC2MUB・MUCPLAY・MUBPLAY をお使いください。両スコープは MSX2 以上が必要です。シャッフルとタイ・音長の延長・ポルタメントを併用した曲や、スライド直後にタイを使った曲は再コンパイルしてください。
+**v1.6.1 の変更点** — OPNA と MSX 拡張パートを併用する曲で内部 DATA が 16,384 バイト以上になると、保存前にエラー 18 で停止します。既存の MUB は保持されます。 一部の曲で PSG のトーンが鳴らなくなるミキサーの初期化処理を修正しました。最初のティックに FM 音色設定とキーオンが集中した際に発音間隔が短くなる現象も軽減しました。 Makoto がなくても内蔵 PSG のパートを聴けます。検出できなかった音源は警告を表示し、そのパートを無音で進めます。MSX1 では MUC2MUB・MUCPLAY・MUBPLAY をお使いください。両スコープは MSX2 以上が必要です。シャッフルとタイ・音長の延長・ポルタメントを併用した曲や、スライド直後にタイを使った曲は再コンパイルしてください。
 
 MUCOMSX supports **60,000-byte editing**, **64KiB MUC input**, **96KiB (98,304-byte) music DATA** and the **512KiB mapper minimum**.
 
@@ -74,7 +77,7 @@ MUCOMSX supports **60,000-byte editing**, **64KiB MUC input**, **96KiB (98,304-b
 
 **MucoMSX v1.5-Stable** (2026-11-22), since v1.0-Stable: the MUCVIEW viewer, sample songs in the toolchain ZIP, MSX-DOS 2 as well as Nextor, direct start from file managers such as MM, MUBPLAY, MUCPLAY and MUC2MUB on MSX1, DOS messages that fit 40 columns, each of MUC2MUB, MUCPLAY and MUBPLAY is a small COM plus a matching `.MXR` module, VGM output was removed (2026-10-30), One Chip MSX support, songs start from a prepared queue on MSX2 and turbo R, native MSX scores end after `/L<n>` passes, and many compiler and player fixes. **MUCVOICE has been removed; FM voices, SCC/SCC+ waves and ADPCM PCM banks are edited in [MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/)**, the toolchain's official browser editor.
 
-- v1.6.0-Stable update guide · [한국어](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [English](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [日本語](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [Release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0)
+- v1.6.1-Stable update guide · [한국어](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [English](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [日本語](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) · [Release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1)
 - v1.5.3-Stable update guide (downloads, what changed since v1.5.1-Stable, first installation, how to update): [release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable) (한국어 · English · 日本語)
 - v1.5.1-Stable update guide (downloads, what changed since v1.5-Stable, how to update): [release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable) (한국어 · English · 日本語)
 - v1.5-Stable update guide (downloads, what changed, how to update): [release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable) (한국어 · English · 日本語)
@@ -448,7 +451,7 @@ Case matters: `c` is a note but `C` sets the base clock; `t225` is a raw Timer-B
 
 A 40 KiB source is within the editor's size limit. A source within 64 KiB can still exceed a page or total DATA limit after macro expansion. The compiler selects the format from the score. It can use MUB8, muPb0100 for OPNA extensions, or msPb for native MSX parts and SCC extensions. Packed scores include msPb0109 (MSX) and msPb010A (mixed). Compact MSX scores cannot combine with OPNA multipage or extended FM3 directories. See the [MSX MML reference](docs/MSX_MML_EN.TXT). A–K each support pages 0–9, sharing one physical YM2608. A 512 KiB mapper is the minimum configuration, not a promise that every large song fits while other sessions remain resident.
 
-**Stream MUBs** use separate formats. Open [`#opl4` streams](docs/OPL4_STREAM_MUB.TXT) in MUCPlayground. The [`#mucomsx` stream specification](docs/MUCOMSX_STREAM_MUB.TXT) describes a draft. The v1.6 MSX players do not play these streams.
+**Stream MUBs** use separate formats. Open [`#opl4` streams](docs/OPL4_STREAM_MUB.TXT) in MUCPlayground. The [`#mucomsx` stream specification](docs/MUCOMSX_STREAM_MUB.TXT) describes a draft. The v1.6.1 MSX players do not play these streams.
 
 ---
 
@@ -489,7 +492,7 @@ WAV conversion) are edited in MUCPlayground in a web browser.
 | Page | 한국어 | 日本語 | English |
 |---|---|---|---|
 | **Home** — what the wiki covers, and where to begin | [Home-ko](https://github.com/ToughkidDev/MUCOMSX/wiki/Home-ko) | [Home-ja](https://github.com/ToughkidDev/MUCOMSX/wiki/Home-ja) | [Home](https://github.com/ToughkidDev/MUCOMSX/wiki/Home) |
-| **v1.6.0-Stable** — install and update | [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) | [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) | [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) |
+| **v1.6.1-Stable** — install and update | [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) | [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) | [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) |
 | **Workflow** — Windows → MSX, end to end | [Workflow-ko](https://github.com/ToughkidDev/MUCOMSX/wiki/Workflow-ko) | [Workflow-ja](https://github.com/ToughkidDev/MUCOMSX/wiki/Workflow-ja) | [Workflow](https://github.com/ToughkidDev/MUCOMSX/wiki/Workflow) |
 
 See [mucomDotNET extensions](https://github.com/ToughkidDev/MUCOMSX/wiki/MucomDotNET-Extensions),
@@ -502,16 +505,16 @@ See [mucomDotNET extensions](https://github.com/ToughkidDev/MUCOMSX/wiki/MucomDo
 
 ## 💿 Downloads / 다운로드 / ダウンロード
 
-**MucoMSX v1.6.0-Stable · 2026-12-21**
+**MucoMSX v1.6.1-Stable · 2026-12-24**
 
-- [`MucoMSX_261221.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_261221.zip) — Five COM files, three matching MXR modules, 53 MUC sources and 53 MUBs
-- [`MucoMSX_Docs_261221.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MucoMSX_Docs_261221.zip) — Korean, Japanese and English manuals, extension guides and offline wiki
-- [`MUCSCOPE_261221.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUCSCOPE_261221.zip) — MUCScope for MSX2 or later, skins, 53 MUCs and 4 MUBs
-- [`MUBSCOPE_261221.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUBSCOPE_261221.zip) — MUBScope for MSX2 or later, skins and 49 MUBs
+- [`MucoMSX_261224.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MucoMSX_261224.zip) — Five COM files, three matching MXR modules, 53 MUC sources and 53 MUBs
+- [`MucoMSX_Docs_261224.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MucoMSX_Docs_261224.zip) — Korean, Japanese and English manuals, extension guides and offline wiki
+- [`MUCSCOPE_261224.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUCSCOPE_261224.zip) — MUCScope for MSX2 or later, skins, 53 MUCs and 4 MUBs
+- [`MUBSCOPE_261224.zip`](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUBSCOPE_261224.zip) — MUBScope for MSX2 or later, skins and 49 MUBs
 
-All 53 MUBs were recompiled from the included sources using v1.6 `MUC2MUB /P`. Of these, 44 include PCM banks. The 49 files under `MUBs` match the MUBScope set. The other four, under `MUCs` in `THE_SUPER_SHINOBI_MML_msPb0102_Improved`, match MUCScope. Use `DIR` to check the DOS 8.3 names on your disk.
+All 53 MUBs were recompiled from the included sources using v1.6.1 `MUC2MUB /P`. Of these, 44 include PCM banks. The 49 files under `MUBs` match the MUBScope set. The other four, under `MUCs`, match MUCScope. Use `DIR` to check the DOS 8.3 names on your disk.
 
-Keep all five COM files and the matching `MUC2MUB.MXR`, `MUCPLAY.MXR` and `MUBPLAY.MXR` in the same directory. Back up your songs and voice and PCM files before upgrading. The [release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) lists SHA-256 checksums.
+Keep all five COM files and the matching `MUC2MUB.MXR`, `MUCPLAY.MXR` and `MUBPLAY.MXR` in the same directory. Back up your songs and voice and PCM files before upgrading. The [release page](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) lists SHA-256 checksums.
 
 ### ➡️ [**Download from Releases**](https://github.com/ToughkidDev/MUCOMSX/releases)
 

@@ -1,12 +1,14 @@
 # MUCEdit 사용설명서
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko)
+
+> **v1.6.1** — 컴파일·연주·EXPMUB에는 같은 배포본의 MUCPLAY를 사용하세요. OPNA와 MSX 확장 파트를 함께 쓰는 곡은 내부 DATA가 16,384바이트 이상이면 저장 전에 오류 18로 중단합니다. 이전 MUB는 보존됩니다.
 
 [한국어](MUCEdit.md) · [English](MUCEditE.md) · [日本語](MUCEditJ.md)
 
 ## 업데이트 안내
 
-MUCEDIT 본체는 이전 버전과 같습니다. MSX2 이상에서 컴파일·연주·MUB 내보내기에 v1.6의 수정 사항을 적용하려면 `MUCPLAY.COM`과 `MUCPLAY.MXR`을 함께 교체하세요.
+MUCEDIT 본체는 이전 버전과 같습니다. MSX2 이상에서 컴파일·연주·MUB 내보내기에 v1.6.1의 수정 사항을 적용하려면 `MUCPLAY.COM`과 `MUCPLAY.MXR`을 함께 교체하세요.
 
 [변경 내역](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ko.md)
 
@@ -264,7 +266,7 @@ MUCEdit v0.8 by ToughkidCST  |  SONG.MUC*
 
 ### 다른 이름으로 저장: Ctrl+Shift+S
 
-현재 내용을 다른 파일명으로 저장합니다. 예를 들어 배포된 `BOS010.MUC`를 수정하기 전 `BOS010A.MUC`로 저장해 두면 원본과 비교하기 편합니다.
+현재 내용을 다른 파일명으로 저장합니다. 예를 들어 `SONG.MUC`를 수정하기 전 `SONGA.MUC`로 저장해 두면 원본과 비교하기 편합니다.
 
 다른 이름으로 바꾼 뒤에는 연주·내보내기 전에 다시 컴파일해 주세요. 이전 파일 이름에 연결되어 있던 컴파일 결과를 새 문서의 결과로 취급하지 않습니다.
 

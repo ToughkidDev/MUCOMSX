@@ -1,6 +1,8 @@
 # MUC2MUB 取扱説明書
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+
+> **v1.6.1** — OPNA と MSX 拡張パートを併用する曲では、内部 DATA の上限はディレクトリ・音色・終端を含めて 16,383 バイトです。16,384 バイト以上では `Mix >=16KiB` とエラー 18 が表示されます。MSX 音楽オブジェクト単体では共有音色を含めて 4,096 バイトまでです。MUC や完成した MUB のファイルサイズは判定に使いません。既存の MUB はそのまま残るので、再生前にコンパイルの成功を確認してください。
 
 [한국어](Muc2Mub.md) · [English](Muc2MubE.md) · [日本語](Muc2MubJ.md)
 
@@ -235,7 +237,7 @@ MUC2MUB SONG.MUC RESULT.MUB /P
 | 例 | 使用可否と説明 |
 |---|---|
 | `SONG.MUC` | 可能 |
-| `BOS010.MUC` | 可能 |
+| `SONG.MUC` | 可能 |
 | `MY_SONG.MUC` | 可能 |
 | `LONGSO~1.MUC` | 可。PCで長い名前のままコピーしたファイルがMSXで見える名前 |
 | `A:SONG.MUC` | 可能。アセット探索の位置まで変わるわけではない |
@@ -460,8 +462,8 @@ A @1 o4 c
 `#voice`と`#pcm`には8.3形式のファイル名だけを書きます。主名は8文字まで、拡張子は3文字までで、フォルダを付けずファイル名だけを書きます。大文字小文字は区別しません。
 
 ```muc
-#voice SHINOBIV.DAT
-#pcm SHINOBIP.BIN
+#voice SAMPLEVO.DAT
+#pcm SAMPLEPC.BIN
 ```
 
 8.3より長い名前や、`?`・`*`を含む名前を書くと、コンパイルを開始せずエラー21で止まります。MUBファイルも作りません。
@@ -469,10 +471,10 @@ A @1 o4 c
 ```text
 Error line 5 (code 21):
  Name not 8.3
-> #voice shinobivoice.dat
+> #voice samplevoices.dat
 ```
 
-行番号はそのタグのある行です。以前の版は長い`#voice`名を先頭8文字に切り詰めて`SHINOBIV.DAT`を開いていました。今は名前を切り詰めず、PCで長い名前のままコピーしたファイルを探すこともしません。タグと実際のファイル名の両方を8.3に変えてください。長い名前でコピーしたファイルがMSXで`SHINOB~1.DAT`のように見える場合、その名前をタグにそのまま書くこともできます（`~`は使えます）が、こうした名前はコピーのたびに変わることがあるので、ファイル名そのものを8.3に変えるほうが安全です。
+行番号はそのタグのある行です。以前の版は長い`#voice`名を先頭8文字に切り詰めて`SAMPLEVO.DAT`を開いていました。今は名前を切り詰めず、PCで長い名前のままコピーしたファイルを探すこともしません。タグと実際のファイル名の両方を8.3に変えてください。長い名前でコピーしたファイルがMSXで`SHINOB~1.DAT`のように見える場合、その名前をタグにそのまま書くこともできます（`~`は使えます）が、こうした名前はコピーのたびに変わることがあるので、ファイル名そのものを8.3に変えるほうが安全です。
 
 8.3の名前なのに音色ファイルを開けないときは、`Warning: voice not found:`の警告だけを出してコンパイルを続けます（音色のないMUBができます）。この警告が出たら、名前と現在のフォルダを確認してください。PCMファイルがない場合はエラー19です。
 
@@ -756,7 +758,7 @@ Error line 4, ch A (code 6):
 | 15 | `Macro not found` | 呼び出した番号のマクロ定義がない |
 | 16 | `Invalid macro definition` | マクロ定義の形式・中括弧の問題、または再帰・呼び出しネストの限界 |
 | 17 | `Line/macro exceeds 1023 bytes` | ソース1行全体またはマクロ本体が1023バイトを超過 |
-| 18 | `Output buffer overflow` | 音楽イベントと音色などを収める出力領域の不足 |
+| 18 | `Output buffer overflow` | 音楽イベントと音色などを収める出力領域の不足。混合 DATA が 16,384 バイト以上の場合は `Mix >=16KiB` も表示されます。 |
 | 19 | `PCM file in #pcm tag not found` | `#pcm`タグに書いたPCMファイルがない（名前のない`#pcm`なら`MUCOMPCM.BIN`がない）。コンパイルを開始せず、MUBも作らない。現在のフォルダーとファイル名を確認 |
 | 20 | `K part needs a #pcm tag` | Kチャンネルに音符があるのに`#pcm`タグがない。コンパイルの最後に確認するため行番号なしで出る。ヘッダーに`#pcm`の行を追加 |
 | 21 | `Name not 8.3` | `#pcm`・`#voice`タグのファイル名が8.3形式でない（主名8文字・拡張子3文字を超える、`?`・`*`を含む）。コンパイルを開始せず、MUBも作らない。タグと実際のファイル名を8.3に変更 |

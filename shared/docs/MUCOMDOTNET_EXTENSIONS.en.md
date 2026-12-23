@@ -1,6 +1,6 @@
 # MUCOMSX mucomDotNET extension reference
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [Release notes](RELEASE_NOTES.md)
 
 Each song can use up to 96 distinct FM voices. `@255` in an FM part gives error 1. Recompile scores that combine shuffle `s` with `&`, `^` or braced portamento. For example, `C96 l16 s1 {f8g} d+` lasts 13 and 5 ticks respectively.
 

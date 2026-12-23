@@ -1,6 +1,8 @@
 # MUBPLAY 取扱説明書
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+
+> **v1.6.1** — 一部の曲で PSG のトーンが鳴らなくなるミキサーの初期化処理を修正しました。最初のティックに FM 音色設定とキーオンが集中した際に発音間隔が短くなる現象も軽減しました。
 
 [한국어](MUBPlay.md) · [English](MUBPlayE.md) · [日本語](MUBPlayJ.md)
 
@@ -10,7 +12,7 @@ MSX PSG `MSXD/E/F`、SCC+ `SCCA..E`、OPLL `MSXA/B/C/H/I/J`とリズム`MSXG`は
 
 ## 更新案内
 
-音源チップが見つからない場合も曲は進みます。既存の MUB の音長は変わりません。シャッフル `s` と `&`、`^`、中括弧のポルタメントに関する修正を反映するには、元の MUC を v1.6 で再コンパイルしてください。
+音源チップが見つからない場合も曲は進みます。既存の MUB の音長は変わりません。シャッフル `s` と `&`、`^`、中括弧のポルタメントに関する修正を反映するには、元の MUC を v1.6.1 で再コンパイルしてください。
 
 [変更履歴](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ja.md)
 
@@ -119,18 +121,18 @@ OPNA パートを OPLL や SCC に自動変換する機能はありません。�
 
 まずは`MUBPLAY.COM`と`MUBPLAY.MXR`とMUBファイルを同じディレクトリに置いて実行してみてください。
 
-たとえば次の2つのファイルがあるなら、
+たとえば次の3つのファイルがあるなら、
 
 ```text
 MUBPLAY.COM
 MUBPLAY.MXR
-SIN002.MUB
+SONG.MUB
 ```
 
 DOSでこう入力すればよいだけです。
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 `.COM`は省略できます。曲ファイルは`.MUB`まで書いてください。
@@ -142,13 +144,13 @@ MUBPLAY SIN002.MUB
 `MUBPLAY.COM`を実行できる場所から、曲のパスを指定することもできます。
 
 ```text
-MUBPLAY D:\SIN002.MUB
+MUBPLAY D:\SONG.MUB
 ```
 
 サブディレクトリにある曲なら、このように入力します。
 
 ```text
-MUBPLAY D:\MUSIC\SIN002.MUB
+MUBPLAY D:\MUSIC\SONG.MUB
 ```
 
 ファイル名はDOSで見える名前を使ってください。最初は短い8.3形式の名前と簡単なパスを使うのが楽です。現在のコマンドラインには、空白の入ったパスを引用符で囲んで扱う機能はありません。
@@ -164,11 +166,11 @@ MUBPLAY - MUCOM88 MUB Player for MSX
 Written by ToughkidCST
 
 Loading MUB file (Makoto YM2608)
-Title : THE SHINOBI
-Composer : Yuzo Koshiro
-Author : Yuzo Koshiro
+Title : Sample Song
+Composer : Sample Composer
+Author : Sample Author
 Date : 2018/12/12
-Comment : sin002
+Comment : Demo
 PCM 100% Buffer 100%
 Press any key to stop.
 
@@ -201,11 +203,11 @@ Press any key to stop.
 
 | 入力例 | 動作 |
 | --- | --- |
-| `MUBPLAY SIN002.MUB` | 既定の1回演奏 |
-| `MUBPLAY SIN002.MUB /L1` | 1回演奏 |
-| `MUBPLAY SIN002.MUB /L2` | 2回目の演奏区間までリピート |
-| `MUBPLAY SIN002.MUB /L3` | 3回目の演奏区間までリピート |
-| `MUBPLAY SIN002.MUB /L0` | リピート回数の制限なしで演奏 |
+| `MUBPLAY SONG.MUB` | 既定の1回演奏 |
+| `MUBPLAY SONG.MUB /L1` | 1回演奏 |
+| `MUBPLAY SONG.MUB /L2` | 2回目の演奏区間までリピート |
+| `MUBPLAY SONG.MUB /L3` | 3回目の演奏区間までリピート |
+| `MUBPLAY SONG.MUB /L0` | リピート回数の制限なしで演奏 |
 
 かけっぱなしにしたいときは、次のように実行すればよいでしょう。
 
@@ -409,7 +411,7 @@ ESCで途中終了した映像であれば、そのことも書いてくださ�
 1曲聴く:
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 リピート区間を3回目の演奏まで聴く:
@@ -427,7 +429,7 @@ MUBPLAY GH002.MUB /L0
 D:ドライブの曲を聴く:
 
 ```text
-MUBPLAY D:\BARE75.MUB
+MUBPLAY D:\SONG02.MUB
 ```
 
 Makotoが接続された環境でローディングを点検する:

@@ -1,10 +1,10 @@
 # MUCPlaygroundでFM音色・SCC波形・PCMを編集する
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) · [変更履歴](RELEASE_NOTES.md)
 
 [한국어](MUCPLAYGROUND.md) · [English](MUCPLAYGROUND.en.md)
 
-MucoMSX v1.6 には MSX 用ツールが 5 本あります（MUCEDIT・MUCVIEW・MUCPLAY・MUC2MUB・MUBPLAY）。**MUCPlayground** は PC やタブレットのブラウザーで使えます。以前の MUCVOICE に代わり、インストール不要で FM 音色・SCC 波形・ADPCM バンクを編集できます。
+MucoMSX v1.6.1 には MSX 用ツールが 5 本あります（MUCEDIT・MUCVIEW・MUCPLAY・MUC2MUB・MUBPLAY）。**MUCPlayground** は PC やタブレットのブラウザーで使えます。以前の MUCVOICE に代わり、インストール不要で FM 音色・SCC 波形・ADPCM バンクを編集できます。
 
 | | アドレス |
 |---|---|

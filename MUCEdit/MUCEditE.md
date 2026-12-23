@@ -1,12 +1,14 @@
 # MUCEdit User Guide
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224)
+
+> **v1.6.1** — Use MUCPLAY from the same release for compilation, playback and EXPMUB. For mixed OPNA and MSX extension scores, compilation stops with error 18 before saving if DATA reaches 16,384 bytes. Any existing MUB is preserved.
 
 [한국어](MUCEdit.md) · [English](MUCEditE.md) · [日本語](MUCEditJ.md)
 
 ## Updates
 
-The MUCEDIT executable is unchanged. On MSX2 or later, replace `MUCPLAY.COM` and `MUCPLAY.MXR` together to use the v1.6 fixes when compiling, playing and exporting MUBs.
+The MUCEDIT executable is unchanged. On MSX2 or later, replace `MUCPLAY.COM` and `MUCPLAY.MXR` together to use the v1.6.1 fixes when compiling, playing and exporting MUBs.
 
 [Release notes](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.md)
 
@@ -264,7 +266,7 @@ Saving to an existing name updates the existing file. If you want to keep the or
 
 ### Save as: Ctrl+Shift+S
 
-Saves the current contents under a different filename. For example, saving a distributed `BOS010.MUC` as `BOS010A.MUC` before editing makes it easy to compare against the original.
+Saves the current contents under a different filename. For example, saving `SONG.MUC` as `SONGA.MUC` before editing makes it easy to compare against the original.
 
 After changing to a new name, compile again before playing or exporting. A compile result tied to the previous filename is not treated as the result for the new document.
 

@@ -1,12 +1,12 @@
 # OPL4 · Z80 test player
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Stream formats](../docs/README.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Stream formats](../docs/README.md)
 
-**한국어** 이 폴더는 스트림 MUB로 Z80 부하와 칩 쓰기 타이밍을 확인하는 시험용입니다. v1.6 배포본의 MUBPLAY·MUBScope는 `msPs`를 지원하지 않습니다.
+**한국어** 이 폴더는 스트림 MUB로 Z80 부하와 칩 쓰기 타이밍을 확인하는 시험용입니다. v1.6.1 배포본의 MUBPLAY·MUBScope는 `msPs`를 지원하지 않습니다.
 
-**English** This test player measures Z80 load and chip write timing for stream MUBs. The v1.6 releases of MUBPLAY and MUBScope do not support `msPs`.
+**English** This test player measures Z80 load and chip write timing for stream MUBs. The v1.6.1 releases of MUBPLAY and MUBScope do not support `msPs`.
 
-**日本語** このフォルダーの試験用プレイヤーはストリーム MUB の Z80 負荷とチップへの書き込みタイミングを測定します。v1.6 配布版の MUBPLAY・MUBScope は `msPs` に対応していません。
+**日本語** このフォルダーの試験用プレイヤーはストリーム MUB の Z80 負荷とチップへの書き込みタイミングを測定します。v1.6.1 配布版の MUBPLAY・MUBScope は `msPs` に対応していません。
 
 - [OPL4 player specification](SPEC.TXT) · [Tests](test/)
 - [Original-chip simulator](mucomsx/README.TXT) · [Game BGM design](../docs/MUCOMSX_GAME_BGM_DESIGN.TXT)

@@ -1,12 +1,14 @@
 # MUCEdit 取扱説明書
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+
+> **v1.6.1** — コンパイル・演奏・EXPMUB には同じ版の MUCPLAY を使用してください。OPNA と MSX 拡張パートを併用する曲で内部 DATA が 16,384 バイト以上になると、保存前にエラー 18 で停止します。既存の MUB は保持されます。
 
 [한국어](MUCEdit.md) · [English](MUCEditE.md) · [日本語](MUCEditJ.md)
 
 ## 更新案内
 
-MUCEDIT 本体に変更はありません。MSX2 以上でコンパイル、演奏、MUB 書き出しに v1.6 の修正を反映するには、`MUCPLAY.COM` と `MUCPLAY.MXR` を一緒に更新してください。
+MUCEDIT 本体に変更はありません。MSX2 以上でコンパイル、演奏、MUB 書き出しに v1.6.1 の修正を反映するには、`MUCPLAY.COM` と `MUCPLAY.MXR` を一緒に更新してください。
 
 [変更履歴](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.ja.md)
 
@@ -264,7 +266,7 @@ MUCEdit v0.8 by ToughkidCST  |  SONG.MUC*
 
 ### 別名で保存: Ctrl+Shift+S
 
-現在の内容を別のファイル名で保存します。たとえば配布された`BOS010.MUC`を修正する前に`BOS010A.MUC`として保存しておけば、元と比較しやすくなります。
+現在の内容を別のファイル名で保存します。たとえば`SONG.MUC`を修正する前に`SONGA.MUC`として保存しておけば、元と比較しやすくなります。
 
 別名に変えたあとは、演奏・書き出しの前にもう一度コンパイルしてください。以前のファイル名に結び付いていたコンパイル結果を、新しい文書の結果として扱うことはありません。
 

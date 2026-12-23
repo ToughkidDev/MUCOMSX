@@ -1,8 +1,8 @@
 # SCC/SCC+ SSG extension and PCMInvert
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [Release notes](RELEASE_NOTES.md)
 
-Close all sessions before replacing the five COM files and three MXR files from v1.6. MUC2MUB, MUCPLAY and MUBPLAY each need the matching MXR from the same build.
+Close all sessions before replacing the five COM files and three MXR files from v1.6.1. MUC2MUB, MUCPLAY and MUBPLAY each need the matching MXR from the same build.
 
 `#SSGExtend On` approximates mucomDotNET's virtual SSG waveforms with SCC or SCC+. It does not give a physical YM2608 arbitrary-waveform hardware. Unprefixed D/E/F tones use channels 1–3; noise stays on MAKOTO. MSXD/E/F remain internal PSG parts. FM, rhythm and ADPCM routing are unchanged. Ordinary SCC's shared channel 4/5 waveform is not used by this three-channel path.
 
