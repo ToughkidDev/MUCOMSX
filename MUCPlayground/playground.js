@@ -73,7 +73,7 @@ const T = {
     loopLoopTip: 'Loop: the song plays over and over until you stop it (a song without a loop starts again). Click for Random.',
     loopRandomTip: 'Random: the playlist\'s songs one after another in random order, each once (1+1). A single song plays once. Click for Once.',
     play: '▶ Play', pause: '❚❚ Pause', resume: '▶ Resume', stop: '■ Stop', volume: 'Volume', speed: 'Speed', examples: 'Examples', open: 'Open…',
-    addFiles: 'Add voice / PCM', save: 'Save', saveTip: 'Save the song to your computer as .muc, .mub, .vgm, .mp3 or .wav (Ctrl+S saves the .muc at once)', saveTitle: (n) => `Save “${n}” as`, saveAsMuc: 'The MML text (Shift-JIS), for MUCOM88, MUCOMSX and this page (this song only)', saveAsMub: 'The compiled song with its voices, for MDPlayer and other MUCOM88 players (this song only)', saveAsVgm: 'What the song writes to the chips, for any VGM player (1+1 for a song with a loop, up to 10 minutes)', saveAsMp3: 'The sound, compressed, for any music player (1+1 and a fade-out for a song with a loop, up to 10 minutes)', saveAsWav: 'The sound as it is, 44.1 kHz 16-bit stereo (about 10 MB a minute; this song only)', mp3Title: 'MP3 quality', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: 'Constant bitrate: good quality, about 1.4 MB a minute', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: 'Constant bitrate: the best, about 2.3 MB a minute', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: 'Constant bitrate: smaller, about 0.9 MB a minute', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: 'Variable bitrate, highest quality (about 245 kbps on average)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: 'Variable bitrate, standard (about 190 kbps on average)', audioTitle: (n) => `Making ${n}`, audioStarting: 'Starting the engine…', audioProgress: (time, loop) => `Rendering: ${time}${loop ? ` (loop ${loop})` : ''}`, audioEncoding: (time) => `Finishing the file (${time})…`, audioSaved: (n, mb, time, looped, capped) => `Saved ${n}: ${time}, ${mb} MB${looped ? ' (1+1 with a fade-out)' : ''}${capped ? ', cut at 10 minutes' : ''}.`, audioCancelled: (n) => `${n}: cancelled.`, audioFileFailed: (n) => `${n} could not be made: `, saveScopeTitle: (k) => `Save as ${k}: which songs`, saveScopeOne: 'This song', saveScopeOneD: (n) => `${n}, as it is in the editor`, saveScopeAlbum: (n) => `The whole playlist as one OPL4 album (${n} songs)`, saveScopeAlbumD: 'The #opl4 stream MUBs in one .mua file, each wave several songs load kept once (this page opens it as a playlist, each song the .mub it was)', notOpl4Song: 'not an #opl4 song', albumSaved: (z, n, mb, less) => `Saved ${z}: ${n} songs, ${mb} (${less} less than the .mub files).`, saveScopeAll: (n) => `The whole playlist (${n} songs)`, saveScopeAllD: 'Every song of the playlist with its voice and PCM files, in one ZIP', batchTitle: (k, n) => `Saving ${n} songs as ${k}`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `Putting ${n} files in the ZIP…`, batchSaved: (z, n, mb) => `Saved ${z}: ${n} files, ${mb} MB.`, batchSkipped: (n, list) => `Left out (${n}): ${list}.`, batchNothing: (k) => `No song of the playlist could be saved as ${k}.`, batchUnreadable: 'not readable', batchSongs: (n) => `${n} songs`, nowPlaying: 'Now playing', messages: 'Compiler messages',
+    addFiles: 'Add voice / PCM', save: 'Save', saveTip: 'Save the song to your computer as .muc, .mub, .vgm, .mp3 or .wav (Ctrl+S saves the .muc at once)', saveTitle: (n) => `Save “${n}” as`, saveAsMuc: 'The MML text (Shift-JIS), for MUCOM88, MUCOMSX and this page (this song only)', saveAsMub: 'The compiled song with its voices, for MDPlayer and other MUCOM88 players (this song only)', saveAsVgm: 'What the song writes to the chips, for any VGM player (1+1 for a song with a loop, up to 60 minutes)', saveAsMp3: 'The sound, compressed, for any music player (1+1 and a fade-out for a song with a loop, up to 60 minutes)', saveAsWav: 'The sound as it is, 44.1 kHz 16-bit stereo (about 10 MB a minute; this song only)', mp3Title: 'MP3 quality', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: 'Constant bitrate: good quality, about 1.4 MB a minute', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: 'Constant bitrate: the best, about 2.3 MB a minute', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: 'Constant bitrate: smaller, about 0.9 MB a minute', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: 'Variable bitrate, highest quality (about 245 kbps on average)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: 'Variable bitrate, standard (about 190 kbps on average)', audioTitle: (n) => `Making ${n}`, audioStarting: 'Starting the engine…', audioProgress: (time, loop) => `Rendering: ${time}${loop ? ` (loop ${loop})` : ''}`, audioEncoding: (time) => `Finishing the file (${time})…`, audioSaved: (n, mb, time, looped, capped) => `Saved ${n}: ${time}, ${mb} MB${looped ? ' (1+1 with a fade-out)' : ''}${capped ? ', cut at 60 minutes' : ''}.`, audioCancelled: (n) => `${n}: cancelled.`, audioFileFailed: (n) => `${n} could not be made: `, saveScopeTitle: (k) => `Save as ${k}: which songs`, saveScopeOne: 'This song', saveScopeOneD: (n) => `${n}, as it is in the editor`, saveScopeAlbum: (n) => `The whole playlist as one OPL4 album (${n} songs)`, saveScopeAlbumD: 'The #opl4 stream MUBs in one .mua file, each wave several songs load kept once (this page opens it as a playlist, each song the .mub it was)', notOpl4Song: 'not an #opl4 song', albumSaved: (z, n, mb, less) => `Saved ${z}: ${n} songs, ${mb} (${less} less than the .mub files).`, saveScopeAll: (n) => `The whole playlist (${n} songs)`, saveScopeAllD: 'Every song of the playlist with its voice and PCM files, in one ZIP', batchTitle: (k, n) => `Saving ${n} songs as ${k}`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `Putting ${n} files in the ZIP…`, batchSaved: (z, n, mb) => `Saved ${z}: ${n} files, ${mb} MB.`, batchSkipped: (n, list) => `Left out (${n}): ${list}.`, batchNothing: (k) => `No song of the playlist could be saved as ${k}.`, batchUnreadable: 'not readable', batchSongs: (n) => `${n} songs`, nowPlaying: 'Now playing', messages: 'Compiler messages',
     files: 'Voice / PCM files', filesHint: 'Files named by #voice, #sccvoice, #pcm or #@pcm. Add them with the button, or drop them on the page. FM / SCC / PCM bank show and edit their voices, waves and samples.',
     share: 'Share', shareTip: 'Make a link to this song that opens it ready to play',
     docLink: 'Guide', docLinkTip: 'The user\'s guide: how to use MUCPlayground, the full MML reference and the messages explained (opens in a new tab)',
@@ -275,7 +275,7 @@ const T = {
     loopLoopTip: '반복: 정지할 때까지 곡을 계속 반복합니다(루프가 없는 곡은 처음부터 다시). 누르면 랜덤.',
     loopRandomTip: '랜덤: 플레이리스트의 곡을 무작위 순서로 하나씩, 각각 한 번(1+1) 연주합니다. 곡이 하나뿐이면 한 번만. 누르면 한 번.',
     play: '▶ 재생', pause: '❚❚ 일시정지', resume: '▶ 계속', stop: '■ 정지', volume: '음량', speed: '속도', examples: '예제', open: '열기…',
-    addFiles: '음색 / PCM 추가', save: '저장', saveTip: '곡을 내 컴퓨터에 .muc, .mub, .vgm, .mp3, .wav 중 하나로 저장 (Ctrl+S는 바로 .muc로 저장)', saveTitle: (n) => `“${n}” 저장 형식`, saveAsMuc: 'MML 텍스트(Shift-JIS). MUCOM88, MUCOMSX, 이 페이지에서 엽니다 (지금 곡만)', saveAsMub: '음색을 포함한 컴파일된 곡. MDPlayer 등 MUCOM88 플레이어용 (지금 곡만)', saveAsVgm: '곡이 칩에 쓰는 레지스터 기록. 어떤 VGM 플레이어로도 재생 (루프가 있으면 1+1, 최대 10분)', saveAsMp3: '압축한 소리. 어떤 음악 플레이어로도 재생 (루프가 있으면 1+1 후 페이드아웃, 최대 10분)', saveAsWav: '압축하지 않은 소리, 44.1 kHz 16비트 스테레오 (1분에 약 10 MB, 지금 곡만)', mp3Title: 'MP3 음질', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '고정 비트레이트: 좋은 음질, 1분에 약 1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '고정 비트레이트: 최고 음질, 1분에 약 2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '고정 비트레이트: 작은 파일, 1분에 약 0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '가변 비트레이트, 최고 음질 (평균 약 245 kbps)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '가변 비트레이트, 표준 (평균 약 190 kbps)', audioTitle: (n) => `${n} 만드는 중`, audioStarting: '엔진을 준비하는 중…', audioProgress: (time, loop) => `렌더링: ${time}${loop ? ` (루프 ${loop})` : ''}`, audioEncoding: (time) => `파일 마무리 중 (${time})…`, audioSaved: (n, mb, time, looped, capped) => `${n} 저장: ${time}, ${mb} MB${looped ? ' (1+1 후 페이드아웃)' : ''}${capped ? ', 10분에서 자름' : ''}.`, audioCancelled: (n) => `${n}: 취소했습니다.`, audioFileFailed: (n) => `${n}을(를) 만들지 못했습니다: `, saveScopeTitle: (k) => `${k} 저장: 어떤 곡을`, saveScopeOne: '지금 곡만', saveScopeOneD: (n) => `${n}, 편집기에 있는 그대로`, saveScopeAlbum: (n) => `플레이리스트 전체를 OPL4 앨범 하나로 (${n}곡)`, saveScopeAlbumD: '#opl4 스트림 MUB를 .mua 파일 하나에. 여러 곡이 올리는 같은 웨이브는 한 번만 넣습니다 (이 페이지에서 열면 플레이리스트가 되고, 곡마다 원래의 .mub 그대로)', notOpl4Song: '#opl4 곡이 아님', albumSaved: (z, n, mb, less) => `${z} 저장: ${n}곡, ${mb} (.mub 파일들보다 ${less} 작음).`, saveScopeAll: (n) => `플레이리스트 전체 (${n}곡)`, saveScopeAllD: '플레이리스트의 모든 곡을 각자의 음색·PCM 파일과 함께 변환해 ZIP 하나로', batchTitle: (k, n) => `${n}곡을 ${k}로 저장하는 중`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `파일 ${n}개를 ZIP으로 묶는 중…`, batchSaved: (z, n, mb) => `${z} 저장: 파일 ${n}개, ${mb} MB.`, batchSkipped: (n, list) => `빠진 곡 (${n}): ${list}.`, batchNothing: (k) => `플레이리스트에서 ${k}로 저장할 수 있는 곡이 없습니다.`, batchUnreadable: '읽을 수 없음', batchSongs: (n) => `${n}곡`, nowPlaying: '재생 중', messages: '컴파일 메시지',
+    addFiles: '음색 / PCM 추가', save: '저장', saveTip: '곡을 내 컴퓨터에 .muc, .mub, .vgm, .mp3, .wav 중 하나로 저장 (Ctrl+S는 바로 .muc로 저장)', saveTitle: (n) => `“${n}” 저장 형식`, saveAsMuc: 'MML 텍스트(Shift-JIS). MUCOM88, MUCOMSX, 이 페이지에서 엽니다 (지금 곡만)', saveAsMub: '음색을 포함한 컴파일된 곡. MDPlayer 등 MUCOM88 플레이어용 (지금 곡만)', saveAsVgm: '곡이 칩에 쓰는 레지스터 기록. 어떤 VGM 플레이어로도 재생 (루프가 있으면 1+1, 최대 60분)', saveAsMp3: '압축한 소리. 어떤 음악 플레이어로도 재생 (루프가 있으면 1+1 후 페이드아웃, 최대 60분)', saveAsWav: '압축하지 않은 소리, 44.1 kHz 16비트 스테레오 (1분에 약 10 MB, 지금 곡만)', mp3Title: 'MP3 음질', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '고정 비트레이트: 좋은 음질, 1분에 약 1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '고정 비트레이트: 최고 음질, 1분에 약 2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '고정 비트레이트: 작은 파일, 1분에 약 0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '가변 비트레이트, 최고 음질 (평균 약 245 kbps)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '가변 비트레이트, 표준 (평균 약 190 kbps)', audioTitle: (n) => `${n} 만드는 중`, audioStarting: '엔진을 준비하는 중…', audioProgress: (time, loop) => `렌더링: ${time}${loop ? ` (루프 ${loop})` : ''}`, audioEncoding: (time) => `파일 마무리 중 (${time})…`, audioSaved: (n, mb, time, looped, capped) => `${n} 저장: ${time}, ${mb} MB${looped ? ' (1+1 후 페이드아웃)' : ''}${capped ? ', 60분에서 자름' : ''}.`, audioCancelled: (n) => `${n}: 취소했습니다.`, audioFileFailed: (n) => `${n}을(를) 만들지 못했습니다: `, saveScopeTitle: (k) => `${k} 저장: 어떤 곡을`, saveScopeOne: '지금 곡만', saveScopeOneD: (n) => `${n}, 편집기에 있는 그대로`, saveScopeAlbum: (n) => `플레이리스트 전체를 OPL4 앨범 하나로 (${n}곡)`, saveScopeAlbumD: '#opl4 스트림 MUB를 .mua 파일 하나에. 여러 곡이 올리는 같은 웨이브는 한 번만 넣습니다 (이 페이지에서 열면 플레이리스트가 되고, 곡마다 원래의 .mub 그대로)', notOpl4Song: '#opl4 곡이 아님', albumSaved: (z, n, mb, less) => `${z} 저장: ${n}곡, ${mb} (.mub 파일들보다 ${less} 작음).`, saveScopeAll: (n) => `플레이리스트 전체 (${n}곡)`, saveScopeAllD: '플레이리스트의 모든 곡을 각자의 음색·PCM 파일과 함께 변환해 ZIP 하나로', batchTitle: (k, n) => `${n}곡을 ${k}로 저장하는 중`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `파일 ${n}개를 ZIP으로 묶는 중…`, batchSaved: (z, n, mb) => `${z} 저장: 파일 ${n}개, ${mb} MB.`, batchSkipped: (n, list) => `빠진 곡 (${n}): ${list}.`, batchNothing: (k) => `플레이리스트에서 ${k}로 저장할 수 있는 곡이 없습니다.`, batchUnreadable: '읽을 수 없음', batchSongs: (n) => `${n}곡`, nowPlaying: '재생 중', messages: '컴파일 메시지',
     files: '음색 / PCM 파일', filesHint: '#voice, #sccvoice, #pcm, #@pcm으로 지정한 파일입니다. 버튼으로 추가하거나 페이지에 끌어다 놓으세요. FM / SCC / PCM 뱅크에서 음색·파형·샘플을 보고 편집합니다.',
     share: '공유', shareTip: '이 곡을 바로 재생할 수 있는 링크로 만듭니다',
     docLink: '사용 설명서', docLinkTip: '사용 설명서: MUCPlayground 사용법, MML 문법 레퍼런스 전체, 메시지 설명 (새 탭으로 열림)',
@@ -477,7 +477,7 @@ const T = {
     loopLoopTip: 'ループ: 停止するまで曲を繰り返します（ループのない曲は最初から）。押すとランダム。',
     loopRandomTip: 'ランダム: プレイリストの曲をランダムな順で1曲ずつ、それぞれ1回（1+1）演奏します。1曲だけなら1回。押すと1回。',
     play: '▶ 再生', pause: '❚❚ 一時停止', resume: '▶ 再開', stop: '■ 停止', volume: '音量', speed: '速度', examples: 'サンプル', open: '開く…',
-    addFiles: '音色 / PCMを追加', save: '保存', saveTip: '曲を自分のパソコンに.muc・.mub・.vgm・.mp3・.wavのいずれかで保存（Ctrl+Sはすぐに.mucで保存）', saveTitle: (n) => `「${n}」の保存形式`, saveAsMuc: 'MMLテキスト（Shift-JIS）。MUCOM88・MUCOMSX・このページで開きます（この曲だけ）', saveAsMub: '音色を含むコンパイル済みの曲。MDPlayerなどMUCOM88プレイヤー用（この曲だけ）', saveAsVgm: '曲がチップに書くレジスタの記録。どのVGMプレイヤーでも再生（ループがあれば1+1、最大10分）', saveAsMp3: '圧縮した音。どの音楽プレイヤーでも再生（ループがあれば1+1のあとフェードアウト、最大10分）', saveAsWav: '圧縮しない音、44.1 kHz 16ビットステレオ（1分で約10 MB、この曲だけ）', mp3Title: 'MP3の音質', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '固定ビットレート: 良い音質、1分で約1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '固定ビットレート: 最高音質、1分で約2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '固定ビットレート: 小さいファイル、1分で約0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '可変ビットレート、最高音質（平均約245 kbps）', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '可変ビットレート、標準（平均約190 kbps）', audioTitle: (n) => `${n}を作成中`, audioStarting: 'エンジンを準備中…', audioProgress: (time, loop) => `レンダリング: ${time}${loop ? `（ループ${loop}）` : ''}`, audioEncoding: (time) => `ファイルを仕上げ中（${time}）…`, audioSaved: (n, mb, time, looped, capped) => `${n}を保存: ${time}、${mb} MB${looped ? '（1+1のあとフェードアウト）' : ''}${capped ? '、10分で切りました' : ''}。`, audioCancelled: (n) => `${n}: キャンセルしました。`, audioFileFailed: (n) => `${n}を作成できませんでした: `, saveScopeTitle: (k) => `${k}で保存: どの曲を`, saveScopeOne: 'この曲だけ', saveScopeOneD: (n) => `${n}、エディタにあるとおり`, saveScopeAlbum: (n) => `プレイリスト全体を OPL4 アルバム1つに（${n}曲）`, saveScopeAlbumD: '#opl4ストリームMUBを.muaファイル1つに。複数の曲が読み込む同じウェーブは一度だけ入れます（このページで開くとプレイリストになり、各曲は元の.mubのまま）', notOpl4Song: '#opl4の曲ではありません', albumSaved: (z, n, mb, less) => `${z}を保存: ${n}曲、${mb}（.mubファイルより${less}小さい）。`, saveScopeAll: (n) => `プレイリスト全体（${n}曲）`, saveScopeAllD: 'プレイリストのすべての曲をそれぞれの音色・PCMファイルとともに変換し、ZIP1つに', batchTitle: (k, n) => `${n}曲を${k}で保存中`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `${n}個のファイルをZIPにまとめています…`, batchSaved: (z, n, mb) => `${z}を保存: ${n}ファイル、${mb} MB。`, batchSkipped: (n, list) => `除外した曲（${n}）: ${list}。`, batchNothing: (k) => `プレイリストに${k}で保存できる曲がありません。`, batchUnreadable: '読み込めません', batchSongs: (n) => `${n}曲`, nowPlaying: '再生中', messages: 'コンパイルメッセージ',
+    addFiles: '音色 / PCMを追加', save: '保存', saveTip: '曲を自分のパソコンに.muc・.mub・.vgm・.mp3・.wavのいずれかで保存（Ctrl+Sはすぐに.mucで保存）', saveTitle: (n) => `「${n}」の保存形式`, saveAsMuc: 'MMLテキスト（Shift-JIS）。MUCOM88・MUCOMSX・このページで開きます（この曲だけ）', saveAsMub: '音色を含むコンパイル済みの曲。MDPlayerなどMUCOM88プレイヤー用（この曲だけ）', saveAsVgm: '曲がチップに書くレジスタの記録。どのVGMプレイヤーでも再生（ループがあれば1+1、最大60分）', saveAsMp3: '圧縮した音。どの音楽プレイヤーでも再生（ループがあれば1+1のあとフェードアウト、最大60分）', saveAsWav: '圧縮しない音、44.1 kHz 16ビットステレオ（1分で約10 MB、この曲だけ）', mp3Title: 'MP3の音質', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '固定ビットレート: 良い音質、1分で約1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '固定ビットレート: 最高音質、1分で約2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '固定ビットレート: 小さいファイル、1分で約0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '可変ビットレート、最高音質（平均約245 kbps）', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '可変ビットレート、標準（平均約190 kbps）', audioTitle: (n) => `${n}を作成中`, audioStarting: 'エンジンを準備中…', audioProgress: (time, loop) => `レンダリング: ${time}${loop ? `（ループ${loop}）` : ''}`, audioEncoding: (time) => `ファイルを仕上げ中（${time}）…`, audioSaved: (n, mb, time, looped, capped) => `${n}を保存: ${time}、${mb} MB${looped ? '（1+1のあとフェードアウト）' : ''}${capped ? '、60分で切りました' : ''}。`, audioCancelled: (n) => `${n}: キャンセルしました。`, audioFileFailed: (n) => `${n}を作成できませんでした: `, saveScopeTitle: (k) => `${k}で保存: どの曲を`, saveScopeOne: 'この曲だけ', saveScopeOneD: (n) => `${n}、エディタにあるとおり`, saveScopeAlbum: (n) => `プレイリスト全体を OPL4 アルバム1つに（${n}曲）`, saveScopeAlbumD: '#opl4ストリームMUBを.muaファイル1つに。複数の曲が読み込む同じウェーブは一度だけ入れます（このページで開くとプレイリストになり、各曲は元の.mubのまま）', notOpl4Song: '#opl4の曲ではありません', albumSaved: (z, n, mb, less) => `${z}を保存: ${n}曲、${mb}（.mubファイルより${less}小さい）。`, saveScopeAll: (n) => `プレイリスト全体（${n}曲）`, saveScopeAllD: 'プレイリストのすべての曲をそれぞれの音色・PCMファイルとともに変換し、ZIP1つに', batchTitle: (k, n) => `${n}曲を${k}で保存中`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `${n}個のファイルをZIPにまとめています…`, batchSaved: (z, n, mb) => `${z}を保存: ${n}ファイル、${mb} MB。`, batchSkipped: (n, list) => `除外した曲（${n}）: ${list}。`, batchNothing: (k) => `プレイリストに${k}で保存できる曲がありません。`, batchUnreadable: '読み込めません', batchSongs: (n) => `${n}曲`, nowPlaying: '再生中', messages: 'コンパイルメッセージ',
     files: '音色 / PCMファイル', filesHint: '#voice・#sccvoice・#pcm・#@pcmで指定したファイルです。ボタンで追加するか、ページにドロップしてください。FM / SCC / PCMバンクで音色・波形・サンプルを表示・編集します。',
     share: '共有', shareTip: 'この曲をすぐ再生できるリンクにします',
     docLink: 'ガイド', docLinkTip: 'ユーザーガイド: MUCPlaygroundの使い方、MML文法リファレンス全体、メッセージの説明（新しいタブで開きます）',
@@ -688,7 +688,9 @@ const store = {
 };
 
 // ?lang=ko|en|ja (a link from the user's guide) wins, and is kept as the setting.
-const urlLang = new URLSearchParams(location.search).get('lang');
+const pageParams = new URLSearchParams(location.search);
+const mucomHeadroom = pageParams.get('mucomHeadroom') === '1';
+const urlLang = pageParams.get('lang');
 if (['en', 'ko', 'ja'].includes(urlLang)) store.set(STORE_LANG, urlLang);
 let lang = store.get(STORE_LANG)
   || ((navigator.language || '').startsWith('ko') ? 'ko' : (navigator.language || '').startsWith('ja') ? 'ja' : 'en');
@@ -706,7 +708,7 @@ function decodeText(buffer) {
 }
 
 function download(name, bytes, type) {
-  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
@@ -2119,12 +2121,11 @@ const STORE_SAVE_SCOPE = 'mucplayground.saveScope';
 // ---------- the song as audio: .mp3 / .wav ----------
 // A third engine worker renders the song in the editor (with its files, the chip levels and
 // the channel faders of the channel view, at speed 100%) as fast as it goes: to its end, or
-// 1+1 with the 3-second fade for a song with a loop, at most 10 minutes. audio-encoder.js
+// 1+1 with the 3-second fade for a song with a loop, at most 60 minutes. audio-encoder.js
 // makes the file from the pieces (an MP3 with LAME, at the quality asked; a WAV as it is).
 // The song playing is not stopped. Both workers go when the file is made or cancelled.
 const STORE_MP3 = 'mucplayground.mp3Quality';
 const MP3_QUALITIES = { cbr192: { bitrate: 192 }, cbr320: { bitrate: 320 }, cbr128: { bitrate: 128 }, vbr0: { vbr: 0 }, vbr2: { vbr: 2 } };
-const AUDIO_MAX_SECONDS = 600;
 let audioJob = null;
 async function askMp3Quality() {
   const last = MP3_QUALITIES[store.get(STORE_MP3)] ? store.get(STORE_MP3) : 'cbr192';
@@ -2151,7 +2152,7 @@ class SaveJob {
     const key = vgm ? 'vgm' : 'muc';
     if (!this.workers[key]) {
       const w = this.workers[key] = new Worker(vgm ? 'engine-worker.js?engine=vgm' : 'engine-worker.js', { type: 'module' });
-      w.postMessage({ type: 'boot', language: 'en' });
+      w.postMessage({ type: 'boot', language: 'en', mucomHeadroom: !vgm && mucomHeadroom });
       if (!vgm) for (const [k, vol] of channelView.volumes) {
         if (!vol) continue;
         const [chip, id, ch] = k.split(':');
@@ -2190,14 +2191,14 @@ async function renderAudio(job, src, kind, quality, title, composer, onProgress)
     enc.postMessage({ type: 'pcm', data: m.data }, [m.data]);
     onProgress?.(m);
   });
-  w.postMessage(src.text != null ? { type: 'renderSong', id, text: src.text, maxSeconds: AUDIO_MAX_SECONDS }
-    : { type: 'renderFile', id, data: new Uint8Array(src.data).slice().buffer, maxSeconds: AUDIO_MAX_SECONDS });
+  w.postMessage(src.text != null ? { type: 'renderSong', id, text: src.text }
+    : { type: 'renderFile', id, data: new Uint8Array(src.data).slice().buffer });
   const done = await job.race(rendered);
   enc.postMessage({ type: 'end' });
   // An error is not a finished file, however much was rendered before it.
   if (done.error) { await job.race(file).catch(() => {}); throw new Error(done.error === 'opl4RomMissing' ? t('opl4RomFailed') : done.error); }
   const f = await job.race(file);
-  return { data: new Uint8Array(f.data), bytes: f.bytes, seconds: done.seconds, loops: done.loops, capped: done.capped };
+  return { data: f.data instanceof Blob ? f.data : new Uint8Array(f.data), bytes: f.bytes, seconds: done.seconds, loops: done.loops, capped: done.capped };
 }
 // A MUC as a .mub / .vgm, compiled with its own files (not the editor's).
 async function exportText(job, src, kind) {
@@ -2219,7 +2220,7 @@ async function exportMubVgm(job, data) {
 }
 
 // The song in the editor as .mp3 / .wav: with its files, the chip levels and the faders, speed 100%,
-// to its end or 1+1 with the 3-second fade for a song with a loop, at most 10 minutes; beside the
+// to its end or 1+1 with the 3-second fade for a song with a loop, at most 60 minutes; beside the
 // song playing, which is not stopped.
 async function saveAudio(kind) {
   if (!engineReady) { setStatus(t('loading')); return; }
@@ -2749,6 +2750,7 @@ function onEngineMessage(m, source) {
       updateLinePlay();
       updatePause();
       loopCount = 0;
+      loopMarks.length = 0;
       traceSession = m.session;
       traceMsx = !!m.info.msx;
       trkPlay.clear();
@@ -2767,7 +2769,9 @@ function onEngineMessage(m, source) {
       startChannelView(m, source);
       break;
     case 'loop':
-      if (source === active) loopCount = m.loop;
+      // The engine renders ahead. Advance the displayed count only once the
+      // audio worklet has played this block in the same playback session.
+      if (source === active && m.session === traceSession) loopMarks.push(m);
       break;
     case 'checked':
       // Only the newest check counts; an older one describes text that has since changed.
@@ -2815,12 +2819,13 @@ function onEngineMessage(m, source) {
   }
 }
 worker.onerror = (e) => { if (engineReady) setStatus(t('loadFailed') + (e.message || 'worker error'), true); else failEngine(e.message || 'worker error'); };
-worker.postMessage({ type: 'boot', language: lang === 'ja' ? 'ja' : 'en' });
+worker.postMessage({ type: 'boot', language: lang === 'ja' ? 'ja' : 'en', mucomHeadroom });
 
 // ---------- audio ----------
 let ctx = null, node = null, gain = null, analyser = null;
 let mixAnalyser = null, mixData = null;   // the output for the scope's mix wave (about 186 ms)
 let playing = false, paused = false, loopCount = 0, underruns = 0;
+const loopMarks = [];
 
 // iPhone / iPad: Web Audio is silenced by the ringer switch (or iPad's silent mode) unless
 // the page declares it plays media, and sound may only start inside a tap. unlockAudio runs
@@ -2878,7 +2883,7 @@ async function setUpAudio() {
 }
 
 function onAudioMessage(m, source) {
-  if (source !== active) return;
+  if (source !== active || m.session !== traceSession) return;
   {
     if (m.type === 'progress') {
       clockFrames = m.frames;
@@ -2903,6 +2908,7 @@ function onAudioMessage(m, source) {
 }
 
 function showClock(frames) {
+  while (loopMarks.length && loopMarks[0].at <= frames) loopCount = loopMarks.shift().loop;
   const s = frames / SAMPLE_RATE;
   const text = `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
   clockEl.textContent = loopCount > 0 ? `${text} · ${t('loop', loopCount)}` : text;
@@ -3081,6 +3087,10 @@ function halt() {
   if (vgmWorker && vgmReady) vgmWorker.postMessage({ type: 'stop' });
   if (!engineReady) return;
   worker.postMessage({ type: 'stop' });
+  traceSession = -1;
+  loopMarks.length = 0;
+  loopCount = 0;
+  showClock(0);
   if (playing) setStatus(t('stopped'));
   playing = false;
   playingRows = null;

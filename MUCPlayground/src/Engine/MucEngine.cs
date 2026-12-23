@@ -24,10 +24,6 @@ public sealed class CompileResult
     // MUCOMSX native MSX songs (an msPb container) it is rebuilt by MsxTrace when asked
     // for, and null when the positions could not be recovered.
     internal MmlDatum[] Data;
-    // What plays, when it is not Mub byte for byte: the compiler's own MUB in the mode
-    // MucoMSX chose, whose bytes Data traces (Mub is that song in MucoMSX's layout, for
-    // saving and exporting).
-    internal byte[] PlayMub;
     public List<CompileMessage> Errors = new();
     public List<CompileMessage> Warnings = new();
     public bool Ok => Mub != null && Errors.Count == 0;
@@ -152,7 +148,11 @@ public static class MucEngine
             {
                 result.Mub = NativeMucCompiler.Compile(source, openFile, "song.muc");
                 if (result.Mub == null) result.Errors.Add(new(-1, -1, "MUCOMSX native MSX compilation failed."));
-                else if (traceMsx && !MsxMubProfile.Parse(result.Mub).IsPacked) result.Data = MsxTrace.Build(source, result.Mub, openFile);
+                else
+                {
+                    if (traceMsx && !MsxMubProfile.Parse(result.Mub).IsPacked)
+                        result.Data = MsxTrace.Build(source, result.Mub, openFile);
+                }
                 return result;
             }
 
@@ -196,7 +196,6 @@ public static class MucEngine
             int[] tempo = { -1 };
             MmlDatum[] compiled = classic ? mucomDotNET.Compiler.Muc88.CaptureTempo(tempo, Run)
                 : mucomDotNET.Compiler.Muc88.CompileMucoMsxExtended(Run, tempo);
-            if (compiled != null && tempo[0] < 0) SetDefaultTempo(compiled);
             if (mub == null && result.Errors.Count == 0)
                 result.Errors.Add(string.IsNullOrEmpty(modeError) ? new(-1, -1, "MUCOM88 compilation failed.") : Refusal(modeError));
             if (result.Errors.Count == 0)
@@ -204,8 +203,8 @@ public static class MucEngine
                 result.Mub = mub;
                 if (compiled != null)
                 {
-                    result.PlayMub = compiled.Select(d => d == null ? (byte)0 : (byte)d.dat).ToArray();
                     result.Data = compiled.Select(d => d ?? new MmlDatum(0)).ToArray();
+                    OpnaLayout.AlignTrace(result);
                 }
             }
         }
@@ -265,17 +264,6 @@ public static class MucEngine
             message += ": " + reason.Replace('\n', ' ');
         }
         return new(row, row > 0 ? 1 : -1, message, "MSX" + m.Groups[2].Value);
-    }
-
-    // The tempo byte of a MUB8's DATA block (DATA + 5), as MucoMsxMubWriter sets it for a
-    // score without t/T.
-    static void SetDefaultTempo(MmlDatum[] mub)
-    {
-        if (mub.Length < 0x50 || mub[0]?.dat != 'M' || mub[1]?.dat != 'U' || mub[3]?.dat != '8') return;
-        int offset = 0;
-        for (int i = 0; i < 4; i++) offset |= (mub[4 + i]?.dat ?? 0) << (8 * i);
-        int at = offset + 5;
-        if (at < mub.Length) mub[at] = new MmlDatum(MucoMsxMubWriter.DefaultTempo);
     }
 
     internal static byte[] NormalizeTrackDeclarationIndentation(byte[] source)
@@ -373,7 +361,7 @@ public sealed class MucPlayer
     // tags a packed MUB does not carry (#opl4bits).
     public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false, byte[] source = null)
     {
-        byte[] mub = compiled.PlayMub ?? compiled.Mub;
+        byte[] mub = compiled.Mub;
         if (!Start(mub, openFile, trace ? compiled.Data : null)) return false;
         return !opl4 || StartOpl4(mub, openFile, source);
     }
@@ -492,6 +480,7 @@ public sealed class MucPlayer
                 MDSound.K051649 scc = sccChip = new();
                 chips.Add(new() { type = MDSound.MDSound.enmInstrumentType.K051649, ID = 0, Instrument = scc,
                     Update = scc.Update, Start = scc.Start, Stop = scc.Stop, Reset = scc.Reset,
+                    Option = new object[] { "mucom-exact-clock" },
                     SamplingRate = MucEngine.SampleRate, Volume = 0, Clock = 1_789_773 });
                 names.Add(msx.UsesSccPlus ? "SCC+" : "SCC");
             }
@@ -703,8 +692,10 @@ public sealed class MucPlayer
                 Trace.Add((int)frame); Trace.Add(-1); Trace.Add((int)Math.Min(int.MaxValue, packedTicks - 1)); Trace.Add(0); Trace.Add(0);
             }
             if (ScopeOn && vgm == null) scope?.Capture(frame);
-            frame++;
+            // The terminal key-offs belong to the sample that ended the sequence.
+            // NativeMucomSession also emits its mute writes before advancing the output clock.
             if (Status < 1) { opl4?.Silence(); Silence(); Stopped = true; }
+            frame++;
         }
         catch (Exception e)
         {
@@ -896,8 +887,10 @@ public sealed class MucPlayer
         {
             p.OneFrame();
             int loop = p.LoopCount;
-            if (loop >= 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
             if (loop >= 2) break;
+            // A surviving tempo track can already have repeated many times
+            // when the last musical part ends. It has no second pass to mark.
+            if (loop == 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
         }
         error = p.Error;
         return p.vgm.Finish(p.frame, p.Title, p.Composer);

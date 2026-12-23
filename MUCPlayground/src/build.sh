@@ -11,6 +11,8 @@ set -euo pipefail
 MDP4MAC_REPO=https://github.com/ToughkidDev/MDPlayer4Mac.git
 MDP4MAC_COMMIT=7a13fcb713f2d0470fa33312d9cae0338842e7f8   # v0.3.8 + the OPL4 12-bit nibble order + ^ after a rest as MUC2MUB
 
+MUC_CORE_COMMIT=6267eb3e545f10f7914378d0f54cd42ae323cd03   # v0.3.9, MucoMSX v1.6 compiler
+
 here="$(cd "$(dirname "$0")" && pwd)"
 playground="$(dirname "$here")"
 mdp="${MDP4MAC_DIR:-$playground/.mdplayer4mac}"
@@ -31,13 +33,27 @@ trap 'rm -rf "$out"' EXIT
 publish() {
   # A stale incremental build can leave the trimmed assemblies inconsistent, so start clean.
   rm -rf "$here"/*/obj "$here"/*/bin
-  dotnet publish "$here/$1" -c Release -p:Mdp4MacDir="$mdp" -o "$out/$2"
+  dotnet publish "$here/$1" -c Release -p:Mdp4MacDir="${3:-$mdp}" -o "$out/$2"
   rm -rf "$playground/$2"
   mkdir -p "$playground/$2"
   (cd "$out/$2/wwwroot/_framework" && find . -type f ! -name '*.gz' ! -name '*.br' ! -name '*.pdb' -exec cp --parents {} "$playground/$2/" \;)
 }
 
-publish Web/MucPlaygroundWeb.csproj engine          # MUC editor, MUB playback, exports
+# The VGM engine keeps its original dependency. Apply MUC changes to
+# a private snapshot so the dependency checkout stays intact.
+if ! git -C "$mdp" cat-file -e "$MUC_CORE_COMMIT^{commit}" 2>/dev/null; then
+  git -C "$mdp" fetch --quiet origin "$MUC_CORE_COMMIT"
+fi
+muc_core="$out/muc-core"
+mkdir -p "$muc_core/macos/ThirdParty"
+git -C "$mdp" archive "$MUC_CORE_COMMIT" macos/MDSound macos/MDPlayerUI/Assets/Rhythm \
+  macos/MucomCompiler macos/MucomDriver macos/MucoNative | tar -x -C "$muc_core"
+# Both pinned commits use the same mucomDotNET submodule.
+test "$(git -C "$mdp/macos/ThirdParty/mucomDotNET" rev-parse HEAD)" = \
+     "$(git -C "$mdp" rev-parse "$MUC_CORE_COMMIT:macos/ThirdParty/mucomDotNET")"
+ln -s "$(cd "$mdp/macos/ThirdParty/mucomDotNET" && pwd)" "$muc_core/macos/ThirdParty/mucomDotNET"
+(cd "$muc_core" && git apply "$here/mucomsx-v16.patch")
+publish Web/MucPlaygroundWeb.csproj engine "$muc_core"
 publish VgmWeb/VgmPlaygroundWeb.csproj engine-vgm   # VGM/VGZ playback, loaded on first use
 
 python3 "$here/make_samples.py" "$playground/../Samples/Muc" "$playground/samples.json"

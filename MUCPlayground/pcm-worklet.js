@@ -30,7 +30,7 @@ class PcmPlayer extends AudioWorkletProcessor {
   receive(m) {
     if (m.type === 'reset') {
       this.reset(m.session);
-      this.port.postMessage({ type: 'progress', frames: 0, underruns: 0, playing: false });
+      this.port.postMessage({ type: 'progress', session: this.session, frames: 0, underruns: 0, playing: false });
     } else if (m.type === 'pcm') {
       this.queue.push(m.data);
       this.buffered += m.data.length >> 1;
@@ -67,10 +67,10 @@ class PcmPlayer extends AudioWorkletProcessor {
     if (this.started && this.played - this.reported >= 2048) {
       this.reported = this.played;
       if (this.engine) this.engine.postMessage({ type: 'played', frames: this.played, session: this.session });
-      this.port.postMessage({ type: 'progress', frames: this.played, at: currentTime + n / sampleRate, underruns: this.underruns, playing: true });
+      this.port.postMessage({ type: 'progress', session: this.session, frames: this.played, at: currentTime + n / sampleRate, underruns: this.underruns, playing: true });
     }
     if (this.ending && this.started && this.buffered <= 0) {
-      this.port.postMessage({ type: 'ended', frames: this.played });
+      this.port.postMessage({ type: 'ended', session: this.session, frames: this.played });
       this.ending = false;
       this.started = false;
     }

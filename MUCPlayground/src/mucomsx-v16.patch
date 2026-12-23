@@ -1,0 +1,510 @@
+diff --git a/macos/MDSound/k051649.cs b/macos/MDSound/k051649.cs
+index 2d810dd..d3f30b9 100644
+--- a/macos/MDSound/k051649.cs
++++ b/macos/MDSound/k051649.cs
+@@ -33,5 +33,6 @@ namespace MDSound
+             }
+
+-            UInt32 sampRate = (UInt32)device_start_k051649(ChipID, (Int32)clock);
++            bool exactClock = Option is { Length: > 0 } && Option[0] is "mucom-exact-clock";
++            UInt32 sampRate = (UInt32)device_start_k051649(ChipID, (Int32)clock, exactClock);
+             //int flags = 1;
+             //if (Option != null && Option.Length > 0) flags = (int)(byte)Option[0];
+@@ -94,4 +95,5 @@ namespace MDSound
+         {
+             public UInt64 counter;
++            internal long clockRemainder;
+             public Int32 frequency;
+             public Int32 volume;
+@@ -104,4 +106,5 @@ namespace MDSound
+         {
+             public k051649_sound_channel[] channel_list = new k051649_sound_channel[5];
++            internal bool exactClock;
+
+             /* global sound parameters */
+@@ -191,5 +194,7 @@ namespace MDSound
+                     /* Amuse source:  Cab suggests this method gives greater resolution */
+                     /* Sean Young 20010417: the formula is really: f = clock/(16*(f+1))*/
+-                    Int32 step = (Int32)(((Int64)info.mclock * (1 << FREQ_BITS)) / (float)((voice[j].frequency + 1) * 16 * (info.rate / 32)) + 0.5);
++                    Int32 step = info.exactClock ? 0 :
++                        (Int32)(((Int64)info.mclock * (1 << FREQ_BITS)) / (float)((voice[j].frequency + 1) * 16 * (info.rate / 32)) + 0.5);
++                    long divisor = (long)(voice[j].frequency + 1) * info.rate;
+
+                     mix = info.mixer_buffer;
+@@ -201,4 +206,13 @@ namespace MDSound
+                         Int32 offs;
+
++                        if (info.exactClock)
++                        {
++                            // 32 wave positions per cycle. Keep the remainder of
++                            // 2 * clock / (rate * (period + 1)) in 16.16 units,
++                            // so neither the sample rate nor the step is rounded.
++                            long phase = voice[j].clockRemainder + ((long)info.mclock << (FREQ_BITS + 1));
++                            step = (int)(phase / divisor);
++                            voice[j].clockRemainder = phase - (long)step * divisor;
++                        }
+                         c += step;
+                         offs = (c >> FREQ_BITS) & 0x1f;
+@@ -222,5 +236,5 @@ namespace MDSound
+
+         //static DEVICE_START( k051649 )
+-        private Int32 device_start_k051649(byte ChipID, Int32 clock)
++        private Int32 device_start_k051649(byte ChipID, Int32 clock, bool exactClock = false)
+         {
+             //k051649_state *info = get_safe_token(device);
+@@ -238,4 +252,5 @@ namespace MDSound
+             info.mclock = clock & 0x7FFFFFFF;
+             info.rate = info.mclock / 16;
++            info.exactClock = exactClock;
+
+             /* allocate a buffer to mix into - 1 second's worth should be more than enough */
+@@ -248,5 +263,8 @@ namespace MDSound
+
+             for (CurChn = 0; CurChn < 5; CurChn++)
++            {
+                 info.channel_list[CurChn].Muted = 0x00;
++                info.channel_list[CurChn].clockRemainder = 0;
++            }
+
+             return info.rate;
+@@ -277,4 +295,5 @@ namespace MDSound
+                 voice[i].volume = 0;
+                 voice[i].counter = 0;
++                voice[i].clockRemainder = 0;
+                 voice[i].key = 0;
+             }
+@@ -435,4 +454,5 @@ namespace MDSound
+                 chn.frequency = (chn.frequency & 0xF00) | (data << 0);
+             chn.counter &= 0xFFFF0000; // Valley Bell: Behaviour according to openMSX
++            chn.clockRemainder = 0;
+         }
+
+diff --git a/macos/MucoNative/NativeMucomSession.cs b/macos/MucoNative/NativeMucomSession.cs
+index 8595f18..441f007 100644
+--- a/macos/MucoNative/NativeMucomSession.cs
++++ b/macos/MucoNative/NativeMucomSession.cs
+@@ -24,5 +24,16 @@ public sealed class NativeMucomSession : IDisposable
+     public long Samples { get; private set; }
+     public int Status => disposed ? 0 : packed!=null ? (packed.Ended && (!Profile.HasOpnaSequence || Sequencer.GetStatus()<1)?0:1) : Sequencer.GetStatus();
+-    public long LoopCounter => packed!=null ? (Profile.HasOpnaSequence && Sequencer.GetStatus()>0?Math.Min(packed.LoopCounter,Math.Max(0,Sequencer.GetNowLoopCounter())):packed.LoopCounter) : Math.Max(0, Sequencer.GetNowLoopCounter());
++    public long LoopCounter
++    {
++        get
++        {
++            // An ended one-shot route no longer participates in the MSX
++            // pass count. A still-playing one-shot must hold the count at 0.
++            if (packed == null) return Math.Max(0, Sequencer.GetNowLoopCounter());
++            if (!Profile.HasOpnaSequence || Sequencer.GetStatus() < 1) return packed.LoopCounter;
++            long opna = Math.Max(0, Sequencer.GetNowLoopCounter());
++            return packed.Ended ? opna : Math.Min(opna, packed.LoopCounter);
++        }
++    }
+     // The compatibility driver is managed C#. It is not an MSX CPU host.
+     // Kept internal for the existing reference-trace harness during migration.
+@@ -58,14 +69,21 @@ public sealed class NativeMucomSession : IDisposable
+             Sequencer.ConfigureMsx(Profile.IsPacked?(byte)0:Profile.Capabilities,mapper.Upload,Profile.RawFlags.HasValue || Profile.IsPacked,mapper.WriteSccNative);
+             if(Profile.IsPacked)
+-            {
+-                packedThreshold=mucomDotNET.Driver.MsxRawTimer.TickSamples(Profile.PackedTimer);
+-                packed=new PackedMusicPlayer(Profile.Packed,write,b=>{packedThreshold=mucomDotNET.Driver.MsxRawTimer.TickSamples(b);if(Profile.HasOpnaSequence)Sequencer.SetMsxTimerB(b);});
+-            }
++                packed=new PackedMusicPlayer(Profile.Packed,write,SetPackedTimer);
+             else mapper.Start(Profile.NativeGroup,Profile.SccSsg,Profile.RawFlags,Profile.DedicatedScc);
+             Sequencer.MusicSTART(0);
++            // MusicSTART initializes the OPNA clock to t200. Restore the
++            // tempo from the retired typed page before either score starts.
++            // An explicit tempo on the first or any later tick still wins.
++            if (Profile.IsPacked) SetPackedTimer(Profile.PackedTimer);
+         }
+         catch { Silence(); disposed=true; throw; }
+     }
+
++    private void SetPackedTimer(int value)
++    {
++        packedThreshold = mucomDotNET.Driver.MsxRawTimer.TickSamples(value);
++        if (Profile.HasOpnaSequence) Sequencer.SetMsxTimerB(value);
++    }
++
+     private void Emit(NativeChip chip, int port, int address, int value)
+         => write(new(chip,port,address,value));
+diff --git a/macos/MucoNative/PackedCycleTracker.cs b/macos/MucoNative/PackedCycleTracker.cs
+index 912cde4..07fca4c 100644
+--- a/macos/MucoNative/PackedCycleTracker.cs
++++ b/macos/MucoNative/PackedCycleTracker.cs
+@@ -1,51 +1,55 @@
+-using System.Security.Cryptography;
+-using System.Text;
+-
+ namespace MDPlayer.MucoNative;
+
+ internal sealed partial class PackedMusicPlayer
+ {
+-    // A backward phrase jump also occurs during introductions. Count a song
+-    // loop only after the complete deterministic musical state repeats.
+-    private readonly Dictionary<string,long> cycleStates=new();
+-    private readonly MemoryStream cycleBuffer=new();
+-    private long cycleStart=-1,cycleLength;
+-    private long MusicalLoops=>cycleLength==0?0:Math.Max(0,(Ticks-cycleStart)/cycleLength);
+-    private void TrackCycle()
++    // MucoMSX v1.6 native_loop.asm counts route closures, not repeats of the
++    // synthesizer state. A sustained note, effect phase or volume table can
++    // outlive the score's loop. A call or finite repeat is not a closure.
++    private long musicalLoops;
++
++    private void TrackJump(Channel channel, int opcode, int target)
+     {
+-        if(Ended||cycleLength!=0||cycleStates.Count>=65536)return;
+-        cycleBuffer.SetLength(0);using var w=new BinaryWriter(cycleBuffer,Encoding.ASCII,true);
+-        void Voice(Channel c)
+-        {
+-            w.Write(c.Pc);w.Write(c.Remaining);w.Write(c.PatternPc);w.Write(c.PatternRemaining);w.Write(c.Mark);w.Write(c.LastReturn);w.Write(c.Standard);w.Write(c.W);w.Write(c.M);w.Write(c.U);
+-            w.Write(c.Returns.Count);foreach(int value in c.Returns)w.Write(value);
+-        }
+-        foreach(var c in channels)
++        if (channel.Auxiliary || target == opcode + 3) return;
++
++        // Before the first branch the stretch starts at the nearest route
++        // header below the opcode. PN and OPLL use separate address windows.
++        if (channel.StretchStart < 0)
+         {
+-            Voice(c);
+-            if(programs.TryGetValue(c,out var s))
+-            {
+-                w.Write(true);w.Write(s.Kt);w.Write(s.KtStart);w.Write(s.Latched);w.Write(s.LatchedStart);w.Write(s.Im);w.Write(s.ImStart);w.Write(s.LastPitch);w.Write(s.Root);w.Write(s.Pattern);w.Write(s.Wait);w.Write(s.Held);w.Write(s.Active);w.Write(s.Cancelled);w.Write(s.Valid);w.Write(s.Sound);if(s.Aux!=null){w.Write(true);Voice(s.Aux);}else w.Write(false);
+-            }
+-            else w.Write(false);
+-            foreach(var dictionary in new[]{levels,pitches})
++            int first = channel.Index < 8 ? 0 : 8;
++            int end = first == 0 ? 8 : score.Routes.Length;
++            for (int i = first; i < end; i++)
+             {
+-                if(dictionary.TryGetValue(c,out var t))
+-                {
+-                    w.Write(true);w.Write(t.Root);w.Write(t.Pc);w.Write(t.Wait);w.Write(t.Interval);w.Write(t.RepeatA);w.Write(t.RepeatB);w.Write(t.Extra);w.Write(t.Last);w.Write(t.Multiplier);w.Write(t.Delay);w.Write(t.Policy);w.Write(t.Active);w.Write(t.Calls.Count);foreach(int value in t.Calls)w.Write(value);
+-                }
+-                else w.Write(false);
++                int route = score.Routes[i];
++                if (route <= opcode && route > channel.StretchStart)
++                    channel.StretchStart = route;
+             }
+-            w.Write(wavePhases.GetValueOrDefault(c));
+-            if(phaseWaves.TryGetValue(c,out var phases)){w.Write(true);foreach(int value in phases)w.Write(value);}else w.Write(false);
+-            if(olEnvelopes.TryGetValue(c.Index,out var envelope)){w.Write(true);Voice(envelope);}else w.Write(false);
+         }
+-        foreach(int value in new[]{mixer,noisePrimary,noiseSecondary,noisePolicy,envelopeShape,envelopeLow,envelopeHigh,psgPending,wavePolicy,waveGateSample,waveFlags,waveShift,waveRate,waveCount,wavePhase,waveOwner,waveA,waveB,fadeProfile,fadeInterval,fadeStep,fadeTarget,fadeCurrent,fadeCounter})w.Write(value);
+-        w.Write(generated);w.Write(psg);foreach(int value in sccCache.Concat(fadeOpllRaw).Concat(fadeOpllPhysical))w.Write(value);foreach(bool value in fadeOpllWritten)w.Write(value);w.Write(bassPending);w.Write(pendingFade!=null);if(pendingFade!=null)foreach(int value in pendingFade)w.Write(value);
+-        foreach(int value in olLow.Concat(olHigh).Concat(olVolume).Concat(olDrumVolumes))w.Write(value);
+-        foreach(var entry in olPatches.OrderBy(x=>x.Key)){w.Write(entry.Key);w.Write(entry.Value);}w.Flush();
+-        string key=Convert.ToHexString(SHA256.HashData(cycleBuffer.GetBuffer().AsSpan(0,(int)cycleBuffer.Length)));
+-        if(cycleStates.TryGetValue(key,out long previous)){cycleStart=previous;cycleLength=Ticks-previous;cycleStates.Clear();}
+-        else cycleStates[key]=Ticks;
++        if (channel.StretchStart >= 0 && target >= channel.StretchStart && target <= opcode)
++        {
++            channel.Loops++;
++            return;
++        }
++
++        // A transfer to another phrase can be the introduction. Returning
++        // to this same jump proves that the first two passes have completed.
++        channel.StretchStart = target;
++        if (channel.LastJump == opcode)
++            channel.Loops += channel.Loops == 0 ? 2 : 1;
++        channel.LastJump = opcode;
++    }
++
++    private void TrackCycle()
++    {
++        // NL_Tick checks after all routes have advanced, including one-shot
++        // tails. Report the passes common to all live parts without stopping
++        // unlimited playback or waiting for the LCM of independent lengths.
++        long count = long.MaxValue;
++        foreach (var channel in channels)
++        {
++            if (!channel.Active) continue;
++            if (channel.Loops == 0) return;
++            count = Math.Min(count, channel.Loops);
++        }
++        if (count != long.MaxValue) musicalLoops = count;
+     }
+ }
+diff --git a/macos/MucoNative/PackedMusicPlayer.cs b/macos/MucoNative/PackedMusicPlayer.cs
+index ee8ce44..73c7ff4 100644
+--- a/macos/MucoNative/PackedMusicPlayer.cs
++++ b/macos/MucoNative/PackedMusicPlayer.cs
+@@ -17,4 +17,5 @@ internal sealed partial class PackedMusicPlayer
+         internal byte PreEnvelopeFlags;
+         internal long Loops;
++        internal int StretchStart=-1,LastJump=-1;
+         internal Channel(int index,int pc){Index=index;Pc=pc;W[0]=1;W[4]=1;}
+         internal int Word(int at)=>W[at]|(W[at+1]<<8);
+@@ -36,10 +37,22 @@ internal sealed partial class PackedMusicPlayer
+     internal long Ticks {get;private set;}
+     internal object Snapshot()=>channels.Select(c=>new{c.Pc,c.Remaining,w=c.W,m=c.M,u=c.U,c.Standard}).ToArray();
+-    internal long LoopCounter=>MusicalLoops;
++    internal long LoopCounter=>musicalLoops;
+     internal PackedMusicPlayer(PackedScoreData score,Action<NativeChipWrite> output,Action<int> tempo)
+     {
+         this.score=score;this.output=output;this.tempo=tempo;
+         channels=score.Routes.Select((pc,index)=>new Channel(index,pc)).ToArray();
+-        if(score.UsesScc){Scc(5,0,0);Scc(3,0,0);for(int i=0;i<5;i++)for(int n=0;n<32;n++)Scc(4,i*32+n,n<16?128:127);}
++        if(score.UsesScc)
++        {
++            // MUBPLAY v1.6 primes SCC+ from E through A with all voices
++            // silent, then enables all gates before the first player tick.
++            Scc(5,0,0);
++            Scc(3,0,0);
++            for(int i=4;i>=0;i--)
++            {
++                for(int n=0;n<32;n++)Scc(4,i*32+n,n<16?128:127);
++                Scc(2,i,0);
++            }
++            Scc(3,0,31);
++        }
+         InitializeOpll();
+     }
+@@ -218,9 +231,14 @@ internal sealed partial class PackedMusicPlayer
+                 int call=score.ReadWord(ref p);score.CodePointer(call);if(score.Version==1)c.LastReturn=p;else{if(c.Returns.Count>=32)throw new FormatException("MSX phrase call depth exceeds 32.");c.Returns.Push(p);}p=call;return;
+             case 0xfa:
+-                if(c.Returns.Count>0)c.LastReturn=c.Returns.Pop();if(c.LastReturn<0)throw new FormatException("Return without a phrase call.");p=c.LastReturn;score.CodePointer(p);return;
++                bool returning=c.Returns.Count>0;
++                if(returning)c.LastReturn=c.Returns.Pop();
++                if(c.LastReturn<0)throw new FormatException("Return without a phrase call.");
++                p=c.LastReturn;score.CodePointer(p);
++                if(!returning&&score.Version==2)TrackJump(c,start,p);
++                return;
+             case 0xfb:case 0xfc:
+                 int total=score.Read(ref p),target=score.ReadWord(ref p),counter=op==0xfb?5:6;int value=B(c.W[counter]+1);c.W[counter]=value==total?(byte)0:B(value);if(value!=total){score.CodePointer(target);p=target;}return;
+             case 0xfd:
+-                int jump=score.ReadWord(ref p);score.CodePointer(jump);if(!c.Auxiliary&&jump<start)c.Loops++;p=jump;return;
++                int jump=score.ReadWord(ref p);score.CodePointer(jump);TrackJump(c,start,jump);p=jump;return;
+             case 0xfe:SetType(c,score.Read(ref p));return;
+             default:throw new FormatException($"Unknown compact musical opcode {op:X2}.");
+diff --git a/macos/MucoNative/PackedOpll.cs b/macos/MucoNative/PackedOpll.cs
+index 3ce4270..6aad4ac 100644
+--- a/macos/MucoNative/PackedOpll.cs
++++ b/macos/MucoNative/PackedOpll.cs
+@@ -125,5 +125,5 @@ internal sealed partial class PackedMusicPlayer
+                 int total=score.Read(ref p),target=score.ReadWord(ref p),counter=op==0xfb?5:6;int count=B(c.W[counter]+1);c.W[counter]=count==total?(byte)0:B(count);if(count!=total){score.CodePointer(target);p=target;}return;
+             case 0xfd:
+-                int jump=score.ReadWord(ref p);score.CodePointer(jump);if(jump<start)c.Loops++;p=jump;return;
++                int jump=score.ReadWord(ref p);score.CodePointer(jump);TrackJump(c,start,jump);p=jump;return;
+             case 0xfe:
+                 int type=score.Read(ref p);if(type==0){c.W[31]=c.W[42]=c.W[43]=0;return;}if(type!=1&&(type!=64||c.Index!=14))throw new FormatException("OPLL type must be 1, or 64 on MSXG.");
+diff --git a/macos/MucomDriver/music2.cs b/macos/MucomDriver/music2.cs
+index 764f5f9..39d61b7 100644
+--- a/macos/MucomDriver/music2.cs
++++ b/macos/MucomDriver/music2.cs
+@@ -23,4 +23,25 @@ namespace mucomDotNET.Driver
+
+         private Work work;
++
++        // Player_CheckLoopLimit in MucoMSX v1.6 gives every looping page
++        // one mark per pass. A short page cannot bank extra repeats while
++        // another page is still playing its introduction.
++        private readonly HashSet<PGDAT> markedPages = new();
++        private int loopingPages, completedPasses;
++
++        private void PageLooped()
++        {
++            work.pg.loopCounter++;
++            if (markedPages.Add(work.pg) && markedPages.Count == loopingPages)
++            {
++                completedPasses++;
++                markedPages.Clear();
++            }
++        }
++
++        // Player_Start in MucoMSX v1.6 arms the initial OPNA chord after
++        // programming voices, pitch and the first software LFO step.
++        private bool primeFm;
++        private readonly ChipDatum[] initialKeys = new ChipDatum[7];
+         // Preserve the actual chip mode across timer acknowledgement writes.
+         // Raw y27 commands do not select the driver's S-command detune mode.
+@@ -58,8 +79,15 @@ namespace mucomDotNET.Driver
+             {
+
++                Array.Clear(initialKeys, 0, initialKeys.Length);
++                primeFm = true;
+                 work.soundWork.MUSNUM = musicNumber;
+                 AKYOFF();
+                 SSGOFF();
+                 WORKINIT();
++                markedPages.Clear();
++                completedPasses = work.nowLoopCounter = 0;
++                loopingPages = work.soundWork.CHDAT.SelectMany(chip => chip)
++                    .Where(channel => channel != null)
++                    .Sum(channel => channel.PGDAT.Count(page => page.dataTopAddress >= 0));
+
+                 CHK();//added
+@@ -957,4 +985,15 @@ namespace mucomDotNET.Driver
+
+             DRIVE();
++            if (primeFm)
++            {
++                primeFm = false;
++                for (int i = 0; i < initialKeys.Length; i++)
++                {
++                    var key = initialKeys[i];
++                    if (key == null) continue;
++                    initialKeys[i] = null;
++                    WriteRegister(0, key);
++                }
++            }
+             //FDOUT();
+
+@@ -1112,5 +1151,7 @@ namespace mucomDotNET.Driver
+                 if (nowLoopCounter != int.MaxValue)
+                 {
+-                    work.nowLoopCounter = nowLoopCounter;
++                    // The legacy minimum stays zero while a finite part
++                    // still has notes left. Let that tail finish as on MSX.
++                    work.nowLoopCounter = Math.Min(nowLoopCounter, completedPasses);
+                 }
+             }
+@@ -1668,6 +1709,5 @@ namespace mucomDotNET.Driver
+                     hl = (uint)work.pg.dataTopAddress;
+                     a = (byte)work.pg.mData[hl].dat;// GET FLAG & LENGTH
+-                    work.pg.loopCounter++;
+-                    //if (work.pg.loopCounter > work.nowLoopCounter) work.nowLoopCounter = work.pg.loopCounter;
++                    PageLooped();
+                     nrFlg = true;
+                 }
+@@ -2385,5 +2425,13 @@ namespace mucomDotNET.Driver
+             //KEYON2:
+             a += (byte)work.pg.channelNumber;
+-            PSGOUT(0x28, a);//KEY-ON
++            // FM3 special, delayed slots, explicit register commands and
++            // native MSX routes do not go through this priming queue.
++            if (primeFm && work.soundWork.currentChip == 0 && !work.pg.KeyOnDelayFlag
++                && (a & 0xf0) == 0xf0 && (a & 7) < initialKeys.Length)
++            {
++                initialKeys[a & 7] = new ChipDatum(0, 0x28, a, 0, work.crntMmlDatum);
++                work.crntMmlDatum = null;
++            }
++            else PSGOUT(0x28, a);
+             work.pg.useKeyOn = true;
+
+@@ -4607,4 +4655,24 @@ namespace mucomDotNET.Driver
+         }
+
++        // Portamento.asm PO_Advance uses a rational phase and floors the
++        // interpolated frequency, including on downward slides. For example,
++        // 1930 -> 1891 at 2/3 is exactly 1904, never 1903.999... .
++        private int SlideOffset(int distance, bool down, out int remainder)
++        {
++            int steps = Math.DivRem(distance * work.pg.portaWorkClock,
++                work.pg.portaTotalClock, out remainder);
++            return down ? -steps : steps;
++        }
++
++        private int SlideDelta(int current, int next, int remainder)
++        {
++            int duration = work.pg.portaTotalClock;
++            long weighted = (long)current * (duration - remainder) + (long)next * remainder;
++            int pitch = (int)(weighted / duration);
++            int delta = work.pg.portaWorkClock == 0 ? 0 : pitch - (int)work.pg.portaBeforeFNum;
++            work.pg.portaBeforeFNum = pitch;
++            return delta;
++        }
++
+         public void prcCTPRO1_FM()
+         {
+@@ -4618,11 +4686,5 @@ namespace mucomDotNET.Driver
+             int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
+
+-            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
+-            double noteDelta = noteDisatance * work.pg.portaWorkClock / (double)work.pg.portaTotalClock;
+-
+-            //整数部と小数部に分離
+-            int iNoteDelta = (int)noteDelta;
+-            iNoteDelta = isNeg ? -iNoteDelta : iNoteDelta;
+-            noteDelta -= iNoteDelta;
++            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
+
+             //音程からfnumを取得
+@@ -4653,15 +4715,5 @@ namespace mucomDotNET.Driver
+             }
+
+-            //小数部からfnumを算出
+-            double d = (double)(isNeg ? ((bsFnum - nxFnum) * (1.0 - (noteDelta - (int)noteDelta))) : ((nxFnum - bsFnum) * noteDelta));
+-            //d = isNeg ? -d : d;
+-            d += isNeg ? nxFnum : bsFnum;
+-
+-            if (work.pg.portaWorkClock == 0) work.pg.portaBeforeFNum = isNeg ? (int)bsFnum : (int)d;
+-            int delta = (int)d - (int)work.pg.portaBeforeFNum;
+-            work.pg.portaBeforeFNum = (int)d;
+-
+-            //Console.WriteLine("{0} {1} {2}", isNeg, d, nxFnum);
+-
++            int delta = SlideDelta(bsFnum, nxFnum, remainder);
+             int num;
+             short dlt = (short)(ushort)delta;
+@@ -4696,11 +4748,5 @@ namespace mucomDotNET.Driver
+             int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
+
+-            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
+-            double noteDelta = noteDisatance * work.pg.portaWorkClock / (double)work.pg.portaTotalClock;
+-
+-            //整数部と小数部に分離
+-            int iNoteDelta = (int)noteDelta;
+-            iNoteDelta = isNeg ? -iNoteDelta : iNoteDelta;
+-            noteDelta -= iNoteDelta;
++            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
+
+             //音程からfnumを取得
+@@ -4728,15 +4774,5 @@ namespace mucomDotNET.Driver
+             }
+
+-            //小数部からfnumを算出
+-            double d = (double)(isNeg ? ((bsFnum - nxFnum) * (1.0 - (noteDelta - (int)noteDelta))) : ((nxFnum - bsFnum) * noteDelta));
+-            //d = isNeg ? -d : d;
+-            d += isNeg ? nxFnum : bsFnum;
+-
+-            if (work.pg.portaWorkClock == 0) work.pg.portaBeforeFNum = isNeg ? (int)bsFnum : (int)d;
+-            int delta = (int)d - (int)work.pg.portaBeforeFNum;
+-            work.pg.portaBeforeFNum = (int)d;
+-
+-            //Console.WriteLine("{0} {1} {2}", isNeg, d, nxFnum);
+-
++            int delta = SlideDelta(bsFnum, nxFnum, remainder);
+             delta += work.pg.fnum;
+             work.pg.beforeCode = bsOct << 4;
+@@ -4770,12 +4806,5 @@ namespace mucomDotNET.Driver
+             }
+
+-            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
+-            double noteDelta = noteDisatance * work.pg.portaWorkClock / (double)work.pg.portaTotalClock;
+-
+-            //整数部と小数部に分離
+-            int iNoteDelta = (int)noteDelta;
+-            noteDelta -= iNoteDelta;
+-            iNoteDelta = isNeg ? -iNoteDelta : iNoteDelta;
+-            //noteDelta = isNeg ? -noteDelta : noteDelta;
++            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
+
+             //音程からfnumを取得
+@@ -4811,15 +4840,5 @@ namespace mucomDotNET.Driver
+             }
+
+-            //小数部からfnumを算出
+-            double d = (double)(isNeg ? ((bsFnum - nxFnum) * (1.0 - noteDelta)) : ((nxFnum - bsFnum) * noteDelta));
+-            //d = isNeg ? -d : d;
+-            d += isNeg ? nxFnum : bsFnum;
+-
+-            if (work.pg.portaWorkClock == 0) work.pg.portaBeforeFNum = isNeg ? (int)bsFnum : (int)d;
+-            int delta = (int)d - (int)work.pg.portaBeforeFNum;
+-            work.pg.portaBeforeFNum = (int)d;
+-
+-            //Console.WriteLine("{0} {1} {2} {3} {4}", isNeg, d, nxFnum,bsOct,nxOct);
+-
++            int delta = SlideDelta(bsFnum, nxFnum, remainder);
+             delta += work.pg.fnum;
+             work.pg.beforeCode = bsOct << 4;
+@@ -5033,6 +5052,5 @@ namespace mucomDotNET.Driver
+                     work.hl = (uint)work.pg.dataTopAddress;
+                     a = (byte)work.pg.mData[work.hl].dat;// GET FLAG & LENGTH
+-                    work.pg.loopCounter++;
+-                    //if (work.pg.loopCounter > work.nowLoopCounter) work.nowLoopCounter = work.pg.loopCounter;
++                    PageLooped();
+                     nrFlg = true;
+                 }

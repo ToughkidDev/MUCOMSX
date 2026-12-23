@@ -1,0 +1,72 @@
+#mucom88 1.7
+#title Never Dream
+#composer Tokuhiko Uwabo
+#author ToughkidCST
+#comment Phantasy Star II (USA, Europe)
+#driver mucomDotNET
+#voice PSTAR2.DAT
+#pcm PSTAR2.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1 FM2 FM3 FM4 FM5, K = DAC (FM6)
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D19327 o1b r%34 @3 D21715 b32 r%15 @2 D19327 b r6}
+#*2{o1b r%34 @3 D21715 b32 r%33 @6 D21977 b12 r%28}
+#*3{p1 o6d+%5& p2 d+%5& p3}
+#*4{p1 o6c%5& p2 c%5& p3}
+#*5{o1b12 r%28 @2 *1 b r%34}
+#*6{p1 o5a+%5& p2 a+%5& p3}
+#*7{p1 o6c+%5& p2 c+%5& p3}
+#*8{D19327 *2 @2 D19327 o1b r%34 *2 @3}
+#*9{p1 o5f%5& p2 f%5& p3}
+#*10{p1 o5g+%5& p2 g+%5& p3}
+#*11{p1 o5a%5& p2 a%5& p3}
+#*12{p1 D1010 o1b8 r4}
+#*13{D13 p1 o5f+%5& p2 f+%5& p3 f+%224 r%54}
+#*14{D11 *3 o6d+%224 r%54}
+#*15{D15 *10 o5g+%224 r%54}
+#*16{D21715 o1b32 r%33}
+
+A C96 l48 vm2 L @7 v115 q3 D11 p2 o5d+8. D15 p3 g+8. D10 p1 >c+4. p3 c4. D15 p2
+A <g+8. D11 p3 d+8. r4. D15 p1 g+4. p3 a+4. D9 p2 >c4. D13 p3 <f+%126 q0 D11 p1
+A d+%108 r%54 q3 p3 d+8. D15 p2 g+8. D10 p3 >c+4. p1 c4. D15 p3 <g+8. D11 p2
+A d+8. r4. D15 p3 g+4. p1 a+4. D9 p3 >c4. D11 p2 d+1. r4. D10 p3 c+4. p1 d+4.
+A D12 p3 f4. p2 f+%54 D10 p3 c+8. p1 c+%54 q0 D16 p3 <a+%108 q3 D9 p2 >c8. p3
+A c+8. D11 p1 d+8. p3 d+%54 D9 p2 c8. p3 c4. D15 p1 g+4. D11 p3 d+%90 D18 p2
+A <b8. D10 p3 >d8. D18 p1 <b8. D15 p3 g+%54 D12 p2 f8. p3 f%54 q0 D10 p1 c+%90
+A q3 D15 p3 g+2. q0 p2 a%234 q3 D11 p3 e8. D13 p1 f+4. p3 g%54 D11 p2 e8. p3
+A e4. D16 p1 a+4. p3 a%54 D14 p2 g8. D12 p3 f4. p1 e4. p3 f%54 D9 p2 c%54 D15
+A p3 <a8. p1 a+8. D9 p3 >c2. r2. D16 p2 a+%54 D14 p3 g8. p1 g4. D10 p3 >c+4. p2
+A c%54 D16 p3 <a+8. p1 g+4. D14 p3 g4. p2 g+8. p3 a+8. D9 p1 >c4. D16 p3 <a+8.
+A D9 p2 >c8. p3 c+4. D11 p1 d+1.
+
+B C96 l48 vm2 L @2 v107 q3 D15 p3 o3g+%126 q0 D11 d+%90 q3 D15 g+4. D11 >d+4.
+B D13 <f+1. r%90 D10 c+4. D13 f+8. q0 D15 g+%234 q3 g+8. D11 d+4. >d+%54 <d+8.
+B q0 d+%216 q3 D13 f+%54 f+8. q0 f+%108 q3 D10 c+4. c+2. D15 g+%54 g+8. q0
+B g+%216 D10 c+%216 q3 D12 f2. q0 D15 a%255&a%33 q3 D9 >c%54 c8. c2. D16 <a+%54
+B a+8. a+2. D12 f%54 f8. q0 f1. q3 D15 a2. a+%54 a+%15 a+%75 g+%54 g+8. g+2.
+B D11 d+2. d+2. d+1.
+
+C C96 l48 vm2 L @3 v103 q0 D9 *4 c%224 r%54 *7 c+%224 r%54 *15 p1 g%5& p2
+C g%5& p3 g%188 r%90 *13 *15 q3 *10 g+%134 r1. q0 D12 *9 f%224 r%54 q3 D9 *4
+C c%134 D12 *9 f%98 r4. D15 *11 a%98 r4. *11 a%134 *6 a+%98 r4. *10 g+%134 p1
+C >g+%5& p2 g+%5& p3 g+%134 D11 *3 d+%134
+
+G C96 l48 L t198 r%187 t199 r%64 t198 r%255 r%114 t199 r%64 t198 r%255 r%115 [
+G t199 r%65 t198 r%255 r%120 ]5 t199 r%65 t198 r%137
+
+H C96 l48 vm2 L @3 v103 q0 *15 *13 *14 *3 d+%188 r%90 D16 *6 a+%224 r%54 *14 q3
+H p1 f%5& p2 f%5& p3 f%134 r1. q0 D15 *11 a%224 r%54 q3 p1 g%5& p2 g%5& p3
+H g%134 *6 a+%98 r4. D12 *9 f%98 r4. *9 f%134 *9 f%98 r4. D9 *4 c%134 D11 *3
+H d+%134 D14 p1 g%5& p2 g%5& p3 g%134
+
+I C96 l48 vm2 L @3 v103 q0 *14 D16 *6 a+%224 r%54 D9 *4 c%224 r%54 D16 *6
+I a+%188 r%90 D10 *7 c+%224 r%54 *4 c%224 r%54 q3 *7 c+%134 r1. q0 *7 c+%224
+I r%54 q3 p1 <e%5& p2 e%5& p3 e%134 *7 c+%98 r4. *4 c%98 r4. *4 c%134 *7 c+%98
+I r4. *3 d+%134 D16 [ *6 a+%134 ]2
+
+K C96 l48 p3 L @2 v62 [ *8 D21196 b32 r%33 @2 *8 *16 @2 ]2 [ *8 *16 @2 ]3
+K D19327 b r%34 @3 *16 @4 *12 @2 p3 D19327 b r%34 b r%34 @3 D21715 [ b32 r16 ]4
+K @4 D7276 b%11 r%25 *12 @2 p3 *1 b r%34 @6 D21977 [ *5 @6 D21388 ]2 *5 @6
+K D21977 *5 @6 D21388 [ *5 @6 D21977 ]2 *5 @4 *12
