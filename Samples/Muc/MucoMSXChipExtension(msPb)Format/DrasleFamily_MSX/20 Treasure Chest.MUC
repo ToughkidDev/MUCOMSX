@@ -1,0 +1,17 @@
+#mucom88 1.7
+#title Treasure Chest
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E255,255,255,239,1,40}
+#*2{a+ > c d f v9 < a+ > f a+ > D9 c}
+
+MSXD t198 C96 P1 r%1 *1 v15 o3 l16 a+ > f D-2 a+ > c d f v13 < a+ > f a+ > D9 c
+MSXD D-2 d f v11 o3 a+ > f *2 D0 d f
+
+MSXE C96 P1 r%1 r16. *1 v11 o3 l16 a+ > f D-2 *2 D-2 d f v7 o3 a+ > f a+ > c d
+MSXE f v5 < a+ > f a+ > D9 c D0 d f
+
+MSXF C96 P1 r%1 E255,255,0,255,0,255 v7 o2 a+2.

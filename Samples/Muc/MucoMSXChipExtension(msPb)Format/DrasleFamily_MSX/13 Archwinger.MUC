@@ -1,0 +1,54 @@
+#mucom88 1.7
+#title Archwinger
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E192,255,255,200,1,40}
+#*2{E176,255,255,200,1,40}
+#*3{E1,255,255,200,1,40}
+#*4{E171,255,255,200,1,40}
+#*5{E188,255,255,200,1,40}
+#*6{E160,255,255,200,1,40}
+#*7{E154,255,255,200,1,40}
+#*8{E255,255,255,199,1,40}
+#*9{a+ *1 >c D6 c+ f g+4^16 *6 g8 *2 g+ *1 g4^16 *6 f8 *2 d+}
+#*10{a+ a+ a+%1&>a+%7 a+%1&<a+%7 a+}
+#*11{[ [ g+ ]6 g+%1&>g+%7 g+%1&<g+%7 ]2}
+#*12{g+ g+ g+%1&>g+%7 g+%1&<g+%7 g+}
+
+MSXD t198 C128 P1 v15 o4
+MSXD L *2 M13,1,22,4 D3 > l8. [ c+ c c+%17 r%7 *3 f *2 d+8 c8 ]3
+MSXD c+ c c+8 D-2 d+ f l16 g+ *1 a+4.^16 *6 g+ *1 a+4^16 *6 < *9
+MSXD *1 f2. *3 < D-2 *9 *1 f2.^8& M1,1,-22,4 D6 f%1 *8 M12,1,22,4 f%15
+MSXD *2 M13,1,22,4 d+8. c4^16 *6 l8 c *2 c+ d+ f+
+MSXD f8. c+4^16 *6 < D-2 a+ *2 >c D3 c+ f
+MSXD d+8. c4^16 *6 f%9 r%7 *3 f%9 r%7 c+16 *1 c *2 <g+16
+MSXD > [ *2 f16 *1 f%1&d+16 r%7 *3 c+%9 r%7 c%9 r%7 c+%9 r%7 d+%9 r%7 f%9 r%7
+MSXD f16 *1 d+8 ]3 *2 f16 *1 d+%9 r%7 *3 c+%9 r%7 c%9 r%7 c+16 *1 D-2 d+4 *6 c4
+MSXD <a+2.^8& M1,1,-22,4 D-2 a+
+
+MSXE C128 P1 v14 o4
+MSXE L *4 M13,1,22,4 l8. [ D-2 a+ g+ a+%17 r%7 *3 > D3 c+ *4 c8 <g+8 ]3
+MSXE D-2 a+ g+ a+8 >c D6 c+ l16 d+ *5 f2.^16 *3 < D-2 f *5 f f a+
+MSXE > D3 [ c+4^16 *7 c+8 *4 c+ *5 ]2 c+2. *3 < D-2 f *5 f f a+
+MSXE > D3 c+4^16 *7 c+8 *4 c+ *5 < D-2 a+4^16 *7 a+8 *4 a+
+MSXE *5 > D3 c+2.^8& M1,1,-22,4 D3 c+%1 *8 M12,1,22,4 c+%15
+MSXE *4 M13,1,22,4 c8. <d+4^16 *7 l8 d+ *4 d+ g+ >c
+MSXE c+8. <f4^16 *7 f *4 f D-2 a+ > D3 c+
+MSXE c8. <d+4^16 *7 a%9 r%7 *3 a%9 r%7 d+16 *5 d+ *4 d+16
+MSXE > [ *4 c+16 *5 D-2 c+%1&c16 r%7 *3 <a+%9 r%7 g+%9 r%7 a+%9 r%7 >c%9 r%7
+MSXE D3 c+%9 r%7 c+16 *5 c8 ]3 *4 c+16 *5 D-2 c%9 r%7 *3 <a+%9 r%7 g+%9 r%7
+MSXE a+16 *5 >c4 *7 <g+4 f2.^8& M1,1,-22,4 D-2 f
+
+MSXF C128 P1 E69,255,255,200,1,40 v14 q2 o2 l16
+MSXF L [ *10 a+%1&>a+%7 a+%1&<a+%7 a+ ]7 *12 g+%1&>g+%7 g+%1&<g+%7 q5 f+8 q2 f+
+MSXF f+ f+ g+ g+ g+ g+ *10
+MSXF a+%1&>a+%7 a+%1&<a+%7 a+ [ *10 a+ a+ a+ ]6 >d+ d+ d+%1&>d+%7 d+%1&<d+%7 d+
+MSXF d+ d+ d+ d+ d+ >d+
+MSXF <d+ d+ d+ c+ c+ < [ *12 g+ g+ g+ ]2 [ *10 a+ a+ a+ ]2
+MSXF *12 g+%1&>g+%7 g+%1&<g+%7 g+ a r a r o4 c+ q5 c8 q2 <g+
+MSXF < [ [ a+ ]6 a+%1&>a+%7 a+%1&<a+%7 ]2 *11 [ [ f+ ]6 f+%1&>f+%7 f+%1&<f+%7
+MSXF ]2
+MSXF *11 [ a+16 ]16

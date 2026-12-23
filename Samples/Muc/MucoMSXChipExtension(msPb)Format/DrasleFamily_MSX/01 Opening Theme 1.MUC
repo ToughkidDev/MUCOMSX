@@ -1,0 +1,29 @@
+#mucom88 1.7
+#title Opening Theme 1
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E255,255,255,219,1,40}
+
+MSXD t198 C128 l128 P1 r *1 D-27 o3 [ v15 g+& v13 c+& < v15 g+& c+ r32 < c+&
+MSXD v13 g+& > v15 c+& g+& > c+& g+& o1 c+& g+& > c+& g+& > c+& g+ v11 g+&
+MSXD v10 c+& < v11 g+& c+ r32 < c+& v10 g+& > v11 c+& g+& > c+& g+ ]5 v9 [
+MSXD g+& v8 c+& < v9 g+& c+ r32 < c+& v8 g+& > v9 c+& g+& > c+& g+& o1 c+&
+MSXD g+& > c+& g+& > c+& g+ ]5 v7 [ g+& v6 c+& < v7 g+& c+ r32 < c+& v6 g+& >
+MSXD v7 c+& g+& > c+& g+& o1 c+& g+& > c+& g+& > c+& g+ ]5
+
+MSXE C128 l128 P1 r *1 [ v15 o2 g+& v13 c+& < v15 g+& c+ r32 > c+& v13 g+& >
+MSXE v15 c+& g+& > c+& g+& o2 c+& g+& > c+& g+& > c+& g+ v11 o2 g+& v10 c+& <
+MSXE v11 g+& c+ r32 > c+& v10 g+& > v11 c+& g+& > c+& g+ ]5 v9 [ o2 g+& v8
+MSXE c+& < v9 g+& c+ r32 > c+& v8 g+& > v9 c+& g+& > c+& g+& o2 c+& g+& > c+&
+MSXE g+& > c+& g+ ]5 v7 [ o2 g+& v6 c+& < v7 g+& c+ r32 > c+& v6 g+& > v7 c+&
+MSXE g+& > c+& g+& o2 c+& g+& > c+& g+& > c+& g+ ]5
+
+MSXF C128 l128 P1 r *1 D85 o3 [ v15 a+& v13 f& < v15 a+& f r32 < c+& v13 g+&
+MSXF > v15 c+& g+& > c+& g+& o1 c+& g+& > c+& g+& > c+& g+ v11 g+& v10 c+& <
+MSXF v11 g+& c+ r32 < c+& v10 g+& > v11 c+& g+& > c+& g+ ]5 v9 [ g+& v8 c+& <
+MSXF v9 g+& c+ r32 < c+& v8 g+& > v9 c+& g+& > c+& g+& o1 c+& g+& > c+& g+& >
+MSXF c+& g+ ]5 v7 [ g+& v6 c+& < v7 g+& c+ r32 < c+& v6 g+& > v7 c+& g+& >
+MSXF c+& g+& o1 c+& g+& > c+& g+& > c+& g+ ]5

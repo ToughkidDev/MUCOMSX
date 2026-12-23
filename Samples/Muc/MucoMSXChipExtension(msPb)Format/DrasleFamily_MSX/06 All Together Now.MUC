@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title All Together Now
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E255,255,255,254,1,40}
+#*2{E183,255,255,200,1,40}
+#*3{b b%1&>b%5 b%1&<b%5 b%1&>e%5 e%1&<b%5 b%1&>f+%5}
+#*4{*3 f+%1&<b%5 b%1&>a%5 a%1&<b%5 b%1&>b%5 b%1&<b%5}
+#*5{c+%1&<c+%5 c+%1&f+%5 f+%1&c+%5 c+%1&g+%5 g+%1&c+%5 c+%1&b%5}
+#*6{c+ c+%1&>c+%5 *5 b%1&c+%5 c+%1&>c+%5 c+%1&<c+%5}
+#*7{d+ e f+ g+ c+4 d+ e f+ g+ c+ d+ e f+ d+ c+ <b4 >d+ e f+ e}
+#*8{a%5 a%1&>e%5 e%1&<a%5 a%1&>f+%5 f+%1&<a%5 a%1&>}
+#*9{*4 b%1&a%5 a a%1&>a%5 a%1&<a%5 a%1&>}
+#*10{c+%1&<b%5 *4 b}
+#*11{d%1 d+%1 e%1 f%1 f+%1 g%1 g+%1}
+
+MSXD t198 C96 P1 r%1 o4 l8
+MSXD L *1 v13 < D15 c+2. >c+2. g+ f+ g+ D19 l2. c+ > l4. c+
+MSXD <g+2. d+2. D15 f+ c+ e f+ g+1^4. a%1 a+%1 b%1 >c%1 D22 c+%1 *11 g+%143
+MSXD E188,255,255,200,1,40 v14 < l8 c+ D18 *7 f+ > D22 c+ *7 d+
+MSXD c+ < D18 a e a e c+ b f+ d+ f+ d+ <b o5 D19 c+ <a e a
+MSXD e c+ < D18 b >d+ f+ d+ f+ b > D19 c+ < D13 g+ f+ f%109
+
+MSXE C96 P1 r%1 v13 o4 l8
+MSXE L *1 <c+2. >c+2. c+%35 *2 >g+ f+ g+ D3 c+%37 *1 l4. c+
+MSXE <b2. < D-2 b2. >c+ <f+ a b >c+1^4. *11 a%1 a+%1 D3 b%1 >c%1 c+%1
+MSXE c+%143 *2 o7 l8 c+ D11 *7 f+%13 r%5 o5 D3 c+ *7 d+16
+MSXE c+ < D0 a e a e c+ b f+ d+ f+ d+ <b o5 D3 c+ < D0 a e a
+MSXE e c+ <b >d+ f+ d+ f+ b > D3 c+ < D0 g+ f+ f%109
+
+MSXF C96 P1 E176,255,255,190,1,40 v15 o3 l16
+MSXF L [ c+ *6 ]4 *10 *9 c+%5 c+%1&< *8 a%5 a%1&<a%5 a%1&b%5 *4
+MSXF b%1&>c+%5 [ *6 c+ ]5 *6 *10 *4 b%1&>
+MSXF c+%5 *6 c+ *6 *10 [ *9 d%5 d%1&< *8 a%5 a%1&<a%5 a%1&b%5 ]2 *4
+MSXF b%1&>c+%5 *6 c+ *6

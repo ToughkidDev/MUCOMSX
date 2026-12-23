@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Dilgyos
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E178,255,255,200,1,40}
+#*2{E160,255,255,190,1,40}
+#*3{E188,255,255,190,1,40}
+#*4{E160,255,255,200,1,40}
+#*5{E1,255,255,200,1,40}
+#*6{E1,255,255,160,10,40}
+#*7{E255,255,255,255,0,40}
+#*8{E192,255,255,200,1,40}
+#*9{E176,155,255,1,255,40}
+#*10{E1,255,255,160,3,40}
+#*11{E110,255,255,160,10,40}
+#*12{*2 v15 e *3 v14 e [ *2 v15 g+ *3 v14 g+ *2 v15 g *3 v14 g ]2 *2 v15 e}
+#*13{c%25 *7 P1 >d+ d%11 *6 P2 c%25 *7 P1 <a+ b%11 *6 P2 c%7 r%5 c16}
+#*14{c+ *1 c+ e g+ g g+ g e c+}
+#*15{*2 P1 c+ *3 v14 c+ *2 v15 >c+ *3 v14 c+ *12 *3 v14 e}
+#*16{g l4 g+ d+8 e <b8 >c c+ l8 g g+4 b}
+
+MSXD t198 C96 P1 r%1 E200,100,255,255,1,40 v13 M14,1,22,4 o4 l8 g+ > D4 c+ e d+
+MSXD g1 l4 g+ d+ e1 r <b D-2 g g+%23 *1 v15 M15,1,22,4 >
+MSXD L < D-2 e2^8 *4 g *1 g+8 l4. a+ *4 D0 b g4 *1 g+ *4 e g4
+MSXD *1 D-2 a+ *4 D3 b >c+4 *1 D1 d *4 <b f+2 *1 v12 l4 d e f+
+MSXD *4 v15 d4. e4. f+2 *1 v12 >d D5 f+ b *4 v15 l8 *14 D-2 e g+ b4 a+4.
+MSXD *4 D4 *14 D-2 e g+ l4 b a+4. *4 <c+ *1 l8 g D3 g+4 b D-2 a+ D1 *16 D-2 a+
+MSXD D0 g l4 g+ >d+8 e <b8 >c
+
+MSXE C96 P1 v15 D18 o3 l8 [ *5 c+ *1 e g+ g b a+ *9 a+4
+MSXE *5 >d+ *1 d *9 <a+4 *5 a+ *1 b *9 a+%7 r%5 E1,255,255,1,255,40 a+16
+MSXE a+16 ]2 >
+MSXE L *5 c+1 l4. g *4 g+ d+4 *1 e *4 c+2^8 *5 g *4 g+ l4 a+
+MSXE *1 b2. *5 d2 *4 d *1 e f+ <b4. *4 > D22 c+4. d2 >d *1 f+ b%25
+MSXE v12 r%11 *5 l8 *14 e g+ D7 b4 a+4. *4 D22 *14 e g+ D7 l4 b a+
+MSXE *4 v15 o3 D18 c+ *1 l8 g g+4 b a+ *16 a+ g l4 g+ >d+8 e <b8 >c
+
+MSXF C96 P1 r%1 *7 v13 o2 l8 c+ e g+ g b a+%11 *6 P2 w11 *13 *11 c%7
+MSXF *7 P1 c+ e g+ g b a+%11 *6 P2 *13 *11 c16 v15 P1 w0 >
+MSXF L *8 > [ <c+%7 r%5 *5 c+16 *8 c+%1&>c+%5 ]8 l16 [ c+%1&<
+MSXF c+ r%5 *5 c+ *8 c+%1&>c+%5 ]8 < [ <b%7 r%5 *5 b16 *8 b%1&>b%5 ]8
+MSXF [ b%1&<b r%5 *5 b *8 b%1&>b%5 ]8 < [ *2 P1 c+8 *3 c+8 *10 P2 c4 ]2
+MSXF *15 v15 < [ *2 P1 c+8 *3 c+8 *10 P2 c4 ]2 *15
+MSXF *2 v15 < l8 c+ *3 c+ g g+4 *2 b *3 a+ g g+ g+ d+ e4 *2 <b *3 >c c
+MSXF c+ c+ g g+4 *2 b *3 a+ g g+ g+ >d+ e4 *2 <b *3 >c c
