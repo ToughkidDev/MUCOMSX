@@ -1,0 +1,106 @@
+#mucom88 1.7
+#title Star Trader The Vision (Stage 4 Zone Vaha)
+#composer Keishi Yonao
+#author ToughkidCST
+#comment Star Trader (X68000)
+#voice STARTRAD.DAT
+#pcm STAR_06.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts, msPb0100).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch4
+; K = MSM6258 ADPCM -> ADPCM-B (STAR_06.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 1 driver tick
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={46,46,53,3,210,97,66,132}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5d+ q16 >d+16. q10 c+16 q4 <a+ >c+}
+#*2{*1 *1}
+#*3{o5e q16 >e16. q10 c+16 q4 <b >c+}
+#*4{q0 o5c48 r%20 v105 p2 q8 c16 v109 p1 c16 p3 c16 v105}
+#*5{q8 o5c16 p3 q2 c p2 q8 d16 p1 q0 c48 r%20 p3 q2}
+#*6{v113 p3 o5c16 v109 p2 q2 c v105 p1 d v109 p3 q8}
+#*7{o5c16 v105 p3 q0 d48 r6 v109 p2 q8 c16 p1 c16 *6}
+#*8{p2 o5c p1 c p3 d p2 q8 c16 p1 *7 c16 p2}
+#*9{q0 o5c48 r%26 p1 q2 c v113 p3 d v109 p2 c v101}
+#*10{*5 o5c *8 c16 p1 c16 p3 *9 p3 c64 c64}
+#*11{v105 o5c v109 p2 c v113 p1 c v109 p3 c p2}
+#*12{*4 p2 q2 o4b v109 p1 *10 *11}
+#*13{*4 p2 D-6 q2 o4b v109 p1 D-3 *10 *11}
+#*14{o6c+2& q1 c+2}
+#*15{o5f+2& q1 f+2}
+#*16{o4d+16 <d+16 d+16 >d+16}
+#*17{o3d+8 >d+8 <d+ d+ d+16 >d+16 *16 <d+16 d+16}
+#*18{*17 o4d+16 <d+8 e8 >e8 <e e e16 >e16}
+#*19{*18 o4e16 <f+16 f+16 >f+16 <g+16 g+16}
+#*20{o3g+16 g+ g+16 a+16 g+ g+16 g+16 g+16 q10}
+#*21{o3g+16 g+16 g+ a+16 a+16 g+ *20 g+16}
+#*22{*21 q4 o3g+16 f+ e16. *21}
+#*23{*22 q4 o3g+16 f+ a+16 a+ *22}
+#*24{@2 o1c4. @1}
+#*25{o1c8 @2 c%84 c16 c4. @1 c8 *24}
+#*26{*24 o1c8 @2 c4. c @3 c16. *24 c16 c16}
+
+A C192 l32 vm2 L @45 v119 p3 D-2 q4 [ *2 *2 *3 *3 *2 ]4 @46 v109 D4 *12 {d%6f}
+A p1 {d%6c} r p3 *12 {d%6f} p1 {d%6c} r p3 *12 {d%6f} p1 {d%6c} r @45 v119 p3
+A D-2 q4 [ *1 ]16
+
+B C192 l32 vm2 r16. L @45 v114 p1 D3 q4 [ *2 *2 *3 *3 *2 ]4 @46 v109 p3 D-3 *13
+B {d%6f} p1 {d%6c} r p3 *13 {d%6f} p1 {d%6c} r p3 *13 {d%6f} p1 {d%6c} r @45
+B v114 D3 q4 [ *1 ]16
+
+C C192 l32 vm2 L [ r2 ]7 r4. M23,5,2,2 @47 v99 p3 D0 q1 o5{f+%24g+}& g+2& q1
+C g+2 {g%12g+}& g+2& q1 g+%84 *14 q0 {c%12c+}& c+2& c+%83 [ r2 ]8 r192 q1 *14
+C {d%12d+}& d+2& q1 d+%84 *14 {d%12d+}& d+2& q1 d+%84 *14 {d%12d+}& d+2& q1
+C d+%84
+
+F C192 l32 L t200 r96 [ t189 r%22 t188 r%44 ]52 t189 r%13 t188 r%27
+
+H C192 l32 vm2 L [ r2 ]7 r4. M23,6,2,2 @47 v99 p3 D0 q1 o4{b%24>c+}& c+2& q1
+H c+2 {c%12c+}& c+2& q1 c+%84 *15 q0 {f%12f+}& f+2& f+%83 [ r2 ]8 r192 q1 *15
+H {g%12g+}& g+2& q1 g+%84 *15 {g%12g+}& g+2& q1 g+%84 *15 {g%12g+}& g+2& q1
+H g+%84
+
+I C192 l32 vm2 L @48 v122 p3 D0 q1 [ *19 >g+16 <g+16 >g+16 *19 >d+& e d+ <b
+I a+& g+ ]2 q0 d+%95 [ r2 ]3 r192 @49 q4 *23 q4 g+16 g+ >d+& c+ <g+ *23 @48 q1
+I >d+& e d+ <b a+ g+
+
+J C192 l32 vm2 L @50 v117 p2 D3 q1 o5{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f}
+J >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+J >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c
+J {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f}
+J >{c%18<f} >c {c%12<f} >{c%24<f} >{c%12<f} >{c%18<f} >c {c%12<f}
+
+K C192 l32 [ r2 ]3 r%84 @1 D31695 p3 v240 o1c16 L @2 D31695 p3 v240 c4. @1 *25
+K c c [ c16 *24 c8 @2 c%84 @1 ]3 c16 *24 c8 *24 c c c16 @2 c%84 @1 c16 @2 c%85
+K r%11 c%84 @1 c16 *24 c16 c c *24 c8 @2 c4. @3 c8 *24 c16 c16 *24 c c c16 [
+K *26 *24 c16 c c ]2 *26 @2 c4 c @1 c c16 c8 *24 *25 c16 c16
+
+MSXA C192 l32 L [ r2 ]7 r4. M23,7,1,2 ?IU0 v11 D0 q1 o5c+16& d16& d+2& q1 d+2
+MSXA d16& d+2& q1 d+%84 g+2& q1 g+2 MF0 D1 q0 g16& D0 g+2& g+%83 [ r2 ]8 r192
+MSXA MF1 q1 [ g+2& q1 g+2 a16& a+2& q1 a+%84 ]3

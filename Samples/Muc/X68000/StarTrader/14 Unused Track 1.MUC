@@ -1,0 +1,43 @@
+#mucom88 1.7
+#title Star Trader Unused Track 1
+#composer Hiroya Hatsushiba
+#author ToughkidCST
+#comment Star Trader (X68000)
+#voice STARTRAD.DAT
+#CarrierCorrection Yes
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch4 I=ch5
+; F = tempo only: Timer-B values alternate so 1 clock = 1 driver tick
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5g+ a g+ q26 f+2 d+2 <b2 M37,2,7,4 q2}
+#*2{*1 o5e2. e f+ e q26 d+2 g+2 d+2 q2}
+#*3{o5g+2. *2 c+2. c+ d+ c+ e <b b}
+#*4{*3 o4a a g+ f+2 >e2 d+ c+}
+#*5{o5d+1& q2 d+2 M37,2,9,4 *4 c1& q2 c2 M37,2,9,4}
+#*6{o5g+2 M37,2,6,4 c+2. c+ d+ e d+2 M37,2,8,4}
+#*7{*4 *5 o5g+2 a2 *6 f+2 b a g+1& q2}
+#*8{o4d+ e d+ q24 c+2 g+2 c+2 M37,2,10,4 q0}
+#*9{o3b2. b a g+}
+#*10{p3 o4d+2. *8 *9 q24 a2 >e2 a2 <g+2 >e2}
+#*11{o4d+2 q0 e d+ e b f+ e M37,2,7,4}
+#*12{o4d+ c+ <b >c+ g+ d+ c+ M37,2,10,4}
+#*13{o3a+ q24 g+2 >c2 *11 d+2. d+ e *12 *9}
+#*14{*10 o3b2 q0 a+2. a+ b *13 a >c+ <a}
+#*15{*14 o4e c+ e <g+ b g+ >e <b}
+#*16{*15 o4e <a+ >c+ <a+ >e c+ f+ d+}
+#*17{o4a g+ f+}
+#*18{o4f2 g+ c+ d+ f f+2}
+
+A C96 l4 vm2 M37,2,9,4 @87 v118 p3 q2 *7 g+2
+
+B C96 l4 vm2 r M37,2,9,4 @87 v110 p3 q2 *7 g+2
+
+C C96 l4 vm2 [ r1 ]10 r2 @88 v119 p1 q29 o5g+2 d+2 <g+2
+
+F C96 l4 t213 r%5 [ t217 r16 t216 r%85 ]32 t217 r48 t216 r%33
+
+H C96 l4 vm2 r1 r2 M37,2,7,4 @88 v114 *16 e f+ *17 M37,2,8,4 *18 M37,2,6,4 c+2
+H e2 d+2 b *17 M37,2,8,4 f2 <b2 M37,2,6,4 >d2 c+2
+
+I C96 l4 vm2 r1 r2. M37,2,7,4 @88 v106 *16 e f+ *17 M37,2,7,4 *18 c+2 e2 d+2 b
+I *17 f2 M37,2,10,4 <b2 M37,2,6,4 >d2 c+2

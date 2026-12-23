@@ -1,0 +1,40 @@
+#mucom88 1.7
+#title Star Trader The Another Place (Game Over)
+#composer Keishi Yonao
+#author ToughkidCST
+#comment Star Trader (X68000)
+#voice STARTRAD.DAT
+#pcm STAR_13.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts, msPb0100).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch5 I=ch6 J=ch7
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch4
+; K = MSM6258 ADPCM -> ADPCM-B (STAR_13.BIN)
+; F = tempo only: Timer-B values alternate so 1 clock = 1 driver tick
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={33,2,29,7,227,164,34,17}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o3g+ @86 v110 q7 >g+20 @85 v109 q1}
+#*2{@86 v110 o4d+ @85 v109 *1 <g+20 @86 v110 g+ @85 v109}
+#*3{o3g+ *2 f& g M27,1,10,2 a+& >c%54 M27,1,6,2}
+
+A C240 l40 vm2 r10 M27,2,6,2 @84 v101 p3 q2 o5{d%12d+}& d+5. d+ d%96& q2 d%54
+
+B C240 l40 vm2 r10 M27,2,9,2 @84 v103 p2 q2 o4{a%12a+}& a+5. a+ a+%96& q2 a+%54
+
+C C240 l40 vm2 r10 M27,2,7,2 @84 v103 p1 q2 o4{e%12f}& f5. f f%96& q2 f%54
+
+F C240 l40 t207 r240 [ t183 r%7 t182 r%84 ]3 t183 r240 t182 r%13
+
+H C240 l40 vm2 r8 M27,2,9,2 @84 v98 p2 D4 q2 o4{a%6a+}& a+5. a+ a+%96& q2 a+%54
+
+I C240 l40 vm2 r10 MF0 @85 v109 p3 q1 *1 <g+ *3 <c2
+
+J C240 l40 vm2 r10 MF0 @85 v109 p3 D1 q1 *1 <g+ *3 <c2
+
+K C240 l40 @1 D31695 p3 v240 o1c @2 c20. @3 D13234 c5. @1 D31695 c20 c @3
+K D13234 c%54 @2 D31695 c%19 r%77
+
+MSXA C240 l40 r8 M27,2,6,2 ?IU0 v10 D3 q2 o5d20& d+5. d+ d%96& q2 d%54
