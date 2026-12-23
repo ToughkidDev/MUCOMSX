@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title Theme of Death
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E1,255,255,220,1,40}
+#*2{E214,200,255,220,1,40}
+#*3{E1,255,255,200,0,40}
+#*4{E192,255,255,200,0,40}
+#*5{E192,200,255,220,1,40}
+#*6{E1,255,255,200,1,40}
+#*7{E188,255,255,200,1,40}
+#*8{<a+%1&>c%7 c%1&c+%7 c+%1&c%7}
+#*9{a+ *2 a+%1&>f%7 f%1&a+%7}
+#*10{a+ >f a+ >c c+ c < D21 g+}
+#*11{*8 D-2 c%1&<g+%7 a+8. *5 d+8. g+%17 r%7 *1 < *9 > D10 *8 c%1&<}
+#*12{a+ *4 a+%1&>f%7 a+%33 r%15 *3 <b *4 b%1&>f+%7}
+#*13{*10 D10 a+8. D21 d+8. g+8 r < D12 *10 >f8. d+8.}
+#*14{*2 f%1&<a+ r%7}
+#*15{d+%1&f%7 f%1&g+%7 g+%1&a+ r%7}
+#*16{*9 > D9 *11 g+%7 >f8. *5 d+8.}
+
+MSXD t198 C128 P1 r%1 M11,1,27,4 MF0 D-2 o5 l16
+MSXD L r%7 *1 v15 MF1 < *16 < D-2 b%17 r%7 *1 < *16 D-2 g+8 MF0 g+%1&
+MSXD f%7 *14 *1 v13 >f *14 *1 v11 >f *14 *1 v9 >f *14 *1 v7 >f *5 f%1&<
+MSXD a+ r8
+
+MSXE C128 P1 r%1 M10,1,27,4 l16
+MSXE L r r E200,100,255,220,1,40 v12 o4 D12 *13 < D13 b8 r < *13 g+%7
+MSXE E171,255,255,200,1,40 v14 o2 a+%9 r%7 *6 >c+%9 r%7 d+ *7 *15 *6 f *7 f%1&
+MSXE g+%7 g+%1&d+ r%7 *6 c+ *7 c+%1&c%7 c%1&<g+
+
+MSXF C128 P1 v15 M11,1,22,4 l16
+MSXF L o3 [ *3 < *12 b%33 r%15 ]3 *3 < *12 b8. b%1&d+%7 d+%1&c+%7 c+%1&<
+MSXF b%7 b%1&<a+ r%7 *3 >c+%9 r%7 d+ *4 *15 *3 f *4 f%1&g+%7 g+%1&d+ r%7
+MSXF *3 c+ *4 c+%1&c%7 c%1&<g+%7

@@ -1,0 +1,27 @@
+#mucom88 1.7
+#title Select Scene
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E200,100,255,255,1,40}
+#*2{ML-11 l8 f+ g+ a b > D5 c+ e ML-22 f+1^8^32& M1,1,-22,4 D5 f+4^16.}
+#*3{f+ g+ a b > D22 c+ e ML-22 f+1^8^32& M1,1,-22,4 D22 f+4^16.}
+#*4{c+ < a D5 f+ q18 ML-13 c+4 q9 ML-11 f+ < a > c+}
+
+MSXD t198 C96 P1 r%1 *1 o5
+MSXD L v12 q0 M10,1,17,4 [ ML-13 < D0 c+4 *2 M10,1,17,4 D0 l2 d+ < b > e
+MSXD ML-13 < c+4 *2 M10,1,17,4 D-4 l2 d+ f+ b ]2 q9 M10,1,11,4 l8 [ > D-4 *4 ]2
+MSXD q6 D0 < [ > e d+ < b (1 ]5 b v12 q9 > [ > D-4 *4 ]2
+MSXD q6 D-2 [ b e d+ (1 ]5 d+
+
+MSXE C96 P1 r%1 *1 o5 l8
+MSXE L v10 q0 M10,1,16,4 [ r8. ML-13 < D18 c+4 ML-11 *3 M10,1,17,4 l2 d+ < b
+MSXE > e ML-13 < c+4 ML-11 D18 l8 *3 M10,1,17,4 d+2 f+2 ML-16 b4^16 ]2
+MSXE v11 q9 M10,1,11,4 < [ > D3 a D21 f+ c+ < a r > c+ < D16 f+ a ]2
+MSXE r q6 D22 [ > e d+ < b (1 ]5 v11 q9 [ > D3 a D21 f+ c+ < a r > c+ < D17 f+
+MSXE a ]2 r q6 > [ D17 b D27 e D10 d+ (1 ]5
+
+MSXF C96 P1 r%1 E255,255,0,255,0,255 v11 o2
+MSXF L [ a1.^2 b1.^2 ]6

@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Ending Theme
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E192,255,255,200,1,40}
+#*2{E1,255,255,200,1,40}
+#*3{E200,100,255,240,1,40}
+#*4{g+%13 r%5 g+%13 r%5 g+%19 r%5 > d+%7 r%5 g+%7 r%5 d+%7 r%5}
+#*5{f+%13 r%5 f+%13 r%5 f+%19 r%5 > c+%7 r%5 f+%7 r%5 c+%7 r%5}
+#*6{c%7 r%5 *9 c16 *10 c16 w11 c%7 r%5 w0 *9 c16 *10 c16}
+#*9{E0,255,255,190,20,40}
+#*10{E103,255,255,190,20,40}
+#*7{e%13 r%5 e%13 r%5 e%19 r%5 b%7 r%5 > e%7 r%5 < b%7 r%5}
+#*8{D10 d+2.^8 D-4 c+16 < b16 > c+2 < g+ a+ b > c+ < b4. > c+16 < b16}
+
+MSXD t198 C96 P1 v15 M11,1,22,4 o4
+MSXD L > [ *2 b16 *1 g+%7 r%5 ]4 *2 l16 g+ *1 D-2 [ a+ b > c+
+MSXD < [ *2 b16 *1 g+%7 r%5 ]4 *2 g+ *1 ]2 a+ b > c+
+MSXD < b8 a+ g+ a+8 g+ D4 g D-4 a+8. d+8. > c+8
+MSXD [ < [ *2 b16 *1 g+%7 r%5 ]4 *2 g+ *1 a+ b > c+ ]3
+MSXD < b8 a+ g+ > c+8 < b a+ > D10 d+8. D-2 f+8. g%13
+MSXD *3 M10,1,22,4 g+2 < l8 g+ a+ > D9 c c+ c < g+ d+ > D10 d+ c < g+ > f+ d+
+MSXD D-4 e4. c+4. < g+2 > l4 g+ f+ e D10 d+2.^8 < D-2 a+16 b16 > c+2 < b a+
+MSXD b16 a+16 g+2.^8 r%11 *1 M11,1,22,4 < [ d+16 ]3 d+%7 r%11 *2 d+8. *1 f+8.
+MSXD g%13 *3 M10,1,22,4 o6 D10 d+2 < D-4 l8 g+ a+ b > c+
+MSXD *8 a+%16 D10 g+%16 f+%16 > d+2 < D-4 g+ a+ b > c+ *8 a+%16 b%16 > c+8^32
+MSXD *1 M11,1,22,4 D10 d+4 < D0 g+4. *2 b *1 > D10 d+ D-4 c+2^8 *2 < l4 a+
+MSXD *1 > c+ D10 d+ < D0 g+4. *2 b8 *1 > D10 d+8 D-2 c+2^8 *2 < a+%16 *1 b%16
+MSXD > c+%16 < l16 b a+ g+4. v11 b a+ g+%37
+MSXD l8 r *3 v13 M10,1,22,4 < d+ g+ a+ D4 b > c+ d+ f+ g+4. < g+%59
+MSXD *2 v15 M11,1,22,4 > l4 g+ *1 g f g g+2 *2 < l8 b *1 > e f+ g+
+MSXD D-2 a+2 *2 f+%16 *1 g+%16 a+%16 > D9 c1
+MSXD *2 o3 D0 d+%13 r%5 f%13 r%5 f+%7 r%5 g+%13 r%5 a+%13 r%5 > c+%7 r%5
+
+MSXE C96 P1 E103,255,255,190,20,40 v14 P2 D3 o4 l16
+MSXE L [ w0 [ *6 ]7 c w11 c%7 r%5 *9 c w0 *10 c w11 c%7 r%5 *9 c *10 ]2
+MSXE w0 [ *6 ]14
+MSXE c c [ w11 c w0 c c ]4 w11 c w0 c [ *6 ]24 [ c16 ]48
+MSXE w11 c8 *9 [ c8 ]6 w0 c *10 c
+MSXE [ *6 ]6 P1 < g+%13 r%5 *9 a+%13 r%5 b%7 r%5 > c+%13 r%5 d+8
+MSXE P2 w11 c *10 c c
+
+MSXF C96 P1 E1,255,255,220,1,40 v15 o3
+MSXF L < [ *4 < *5 < *7 d+%13 r%5 d+%13 r%5 d+%19 r%5 a+%7 r%5 > d+%7 r%5
+MSXF < a+%7 r%5 ]2 *4 < g+%13 r%5 g+%13 r%5 g+%19 r%5 > c%7 r%5 g+%7 r%5 c%7
+MSXF [ r%5 c+%13 r%5 c+%13 r%5 c+%19 r%5 g+%7 r%5 > c+%7 r%5 < g+%7 ]2 [ r%5
+MSXF d+%13 r%5 d+%13 r%5 d+%19 r%5 a+%7 r%5 > d+%7 r%5 < a+%7 ]2 r%5
+MSXF < g+%13 r%5 g+%13 r%5 g+%19 r%5 d+%7 r%5 f+%7 r%5 g%7 r%5
+MSXF g+8 > [ d+%4 r%2 ]3 d+%4 r32 r%11 d+%13 r%5 f+%13 r%5 g8 < [ *4 < *5
+MSXF < f%13 r%5 f%13 r%5 f%19 r%5 > c+%7 r%5 f%7 r%5 c+%7 r%5
+MSXF < e%13 r%5 > e%13 r%5 < e%7 r%5 f+%13 r%5 > f+%13 r%5 < f+%7 r%5 ]2 [ *7
+MSXF *5 < ]2 [ g+%13 r%11 ]4 [ f+%13 r%11 ]4 [ e%13 r%11 ]4 [ d+%7 r%5 ]8 *7 *5
+MSXF < *4 < g+%13 r%5 a+%13 r%5 b%7 r%5 > c+%13 r%5 d+%13 r%5 f+%7 r%5

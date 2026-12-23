@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title Taratuness
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E171,255,55,200,1,10}
+#*2{E192,255,55,200,1,10}
+#*3{E188,255,55,200,1,10}
+#*4{E55,255,55,200,1,10}
+#*5{E69,255,55,200,1,10}
+#*6{f f+ g+ a+8 *1 g+ *3 f+%9 r%7 *5 > D3 c+8. *1 < D-2 a+%65 r%7 *5 o6 b}
+#*7{f+%9 r%7 *4 > D19 c+8. *1 <a+%65 r r%7 *4 v11 o6 D-2 b *2 a+ a g+ g}
+
+MSXD t198 C128 P1 v14 o4
+MSXD L l16 [ *5 D0 d+ *3 d+ f+ D-2 a+ f+ d+ f+ a+ > D3 c+8. *1 c8. <b8 ]2
+MSXD D-2 a+4 d+ *3 *6 *3 a+ a g+ g f+ f o4 a+4 *1 d+ *3 *6 *3 a+ D0 a g+ g f+ f
+MSXD o4 b f+ d+ f+%9 r%7 *5 d+%25 r%15 >d+ *3 d+ D3 c+ D-2 d+%17 r%7
+MSXD *5 < l4 d+ *1 f f+ g+ a+1 *5 a+1
+
+MSXE C128 P1 o5 l16
+MSXE L *1 v14 D0 < [ <a+ *2 a+ >d+ f+ d+ <a+ >d+ f+ a8. *1 g+8. g8 ]2
+MSXE D18 a+4 d+ *2 f f+ g+ a+8 *1 g+ *2 *7 f+
+MSXE *1 v13 o4 D18 a+4 d+ *2 f f+ g+ a+8 g+ *7 f+
+MSXE *1 v13 o4 D18 b *2 f+ d+ f+%9 r%7 *4 d+%25 r%15 D-2 g+ *2 g+ f+ g+%17 r%7
+MSXE *4 < l4 a+ *1 >c c+ d+ f%65 r%7 *4 l16 a+ *2 > D3 c+ D-2 f a+ D3 c+ D-2 f
+MSXE a+ <f%65 r%7 *4 a+ *2 >d f a+ d f a+
+
+MSXF C128 P1 E144,255,255,200,1,40 v15 o3
+MSXF L < l32 [ q0 d+ r d+ r4. r32 q2 f+8. f8. q1 e8 ]2
+MSXF q0 > [ [ <d+16 d+%1&>d+%7 ]4 [ <f16 f%1&>f%7 ]4
+MSXF [ <f+16 f+%1&>f+%7 ]4 [ <f16 f%1&>f%7 ]4 ]2
+MSXF [ <e16 e%1&>e%7 ]8 o1 l16 f+ >f+ <f+ >f+ <g+ >g+ <g+ >g+ <a
+MSXF >a <a >a <b >b <b >b > [ <c+16 c+%1&>c+%7 ]8
+MSXF [ <d16 d%1&>d%7 ]8

@@ -1,0 +1,43 @@
+#mucom88 1.7
+#title Opening Theme 2
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E176,255,255,200,1,40}
+#*2{E192,255,255,200,1,40}
+#*3{g+%23 g+%8 *2 g+%8 g+%8 g+ *1 g+ g+ g+}
+#*4{f+%8 *2 f+%8 f+%8 f+ *1 f+ f+ f+}
+#*5{a+%8 *2 a+%8 a+%8 a+ *1 a+ a+ a+}
+#*6{c+%8 *2 c+%8 c+%8 c+ *1 c+}
+#*7{r < D-2 a+ > D3 c+}
+#*8{d d+ f D-3 d+2 <a+2 > D3 c+ c}
+#*9{a+1^8^32& M1,1,-28,4 D-2 a+16.}
+
+MSXD t198 C96 P1 r%1 E255,255,255,229,1,40 v15 M12,1,28,4 o5 f1^8^32&
+MSXD M1,1,-28,4 D0 f16. M12,1,28,4 l4 *8 c+ d+
+MSXD f1^8^32& M1,1,-28,4 D3 f16. M12,1,28,4 *8 < D-2 a+8 g+4.
+MSXD > l8 [ < D-2 a+ f a+ >d f d d+ f d+ <g+ >c d+ D4 g4 g+ g ]2 f2 *7 d+
+MSXD f4 g+ f2^8 f2 *7 d+ f2 f2 < [ > D3 c+2 *7 f g+4 f+2 f4 d+2 r <g+ >c d+
+MSXD f+4 f2 d+4 c+2^8 d+ c+ d+ f1 c+2^8 d+ c+ d+ l4 c+ c+ f g+ > D9 c2. D-10 c+
+MSXD <a+1 > D9 c1^8 < D-2 l8 f g+ d+ f c d+ <a ]2 a+1
+MSXD a+4 < l16 a+ a+ a+ a+ a+4 r4
+
+MSXE C96 P1 r%1 r%1 E255,255,255,224,1,40 v14 M12,1,28,4 o4 D-2 *9
+MSXE M12,1,28,4 l4 a+ a+ a+ a+2 f+2 g+ g+ g+ >c < *9 M12,1,28,4 a+ a+ a+ a+2
+MSXE f+2 g+ d+ d+8 d+4. > l8 [ r <f4. a+ a+ a+ a+ r g+4. >d+4 d+ d+ ]2 <a+2
+MSXE r f+ a+ a+ > D3 c4 c c4. c+4 < D-2 a+2 r f+ a+ a+ > D3 c2 c2 < [ v14 D3 f2
+MSXE r f f >c+ < D-2 a+4 a+2 a+4 >c2 r <d+ d+ >c <g+4 g+2 g+4 a+2^8 a+ a+
+MSXE a+ g+1 a2^8 a a a l4 g+ g+ >c f g+2. g+ f1 < l8 g+ d+ g+ >c d+ <g+ >c
+MSXE d+4^16. v12 f g+ d+ f c d+ <a32 ]2 v14 a+ f a+ >d f <a+ >d f d4
+MSXE < l16 d d d d d4 r%23
+
+MSXF C96 P1 *1 v15 o2 l8 [ a+4 *5 a+%1& *3 g+%1&f+%23 *4 f+%1& *3 ]2 [ g+%1&
+MSXF a+%23 *5 a+%1& *3 ]2 f+4 *4 c+4 *6 c+ c+ f+4 *4
+MSXF g+4 g+%8 *2 g+%8 g+%8 a *1 a a a [ a+4 *5 a+%1&
+MSXF d+%23 d+%8 *2 d+%8 d+%8 d+ *1 d+ d+ d+ d+%1& *3 g+%1&
+MSXF c+%23 *6 c+%1&d+%11 d+%1&f%11 [ f+4 *4 f+%1&c+%23 *6 c+ c+ ]2 c+%1&
+MSXF f%23 f%8 *2 f%8 f%8 f *1 f f f f%1&f+%23 *4 f+%1& *3
+MSXF g+4 g+%8 *2 g+%8 g+%8 g+ *1 g+ g+%1&f%11 f ]2 a+4 *5
+MSXF a+4 l16 a+ *2 a+ a+ a+ a+%25 r4

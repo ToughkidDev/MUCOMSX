@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title Theme of Shop
+#composer Yuzo Koshiro, Mieko Ishikawa
+#author ToughkidCST
+#comment Dragon Slayer IV: Drasle Family (MSX)
+; Requires MucoMSX v1.5-Stable+ (MucoMSXExtension PSG parts, msPb0100).
+
+#*1{E188,255,255,200,1,40}
+#*2{E1,255,255,200,1,40}
+#*3{E255,255,255,254,1,40}
+#*4{d+%9 r%7 >d+ *1 d+%9 r%7 *2 <d+ *1 d+%9 r%7 *2 d+ *1 d+%1&>d+%7}
+#*5{g+%9 r%7 >g+16 *1 g+%9 r%7 *2 <g+16}
+#*6{d+ r%7 *2 *4 d+%1&<f%7 f%1&>f%7 f%1&<g%7 g%1&>g%7}
+#*7{[ *1 f+%9 r%7 *2 f+%9 r%7 >f+16 *1 f+%9 r%7 *2 <f+16 ]2}
+#*8{[ *1 d+%9 r%7 *2 d+%9 r%7 >d+16 *1 d+%9 r%7 *2 <d+16 ]2}
+#*9{[ *1 g%9 r%7 *2 g%9 r%7 >g16 *1 g%9 r%7 *2 <g16 ]2 *7}
+#*10{*9 [ *1 f%9 r%7 *2 f%9 r%7 >f16 *1 f%9 r%7 *2 <f16 ]2}
+#*11{d+4. c2 c+8. c8. c+ d+4. f4 g4.}
+
+MSXD t198 C128 P1 r%1 *3 v13 M12,1,22,4 o6
+MSXD L D9 c2 l8. c+ c <g+8 D-2 a+2 > D9 c < D-2 a+4^16
+MSXD a+2 > D9 c < D-2 a+ D4 g8 g+2 D-2 a+ g+4^16 g+2 a+ g+ a+8
+MSXD > D9 l4. c <d+ >c4 < D-2 a+ D6 f g+4 l8 g+ g f d+4 > D10 *11
+MSXD D-2 g+2 a+8. g+4^16 g+4. f2^8 g+ g D10 f d+ r f r d+4 r d+ r c+ c c+ c&
+MSXD M1,1,-22,4 D10 c%111& ML22 D10 c%17 M12,1,22,4 >c2 < D-2 a+4 g+4
+MSXD g+4. f2^8 g2 g+4 a+4 a+4. g+2^8 r%111 r%17
+
+MSXE C128 P1 r%1 *3 v11 M10,1,22,4 o6 l8
+MSXE L r D9 c2 l8. c+ c <g+8 a+2 >c <a+4^16 a+2 >c <a+
+MSXE g8 g+2 a+ g+4^16 g+2 a+ g+ a+8 > l4. c <d+ >c4 <a+ D15 f g+4 l8 g+ g f
+MSXE D0 d+4 > D12 *11 D0 g+2 a+8. g+4^16 g+4. D12 f2
+MSXE f d+ c+ c r c+ r c4 r c r < D8 a+ g+ a+ g+&
+MSXE M1,1,22,4 D8 g+%111& ML-22 D8 g+%17 M10,1,22,4 > D1 g+2 f+2 D12 f4. c+2^8
+MSXE d+%111& M1,1,-22,4 D12 d+%17 M10,1,22,4 c+4. c2^8 r%111 r%17
+
+MSXF C128 P1 v14 o3 l16
+MSXF L < [ *1 g+%9 r%7 *2 *5 ]2 *10 [ *1 e%9 r%7 *2 e%9 r%7 >e16 *1 e%9 r%7
+MSXF *2 <e16 ]2 *8 [ *1 d%9 r%7 *2 d%9 r%7 >d16 *1 d%9 r%7 *2 <d16 ]2
+MSXF *1 d%1& *6 < [ *1 g+%9 r%7 *2 *5 ]2 *10
+MSXF [ *1 c+%9 r%7 *2 c+%9 r%7 >c+16 *1 c+%9 r%7 *2 <c+16 ]2 *8
+MSXF [ g+%17 r%15 ]4 [ f+%17 r%15 ]4 f4. f%1&c+%79 [ d+%9 r%7 ]8
+MSXF [ g+%9 r%7 *5 ]2 *1 g+%1& *6
