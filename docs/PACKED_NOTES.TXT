@@ -79,7 +79,7 @@ before application entry. MUC2MUB.COM with MUC2MUB.MXR retains only its first
 immutable code bank. Legacy SCC waves use a distinct, lazily allocated cache
 bank. Executable storage packing never compresses music DATA.
 
-Space Manbow extensions (PN2):
+Envelope and modulation extensions (PN2):
   @eA,B,1: fractional envelope; @eA,B,2: original integer envelope.
   @vN: envelope floor; @aN: packed attack/start settings.
   @gS,N: one-shot period sweep; @wV,R: strided SCC waveform morph.

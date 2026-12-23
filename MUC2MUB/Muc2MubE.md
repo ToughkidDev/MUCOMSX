@@ -1,6 +1,8 @@
 # MUC2MUB User Guide
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224)
+
+> **v1.6.1** — When a score combines OPNA and MSX extension parts, compiled DATA can occupy at most 16,383 bytes, including the directory, voices and end markers. At 16,384 bytes or more, compilation stops with `Mix >=16KiB` and error 18. The MSX music object has its own 4,096-byte limit including shared voices. These limits apply to internal data, not the size of the MUC or complete MUB file. Check that compilation succeeded before playing an existing MUB, which is left untouched on error.
 
 [한국어](Muc2Mub.md) · [English](Muc2MubE.md) · [日本語](Muc2MubJ.md)
 
@@ -235,7 +237,7 @@ Input follows these rules.
 | Example | Usable, with notes |
 |---|---|
 | `SONG.MUC` | Fine |
-| `BOS010.MUC` | Fine |
+| `SONG.MUC` | Fine |
 | `MY_SONG.MUC` | Fine |
 | `LONGSO~1.MUC` | Yes. The name the MSX shows for a file copied from a PC under a long name |
 | `A:SONG.MUC` | Fine. Does not also move where assets are looked up |
@@ -460,8 +462,8 @@ So when an FM song sounds wrong, check these first.
 `#voice` and `#pcm` take 8.3 file names only: a stem of up to 8 characters and an extension of up to 3, the file name alone without a folder. Letter case is not distinguished.
 
 ```muc
-#voice SHINOBIV.DAT
-#pcm SHINOBIP.BIN
+#voice SAMPLEVO.DAT
+#pcm SAMPLEPC.BIN
 ```
 
 With a name longer than 8.3, or one that has `?` or `*` in it, compilation does not start and stops with error 21. No MUB file is written.
@@ -469,10 +471,10 @@ With a name longer than 8.3, or one that has `?` or `*` in it, compilation does 
 ```text
 Error line 5 (code 21):
  Name not 8.3
-> #voice shinobivoice.dat
+> #voice samplevoices.dat
 ```
 
-The line number is that of the tag. Earlier versions cut a long `#voice` name to its first 8 characters and opened `SHINOBIV.DAT`. Now the name is not cut, and a file copied from a PC under a long name is not looked up either. Rename both the tag and the actual file to 8.3. When a file copied under a long name shows on the MSX as `SHINOB~1.DAT`, that name may be written in the tag as it is (`~` is accepted), but such a name can change from one copy to the next, so renaming the file itself to 8.3 is the safe way.
+The line number is that of the tag. Earlier versions cut a long `#voice` name to its first 8 characters and opened `SAMPLEVO.DAT`. Now the name is not cut, and a file copied from a PC under a long name is not looked up either. Rename both the tag and the actual file to 8.3. When a file copied under a long name shows on the MSX as `SHINOB~1.DAT`, that name may be written in the tag as it is (`~` is accepted), but such a name can change from one copy to the next, so renaming the file itself to 8.3 is the safe way.
 
 When the name is 8.3 but the voice file cannot be opened, only `Warning: voice not found:` is shown and the compile continues (the MUB is written without those voices). Check the name and the current folder when you see this warning. A missing PCM file is error 19.
 
@@ -756,7 +758,7 @@ Below is the complete classification of the current diagnostic messages. The exa
 | 15 | `Macro not found` | No macro definition exists for the number called |
 | 16 | `Invalid macro definition` | A problem with the macro definition's form or braces, or the recursion/call-nesting limit |
 | 17 | `Line/macro exceeds 1023 bytes` | A complete source line or macro body exceeded 1023 bytes |
-| 18 | `Output buffer overflow` | Not enough room in the output area holding music events, voices and so on |
+| 18 | `Output buffer overflow` | Not enough room in the output area holding music events, voices and so on. For mixed DATA of 16,384 bytes or more, the compiler also reports `Mix >=16KiB`. |
 | 19 | `PCM file in #pcm tag not found` | The PCM file named in a `#pcm` tag does not exist (for a `#pcm` tag without a name, `MUCOMPCM.BIN` does not exist). Compilation does not start and no MUB is written. Check the current folder and the file name |
 | 20 | `K part needs a #pcm tag` | Channel K has a note but there is no `#pcm` tag. Checked at the end of the compile, so it comes without a line number. Add a `#pcm` line to the header |
 | 21 | `Name not 8.3` | The file name in a `#pcm` or `#voice` tag is not an 8.3 name (a stem over 8 or an extension over 3 characters, or `?`/`*` in it). Compilation does not start and no MUB is written. Rename the tag and the actual file to 8.3 |

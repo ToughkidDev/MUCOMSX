@@ -1,6 +1,6 @@
 # SCC制御・効果テーブル・実行時フレーズ
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) · [変更履歴](RELEASE_NOTES.md)
 
 SCC 専用パートは対応する SCC 音源がない場合は鳴りません。`#SSGExtend On` を使う OPNA の D・E・F パートは、Makoto があれば通常の SSG で演奏します。
 

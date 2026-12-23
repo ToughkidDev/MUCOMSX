@@ -1,6 +1,6 @@
 # MUBScope
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUBSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUBSCOPE_261221.zip)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MUBSCOPE_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUBSCOPE_261224.zip)
 
 | 한국어 | English | 日本語 |
 | --- | --- | --- |

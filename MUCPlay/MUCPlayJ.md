@@ -1,6 +1,8 @@
 # MUCPLAY ユーザー説明書
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+
+> **v1.6.1** — OPNA と MSX 拡張パートを併用する曲で内部 DATA が 16,384 バイト以上になると、保存前にエラー 18 で停止します。既存の MUB は保持されます。 一部の曲で PSG のトーンが鳴らなくなるミキサーの初期化処理を修正しました。最初のティックに FM 音色設定とキーオンが集中した際に発音間隔が短くなる現象も軽減しました。
 
 [한국어](MUCPlay.md) · [English](MUCPlayE.md) · [日本語](MUCPlayJ.md)
 

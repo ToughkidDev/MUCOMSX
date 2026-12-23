@@ -1,6 +1,6 @@
 # MucoMSX · MML and MUB formats
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [한국어](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [English](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [日本語](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [한국어](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [English](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [日本語](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
 
 ## MSX MML
 
@@ -12,11 +12,11 @@
 
 ## Stream MUB · msPs
 
-**한국어** v1.6의 MUBPLAY·MUBScope로 연주하려면 MSX용 MUC를 MUC2MUB로 컴파일하세요. 아래 문서는 MUCPlayground의 스트림 출력과 시험용 재생기, 설계안을 다룹니다. 파일 확장자가 같아도 v1.6 플레이어는 `msPs`를 지원하지 않습니다.
+**한국어** v1.6.1의 MUBPLAY·MUBScope로 연주하려면 MSX용 MUC를 MUC2MUB로 컴파일하세요. 아래 문서는 MUCPlayground의 스트림 출력과 시험용 재생기, 설계안을 다룹니다. 파일 확장자가 같아도 v1.6.1 플레이어는 `msPs`를 지원하지 않습니다.
 
-**English** For v1.6 MUBPLAY and MUBScope, compile the MSX score with MUC2MUB. The references below cover MUCPlayground stream output, experimental players and format proposals. The v1.6 players do not read `msPs` files, even though they also use the `.MUB` extension.
+**English** For v1.6.1 MUBPLAY and MUBScope, compile the MSX score with MUC2MUB. The references below cover MUCPlayground stream output, experimental players and format proposals. The v1.6.1 players do not read `msPs` files, even though they also use the `.MUB` extension.
 
-**日本語** v1.6 の MUBPLAY・MUBScope で演奏するには、MSX 用の楽譜を MUC2MUB でコンパイルしてください。以下は MUCPlayground のストリーム出力、試験用プレイヤー、設計案の資料です。拡張子が同じ `.MUB` でも v1.6 のプレイヤーは `msPs` に対応していません。
+**日本語** v1.6.1 の MUBPLAY・MUBScope で演奏するには、MSX 用の楽譜を MUC2MUB でコンパイルしてください。以下は MUCPlayground のストリーム出力、試験用プレイヤー、設計案の資料です。拡張子が同じ `.MUB` でも v1.6.1 のプレイヤーは `msPs` に対応していません。
 
 | Format | References |
 |---|---|

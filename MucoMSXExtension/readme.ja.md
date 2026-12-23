@@ -2,7 +2,9 @@
 
 [English](readme.md) · [한국어](readme.ko.md) · **日本語**
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+
+> **v1.6.1** — OPNA と MSX 拡張パートを併用する曲では、内部 DATA の上限はディレクトリ・音色・終端を含めて 16,383 バイトです。16,384 バイト以上では `Mix >=16KiB` とエラー 18 が表示されます。MSX 音楽オブジェクト単体では共有音色を含めて 4,096 バイトまでです。MUC や完成した MUB のファイルサイズは判定に使いません。既存の MUB はそのまま残るので、再生前にコンパイルの成功を確認してください。
 
 `MSXD`、`MSXE`、`MSXF` は Makoto がなくても内蔵 PSG で鳴ります。曲で使う OPLL や SCC が見つからない場合は警告を表示し、使用できる音源で演奏を続けます。 SCC 専用パートは対応する SCC 音源がない場合は鳴りません。`#SSGExtend On` を使う OPNA の D・E・F パートは、Makoto があれば通常の SSG で演奏します。
 
@@ -1278,7 +1280,7 @@ MSXD ?XU1 ?XT1 ?EP2,129,115 ?VF0,4,1,0 v12 o4 c%16 c%16 !
 - **[F-1 Spirit 3D Special — 01 Is it Domingo Today](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special/01%20Is%20it%20Domingo%20Today.MUC)** — MSX-MUSICの旋律と?ITキットを使うMSXGドラム · [▶ MUCPlaygroundで開く](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special&song=01%20Is%20it%20Domingo%20Today.MUC&view=scope)
 - **[Space Manbow — 03 Battle Ship (1st.BGM)](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow/03%20Battle%20Ship%20%281st.BGM%29.MUC)** — ?WDで定義したSCC波形、PSGと?XD効果音 · [▶ MUCPlaygroundで開く](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow&song=03%20Battle%20Ship%20%281st.BGM%29.MUC&view=scope)
 
-全体: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension(msPb)Format)。MUCScopeとMUBScopeのパッケージには、この3曲がmsPbサンプル（MUCとコンパイル済みMUB）として入っています。
+全体: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format)。MUCScopeとMUBScopeのパッケージには、この3曲がmsPbサンプル（MUCとコンパイル済みMUB）として入っています。
 
 ## 動画
 

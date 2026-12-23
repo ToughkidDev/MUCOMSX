@@ -1,10 +1,10 @@
 # Editing FM voices, SCC waves and PCM with MUCPlayground
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [Release notes](RELEASE_NOTES.md)
 
 [한국어](MUCPLAYGROUND.md) · [日本語](MUCPLAYGROUND.ja.md)
 
-MucoMSX v1.6 includes five MSX tools (MUCEDIT, MUCVIEW, MUCPLAY, MUC2MUB and MUBPLAY). **MUCPlayground** runs in a web browser on a computer or tablet. It replaces the earlier MUCVOICE editor for FM voices, SCC waves and ADPCM banks. No installation is needed.
+MucoMSX v1.6.1 includes five MSX tools (MUCEDIT, MUCVIEW, MUCPLAY, MUC2MUB and MUBPLAY). **MUCPlayground** runs in a web browser on a computer or tablet. It replaces the earlier MUCVOICE editor for FM voices, SCC waves and ADPCM banks. No installation is needed.
 
 | | Address |
 |---|---|

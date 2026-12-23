@@ -1,6 +1,8 @@
 # MUC2MUB 사용설명서
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko)
+
+> **v1.6.1** — OPNA와 MSX 확장 파트를 함께 쓰는 곡은 컴파일한 내부 DATA가 최대 16,383바이트입니다. 디렉터리·음색·종료 바이트를 포함해 16,384바이트 이상이면 `Mix >=16KiB`와 오류 18이 표시됩니다. MSX 음악 객체 자체는 공유 음색을 포함해 최대 4,096바이트입니다. 원본 MUC나 최종 MUB의 파일 크기로 판정하지 않습니다. 기존 MUB는 그대로 남으므로 컴파일 성공 여부를 확인한 뒤 연주하세요.
 
 [한국어](Muc2Mub.md) · [English](Muc2MubE.md) · [日本語](Muc2MubJ.md)
 
@@ -235,7 +237,7 @@ MUC2MUB SONG.MUC RESULT.MUB /P
 | 예 | 사용 여부와 설명 |
 |---|---|
 | `SONG.MUC` | 가능 |
-| `BOS010.MUC` | 가능 |
+| `SONG.MUC` | 가능 |
 | `MY_SONG.MUC` | 가능 |
 | `LONGSO~1.MUC` | 가능. PC에서 긴 이름으로 복사한 파일이 MSX에서 보이는 이름 |
 | `A:SONG.MUC` | 가능. 자산 탐색 위치까지 바뀌는 것은 아님 |
@@ -460,8 +462,8 @@ A @1 o4 c
 `#voice`와 `#pcm`에는 8.3 형식의 파일 이름만 씁니다. 이름은 8자, 확장자는 3자까지이며 폴더 없이 파일 이름만 적습니다. 대소문자는 구분하지 않습니다.
 
 ```muc
-#voice SHINOBIV.DAT
-#pcm SHINOBIP.BIN
+#voice SAMPLEVO.DAT
+#pcm SAMPLEPC.BIN
 ```
 
 8.3보다 긴 이름이나 `?`·`*`가 든 이름을 쓰면 컴파일을 시작하지 않고 오류 21로 멈춥니다. MUB 파일도 만들지 않습니다.
@@ -469,10 +471,10 @@ A @1 o4 c
 ```text
 Error line 5 (code 21):
  Name not 8.3
-> #voice shinobivoice.dat
+> #voice samplevoices.dat
 ```
 
-줄 번호는 그 태그가 있는 줄입니다. 이전 판은 긴 `#voice` 이름을 앞 8자로 잘라 `SHINOBIV.DAT`를 열었습니다. 이제는 이름을 자르지 않고, PC에서 긴 이름으로 복사한 파일을 찾아 주지도 않습니다. 태그와 실제 파일 이름을 둘 다 8.3으로 바꿔 주세요. 긴 이름으로 복사한 파일이 MSX에서 `SHINOB~1.DAT`처럼 보일 때 그 이름을 태그에 그대로 적을 수도 있지만(`~` 사용 가능), 이런 이름은 복사할 때마다 달라질 수 있으므로 파일 이름 자체를 8.3으로 바꾸는 쪽이 안전합니다.
+줄 번호는 그 태그가 있는 줄입니다. 이전 판은 긴 `#voice` 이름을 앞 8자로 잘라 `SAMPLEVO.DAT`를 열었습니다. 이제는 이름을 자르지 않고, PC에서 긴 이름으로 복사한 파일을 찾아 주지도 않습니다. 태그와 실제 파일 이름을 둘 다 8.3으로 바꿔 주세요. 긴 이름으로 복사한 파일이 MSX에서 `SHINOB~1.DAT`처럼 보일 때 그 이름을 태그에 그대로 적을 수도 있지만(`~` 사용 가능), 이런 이름은 복사할 때마다 달라질 수 있으므로 파일 이름 자체를 8.3으로 바꾸는 쪽이 안전합니다.
 
 8.3 이름인데 음색 파일을 열지 못하면 `Warning: voice not found:` 경고만 내고 컴파일을 계속합니다(음색 없이 MUB가 만들어집니다). 이 경고가 보이면 이름과 현재 폴더를 확인하세요. PCM 파일이 없을 때는 오류 19입니다.
 
@@ -756,7 +758,7 @@ Error line 4, ch A (code 6):
 | 15 | `Macro not found` | 호출한 번호의 매크로 정의가 없음 |
 | 16 | `Invalid macro definition` | 매크로 정의 형식·중괄호 문제 또는 재귀·호출 중첩 한계 |
 | 17 | `Line/macro exceeds 1023 bytes` | 소스 한 줄 전체 또는 매크로 본문이 1023바이트를 초과 |
-| 18 | `Output buffer overflow` | 음악 이벤트와 음색 등을 담는 출력 영역 부족 |
+| 18 | `Output buffer overflow` | 음악 이벤트와 음색 등을 담는 출력 영역 부족. 혼합 DATA가 16,384바이트 이상이면 `Mix >=16KiB`도 표시됩니다. |
 | 19 | `PCM file in #pcm tag not found` | `#pcm` 태그에 적은 PCM 파일이 없음(이름 없는 `#pcm`이면 `MUCOMPCM.BIN`이 없음). 컴파일을 시작하지 않으며 MUB도 만들지 않음. 현재 폴더와 파일 이름 확인 |
 | 20 | `K part needs a #pcm tag` | K 채널에 음표가 있는데 `#pcm` 태그가 없음. 컴파일 끝에서 확인하므로 줄 번호 없이 나옴. 헤더에 `#pcm` 줄 추가 |
 | 21 | `Name not 8.3` | `#pcm`·`#voice` 태그의 파일 이름이 8.3 형식이 아님(이름 8자·확장자 3자 초과, `?`·`*` 포함). 컴파일을 시작하지 않으며 MUB도 만들지 않음. 태그와 실제 파일 이름을 8.3으로 변경 |

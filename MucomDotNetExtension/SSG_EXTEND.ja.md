@@ -1,8 +1,8 @@
 # SCC/SCC+ SSG拡張とPCMInvert
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) · [変更履歴](RELEASE_NOTES.md)
 
-すべてのセッションを終了してから v1.6 の COM 5 本と MXR 3 本を一緒に更新してください。MUC2MUB、MUCPLAY、MUBPLAY はそれぞれの COM と同じビルドの MXR を使用します。
+すべてのセッションを終了してから v1.6.1 の COM 5 本と MXR 3 本を一緒に更新してください。MUC2MUB、MUCPLAY、MUBPLAY はそれぞれの COM と同じビルドの MXR を使用します。
 
 `#SSGExtend On`はmucomDotNETの仮想SSG波形をSCCまたはSCC+で近似演奏します。実YM2608に任意波形機能を追加するものではありません。接頭辞のないD/E/Fのトーンを1–3チャンネルへ送り、ノイズはMAKOTOに残します。MSXD/E/Fは内蔵PSGのままです。FM・リズム・ADPCMも変更しません。通常SCCの4/5チャンネル共有波形はこの3チャンネル経路では使いません。
 

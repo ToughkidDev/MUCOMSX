@@ -1,6 +1,6 @@
 # SCC control engine
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [Release notes](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [Release notes](RELEASE_NOTES.md)
 
 Dedicated SCC parts are silent without a compatible SCC chip. With `#SSGExtend On`, OPNA parts D, E and F can still use the standard SSG if Makoto is present.
 

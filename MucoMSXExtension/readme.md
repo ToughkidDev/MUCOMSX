@@ -2,7 +2,9 @@
 
 **English** · [한국어](readme.ko.md) · [日本語](readme.ja.md)
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224)
+
+> **v1.6.1** — When a score combines OPNA and MSX extension parts, compiled DATA can occupy at most 16,383 bytes, including the directory, voices and end markers. At 16,384 bytes or more, compilation stops with `Mix >=16KiB` and error 18. The MSX music object has its own 4,096-byte limit including shared voices. These limits apply to internal data, not the size of the MUC or complete MUB file. Check that compilation succeeded before playing an existing MUB, which is left untouched on error.
 
 `MSXD`, `MSXE` and `MSXF` play on the built-in PSG even without Makoto. If a song requests a missing OPLL or SCC, the player warns you and continues with the available chips. Dedicated SCC parts are silent without a compatible SCC chip. With `#SSGExtend On`, OPNA parts D, E and F can still use the standard SSG if Makoto is present.
 
@@ -1278,7 +1280,7 @@ These repository samples are written entirely with the chip extension commands. 
 - **[F-1 Spirit 3D Special — 01 Is it Domingo Today](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special/01%20Is%20it%20Domingo%20Today.MUC)** — MSX-MUSIC melody parts and MSXG drums with an ?IT kit · [▶ Open in MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/F-1_Spirit_3D_Special&song=01%20Is%20it%20Domingo%20Today.MUC&view=scope)
 - **[Space Manbow — 03 Battle Ship (1st.BGM)](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow/03%20Battle%20Ship%20%281st.BGM%29.MUC)** — SCC waves defined with ?WD, PSG and ?XD sound effects · [▶ Open in MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/?playlist=Muc/MucoMSXChipExtension%28msPb%29Format/SpaceManbow&song=03%20Battle%20Ship%20%281st.BGM%29.MUC&view=scope)
 
-The whole set: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension(msPb)Format). The MUCScope and MUBScope packages ship these three songs as their msPb samples (MUC and compiled MUB).
+The whole set: [`Samples/Muc/MucoMSXChipExtension(msPb)Format`](../Samples/Muc/MucoMSXChipExtension%28msPb%29Format). The MUCScope and MUBScope packages ship these three songs as their msPb samples (MUC and compiled MUB).
 
 ## Videos
 

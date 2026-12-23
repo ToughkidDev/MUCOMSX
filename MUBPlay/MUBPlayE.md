@@ -1,6 +1,8 @@
 # MUBPLAY User Guide
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224)
+
+> **v1.6.1** — Fixed PSG mixer initialization that muted tones in some songs. Notes are less likely to start too close together when FM voice setup and key-ons coincide on the first tick.
 
 [한국어](MUBPlay.md) · [English](MUBPlayE.md) · [日本語](MUBPlayJ.md)
 
@@ -10,7 +12,7 @@ Install and replace `MUBPLAY.COM` together with **the matching build of `MUBPLAY
 
 ## Updates
 
-Playback advances even if a chip is missing. Each MUB keeps its encoded durations. To apply the shuffle `s` fixes for `&`, `^` and braced portamento, recompile the original MUC with v1.6.
+Playback advances even if a chip is missing. Each MUB keeps its encoded durations. To apply the shuffle `s` fixes for `&`, `^` and braced portamento, recompile the original MUC with v1.6.1.
 
 [Release notes](../shared/docs/RELEASE_NOTES.md) · [MucoMSXExtension](../MucoMSXExtension/readme.md)
 
@@ -119,18 +121,18 @@ OPNA parts are not automatically converted to OPLL or SCC. Each part uses its de
 
 To start with, put `MUBPLAY.COM` and `MUBPLAY.MXR` and the MUB file in the same directory and run it.
 
-For example, if you have these two files,
+For example, if you have these three files,
 
 ```text
 MUBPLAY.COM
 MUBPLAY.MXR
-SIN002.MUB
+SONG.MUB
 ```
 
 type this at the DOS prompt.
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 `.COM` can be omitted. For the song file, write out the `.MUB` as well.
@@ -142,13 +144,13 @@ The command examples in this guide do not include the DOS prompt. Even if you se
 From wherever you can run `MUBPLAY.COM`, you can also give the song's path.
 
 ```text
-MUBPLAY D:\SIN002.MUB
+MUBPLAY D:\SONG.MUB
 ```
 
 For a song in a subdirectory, type it like this.
 
 ```text
-MUBPLAY D:\MUSIC\SIN002.MUB
+MUBPLAY D:\MUSIC\SONG.MUB
 ```
 
 Use the filename as DOS shows it. At first it is easiest to use short 8.3-format names and simple paths. The current command line offers no support for quoting a path containing spaces.
@@ -164,11 +166,11 @@ MUBPLAY - MUCOM88 MUB Player for MSX
 Written by ToughkidCST
 
 Loading MUB file (Makoto YM2608)
-Title : THE SHINOBI
-Composer : Yuzo Koshiro
-Author : Yuzo Koshiro
+Title : Sample Song
+Composer : Sample Composer
+Author : Sample Author
 Date : 2018/12/12
-Comment : sin002
+Comment : Demo
 PCM 100% Buffer 100%
 Press any key to stop.
 
@@ -201,11 +203,11 @@ The repeat count is specified with the `/L` option. The number goes immediately 
 
 | Example input | Behavior |
 | --- | --- |
-| `MUBPLAY SIN002.MUB` | The default single playthrough |
-| `MUBPLAY SIN002.MUB /L1` | Play once |
-| `MUBPLAY SIN002.MUB /L2` | Repeat through the second playthrough |
-| `MUBPLAY SIN002.MUB /L3` | Repeat through the third playthrough |
-| `MUBPLAY SIN002.MUB /L0` | Play with no limit on the repeat count |
+| `MUBPLAY SONG.MUB` | The default single playthrough |
+| `MUBPLAY SONG.MUB /L1` | Play once |
+| `MUBPLAY SONG.MUB /L2` | Repeat through the second playthrough |
+| `MUBPLAY SONG.MUB /L3` | Repeat through the third playthrough |
+| `MUBPLAY SONG.MUB /L0` | Play with no limit on the repeat count |
 
 To leave it playing, run it like this.
 
@@ -409,7 +411,7 @@ If the video was cut short with ESC, note that too. It helps distinguish why the
 Listen to one song:
 
 ```text
-MUBPLAY SIN002.MUB
+MUBPLAY SONG.MUB
 ```
 
 Listen through the third playthrough of the repeat section:
@@ -427,7 +429,7 @@ MUBPLAY GH002.MUB /L0
 Listen to a song on drive D:
 
 ```text
-MUBPLAY D:\BARE75.MUB
+MUBPLAY D:\SONG02.MUB
 ```
 
 Check loading in an environment with Makoto connected:

@@ -1,6 +1,6 @@
 # MUCOMSX mucomDotNET 拡張コマンドガイド
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja) · [変更履歴](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja) · [変更履歴](RELEASE_NOTES.md)
 
 1 曲で使える FM 音色は最大 96 種類です。FM パートの `@255` はエラー 1 になります。シャッフル `s` と `&`、`^`、中括弧のポルタメントを併用した曲は再コンパイルしてください。例えば `C96 l16 s1 {f8g} d+` の音長は 13 ティックと 5 ティックです。
 

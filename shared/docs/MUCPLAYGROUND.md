@@ -1,10 +1,10 @@
 # MUCPlayground로 FM 음색·SCC 파형·PCM 편집하기
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [변경 내역](RELEASE_NOTES.md)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [변경 내역](RELEASE_NOTES.md)
 
 [English](MUCPLAYGROUND.en.md) · [日本語](MUCPLAYGROUND.ja.md)
 
-MucoMSX v1.6은 MSX용 도구 5개(MUCEDIT·MUCVIEW·MUCPLAY·MUC2MUB·MUBPLAY)를 제공합니다. **MUCPlayground**는 PC나 태블릿의 웹 브라우저에서 실행됩니다. 기존 MUCVOICE에서 하던 FM 음색·SCC 파형·ADPCM 뱅크 편집을 설치 없이 할 수 있습니다.
+MucoMSX v1.6.1은 MSX용 도구 5개(MUCEDIT·MUCVIEW·MUCPLAY·MUC2MUB·MUBPLAY)를 제공합니다. **MUCPlayground**는 PC나 태블릿의 웹 브라우저에서 실행됩니다. 기존 MUCVOICE에서 하던 FM 음색·SCC 파형·ADPCM 뱅크 편집을 설치 없이 할 수 있습니다.
 
 | | 주소 |
 |---|---|

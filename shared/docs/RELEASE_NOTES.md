@@ -1,8 +1,27 @@
-# MucoMSX - v1.6
+# MucoMSX - v1.6.1
 
 변경 내역 / Release notes / 変更履歴
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ko) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261221-ja)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · [업데이트 안내](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ko) · [Update guide](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224) · [更新ガイド](https://github.com/ToughkidDev/MUCOMSX/wiki/Release-Update-261224-ja)
+## 2026-12-24 · OPNA + MSX · PSG · FM
+
+### 한국어 · v1.6.1
+
+OPNA와 MSX 확장 파트를 함께 쓰는 곡의 내부 DATA는 최대 16,383바이트입니다. 16,384바이트부터는 오류 18(Mix >=16KiB)로 저장 전에 중단합니다. 원본 MUC나 최종 MUB의 파일 크기로 판단하지 마세요. MSX 음악 객체는 공유 음색을 포함해 최대 4,096바이트입니다. 같은 이름의 MUB가 남아 있으면 이전 파일입니다. 악보를 줄인 뒤 컴파일 성공을 확인하세요. MUC2MUB는 오류 18이 발생하면 DOS 종료값 1을 반환합니다. 배치 작업에서는 컴파일에 성공한 경우에만 다음 단계로 진행하세요.
+
+일부 곡에서 PSG 톤이 들리지 않던 믹서 초기화 문제를 수정했습니다. 첫 틱의 FM 출력 처리를 조정하고 네 재생기의 출력 큐 엔진 코드 영역을 2KiB에서 4KiB로 늘렸습니다.
+
+### English · v1.6.1
+
+For mixed OPNA and MSX extension scores, the compiled DATA section can hold up to 16,383 bytes. At 16,384 bytes or more, error 18 (Mix >=16KiB) stops compilation before saving. Check the DATA section size, not the MUC or final MUB file size. The MSX music object has a separate 4,096-byte limit including shared voices. Any existing MUB is left untouched. Reduce the score and check that compilation succeeds before playing it. MUC2MUB returns DOS status 1 on error 18. In batch jobs, continue only after compilation succeeds.
+
+Fixed a PSG mixer initialization issue that muted tones in some songs. Updated first-tick FM output and expanded the queue engine code area from 2 to 4 KiB in all four players.
+
+### 日本語 · v1.6.1
+
+OPNA と MSX 拡張パートを併用する曲では、内部 DATA の上限は 16,383 バイトです。16,384 バイト以上ではエラー 18（Mix >=16KiB）で保存前に停止します。判定の対象は MUC や完成した MUB のファイルサイズではありません。MSX 音楽オブジェクト単体の上限は共有音色を含めて 4,096 バイトです。同名の MUB が残っていれば以前のファイルです。楽譜を短くして再コンパイルの成功を確認してください。 MUC2MUB はエラー 18 で DOS に終了コード 1 を返します。バッチ処理ではコンパイルの成功を確認してから次に進んでください。
+
+一部の曲で PSG のトーンが鳴らなくなるミキサーの初期化処理を修正しました。最初のティックの FM 出力を調整し、4 種類のプレーヤーで出力キューのコード領域を 2 KiB から 4 KiB に拡張しました。
 
 ## 2026-12-21 · MUC2MUB · MUCPLAY `/MUB` · 저장 오류 / Save errors / 保存エラー
 
@@ -242,7 +261,7 @@ PCM 전송도 빠른 CPU로 돌아 연주 시작까지의 시간이 줄어듭니
 그 곡들이 쓰는 `#voice`·`#pcm` 파일이 폴더별로 들어 있어, 풀어서 바로 MUCPLAY·MUC2MUB·
 MUBPLAY·MUCEDIT·MUCVIEW를 돌려 볼 수 있습니다. MUCScope 패키지의 샘플과 같은 구성입니다
 (코시로 유조의 MUCOM88 샘플 곡과 MucoMSX 칩 확장 명령으로 쓴 3곡). 실행 방법은 ZIP의
-`README.TXT`에 있습니다. 긴 폴더·파일 이름은 MSX에서 `BOSCON~1` 같은 8.3 이름으로 보입니다.
+`README.TXT`에 있습니다. 긴 폴더·파일 이름은 MSX에서 `SAMPLE~1` 같은 8.3 이름으로 보입니다.
 컴파일된 MUB 49곡을 담은 `MUBs` 폴더도 들어갑니다. MUBScope 패키지의 샘플과 같은 구성이고,
 PCM이 MUB 안에 들어 있어 MUBPLAY로 바로 연주할 수 있습니다.
 
@@ -260,7 +279,7 @@ From `MucoMSX_261122.zip` the toolchain ZIP carries a sample song folder, `MUCs`
 MUC2MUB, MUBPLAY, MUCEDIT and MUCVIEW can be tried right after unpacking. It is the same
 sample set as the MUCScope package (Yuzo Koshiro's MUCOM88 sample songs and three songs
 written with the MucoMSX chip extension commands). `README.TXT` in the ZIP shows how to run
-them. Long folder and file names show as 8.3 names such as `BOSCON~1` on the MSX.
+them. Long folder and file names show as 8.3 names such as `SAMPLE~1` on the MSX.
 A second folder, `MUBs`, holds 49 compiled MUB songs, the sample set of the MUBScope
 package; their PCM is inside the MUB, so MUBPLAY plays them as they are.
 
@@ -276,7 +295,7 @@ MUBPLAYは、Panasonic MSX2+（5.37MHz）とturbo R（R800）の自動高速化�
 その曲が使う`#voice`・`#pcm`のファイルがフォルダごとに入っており、展開してすぐMUCPLAY・
 MUC2MUB・MUBPLAY・MUCEDIT・MUCVIEWを試せます。MUCScopeパッケージのサンプルと同じ構成です
 （古代祐三氏のMUCOM88サンプル曲と、MucoMSXチップ拡張コマンドで書いた3曲）。実行方法はZIPの
-`README.TXT`にあります。長いフォルダ名・ファイル名は、MSXでは`BOSCON~1`のような8.3形式の
+`README.TXT`にあります。長いフォルダ名・ファイル名は、MSXでは`SAMPLE~1`のような8.3形式の
 名前で表示されます。コンパイル済みのMUB 49曲を収めた`MUBs`フォルダも入ります。MUBScope
 パッケージのサンプルと同じ構成で、PCMがMUBの中にあるため、MUBPLAYでそのまま演奏できます。
 
@@ -519,7 +538,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 
 - MSX 칩 확장 문법(`SCCA`~`SCCE`·`MSXx`·`PSGS` 행, `?` 명령)을 쓰는 MUC는 원본을 입력 창 하나로 읽습니다. 실측 한도는 주석을 포함해 약 14,900바이트이고, 넘으면 원인과 다른 code 9 "Command not valid for this channel"이 납니다. 주석을 줄이세요.
 - 매크로 호출 중첩은 8단까지입니다(넘으면 code 16).
-- 3.58MHz Z80에서 아주 무거운 곡(예: Gradius III의 Aqua Illusion, Boss 4)은 재생이 늦어질 수 있습니다. Panasonic 고속 Z80이나 turbo R을 권합니다.
+- 3.58MHz Z80에서 처리량이 많은 곡은 재생이 늦어질 수 있습니다. Panasonic 고속 Z80이나 turbo R을 권합니다.
 - turbo R에서 긴 곡은 시간축이 약 0.35% 늦게 누적됩니다(원인 조사 중).
 - MUCPLAY에 경로를 붙인 MUC 인자(`MUCPLAY C:\SONGS\SONG.MUC`)는 실패할 수 있습니다. 곡 폴더로 이동해 실행하세요.
 
@@ -546,7 +565,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 
 - A MUC that uses the MSX chip extension syntax (`SCCA`–`SCCE`, `MSXx`, `PSGS` rows, `?` commands) is read in one input window. The measured limit is about 14,900 bytes including comments; a larger source fails with code 9 "Command not valid for this channel", which does not name the cause. Shorten the comments.
 - Macro calls nest at most 8 deep (deeper gives code 16).
-- On a 3.58 MHz Z80, very heavy songs (for example Gradius III's Aqua Illusion and Boss 4) can fall behind. A Panasonic fast Z80 or a turbo R is recommended.
+- On a 3.58 MHz Z80, songs with heavy processing loads can fall behind. A Panasonic fast Z80 or a turbo R is recommended.
 - On turbo R, long songs drift about 0.35% late (under investigation).
 - A MUC argument with a path (`MUCPLAY C:\SONGS\SONG.MUC`) can fail. Change to the song's folder first.
 
@@ -573,7 +592,7 @@ MUCを開いて、その場でコンパイル・演奏・MUB書き出しを行�
 
 - MSXチップ拡張文法（`SCCA`〜`SCCE`・`MSXx`・`PSGS`行、`?`命令）を使うMUCは、原文を入力1窓で読みます。実測の上限はコメント込みで約14,900バイトで、超えると原因と異なるcode 9 "Command not valid for this channel"になります。コメントを減らしてください。
 - マクロ呼び出しのネストは8段までです（超えるとcode 16）。
-- 3.58MHzのZ80では非常に重い曲（例: グラディウスIIIのAqua Illusion、Boss 4）の再生が遅れることがあります。Panasonicの高速Z80かturbo Rを推奨します。
+- 3.58MHz Z80에서 처리량이 많은 곡은 재생이 늦어질 수 있습니다. Panasonic 고속 Z80이나 turbo R을 권합니다.
 - turbo Rでは長い曲の時間軸が約0.35%遅れて累積します（原因調査中）。
 - MUCPLAYにパス付きのMUC引数（`MUCPLAY C:\SONGS\SONG.MUC`）を渡すと失敗することがあります。曲のフォルダに移動して実行してください。
 

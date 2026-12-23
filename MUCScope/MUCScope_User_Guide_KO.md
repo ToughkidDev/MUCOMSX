@@ -1,6 +1,8 @@
 # MUCScope Player 사용설명서
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUCSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUCSCOPE_261221.zip)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MUCSCOPE_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUCSCOPE_261224.zip)
+
+> **v1.6.1** — OPNA와 MSX 확장 파트를 함께 쓰는 곡은 내부 DATA가 16,384바이트 이상이면 저장 전에 오류 18로 중단합니다. 이전 MUB는 보존됩니다. 일부 곡에서 PSG 톤이 들리지 않던 믹서 초기화 문제를 수정했습니다. 첫 틱에 FM 음색 설정과 키온이 몰릴 때 발음 간격이 짧아지는 현상도 줄였습니다.
 
 **언어:** [한국어](MUCScope_User_Guide_KO.md) · [English](MUCScope_User_Guide_EN.md) · [日本語](MUCScope_User_Guide_JA.md)
 
@@ -425,7 +427,7 @@ MUC와 소스에서 참조하는 파일을 함께 준비합니다. DOS에서 사
 
 **MUC 파일명에는 영문자, 숫자, `-`, `_`, `~`를 쓸 수 있습니다.** Mac이나 Windows에서 긴 이름의 파일을 SD에 복사하면 `03PRAC~1.MUC`처럼 `~`가 들어간 짧은 이름이 생깁니다. 이런 이름의 MUC도 그대로 컴파일하고 재생합니다(이전 판은 거부했습니다). 그 밖의 기호가 든 이름은 목록에 보이지만 컴파일되지 않고, `MUCSCOPE.LOG`에 `Invalid 8.3 name`이 남습니다. 파일 이름을 바꾼 뒤 열어 주세요.
 
-`#voice`와 `#pcm`에는 8.3 형식의 파일 이름만 쓸 수 있습니다. 긴 파일명(예: `#voice shinobivoice.dat`)이 적혀 있으면 컴파일을 시작하지 않고 `code 21 Name not 8.3` 오류를 표시합니다(이전 판은 이름을 앞 8자로 잘라 열었습니다). 동반 파일 이름을 8.3 형식으로 바꾸고 MUC의 `#voice`·`#pcm` 줄도 같은 이름으로 고치세요.
+`#voice`와 `#pcm`에는 8.3 형식의 파일 이름만 쓸 수 있습니다. 긴 파일명(예: `#voice samplevoices.dat`)이 적혀 있으면 컴파일을 시작하지 않고 `code 21 Name not 8.3` 오류를 표시합니다(이전 판은 이름을 앞 8자로 잘라 열었습니다). 동반 파일 이름을 8.3 형식으로 바꾸고 MUC의 `#voice`·`#pcm` 줄도 같은 이름으로 고치세요.
 
 `#voice`와 `#pcm`에 적힌 파일은 **MUC가 있는 폴더**를 기준으로 찾습니다. 컴파일을 시작한 뒤 브라우저에서 다른 폴더로 이동하더라도 해당 소스의 참조 파일은 원래 소스 폴더에서 읽습니다.
 

@@ -1,6 +1,8 @@
 # MUCScope Player User Guide
 
-[MucoMSX v1.6.0-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) · 2026-12-21 · [MUCSCOPE_261221.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.0/MUCSCOPE_261221.zip)
+[MucoMSX v1.6.1-Stable](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) · 2026-12-24 · [MUCSCOPE_261224.zip](https://github.com/ToughkidDev/MUCOMSX/releases/download/v1.6.1/MUCSCOPE_261224.zip)
+
+> **v1.6.1** — For mixed OPNA and MSX extension scores, compilation stops with error 18 before saving if DATA reaches 16,384 bytes. Any existing MUB is preserved. Fixed PSG mixer initialization that muted tones in some songs. Notes are less likely to start too close together when FM voice setup and key-ons coincide on the first tick.
 
 **Language:** [한국어](MUCScope_User_Guide_KO.md) · [English](MUCScope_User_Guide_EN.md) · [日本語](MUCScope_User_Guide_JA.md)
 
@@ -423,7 +425,7 @@ Keep each MUC with the assets it references. Use DOS 8.3 filenames, for example 
 
 **MUC filenames may use letters, digits, `-`, `_` and `~`.** Copying long-named files to an SD card on a Mac or PC creates short names containing `~`, such as `03PRAC~1.MUC`. A MUC with such a name compiles and plays as it is (earlier versions refused it). A name with any other symbol appears in the list but does not compile, and `MUCSCOPE.LOG` reports `Invalid 8.3 name`. Rename the file before opening it.
 
-`#voice` and `#pcm` take 8.3 file names only. With a long filename (for example `#voice shinobivoice.dat`), compilation does not start and `code 21 Name not 8.3` is shown (earlier versions opened the name cut to its first 8 characters). Give the asset an 8.3 name and change the `#voice`/`#pcm` line in the MUC to match.
+`#voice` and `#pcm` take 8.3 file names only. With a long filename (for example `#voice samplevoices.dat`), compilation does not start and `code 21 Name not 8.3` is shown (earlier versions opened the name cut to its first 8 characters). Give the asset an 8.3 name and change the `#voice`/`#pcm` line in the MUC to match.
 
 Files named by `#voice` and `#pcm` are resolved relative to **the MUC source directory**. Browsing elsewhere during compilation does not change that asset directory.
 
