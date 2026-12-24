@@ -1,0 +1,58 @@
+#mucom88 1.7
+#title Victory
+#composer Takayuki Nakamura
+#author ToughkidCST
+#comment Virtua Fighter (32X, Japan/USA)
+#driver mucomDotNET
+#voice VF32X.DAT
+#pcm VF32X95.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = PWM drums
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o4e24 r%14 e24 r%14 >d24 r <e24 r%14 e24 r12}
+#*2{o8b96 r%5 D483 b96 r%5 D685}
+#*3{p1 o5e24 r%14 p2 >d24 r p1 <e24 r%14 p2 e24 r12 p1}
+#*4{o4g g}
+#*5{o4c c96}
+#*6{v110 D0 MF0}
+#*7{o8b96 r%5}
+#*8{o5d24 r <e24}
+#*9{E150,66,9,192,0,255 v11}
+#*10{P1 E255,255,0,255,0,255}
+
+A C96 l48 vm2 r16 @90 p3 v95 D685 MF0 [ *2 ]2 [ *7 *7 *2 *7 *2 ]2 [ *2 *7 *7 ]2
+A D483 *7 D685 *7 *7 b96 r%11 @91 v110 D0 o2a%194
+
+B C96 l48 vm2 @92 p2 *6 o4d%174 r8. @93 p3 v100 <a16 r8. a16 r8 a%92
+
+C C96 l48 vm2 @92 p2 *6 o3b%174 r%30 @93 v100 >b8 r16 b%5 r%7 b%92
+
+D C96 l48 @0 *10 D3 MF0 v11 *1 e24 r *8 r12 v12 *1 *8 r%26 *9 <b8 r16 b%5 r%7
+D b%92
+
+E C96 l48 @0 r16 *10 D21 MF0 v10 *1 e24 r *8 r12 *1 *8 r%20 *9 d8 r16 d%5 r%7
+E d%92
+
+F C96 l48 @0 r%62 P2 w18 E255,255,0,255,0,255 D0 MF0 v6 o4c%43 v7 c%5 c12 c c32
+F c32 c24 c32 c24 v8 c32 c32 c32 [ c ]5 c32 c96 *5 c c c v9 c32 c *5 v10 [ *5
+F ]3 c v11 *5 v12 *5 c c c%7 P3 v13 e96 v14 e v13 e e e e96 e96 P2 v12 c96 v11
+F c *5 c96 P3 v13 f+96 f+ f+96 P2 v11 c96 c32 v10 c96 c P3 E224,255,0,255,0,255
+F v12 g E255,255,0,255,0,255 v13 g v12 g96 [ g ]7 g32 *4 g v11 g g32 *4 g96 g32
+F g96 g g96 [ *4 g32 ]2 g g96 *4 g v10 g32 g96 [ g ]6 g96 g32 *4 P2 v6 c c32 c
+F *5 c c32 c c32 c32 c96 c32 v5 c24 c c32 c32 c%115
+
+G C96 l48 t192 r%70 t191 r%90 t192 r%140 t191 r%91 t192 r%89
+
+H C96 l48 vm2 @92 p1 *6 o3f+%174 r%30 @93 v100 o5d8 r16 d%5 r%7 d%92
+
+I C96 l48 vm2 @92 p1 *6 o3e%174 r%30 @93 p3 v100 o5e8 r16 f+%5 r%7 g%92
+
+J C96 l48 vm2 r12 @94 p2 v80 D0 MF0 o5e24 r%14 *3 e24 r p2 >d24 r p1 <e24 r%10
+J p2 e24 r%14 *3 >d24 r p2 <e24
+
+K C96 l48 p3 @6 v59 D16157 o1b8. @14 b16 @13 b8 @10 v79 b16 @9 v81 b16 @16 v59
+K b16 @20 b16 @11 b16 @5 b16 @18 b16 @3 b16 @2 b8 @4 b16. r16. b16 b16. r32 @8
+K v77 b16 @7 b16 @17 v59 b16 @19 b16 @12 b16 @5 b16 @15 b16 @3 b16 @2 b8 @1 v68
+K b%47

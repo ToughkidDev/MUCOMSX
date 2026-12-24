@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title ????
+#composer Takayuki Nakamura
+#author ToughkidCST
+#comment Virtua Fighter (32X, Japan/USA)
+#driver mucomDotNET
+#voice VF32X.DAT
+#pcm VF32X91.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = PWM drums
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{E255,255,60,0,0,255 v12 o5d32 P1 E255,255,0,255,0,255 v8}
+#*2{P1 E174,42,16,176,0,255}
+
+A C96 l16 vm2 @82 p3 v105 D0 MF0 o3c <b a b a g a g f4 r8 g r a
+
+B C96 l16 vm2 @83 p2 v100 D0 MF0 o5a1
+
+C C96 l16 vm2 @83 p3 v100 D0 MF0 o6c1
+
+D C96 l16 @0 *2 D2 MF0 v11 o4a1
+
+E C96 l16 @0 *2 D14 MF0 v11 o5c1
+
+F C96 l16 @0 *2 D8 MF0 v11 o5d2 P3 w18 [ *1 d16. P3 ]2 [ *1 d32 P3 ]2 v12 d96
+F v10 d48 P1 v8 d16.
+
+G C96 l16 t169 r%168
+
+H C96 l16 vm2 @83 p1 v100 D0 MF0 o6d1
+
+J C96 l16 vm2 r1 @81 p3 v110 D0 MF0 o4e2.
+
+K C96 l16 p3 @5 v70 D16157 o1b @7 v77 b @12 v59 b @2 b @9 b @11 b @1 b @8 b @14
+K b%7 r%5 @4 b8 @6 v61 b @13 v59 b @10 v67 b8 @3 v61 b%35
