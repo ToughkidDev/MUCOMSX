@@ -1,0 +1,5 @@
+; expect: echo each other in a circle
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c
+WAVB ?ECC,4,10
+WAVC ?ECB,4,10

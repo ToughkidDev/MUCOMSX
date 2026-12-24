@@ -1,0 +1,5 @@
+#title ?EC: an echo row, the echo of an echo, ?ES
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 @1 o4 l%8 c v12 d ?ES0 e ?ES1 f r%16
+WAVI ?ECA,3,21
+WAVJ ?ECI,2,6

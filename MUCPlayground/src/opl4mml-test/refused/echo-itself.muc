@@ -1,0 +1,4 @@
+; expect: A row cannot be its own echo
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c
+WAVB ?ECB,4,10

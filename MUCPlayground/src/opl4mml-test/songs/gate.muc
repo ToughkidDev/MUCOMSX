@@ -1,0 +1,5 @@
+#title ?QF ?QR ?LD ?KT
+#opl4wav 1, Tone, tone16.wav, 100
+?KT1={0,-50,0,0,50,0,0,0,0,0,0,0}
+?KT2={10,20,30,40,50,60,70,80,90,100,110,120,130}
+WAVA t200 @1 o4 l%8 ?QF2 c d& d ?QR q3 c q0 ?KT1 c c+ e ?KT2,36 c d a+ b ?KT- c v10 c& ?LD1 v15 c

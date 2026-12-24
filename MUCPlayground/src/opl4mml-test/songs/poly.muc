@@ -1,0 +1,4 @@
+#title ?PY: a row on three channels
+#opl4wav 1, Tone, tone16.wav, 100 {?HE15,0,0,0,15,6}
+#opl4wav 2, Pluck, pluck8.wav, 100
+WAVC t200 ?PY3 @1 o4 l%4 c d e f g v10 a& ?PA5 a r @2 c d e f

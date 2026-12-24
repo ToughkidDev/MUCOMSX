@@ -1,0 +1,6 @@
+#title tables: ?VE with a release, ?KE, ?PE
+#opl4wav 1, Tone, tone16.wav, 100
+?VE1={255, 160%4 / 0%4}
+?KE1={-100, 0%4}
+?PE1={-7%2, 7%4}
+WAVA t200 @1 o4 l%8 ?VE1 c r ?VE- ?KE1 c r ?KE- ?PE1 c r

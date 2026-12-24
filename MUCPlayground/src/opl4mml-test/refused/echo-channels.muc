@@ -1,0 +1,5 @@
+; expect: WAVD is one of the 2 channels WAVC takes
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA ?PY2 @1 c
+WAVC ?ECA,4,10
+WAVD @1 c

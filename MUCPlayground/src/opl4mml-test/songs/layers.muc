@@ -1,0 +1,9 @@
+#title the instrument's {commands} and the row's, @ puts them back
+#opl4wav 1, Tone, tone16.wav, 100 {?VE1 ?QF3 ?PA-5 ?KT1 ?KE1 ?PE1}
+#opl4wav 2, Tone2, tone16hi.wav, 100
+?VE1={255,128}
+?VE2={128}
+?KE1={50}
+?PE1={3}
+?KT1={100,0,0,0,0,0,0,0,0,0,0,0}
+WAVA t200 @1 o4 l%8 c ?VE2 ?QR ?PE- ?KE- ?KT- c ?VE- ?QF5 c @2 c ?VE2 c @2 c

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stage 1: songs written on the WAV rows.
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 and 2: songs written on the WAV rows.
 //
 //   WAVA-WAVX   the OPL4's 24 wave channels, one row each (WAVA is channel 0)
 //   #opl4wav    number, name, file, volume[, base note[, range]] [{commands}]: a wav file as
@@ -17,7 +17,19 @@ namespace MucPlayground;
 //   c d e f g a b r, + # -, lengths (4, %n, dots), l o > < C K k & ^ [ / ]n L *n ! | ;
 //   t T (tempo), q, v ( ) V, p, D (cents), @n, ?TLn, ?PAn, ?HEar,d1r,dl,d2r,rc,rr and ?HE-
 //
-// What the rest of the document describes (other rows, the other ? commands, M, { }, E, y, J,
+// and the commands of 6.9 of the document, which the compiler turns into writes clock by clock:
+//
+//   ?VEn={...} ?KEn={...} ?PEn={...}   tables of volume (0-255), pitch (cents) and pan (-7 to 7):
+//                                      value, value%clocks, L (repeat from here), / (after the key-off)
+//   ?VEn ?KEn ?PEn, ?VE- ?KE- ?PE-     a row takes one, or goes back to its instrument's
+//   ?TLn,clocks ?PAn,clocks ?VSn,clocks   slides
+//   ?KTn={...}, ?KTn[,first] ?KT-      a table of cents for each note
+//   ?QFn ?QR                           the key goes off n clocks after it went on
+//   ?PYn                               the row takes n channels, a new note the one that is free
+//   ?ECrow,clocks,level                the row is the echo of another; ?ES0 ?ES1 on that row
+//   ?LD0 ?LD1                          a level changed while a note sounds: smoothed, or at once
+//
+// What the rest of the document describes (other rows, ?LS ?LV ?LA ?RV ?WT ?GM, M, { }, E, y, J,
 // pages, ROM tones, .fui files) is refused with a message that names it.
 //
 // A value a register already holds is not written again, and a wave number is written only when
@@ -27,10 +39,13 @@ public static class Opl4Mml
     public const string Code = "OPL4";
     public const int DefaultTimerB = 225;       // a song without t or T, as MucoMSX's
     const int MaxTicks = 1_000_000, MaxMacroDepth = 8;
+    const int Unset = int.MinValue;
+    const double Z80Clock = 3579545;            // the MSX's, for the estimate of a tick's writes
 
     static readonly Regex AnyRow = new(@"^[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[0-9]*[ \t]", RegexOptions.CultureInvariant);
     static readonly Regex WavRow = new(@"^([ \t]*WAV)([A-X]+)([0-9]*)[ \t]", RegexOptions.CultureInvariant);
     static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex MacroTag = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.CultureInvariant);
 
     // A song for this compiler: it has a row or a tag of the document.
@@ -58,6 +73,7 @@ public static class Opl4Mml
         public int Wave;                        // 0-127: wave number 384 + this
         public int Rate;                        // of the file
         public int Unity = -1;                  // the smpl chunk's note, -1 when it has none
+        public int Length; public bool Loops;   // samples; a wave that does not loop falls silent after them
     }
 
     sealed class Zone
@@ -76,7 +92,17 @@ public static class Opl4Mml
     }
 
     // ---- what a row is compiled into -------------------------------------------------------------
-    enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd }
+    enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
+             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es }
+
+    // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes).
+    sealed class Table
+    {
+        public int Number, Row;
+        public List<(int To, int Clocks)> Main = new(), Release = new();
+        public int LoopAt = -1;                 // the part of Main its end goes back to
+        public bool HasRelease;
+    }
 
     sealed class Ev
     {
@@ -85,15 +111,19 @@ public static class Opl4Mml
 
     sealed class Track
     {
-        public int Channel; public string Name = "";
+        public int Channel, Row; public string Name = "";
         public List<Ev> Events = new();
         public int LoopAt = -1;                 // the event L stands before
+        public int Poly = 1;                    // ?PYn: the channels it takes
+        public char EchoOf; public Track Source; public int Delay, Atten;      // ?EC
     }
 
     static readonly int[] FmVolume = { 0x2A, 0x28, 0x25, 0x22, 0x20, 0x1D, 0x1A, 0x18, 0x15, 0x12, 0x10, 0x0D, 0x0A, 0x08, 0x05, 0x02 };
     // v as the YM2608's FM parts have it (0.75 dB a step of their table), v15 at total level 0.
     static int VolumeTl(int v) => (FmVolume[Math.Max(0, Math.Min(15, v))] - 2) * 2;
-    static readonly int[] PanOf = { 8, 7, 9, 0 };          // p0-p3: off, right, left, both
+    static readonly int[] PanOf = { -8, 7, -7, 0 };        // p0-p3: off, right, left, both (the register's 4 bits, signed)
+    // ?VE's 0-255 (255: the note's own level) as total level steps of 0.375 dB.
+    static readonly int[] VeTl = Enumerable.Range(0, 256).Select(x => x == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(x / 255.0) / 0.375))).ToArray();
 
     public static void Compile(byte[] source, Func<string, Stream> openFile, CompileResult result)
     {
@@ -118,6 +148,9 @@ public static class Opl4Mml
         readonly List<Opl4Converter.RamWave> waves = new();
         readonly Dictionary<int, List<Ch>> macros = new();
         readonly List<Track> tracks = new();
+        readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
+        readonly Dictionary<int, int[]> pitchTables = new();
+        public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
 
         void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
         public bool HasInstrument(int number) => instruments.ContainsKey(number);
@@ -127,7 +160,7 @@ public static class Opl4Mml
         {
             // One character a byte, so columns are the editor's for ASCII text; names are read as Shift-JIS.
             string[] lines = Encoding.Latin1.GetString(source).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-            Dictionary<char, List<Ch>> rows = new();
+            Dictionary<char, List<Ch>> rows = new(); Dictionary<char, int> firstRow = new();
             List<(int row, string text)> tags = new();
             for (int i = 0; i < lines.Length; i++)
             {
@@ -167,6 +200,27 @@ public static class Opl4Mml
                     }
                     continue;
                 }
+                if (line[0] == '?')
+                {
+                    // ?VEn={ ... } and the like: to the closing brace, on this row or a later one.
+                    Match def = TableTag.Match(line);
+                    if (!def.Success) throw new Refused(row, 1, "A row that starts with ? defines a table: ?VEn={...}, ?KEn={...}, ?PEn={...} or ?KTn={...}.");
+                    List<Ch> body = new(); int at = def.Length; bool closed = false;
+                    for (; i < lines.Length && !closed; i++, at = 0)
+                    {
+                        string l = Uncommented(lines[i]);
+                        for (; at < l.Length; at++)
+                        {
+                            if (l[at] == '}') { closed = true; break; }
+                            body.Add(new Ch { C = l[at], Row = i + 1, Col = at + 1 });
+                        }
+                        body.Add(new Ch { C = ' ', Row = i + 1, Col = at + 1 });
+                        if (closed) break;
+                    }
+                    if (!closed) throw new Refused(row, 1, $"?{def.Groups[1].Value}{def.Groups[2].Value} has no closing brace.");
+                    Define(row, def.Groups[1].Value, def.Groups[2].Value, body);
+                    continue;
+                }
                 Match m = WavRow.Match(line);
                 if (m.Success)
                 {
@@ -175,7 +229,7 @@ public static class Opl4Mml
                     string text = Uncommented(line);
                     foreach (char name in m.Groups[2].Value)
                     {
-                        if (!rows.TryGetValue(name, out List<Ch> list)) rows[name] = list = new List<Ch>();
+                        if (!rows.TryGetValue(name, out List<Ch> list)) { rows[name] = list = new List<Ch>(); firstRow[name] = row; }
                         for (int c = m.Length; c < text.Length; c++) list.Add(new Ch { C = text[c], Row = row, Col = c + 1 });
                         list.Add(new Ch { C = ' ', Row = row, Col = text.Length + 1 });
                     }
@@ -191,11 +245,120 @@ public static class Opl4Mml
             foreach (var (number, ins) in instruments) CheckZones(number, ins);
             foreach (char name in rows.Keys.Order())
             {
-                Track t = new() { Channel = name - 'A', Name = "WAV" + name };
+                Track t = new() { Channel = name - 'A', Name = "WAV" + name, Row = firstRow[name] };
                 new Parser(this, Expand(rows[name], 0), t).Row();
                 tracks.Add(t);
             }
             if (tracks.Count == 0) throw new Refused(1, 1, "The song has no WAV rows.");
+            Channels();
+        }
+
+        // Echo rows find their rows; no channel is taken twice (?PYn and the echo of such a row take n).
+        void Channels()
+        {
+            foreach (Track t in tracks.Where(t => t.EchoOf != 0))
+            {
+                t.Source = tracks.FirstOrDefault(x => x.Name == "WAV" + t.EchoOf)
+                    ?? throw new Refused(t.Row, -1, $"{t.Name}: ?EC{t.EchoOf} echoes WAV{t.EchoOf}, and the song has no such row.");
+            }
+            foreach (Track t in tracks.Where(t => t.Source != null))
+            {
+                Track at = t; int steps = 0;
+                while (at.Source != null) { at = at.Source; if (++steps > tracks.Count) throw new Refused(t.Row, -1, $"{t.Name}: the echo rows echo each other in a circle."); }
+                t.Poly = at.Poly;
+            }
+            string[] owner = new string[24 + 8];
+            foreach (Track t in tracks)
+                for (int i = 0; i < t.Poly; i++)
+                {
+                    int c = t.Channel + i;
+                    if (c >= 24) throw new Refused(t.Row, -1, $"{t.Name} takes {t.Poly} channels, which goes past WAVX.");
+                    if (owner[c] != null)
+                        throw new Refused(t.Row, -1, i == 0
+                            ? $"{t.Name} is one of the {tracks.First(x => x.Name == owner[c]).Poly} channels {owner[c]} takes: that row is left empty."
+                            : $"{t.Name} takes {t.Poly} channels, and WAV{(char)('A' + c)} is {owner[c]}'s.");
+                    owner[c] = t.Name;
+                }
+        }
+
+        // ---- ?VE ?KE ?PE ?KT definitions -----------------------------------------------------------
+        void Define(int row, string kind, string digits, List<Ch> body)
+        {
+            if (kind is not ("VE" or "KE" or "PE" or "KT"))
+                throw new Refused(row, 1, kind is "WD" or "PT" or "ME" or "AE" or "NE"
+                    ? $"?{kind} tables are those of the MSX rows: a song with WAV rows cannot have rows of other chips yet."
+                    : $"?{kind} is not a table of the WAV rows (they have ?VE, ?KE, ?PE and ?KT).");
+            int top = kind == "KT" ? 15 : 255;
+            if (digits.Length == 0 || digits.Length > 3 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}.");
+            int number = int.Parse(digits);
+            if (HasTable(kind, number)) throw new Refused(row, 1, $"?{kind}{number} is defined twice.");
+            int low = kind == "VE" ? 0 : kind == "PE" ? -7 : kind == "KE" ? -4800 : -1200, high = kind == "VE" ? 255 : kind == "PE" ? 7 : kind == "KE" ? 4800 : 1200;
+            Table t = new() { Number = number, Row = row };
+            List<int> flat = new();
+            List<(int, int)> part = t.Main;
+            int i = 0;
+            Refused Bad(int at, string text) => new Refused(at < body.Count ? body[at].Row : row, at < body.Count ? body[at].Col : 1, $"?{kind}{number}: {text}");
+            int Num(bool sign)
+            {
+                int at = i; bool minus = false; long v = 0;
+                if (sign && i < body.Count && (body[i].C == '-' || body[i].C == '+')) minus = body[i++].C == '-';
+                if (i < body.Count && body[i].C == '$')
+                {
+                    i++;
+                    if (i >= body.Count || !char.IsAsciiHexDigit(body[i].C)) throw Bad(at, "$ needs a hexadecimal number.");
+                    while (i < body.Count && char.IsAsciiHexDigit(body[i].C) && v < 1_000_000) v = v * 16 + Convert.ToInt32(body[i++].C.ToString(), 16);
+                }
+                else
+                {
+                    if (i >= body.Count || !char.IsAsciiDigit(body[i].C)) throw Bad(at, $"'{(at < body.Count ? body[at].C : ' ')}' is not a value.");
+                    while (i < body.Count && char.IsAsciiDigit(body[i].C) && v < 1_000_000) v = v * 10 + body[i++].C - '0';
+                }
+                return minus ? -(int)v : (int)v;
+            }
+            while (true)
+            {
+                while (i < body.Count && (body[i].C is ' ' or '\t' or ',')) i++;
+                if (i >= body.Count) break;
+                int at = i; char c = body[i].C;
+                if (kind != "KT" && c == 'L')
+                {
+                    i++;
+                    if (t.HasRelease) throw Bad(at, "L is written before the /.");
+                    if (t.LoopAt >= 0) throw Bad(at, "a table has one L.");
+                    t.LoopAt = t.Main.Count;
+                    continue;
+                }
+                if (kind != "KT" && c == '/')
+                {
+                    i++;
+                    if (t.HasRelease) throw Bad(at, "a table has one /.");
+                    if (t.Main.Count == 0) throw Bad(at, "a value comes before the /.");
+                    t.HasRelease = true; part = t.Release;
+                    continue;
+                }
+                int value = Num(sign: true);
+                if (value < low || value > high) throw Bad(at, $"a value is {low} to {high}, not {value}.");
+                int clocks = 1;
+                if (i < body.Count && body[i].C == '%')
+                {
+                    if (kind == "KT") throw Bad(i, "a ?KT table has one value a note, without %.");
+                    int pat = i++;
+                    clocks = Num(sign: false);
+                    if (clocks < 1 || clocks > 65535) throw Bad(pat, $"clocks (%) are 1 to 65535, not {clocks}.");
+                }
+                if (kind == "KT") flat.Add(value); else part.Add((value, clocks));
+            }
+            if (kind == "KT")
+            {
+                if (flat.Count != 12 && (flat.Count < 13 || flat.Count > 128))
+                    throw new Refused(row, 1, $"?KT{number} has {flat.Count} values: a table has 12 (c to b, for every octave) or 13 to 128 (a value a semitone, from o1c).");
+                pitchTables[number] = flat.ToArray();
+                return;
+            }
+            if (t.Main.Count == 0) throw new Refused(row, 1, $"?{kind}{number} has no values.");
+            if (t.LoopAt >= t.Main.Count) throw new Refused(row, 1, $"?{kind}{number}: nothing follows its L.");
+            if (t.HasRelease && t.Release.Count == 0) throw new Refused(row, 1, $"?{kind}{number}: nothing follows its /.");
+            (kind == "VE" ? volumeTables : kind == "KE" ? bendTables : panTables)[number] = t;
         }
 
         static string Uncommented(string line)
@@ -356,53 +519,161 @@ public static class Opl4Mml
             if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, 1, $"#opl4wav: a song has {Opl4Converter.MaxRamWaves} wav files at most.");
             // The envelope a new instrument has: AR 15, D1R 15, DL 0, D2R 0, RC 15, RR 15, no LFO.
             waves.Add(new Opl4Converter.RamWave { Pcm = pcm, Loop = loops ? loopStart : n, Bits = bits, Env = new byte[] { 0x00, 0xFF, 0x00, 0xFF, 0x00 } });
-            Sample made = new() { Wave = waves.Count - 1, Rate = rate, Unity = unity };
+            Sample made = new() { Wave = waves.Count - 1, Rate = rate, Unity = unity, Length = n, Loops = loops };
             samples[name] = made;
             return made;
         }
 
         // ---- running the rows ---------------------------------------------------------------------
+        // What a channel is to sound in a tick. The rows work these out; Apply writes what differs
+        // from the registers, and an echo row applies those of its row some ticks later.
+        struct Sound
+        {
+            public bool On, Start, Key, Mute, Direct;
+            public int Wave, R38, R20, E1, E2, E3, Tl, Pan;
+            public override string ToString() => On ? $"{(Start ? 1 : 0)}{(Key ? 1 : 0)}{(Mute ? 1 : 0)}{(Direct ? 1 : 0)}.{Wave}.{R38}.{R20}.{E1}.{E2}.{E3}.{Tl}.{Pan}" : "-";
+        }
+
+        // A table (?VE ?KE ?PE) as one note runs it.
+        sealed class Env
+        {
+            public readonly Table T;
+            List<(int To, int Clocks)> part; int seg, k, from;
+            public int Value; public bool Done;
+            public Env(Table t) { T = t; part = t.Main; from = Value = t.Main[0].To; }
+            public bool ReleaseDone => Done && part == T.Release;
+
+            // One clock on: a part of n clocks is at its value on its nth.
+            public void Next()
+            {
+                if (Done) return;
+                var (to, n) = part[seg];
+                k++;
+                Value = from + (int)Math.Round((double)(to - from) * k / n, MidpointRounding.AwayFromZero);
+                if (k < n) return;
+                from = Value = to; k = 0;
+                if (++seg < part.Count) return;
+                if (part == T.Main && T.LoopAt >= 0) seg = T.LoopAt; else Done = true;
+            }
+
+            // The key goes off: on to what follows "/", from the value it has now.
+            public void Release()
+            {
+                if (!T.HasRelease || part == T.Release) return;
+                part = T.Release; seg = 0; k = 0; from = Value; Done = false;
+            }
+
+            public string Key() => $"{T.Number}:{(part == T.Release ? 1 : 0)}.{seg}.{k}.{from}.{Value}.{(Done ? 1 : 0)}";
+        }
+
+        sealed class Slide
+        {
+            public int From, To, Len, Start, Last;
+            public int At(int tick) => From + (int)Math.Round((double)(To - From) * Math.Min(tick - Start, Len) / Len, MidpointRounding.AwayFromZero);
+            public bool Over(int tick) => tick - Start >= Len;
+            public string Key(int tick) => $"{From}.{To}.{Len}.{tick - Start}";
+        }
+
+        // One channel of a row and the note it sounds (a row has one, with ?PYn it has n).
+        sealed class Tone
+        {
+            public int Channel; public Zone Zone; public int Note = -1, Cents;
+            public bool Start, Key, Releasing, Silent = true, Mute;
+            public int Age, Qf, BaseTl, PanBase;
+            public int[] He;
+            public Env Ve, Ke, Pe;
+            public int OnTick = -1, OffTick = -1, EndedTick = -1;
+            public double Left = double.PositiveInfinity, RelLeft, RelTotal;      // samples of a wave that plays once; seconds of release
+            public int R38 = -1, R20, Oct, Fn; public double Rate;
+            public Sound Out;
+
+            public string State() =>
+                $"{(Zone == null ? -1 : Zone.GetHashCode())}.{Note}.{Cents}.{(Key ? 1 : 0)}{(Releasing ? 1 : 0)}{(Silent ? 1 : 0)}{(Mute ? 1 : 0)}.{Age}.{Qf}.{BaseTl}.{PanBase}."
+                + $"{(He == null ? "-" : string.Join('.', He))}.{Ve?.Key()}.{Ke?.Key()}.{Pe?.Key()}.{R38}.{R20}."
+                + (Silent ? "" : $"{(double.IsInfinity(Left) ? -1 : Math.Round(Left))}.{(Key ? 0 : Math.Round(RelLeft * 1e6))}");
+        }
+
         sealed class Voice
         {
             public Track T; public int Pc, Counter;
             public Dictionary<int, int> Left = new();       // LoopEnd event -> passes left
-            public bool Ended, KeyOn, TieIn, TieOut;
-            public int Note = -1;
-            public Instrument Ins; public Zone Zone;
+            public bool Ended, Held, TieIn, TieOut;
+            public Instrument Ins;
             public int V = 15, Tl = -1;                     // Tl >= 0: ?TL was written after v
-            public int Pan = 0, Detune, Q;                  // the row's own
-            public int InsPan = -1, InsDetune = int.MinValue, InsQ = -1;    // the instrument's {commands}, until a row command or the next @
-            public int[] He, InsHe;
+            public int Pan, Detune, Q, Ld; public bool Es = true;       // the row's own
+            public int[] He;                                 // the row's, to the next @
+            public int Ve = Unset, Ke = Unset, Pe = Unset, Kt = Unset, KtStart, Qf = Unset;
+            // The instrument's {commands}: until a row command of the kind or the next @.
+            public int InsPan = Unset, InsDetune = Unset, InsQ = Unset;
+            public int[] InsHe;
+            public int InsVe = Unset, InsKe = Unset, InsPe = Unset, InsKt = Unset, InsKtStart, InsQf = Unset;
+            public Slide VolSlide, PanSlide;
+            public Tone[] Tones; public Tone Cur; public int Cuts;
             public int FirstLoop = -1, LoopLength = -1, Wraps, EndTick;
+            // An echo row: the sounds of Source, Delay ticks late.
+            public Voice Source; public int Delay, Atten;
+            public Sound[][] Ring;                           // its sounds of the last ticks, when a row echoes it
 
-            public string Key()
+            public string Key(int tick)
             {
                 StringBuilder b = new();
-                b.Append(Pc).Append(',').Append(Counter).Append(',').Append(Ended ? 1 : 0).Append(KeyOn ? 1 : 0).Append(TieIn ? 1 : 0).Append(TieOut ? 1 : 0)
-                    .Append(',').Append(Note).Append(',').Append(Ins == null ? -1 : Ins.GetHashCode()).Append(',').Append(Zone == null ? -1 : Zone.GetHashCode())
-                    .Append(',').Append(V).Append(',').Append(Tl).Append(',').Append(Pan).Append(',').Append(Detune).Append(',').Append(Q)
+                b.Append(Pc).Append(',').Append(Counter).Append(',').Append(Ended ? 1 : 0).Append(Held ? 1 : 0).Append(TieIn ? 1 : 0).Append(TieOut ? 1 : 0)
+                    .Append(',').Append(Ins == null ? -1 : Ins.GetHashCode())
+                    .Append(',').Append(V).Append(',').Append(Tl).Append(',').Append(Pan).Append(',').Append(Detune).Append(',').Append(Q).Append(',').Append(Ld).Append(Es ? 1 : 0)
                     .Append(',').Append(InsPan).Append(',').Append(InsDetune).Append(',').Append(InsQ)
-                    .Append(',').Append(He == null ? "-" : string.Join('.', He)).Append(',').Append(InsHe == null ? "-" : string.Join('.', InsHe));
+                    .Append(',').Append(He == null ? "-" : string.Join('.', He)).Append(',').Append(InsHe == null ? "-" : string.Join('.', InsHe))
+                    .Append(',').Append(Ve).Append('.').Append(Ke).Append('.').Append(Pe).Append('.').Append(Kt).Append('.').Append(KtStart).Append('.').Append(Qf)
+                    .Append(',').Append(InsVe).Append('.').Append(InsKe).Append('.').Append(InsPe).Append('.').Append(InsKt).Append('.').Append(InsKtStart).Append('.').Append(InsQf)
+                    .Append(',').Append(VolSlide?.Key(tick)).Append(',').Append(PanSlide?.Key(tick));
                 foreach (var (k, v) in Left.OrderBy(x => x.Key)) b.Append(';').Append(k).Append('=').Append(v);
+                if (Tones != null)
+                {
+                    b.Append('/').Append(Cur == null ? -1 : Array.IndexOf(Tones, Cur));
+                    foreach (Tone t in Tones) b.Append('/').Append(t.State());
+                    if (Tones.Length > 1)
+                    {
+                        // Which channel the next note takes depends on their order in time, not on the times.
+                        int[] ix = Enumerable.Range(0, Tones.Length).ToArray();
+                        b.Append('/').Append(string.Join('.', ix.OrderBy(i => Tones[i].OnTick).ThenBy(i => i)))
+                            .Append('/').Append(string.Join('.', ix.OrderBy(i => Tones[i].OffTick).ThenBy(i => i)));
+                    }
+                }
+                if (Ring != null)
+                    for (int i = 1; i <= Ring.Length; i++)
+                    {
+                        Sound[] at = Ring[(tick + i) % Ring.Length];
+                        b.Append('~'); if (at != null) foreach (Sound x in at) b.Append(x.ToString()).Append(' ');
+                    }
                 return b.ToString();
             }
         }
 
         List<Opl4Converter.Tick> ticks; int loopTick = -1; List<int> restore = new();
         int notes, highNotes, lowNotes;
+        readonly List<string> remarks = new();
 
         // The song is played twice: once to learn where each row repeats, then for the stream.
         public void Run()
         {
             Pass first = new(this);
             first.Play(-1, 0, out _, out _);
-            notes = first.Notes; highNotes = first.High; lowNotes = first.Low;
-            if (first.Loop < 0) { ticks = first.Ticks; return; }
-            Pass second = new(this);
-            ticks = second.Play(first.Loop, first.Period, out loopTick, out restore);
-            notes = second.Notes; highNotes = second.High; lowNotes = second.Low;
-            if (!second.Settled)
-                Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
+            Pass used = first;
+            if (first.Loop < 0) ticks = first.Ticks;
+            else
+            {
+                used = new(this);
+                ticks = used.Play(first.Loop, first.Period, out loopTick, out restore);
+                if (!used.Settled)
+                    Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
+            }
+            notes = used.Notes; highNotes = used.High; lowNotes = used.Low;
+            foreach (Voice v in used.Voices)
+            {
+                if (v.Cuts > 0)
+                    Warn(v.T.Row, -1, $"{v.T.Name}: {v.Cuts} note(s) had their release cut short, all {v.Tones.Length} channels of ?PY{v.Tones.Length} still sounding when the next note came.");
+                if (v.Source != null)
+                    remarks.Add($"{v.T.Name} echoes {v.Source.T.Name} {v.Delay} clocks late = {v.Delay * (256 - used.FirstTimerB) * Opl4Converter.TimerBUnit * 1000:0.0} ms" + (used.Tempos > 1 ? " at the first tempo" : ""));
+            }
         }
 
         sealed class Pass
@@ -412,9 +683,12 @@ public static class Opl4Mml
             readonly int[] channelWave = new int[24];
             List<int> o;
             public List<Opl4Converter.Tick> Ticks = new();
+            public List<Voice> Voices;
             public int Loop = -1; public long Period;
             public int Notes, High, Low; public bool Settled = true;
+            public int FirstTimerB = -1, Tempos;
             int timerB = DefaultTimerB; bool tempoSet;
+            double period;                                   // of this tick, seconds
 
             public Pass(Song s) { song = s; Array.Fill(wave, -1); Array.Fill(channelWave, -1); }
 
@@ -424,7 +698,29 @@ public static class Opl4Mml
                 wave[reg] = val; o.Add(Opl4Converter.PortWave << 16 | reg << 8 | val);
             }
 
-            string State(List<Voice> voices) => timerB + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + string.Join('|', voices.Select(v => v.Key()));
+            string State(int tick) => timerB + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + string.Join('|', Voices.Select(v => v.Key(tick)));
+
+            List<Voice> MakeVoices()
+            {
+                Dictionary<Track, Voice> of = new();
+                foreach (Track t in song.tracks) of[t] = new Voice { T = t };
+                foreach (Track t in song.tracks)
+                {
+                    Voice v = of[t];
+                    if (t.Source != null)
+                    {
+                        v.Source = of[t.Source]; v.Delay = t.Delay; v.Atten = t.Atten; v.Ended = true;
+                        Voice src = v.Source;
+                        if (src.Ring == null || src.Ring.Length < t.Delay + 1) src.Ring = new Sound[t.Delay + 1][];
+                    }
+                    else
+                    {
+                        v.Tones = new Tone[t.Poly];
+                        for (int i = 0; i < t.Poly; i++) v.Tones[i] = new Tone { Channel = t.Channel + i };
+                    }
+                }
+                return song.tracks.Select(t => of[t]).ToList();
+            }
 
             // loop < 0: until every row has ended or every repeating row has repeated once (Loop and
             // Period then say where the song as a whole repeats). Otherwise: up to the end of the
@@ -432,20 +728,33 @@ public static class Opl4Mml
             public List<Opl4Converter.Tick> Play(int loop, long period, out int loopTick, out List<int> restore)
             {
                 loopTick = -1; restore = new();
-                List<Voice> voices = song.tracks.Select(t => new Voice { T = t }).ToList();
-                string before = null; int[] regsBefore = null; int start = loop, tries = 0;
+                List<Voice> voices = Voices = MakeVoices();
+                // After the last row has ended, what the echo rows still hold is played out.
+                int tail = 0, flush = -1;
+                foreach (Voice v in voices)
+                {
+                    int chain = 0;
+                    for (Voice e = v; e.Source != null; e = e.Source) chain += e.Delay;
+                    tail = Math.Max(tail, chain);
+                }
+                // A repeat is found when the song is at a repeat's start as it was at an earlier one.
+                // The channels of a ?PYn row can take n repeats to come round, so those get more tries.
+                Dictionary<string, int> seen = new(); int[] regsBefore = null; int start = loop, tries = 0, most = 3;
+                long round = 1;
+                foreach (Voice v in voices) if (v.Tones != null && v.Tones.Length > 1) round = round / Gcd(round, v.Tones.Length) * v.Tones.Length;
+                if (round > 1) most = (int)Math.Min(26, round + 2);
                 for (int tick = 0; ; tick++)
                 {
                     if (tick >= MaxTicks) throw new Refused(-1, -1, $"The song runs over {MaxTicks} ticks without ending or repeating as a whole.");
-                    if (loop >= 0 && tick == start)
+                    if (loop >= 0 && tick == start && seen.Count == 0)
                     {
-                        before = State(voices); regsBefore = (int[])wave.Clone();
+                        seen[State(tick)] = tick; regsBefore = (int[])wave.Clone();
                     }
                     if (loop >= 0 && tick == start + period)
                     {
-                        string now = State(voices);
-                        if (now == before) { loopTick = start; return Ticks; }
-                        if (++tries == 3)
+                        string now = State(tick);
+                        if (seen.TryGetValue(now, out int earlier)) { loopTick = earlier; return Ticks; }
+                        if (++tries == most)
                         {
                             // It does not settle: what was played last is repeated, the registers put back.
                             Settled = false; loopTick = start;
@@ -463,7 +772,7 @@ public static class Opl4Mml
                             }
                             return Ticks;
                         }
-                        start += (int)period; before = now; regsBefore = (int[])wave.Clone();
+                        start += (int)period; seen[now] = tick; regsBefore = (int[])wave.Clone();
                     }
                     Opl4Converter.Tick t = new(); o = t.Out;
                     if (tick == 0)
@@ -473,11 +782,25 @@ public static class Opl4Mml
                         Write(0x02, 0x10); Write(0xF8, 0x00); Write(0xF9, 0x00);
                     }
                     tempoSet = false;
-                    foreach (Voice v in voices) Step(v, tick);
-                    if (tick == 0 || tempoSet || (loop >= 0 && tick == start)) t.Period = (256 - timerB) * Opl4Converter.TimerBUnit;
+                    // The rows read their commands first: a tempo is that of the whole tick.
+                    foreach (Voice v in voices)
+                        if (v.Source == null) Step(v, tick);
+                    if (tick == 0) FirstTimerB = timerB;
+                    if (tick == 0 || tempoSet) Tempos++;
+                    this.period = (256 - timerB) * Opl4Converter.TimerBUnit;
+                    foreach (Voice v in voices)
+                    {
+                        if (v.Source == null) Advance(v, tick);
+                        else Echo(v, tick);
+                    }
+                    if (tick == 0 || tempoSet || (loop >= 0 && tick == start)) t.Period = this.period;
                     Ticks.Add(t);
-                    if (voices.All(v => v.Ended)) return Ticks;
-                    if (loop < 0 && voices.All(v => v.Ended || v.LoopLength > 0))
+                    if (voices.All(v => v.Ended) && !voices.Any(v => v.Tones != null && v.Tones.Any(x => x.Releasing)))
+                    {
+                        if (flush < 0) flush = tail;
+                        if (flush-- == 0) return Ticks;
+                    }
+                    if (loop < 0 && voices.Any(v => !v.Ended) && voices.All(v => v.Ended || v.LoopLength > 0))
                     {
                         // The whole repeats once every repeating row is past its L and every other row has ended.
                         long lcm = 1;
@@ -501,6 +824,7 @@ public static class Opl4Mml
 
             static long Gcd(long a, long b) { while (b != 0) (a, b) = (b, a % b); return a; }
 
+            // ---- a row's commands, tick by tick ----
             // One tick of a row, as MUCOM88's driver counts (music2.cs FMSUB): the length runs down;
             // at 0 the next note is read, and at q or less the key goes off unless a tie follows.
             void Step(Voice v, int tick)
@@ -508,22 +832,85 @@ public static class Opl4Mml
                 if (v.Ended) return;
                 if (v.Counter > 0) v.Counter--;
                 if (v.Counter == 0) Fetch(v, tick);
-                else if (v.KeyOn && v.Counter <= Q(v) && !v.TieOut) KeyOff(v);
+                else if (v.Held && !v.TieOut && v.Cur.Qf <= 0 && v.Counter <= Q(v)) Release(v, v.Cur, tick);
             }
 
-            static int Q(Voice v) => v.InsQ >= 0 ? v.InsQ : v.Q;
-            static int Pan(Voice v) => v.InsPan >= 0 ? v.InsPan : v.Pan;
-            static int Detune(Voice v) => v.InsDetune != int.MinValue ? v.InsDetune : v.Detune;
+            static int Or(int own, int ins) => own != Unset ? own : ins;
+            static int Q(Voice v) => v.InsQ != Unset ? v.InsQ : v.Q;
+            static int Detune(Voice v) => v.InsDetune != Unset ? v.InsDetune : v.Detune;
+            static int SetPan(Voice v) => v.InsPan != Unset ? v.InsPan : v.Pan;
+            static int RowPan(Voice v, int tick) => v.PanSlide != null ? v.PanSlide.At(tick) : SetPan(v);
+            static int RowTl(Voice v, int tick) => v.VolSlide != null ? v.VolSlide.At(tick) : v.Tl >= 0 ? v.Tl : VolumeTl(v.V);
 
-            void KeyOff(Voice v)
+            int KtCents(Voice v, int note)
             {
-                Write(0x68 + v.T.Channel, Pan(v));
-                v.KeyOn = false;
+                int n = Or(v.Kt, v.InsKt);
+                if (n == Unset) return 0;
+                int[] table = song.pitchTables[n];
+                if (table.Length == 12) return table[note % 12];
+                int at = note - 24 - (v.Kt != Unset ? v.KtStart : v.InsKtStart);       // the first entry is o1c
+                return at >= 0 && at < table.Length ? table[at] : 0;
+            }
+
+            Env Run(Dictionary<int, Table> tables, int own, int ins)
+            {
+                int n = Or(own, ins);
+                return n == Unset ? null : new Env(tables[n]);
+            }
+
+            // The note ends: the key goes off, or stays on for what follows "/" in its ?VE table.
+            void Release(Voice v, Tone t, int tick)
+            {
+                if (t == v.Cur) v.Held = false;
+                if (!t.Key || t.Releasing) return;
+                if (t.Ve != null && t.Ve.T.HasRelease) { t.Releasing = true; t.OffTick = tick; t.Ve.Release(); }
+                else KeyOff(t, tick, tick);
+                t.Ke?.Release(); t.Pe?.Release();
+            }
+
+            void KeyOff(Tone t, int tick, int since)
+            {
+                t.Key = false; t.Releasing = false; t.OffTick = since;
+                t.RelLeft = t.RelTotal = ReleaseSeconds(t.Out.E3 >> 4, t.Out.E3 & 15, t.Oct, t.Fn);
+            }
+
+            // How long the chip takes from full level to silence at release rate rr (the envelope
+            // generator as the emulators have it: 511 steps of 0.1875 dB at 44,100 a second).
+            static double ReleaseSeconds(int rc, int rr, int oct, int fn)
+            {
+                if (rr == 0) return double.PositiveInfinity;
+                int rate = rr == 15 ? 63 : rc == 15 ? rr * 4 : Math.Max(0, Math.Min(63, (oct + rc) * 2 + ((fn & 0x200) != 0 ? 1 : 0) + rr * 4));
+                double a = rate >= 60 ? 4 : rate >= 56 ? 2 + (rate & 3) * 0.5 : rate >= 52 ? 1 + (rate & 3) * 0.25 : (4 + (rate & 3)) / 8.0;
+                int shift = rate >= 48 ? 0 : 12 - rate / 4;
+                return 511 / a * (1 << shift) / 44100;
+            }
+
+            // The channel a new note of a ?PYn row takes: one that is silent (the row's first such:
+            // which of them makes no difference to the ear, and a choice that does not depend on
+            // what was played long ago lets the song's repeat be found sooner), or else the one
+            // whose key went off first, or else the oldest note's.
+            // (A row ends its note when the next starts, so the second is always there.)
+            Tone Take(Voice v)
+            {
+                if (v.Tones.Length == 1) return v.Tones[0];
+                Tone best = null;
+                foreach (Tone t in v.Tones) if (t.Silent) return t;
+                foreach (Tone t in v.Tones) if ((!t.Key || t.Releasing) && (best == null || t.OffTick < best.OffTick)) best = t;
+                if (best != null)
+                {
+                    // Its release is cut; that counts while it can still be heard (the first half of
+                    // the release's time, about 48 dB at the chip's even fall, or a ?VE table's own).
+                    if (best.Releasing || double.IsInfinity(best.RelLeft) || best.RelLeft > best.RelTotal / 2) v.Cuts++;
+                    return best;
+                }
+                foreach (Tone t in v.Tones) if (best == null || t.OnTick < best.OnTick) best = t;
+                v.Cuts++;
+                return best;
             }
 
             void Fetch(Voice v, int tick)
             {
-                int c = v.T.Channel; bool wrapped = false;
+                bool wrapped = false;
                 while (true)
                 {
                     if (v.Pc >= v.T.Events.Count)
@@ -531,7 +918,7 @@ public static class Opl4Mml
                         if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count)
                         {
                             // The row is over (or its repeat holds no note or rest).
-                            if (v.KeyOn) KeyOff(v);
+                            if (v.Cur != null) Release(v, v.Cur, tick);
                             v.Ended = true; v.EndTick = tick; return;
                         }
                         if (v.Wraps++ == 0) v.LoopLength = tick - v.FirstLoop;
@@ -559,56 +946,74 @@ public static class Opl4Mml
                         {
                             wrapped = false;
                             if (v.Ins == null) throw new Refused(e.Row, e.Col, $"{v.T.Name} plays a note before an instrument is chosen (@n of #opl4wav).");
-                            bool tied = v.TieIn;
-                            if (!tied)
+                            Tone t;
+                            if (!v.TieIn)
                             {
-                                // A new note: its wave, then what the wave number does not bring, then the key.
-                                if (v.KeyOn) KeyOff(v);
-                                v.Zone = ZoneFor(v.Ins, e.A);
-                                Pitch(v, e.A);
-                                int number = Opl4Converter.FirstRamWave + v.Zone.Sample.Wave;
-                                if (channelWave[c] != number)
-                                {
-                                    // The chip reads the wave's header: its envelope registers now hold the header's values.
-                                    Write(0x08 + c, number & 255, true);
-                                    channelWave[c] = number;
-                                    byte[] env = song.waves[v.Zone.Sample.Wave].Env;
-                                    wave[0x80 + c] = env[0]; wave[0x98 + c] = env[1]; wave[0xB0 + c] = env[2]; wave[0xC8 + c] = env[3]; wave[0xE0 + c] = env[4];
-                                }
-                                Envelope(v);
-                                Level(v, direct: true);
-                                Write(0x68 + c, 0x80 | Pan(v), true);
-                                v.KeyOn = true; Notes++;
+                                // A new note: the one before ends, and this one takes a channel.
+                                if (v.Cur != null) Release(v, v.Cur, tick);
+                                t = v.Cur = Take(v);
+                                t.Zone = ZoneFor(v.Ins, e.A);
+                                t.Start = t.Key = true; t.Releasing = t.Silent = false; t.Age = 0; t.OnTick = tick; t.Mute = !v.Es;
+                                t.Ve = Run(song.volumeTables, v.Ve, v.InsVe);
+                                t.Ke = Run(song.bendTables, v.Ke, v.InsKe);
+                                t.Pe = Run(song.panTables, v.Pe, v.InsPe);
+                                t.Qf = Math.Max(0, Or(v.Qf, v.InsQf));
+                                t.BaseTl = RowTl(v, tick); t.PanBase = RowPan(v, tick);
+                                t.Left = t.Zone.Sample.Loops ? double.PositiveInfinity : t.Zone.Sample.Length;
+                                v.Held = true; Notes++;
                             }
                             else
                             {
                                 // After &: the pitch moves and the key stays as it is (the wave too).
-                                if (v.Zone == null) v.Zone = ZoneFor(v.Ins, e.A);
-                                Pitch(v, e.A);
-                                Envelope(v);
-                                Level(v, direct: false);
-                                Write(0x68 + c, (v.KeyOn ? 0x80 : 0) | Pan(v));
+                                t = v.Cur ??= v.Tones[0];
+                                if (t.Zone == null) { t.Zone = ZoneFor(v.Ins, e.A); t.Silent = false; }
+                                if (v.Tones.Length == 1) { t.BaseTl = RowTl(v, tick); t.PanBase = RowPan(v, tick); }
                             }
-                            v.Note = e.A; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
+                            t.Note = e.A; t.Cents = Detune(v) + KtCents(v, e.A); t.He = v.He ?? v.InsHe;
+                            Pitch(t, count: true);
+                            v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
                         }
                         case K.Rest:
                             wrapped = false;
-                            if (v.KeyOn) KeyOff(v);
-                            if (v.Zone != null) { Level(v, direct: false); Write(0x68 + c, Pan(v)); }
+                            if (v.Cur != null) Release(v, v.Cur, tick);
+                            if (v.Tones.Length == 1 && v.Tones[0].Zone != null) { v.Tones[0].BaseTl = RowTl(v, tick); v.Tones[0].PanBase = RowPan(v, tick); }
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
-                        case K.V: v.V = e.A; v.Tl = -1; break;
-                        case K.VRel: v.V = Math.Max(0, Math.Min(15, v.V + e.A)); v.Tl = -1; break;
-                        case K.Tl: v.Tl = e.A; break;
-                        case K.Pan: v.Pan = e.A; v.InsPan = -1; break;
-                        case K.Q: v.Q = e.A; v.InsQ = -1; break;
-                        case K.D: v.Detune = e.A; v.InsDetune = int.MinValue; break;
+                        case K.V: v.V = e.A; v.Tl = -1; v.VolSlide = null; break;
+                        case K.VRel: v.V = Math.Max(0, Math.Min(15, v.V + e.A)); v.Tl = -1; v.VolSlide = null; break;
+                        case K.Tl: v.Tl = e.A; v.VolSlide = null; break;
+                        case K.TlSlide: case K.VSlide:
+                        {
+                            // From the level it has now; ( ) and a later v count from where it is going.
+                            int from = RowTl(v, tick);
+                            if (e.Kind == K.TlSlide) v.Tl = e.A; else { v.V = e.A; v.Tl = -1; }
+                            v.VolSlide = new Slide { From = from, To = RowTlSet(v), Len = e.A2, Start = tick, Last = from };
+                            break;
+                        }
+                        case K.Pan: v.Pan = e.A; v.InsPan = Unset; v.PanSlide = null; break;
+                        case K.PanSlide:
+                        {
+                            int from = RowPan(v, tick);
+                            v.Pan = e.A; v.InsPan = Unset;
+                            v.PanSlide = new Slide { From = from, To = e.A, Len = e.A2, Start = tick, Last = from };
+                            break;
+                        }
+                        case K.Q: v.Q = e.A; v.InsQ = Unset; break;
+                        case K.D: v.Detune = e.A; v.InsDetune = Unset; break;
                         case K.He: v.He = e.He; break;       // null: ?HE-
+                        case K.Ve: v.Ve = e.A; break;        // Unset: ?VE-, the instrument's
+                        case K.Ke: v.Ke = e.A; break;
+                        case K.Pe: v.Pe = e.A; break;
+                        case K.Kt: v.Kt = e.A; v.KtStart = e.A2; break;
+                        case K.Qf: v.Qf = e.A; break;        // Unset: ?QR
+                        case K.Ld: v.Ld = e.A; break;
+                        case K.Es: v.Es = e.A != 0; break;
                         case K.Inst:
-                            // What the instrument before brought, and a ?HE of the row, end here (6.9 (12)).
+                            // What the instrument before brought, and what the row set for it, end here (6.9 (12)).
                             v.Ins = song.instruments[e.A];
-                            v.InsPan = -1; v.InsDetune = int.MinValue; v.InsQ = -1; v.InsHe = null; v.He = null;
+                            v.InsPan = v.InsDetune = v.InsQ = v.InsVe = v.InsKe = v.InsPe = v.InsKt = v.InsQf = Unset; v.InsHe = null;
+                            v.He = null; v.Ve = v.Ke = v.Pe = v.Kt = v.Qf = Unset;
                             if (v.Ins.Block != null)
                                 foreach (Ev b in v.Ins.Block)
                                     switch (b.Kind)
@@ -617,49 +1022,147 @@ public static class Opl4Mml
                                         case K.Q: v.InsQ = b.A; break;
                                         case K.D: v.InsDetune = b.A; break;
                                         case K.He: v.InsHe = b.He; break;
+                                        case K.Ve: v.InsVe = b.A; break;
+                                        case K.Ke: v.InsKe = b.A; break;
+                                        case K.Pe: v.InsPe = b.A; break;
+                                        case K.Kt: v.InsKt = b.A; v.InsKtStart = b.A2; break;
+                                        case K.Qf: v.InsQf = b.A; break;
                                     }
                             break;
                     }
                 }
             }
 
+            static int RowTlSet(Voice v) => v.Tl >= 0 ? v.Tl : VolumeTl(v.V);
+
             // The wave plays at 22,050 Hz x 2^octave x (1024 + F-Number) / 1024 (octave 1, F-Number 0
-            // is 44,100 Hz); D is in cents.
-            void Pitch(Voice v, int note)
+            // is 44,100 Hz); D, ?KT and ?KE are in cents.
+            void Pitch(Tone t, bool count)
             {
-                Zone z = v.Zone;
-                double r = z.Sample.Rate * Math.Pow(2, (note - z.Base + Detune(v) / 100.0) / 12) / 44100.0;
+                Zone z = t.Zone;
+                double r = z.Sample.Rate * Math.Pow(2, (t.Note - z.Base + (t.Cents + (t.Ke?.Value ?? 0)) / 100.0) / 12) / 44100.0;
                 int oct = 0;
                 while (r >= 2) { r /= 2; oct++; }
                 while (r < 1) { r *= 2; oct--; }
                 int fn = (int)Math.Round((r - 1) * 1024);
                 if (fn == 1024) { fn = 0; oct++; }
                 oct++;
-                if (oct > 7) { oct = 7; fn = 1023; High++; }
-                if (oct < -7) { oct = -7; fn = 0; Low++; }
-                int c = v.T.Channel;
-                Write(0x38 + c, (oct & 15) << 4 | fn >> 7);
-                Write(0x20 + c, (fn & 127) << 1 | 1);
+                if (oct > 7) { oct = 7; fn = 1023; if (count) High++; }
+                if (oct < -7) { oct = -7; fn = 0; if (count) Low++; }
+                t.Oct = oct; t.Fn = fn;
+                t.R38 = (oct & 15) << 4 | fn >> 7; t.R20 = (fn & 127) << 1 | 1;
+                t.Rate = 22050.0 * Math.Pow(2, oct) * (1024 + fn) / 1024;
             }
 
-            void Envelope(Voice v)
+            // ---- the channels, tick by tick ----
+            void Advance(Voice v, int tick)
             {
-                int[] he = v.He ?? v.InsHe;
-                int c = v.T.Channel;
-                byte[] env = song.waves[v.Zone.Sample.Wave].Env;
-                Write(0x98 + c, he != null ? he[0] << 4 | he[1] : env[1]);
-                Write(0xB0 + c, he != null ? he[2] << 4 | he[3] : env[2]);
-                Write(0xC8 + c, he != null ? he[4] << 4 | he[5] : env[3]);
+                // Slides: a row's one channel follows the row; the channels of ?PYn that sound move by as much.
+                bool sliding = v.VolSlide != null;
+                if (v.VolSlide != null)
+                {
+                    int now = v.VolSlide.At(tick);
+                    foreach (Tone t in v.Tones) if (v.Tones.Length == 1) t.BaseTl = now; else if (!t.Silent) t.BaseTl += now - v.VolSlide.Last;
+                    v.VolSlide.Last = now;
+                    if (v.VolSlide.Over(tick)) v.VolSlide = null;
+                }
+                if (v.PanSlide != null)
+                {
+                    int now = v.PanSlide.At(tick);
+                    foreach (Tone t in v.Tones) if (v.Tones.Length == 1) t.PanBase = now; else if (!t.Silent) t.PanBase += now - v.PanSlide.Last;
+                    v.PanSlide.Last = now;
+                    if (v.PanSlide.Over(tick)) v.PanSlide = null;
+                }
+                Sound[] kept = v.Ring != null ? new Sound[v.Tones.Length] : null;
+                for (int i = 0; i < v.Tones.Length; i++)
+                {
+                    Tone t = v.Tones[i];
+                    if (t.Zone == null) continue;
+                    if (t.Releasing && t.Ve.ReleaseDone) KeyOff(t, tick, t.OffTick);
+                    if (t.Key && !t.Releasing && t.Qf > 0 && t.Age >= t.Qf) Release(v, t, tick);
+                    if (t.Ve != null && t.Key) t.Ve.Next();          // it stays where the key went off
+                    if (!t.Silent && t.Ke != null) { int was = t.Ke.Value; t.Ke.Next(); if (t.Ke.Value != was) Pitch(t, count: false); }
+                    if (!t.Silent) t.Pe?.Next();
+                    byte[] env = song.waves[t.Zone.Sample.Wave].Env;
+                    Sound s = new()
+                    {
+                        On = true, Start = t.Start, Key = t.Key, Wave = t.Zone.Sample.Wave, R38 = t.R38, R20 = t.R20,
+                        E1 = t.He != null ? t.He[0] << 4 | t.He[1] : env[1],
+                        E2 = t.He != null ? t.He[2] << 4 | t.He[3] : env[2],
+                        E3 = t.He != null ? t.He[4] << 4 | t.He[5] : env[3],
+                        Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Ve != null ? VeTl[t.Ve.Value] : 0))),
+                        Pan = Math.Max(-8, Math.Min(7, t.Pe != null ? t.Pe.Value : t.PanBase)) & 15,
+                        // What ?VE and a slide write clock by clock is not smoothed by the chip (6.9 (10)).
+                        Direct = t.Start || t.Ve != null || sliding || v.Ld == 1,
+                    };
+                    t.Out = s; t.Start = false;
+                    Apply(t.Channel, s);
+                    if (kept != null) { s.Mute = t.Mute; kept[i] = s; }     // ?ES0: not for the echo
+                    // The tick passes.
+                    if (t.Key) t.Age = Math.Min(t.Age + 1, 256);
+                    if (!t.Silent)
+                    {
+                        if (!double.IsInfinity(t.Left)) t.Left -= t.Rate * period;
+                        if (!t.Key) t.RelLeft -= period;
+                        // Silent by the next tick: the wave has played to its end, or the release has run out.
+                        if (t.Left <= 0 || (!t.Key && t.RelLeft <= 0)) { t.Silent = true; t.EndedTick = tick + 1; }
+                    }
+                }
+                if (v.Ring != null) v.Ring[tick % v.Ring.Length] = kept;
             }
 
-            // A note starts at its level at once (level direct); a level that changes while a note
-            // sounds is moved to by the chip.
-            void Level(Voice v, bool direct)
+            void Echo(Voice v, int tick)
             {
-                int tl = Math.Min(127, (v.Tl >= 0 ? v.Tl : VolumeTl(v.V)) + v.Zone.Tl);
-                int c = v.T.Channel, reg = 0x50 + c;
-                if (!direct && wave[reg] >= 0 && wave[reg] >> 1 == tl) return;
-                Write(reg, tl << 1 | (direct ? 1 : 0));
+                Sound[] from = tick >= v.Delay ? v.Source.Ring[(tick - v.Delay) % v.Source.Ring.Length] : null;
+                Sound[] kept = v.Ring != null ? new Sound[v.T.Poly] : null;
+                for (int i = 0; from != null && i < from.Length; i++)
+                {
+                    Sound s = from[i];
+                    s.Tl = Math.Min(127, s.Tl + v.Atten);
+                    Apply(v.T.Channel + i, s);
+                    if (kept != null) kept[i] = s;
+                }
+                if (v.Ring != null) v.Ring[tick % v.Ring.Length] = kept;
+            }
+
+            // The writes that bring channel c to a sound. A note that starts: the key off if it is
+            // on, the pitch, the wave number (only when the channel plays another wave than before),
+            // what the number does not bring, the level at once (level direct), the key.
+            void Apply(int c, in Sound s)
+            {
+                if (!s.On) return;
+                int held = wave[0x68 + c];
+                bool keyed = held >= 0 && (held & 0x80) != 0;
+                if (s.Mute)
+                {
+                    // A note the echo is not to play (?ES0): its channel only lets go of the note before.
+                    if (keyed) Write(0x68 + c, held & 0x7F);
+                    return;
+                }
+                if (s.Start)
+                {
+                    if (keyed) Write(0x68 + c, s.Pan);
+                    Write(0x38 + c, s.R38); Write(0x20 + c, s.R20);
+                    int number = Opl4Converter.FirstRamWave + s.Wave;
+                    if (channelWave[c] != number)
+                    {
+                        // The chip reads the wave's header: its envelope registers now hold the header's values.
+                        Write(0x08 + c, number & 255, true);
+                        channelWave[c] = number;
+                        byte[] env = song.waves[s.Wave].Env;
+                        wave[0x80 + c] = env[0]; wave[0x98 + c] = env[1]; wave[0xB0 + c] = env[2]; wave[0xC8 + c] = env[3]; wave[0xE0 + c] = env[4];
+                    }
+                    Write(0x98 + c, s.E1); Write(0xB0 + c, s.E2); Write(0xC8 + c, s.E3);
+                    Write(0x50 + c, s.Tl << 1 | 1);
+                    Write(0x68 + c, 0x80 | s.Pan, true);
+                    return;
+                }
+                if (!s.Key && keyed) Write(0x68 + c, s.Pan);
+                Write(0x38 + c, s.R38); Write(0x20 + c, s.R20);
+                Write(0x98 + c, s.E1); Write(0xB0 + c, s.E2); Write(0xC8 + c, s.E3);
+                // A level that changes while a note sounds is moved to by the chip, unless it is to be at once.
+                if (wave[0x50 + c] < 0 || wave[0x50 + c] >> 1 != s.Tl) Write(0x50 + c, s.Tl << 1 | (s.Direct ? 1 : 0));
+                Write(0x68 + c, (s.Key ? 0x80 : 0) | s.Pan);
             }
         }
 
@@ -676,6 +1179,9 @@ public static class Opl4Mml
                 Chips = 2, WaveCount = waves.Count,
             }, out Opl4Mub.Stats st, out string error);
             if (file == null) throw new Refused(-1, -1, error ?? "The stream could not be written.");
+            Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers);
+            if (over > 0)
+                Warn(-1, -1, $"{over} tick(s) hold more writes than an MSX (Z80, 3.58 MHz) is estimated to get through before the next tick: the heaviest, tick {heaviestTick}, about {heaviest:0}% of a tick ({itsWrites} wave writes, {itsNumbers} of them wave numbers).");
             if (highNotes > 0) Warn(-1, -1, $"{highNotes} note(s) are higher than the OPL4 can play their wav (octave register over 7): they play at the highest pitch it has.");
             if (lowNotes > 0) Warn(-1, -1, $"{lowNotes} note(s) are lower than the OPL4 can play their wav (octave register under -7): they play at the lowest pitch it has.");
             Result.Mub = file;
@@ -683,7 +1189,37 @@ public static class Opl4Mml
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; WAV rows {tracks.Count}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
-                + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends");
+                + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
+                + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
+                + string.Concat(remarks.Select(r => "; " + r));
+        }
+
+        // An estimate of the Z80's time in each tick after the first, from OPL4TestPlayer's measured
+        // costs (SPEC.TXT 6: T-states at 3.58 MHz): the tick itself 264, a group of up to 16 wave
+        // writes 160 and 135 a write, the wait after a wave number 1,013, a tempo 211, and one
+        // reference to a unit played before 614 (a tick with writes mostly has one).
+        void Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers)
+        {
+            over = 0; heaviest = 0; heaviestTick = 0; itsWrites = itsNumbers = 0;
+            double period = 0;
+            for (int k = 0; k < ticks.Count; k++)
+            {
+                Opl4Converter.Tick t = ticks[k];
+                if (t.Period > 0) period = t.Period;
+                if (k == 0 || period <= 0) continue;
+                int writes = 0, numbers = 0;
+                foreach (int w in t.Out)
+                {
+                    if (w >> 16 != Opl4Converter.PortWave) continue;
+                    writes++;
+                    int reg = w >> 8 & 255;
+                    if (reg >= 0x08 && reg <= 0x1F) numbers++;
+                }
+                double cost = 264 + (writes + 15) / 16 * 160 + writes * 135 + numbers * 1013 + (t.Period > 0 ? 211 : 0) + (writes > 0 ? 614 : 0);
+                double share = cost / (period * Z80Clock) * 100;
+                if (share > 100) over++;
+                if (share > heaviest) { heaviest = share; heaviestTick = k; itsWrites = writes; itsNumbers = numbers; }
+            }
         }
     }
 
@@ -692,7 +1228,7 @@ public static class Opl4Mml
     {
         readonly Song song; readonly List<Ch> s; readonly Track t; int i;
         int octave = 6, length = 24, clock = 128, shift, shift2, offset;    // as MUCOM88's compiler starts a part
-        int lastNote = -1;
+        int lastNote = -1, commands; bool polySet;
         readonly Stack<int> loops = new();
         readonly Dictionary<int, List<int>> breaks = new();
 
@@ -774,7 +1310,11 @@ public static class Opl4Mml
         public void Row()
         {
             for (Blanks(); i < s.Count; Blanks())
+            {
+                commands++;
+                if (t.EchoOf != 0) throw Bad(i, "An echo row (?EC) holds nothing else.");
                 if (!Command()) break;
+            }
             if (loops.Count > 0) throw Bad(s.Count, "A [ has no ].");
         }
 
@@ -902,7 +1442,17 @@ public static class Opl4Mml
             throw Bad(at, $"'{c}' is not a command.");
         }
 
-        static readonly string[] Later = { "VE", "KE", "PE", "VS", "KT", "QF", "QR", "PY", "EC", "ES", "LD", "LS", "LV", "LA", "RV", "WT", "GM" };
+        static readonly string[] Later = { "LS", "LV", "LA", "RV", "WT", "GM" };
+
+        // ",n" after a command's first number: the clocks of a slide, and the like.
+        bool Comma()
+        {
+            int at = i;
+            while (at < s.Count && (s[at].C == ' ' || s[at].C == '\t')) at++;
+            if (at >= s.Count || s[at].C != ',') return false;
+            i = at + 1;
+            return true;
+        }
 
         void Question(bool block)
         {
@@ -910,18 +1460,29 @@ public static class Opl4Mml
             if (i + 2 >= s.Count) throw Bad(at, "? is followed by a command's two letters.");
             string name = s[i + 1].C.ToString() + s[i + 2].C;
             i += 3;
+            if (block && name is not ("PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF"))
+                throw Bad(at, name == "TL" ? "#opl4wav: ?TL cannot be written in the {commands} (the volume argument is the instrument's level)."
+                    : $"#opl4wav: ?{name} cannot be written in the {{commands}} (they take p, q, D, ?PA, ?HE, ?VE, ?KE, ?PE, ?KT and ?QF).");
+            if (t.EchoOf != 0) throw Bad(at, "An echo row (?EC) holds nothing else.");
             switch (name)
             {
                 case "TL":
-                    if (block) throw Bad(at, "#opl4wav: ?TL cannot be written in the {commands} (the volume argument is the instrument's level).");
-                    Add(K.Tl, at, Need("?TL", 0, 127));
-                    if (i < s.Count && s[i].C == ',') throw Bad(i, "?TL with clocks (a slide) is not supported yet.");
+                {
+                    int n = Need("?TL", 0, 127);
+                    if (Comma()) Add(K.TlSlide, at, n).A2 = Need("?TL's clocks", 1, 65535); else Add(K.Tl, at, n);
                     return;
+                }
+                case "VS":
+                {
+                    // v by its other name; with clocks, a slide to it.
+                    int n = Math.Max(0, Math.Min(15, Need("?VS", 0, 15) + offset));
+                    if (Comma()) Add(K.VSlide, at, n).A2 = Need("?VS's clocks", 1, 65535); else Add(K.V, at, n);
+                    return;
+                }
                 case "PA":
                 {
                     int n = Need("?PA", -7, 7, true);
-                    if (i < s.Count && s[i].C == ',') throw Bad(i, "?PA with clocks (a slide) is not supported yet.");
-                    Add(K.Pan, at, n >= 0 ? n : 16 + n);
+                    if (!block && Comma()) Add(K.PanSlide, at, n).A2 = Need("?PA's clocks", 1, 65535); else Add(K.Pan, at, n);
                     return;
                 }
                 case "HE":
@@ -935,6 +1496,42 @@ public static class Opl4Mml
                         if (k > 0) { Blanks(); if (i >= s.Count || s[i].C != ',') throw Bad(i, "?HE takes six values: ar,d1r,dl,d2r,rc,rr."); i++; }
                         e.He[k] = Need("?HE's " + names[k], 0, 15);
                     }
+                    return;
+                }
+                case "VE": case "KE": case "PE": case "KT":
+                {
+                    K kind = name switch { "VE" => K.Ve, "KE" => K.Ke, "PE" => K.Pe, _ => K.Kt };
+                    if (i < s.Count && s[i].C == '-') { i++; Add(kind, at, Unset); return; }
+                    int n = Need("?" + name, 0, name == "KT" ? 15 : 255);
+                    if (i < s.Count && s[i].C == '=') throw Bad(at, $"?{name}{n}={{...}} is written on a row of its own, from the row's first column.");
+                    if (!song.HasTable(name, n)) throw Bad(at, $"?{name}{n}: there is no ?{name}{n}={{...}}.");
+                    Ev e = Add(kind, at, n);
+                    if (name == "KT" && Comma()) e.A2 = Need("?KT's first note", 0, 103);
+                    return;
+                }
+                case "QF": Add(K.Qf, at, Need("?QF", 1, 255)); return;
+                case "QR": Add(K.Qf, at, Unset); return;
+                case "LD": Add(K.Ld, at, Need("?LD", 0, 1)); return;
+                case "ES": Add(K.Es, at, Need("?ES", 0, 1)); return;
+                case "PY":
+                {
+                    int n = Need("?PY", 1, 8);
+                    if (t.Poly > 1 || polySet) throw Bad(at, "A row has one ?PY.");
+                    if (t.Events.Any(e => e.Kind is K.Note or K.Rest)) throw Bad(at, "?PY is written before the row's first note.");
+                    t.Poly = n; polySet = true;
+                    return;
+                }
+                case "EC":
+                {
+                    if (commands > 1) throw Bad(at, "An echo row (?EC) holds nothing else.");
+                    if (i >= s.Count || s[i].C < 'A' || s[i].C > 'X') throw Bad(i, "?EC takes: the row's letter (A to X), clocks of delay, level steps down, as ?ECA,16,21.");
+                    char row = s[i++].C;
+                    if ("WAV" + row == t.Name) throw Bad(at, "A row cannot be its own echo.");
+                    if (!Comma()) throw Bad(i, "?EC takes: the row's letter, clocks of delay, level steps down, as ?ECA,16,21.");
+                    t.Delay = Need("?EC's delay", 1, 255);
+                    if (!Comma()) throw Bad(i, "?EC takes: the row's letter, clocks of delay, level steps down, as ?ECA,16,21.");
+                    t.Atten = Need("?EC's level", 0, 127);
+                    t.EchoOf = row;
                     return;
                 }
             }

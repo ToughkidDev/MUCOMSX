@@ -1,0 +1,4 @@
+; expect: ?KT1 has 5 values
+#opl4wav 1, Tone, tone16.wav, 100
+?KT1={0,1,2,3,4}
+WAVA @1 c

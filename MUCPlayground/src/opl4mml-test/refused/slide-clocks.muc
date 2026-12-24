@@ -1,0 +1,3 @@
+; expect: ?TL's clocks is 1 to 65535, not 0
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?TL10,0 c

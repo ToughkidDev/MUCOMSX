@@ -1,0 +1,3 @@
+; expect: ?QF is 1 to 255, not 0
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?QF0 c

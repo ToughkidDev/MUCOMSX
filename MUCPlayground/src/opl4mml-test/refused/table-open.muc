@@ -1,0 +1,4 @@
+; expect: ?VE1 has no closing brace
+#opl4wav 1, Tone, tone16.wav, 100
+?VE1={255, 0%4
+WAVA @1 c

@@ -1,0 +1,4 @@
+; expect: a value is 0 to 255, not 300
+#opl4wav 1, Tone, tone16.wav, 100
+?VE1={255, 300%4}
+WAVA @1 c

@@ -1,0 +1,3 @@
+#title ?PY: the channels come round after three repeats
+#opl4wav 1, Tone, tone16.wav, 100 {?HE15,0,0,0,15,4}
+WAVA t200 ?PY3 @1 o4 l%8 L c d e g

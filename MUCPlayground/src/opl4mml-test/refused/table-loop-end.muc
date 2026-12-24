@@ -1,0 +1,4 @@
+; expect: nothing follows its L
+#opl4wav 1, Tone, tone16.wav, 100
+?PE1={-7, 7 L}
+WAVA @1 c

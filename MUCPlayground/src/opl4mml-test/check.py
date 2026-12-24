@@ -11,7 +11,8 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                pitch.muc is also played, and the pitch of each of its notes measured in the sound.
                Every MUB is played by the Z80 player in OPL4TestPlayer's simulator, when that is
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
-               chip is busy or loading a wave header.
+               chip is busy or loading a wave header. The compiler's estimate of the heaviest
+               tick is compared with the tick the simulator found heaviest.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -19,7 +20,7 @@ refused/*.muc  must give a message that holds the text after "; expect:" on thei
 
 The wav files are made by mkwav.py from formulas, into a temporary folder with the songs.
 """
-import math, os, shutil, struct, subprocess, sys, tempfile, wave
+import math, os, re, shutil, struct, subprocess, sys, tempfile, wave
 
 here = os.path.dirname(os.path.abspath(__file__))
 player = os.path.normpath(os.path.join(here, '..', '..', '..', 'OPL4TestPlayer', 'test'))
@@ -94,6 +95,11 @@ with tempfile.TemporaryDirectory() as tmp:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])
             ok = ok and r['ok'] and r['viol'] == 0 and r['ldviol'] == 0
+            said = re.search(r'heaviest tick about (\d+)% of a tick', out)
+            if said and r['ticks']:
+                est, real = int(said.group(1)), max(100 * x[0] / x[2] for x in r['ticks'])
+                note += ', heaviest tick %d%% estimated, %.0f%% played' % (est, real)
+                ok = ok and abs(est - real) <= max(3, real * 0.15)
         print('ok  ' if ok else 'FAIL', name + note + ('' if got == want else ': the writes are not those of ' + name + '.txt'))
         if not ok: failed.append(name)
     if '--worker' in sys.argv:

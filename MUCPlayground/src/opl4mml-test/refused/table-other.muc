@@ -1,0 +1,4 @@
+; expect: ?WD tables are those of the MSX rows
+#opl4wav 1, Tone, tone16.wav, 100
+?WD1={0,1,2}
+WAVA @1 c

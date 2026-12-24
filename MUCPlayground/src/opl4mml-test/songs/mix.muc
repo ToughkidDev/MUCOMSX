@@ -1,0 +1,17 @@
+#title everything of 6.9 in a song that repeats
+#opl4wav 1, Tone, tone16.wav, 100 {?VE1}
+#opl4wav 2, Pluck, pluck8.wav, 80 {?QF2 ?PE1}
+#opl4wav 3, Noise, noise8.wav, 60
+?VE1={0, 255%2, 200%4 / 0%6}
+?VE2={255, L 255%3, 96%3}
+?KE1={-30, 0%3}
+?KE2={L 0%4, 20%2, -20%4, 0%2}
+?PE1={L -7%4, 7%4}
+?KT1={0,-2,4,-6,8,-10,12,-14,16,-18,20,-22}
+WAVA t200 ?PY3 @1 o4 l%8 c d L [e g > c < /b]2 ?VS9,24 a ?KE1 f ?KE- v15 d%24
+WAVD @2 o3 l%4 L [c c g g]4 ?PA-7,16 c c c c ?PA7,16 g g g g ?PA0
+WAVE @1 ?VE2 ?KE2 ?KT1 o5 l%16 q2 L c& ?TL30,8 c ?TL0 e g
+WAVF @3 o4 l%4 r L c r ?QF1 c ?QR r
+WAVI ?ECA,6,16
+WAVL ?ECE,5,12
+WAVM ?ECL,5,8

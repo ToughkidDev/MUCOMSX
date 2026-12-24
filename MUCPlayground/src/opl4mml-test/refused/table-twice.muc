@@ -1,0 +1,5 @@
+; expect: ?KE1 is defined twice
+#opl4wav 1, Tone, tone16.wav, 100
+?KE1={0}
+?KE1={1}
+WAVA @1 c

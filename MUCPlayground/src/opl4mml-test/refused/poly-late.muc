@@ -1,0 +1,3 @@
+; expect: ?PY is written before the row's first note
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c ?PY2 d

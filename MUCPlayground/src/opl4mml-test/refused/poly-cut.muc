@@ -1,0 +1,3 @@
+; expect: 2 note(s) had their release cut short
+#opl4wav 1, Tone, tone16.wav, 100 {?HE15,0,0,0,15,0}
+WAVA t200 ?PY2 @1 o4 l%8 c& c d& d e& e f& f

@@ -1,0 +1,3 @@
+#title slides: ?TL ?VS ?PA with clocks
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 @1 o4 l%8 v15 c ?VS11,8 c c ?TL40 c& ?TL20,4 c r ?PA-7 c ?PA7,7 c& c

@@ -1,0 +1,11 @@
+; expect: tick(s) hold more writes than an MSX
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Tone2, tone16hi.wav, 100
+WAVA t250 o4 l%1 [@1 c @2 d]8
+WAVB t250 o4 l%1 [@1 c @2 d]8
+WAVC t250 o4 l%1 [@1 c @2 d]8
+WAVD t250 o4 l%1 [@1 c @2 d]8
+WAVE t250 o4 l%1 [@1 c @2 d]8
+WAVF t250 o4 l%1 [@1 c @2 d]8
+WAVG t250 o4 l%1 [@1 c @2 d]8
+WAVH t250 o4 l%1 [@1 c @2 d]8

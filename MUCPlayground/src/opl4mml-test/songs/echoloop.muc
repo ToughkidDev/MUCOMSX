@@ -1,0 +1,4 @@
+#title an echo over the song's repeat, of a ?PY row
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 ?PY2 @1 o4 l%8 L c d
+WAVC ?ECA,3,10
