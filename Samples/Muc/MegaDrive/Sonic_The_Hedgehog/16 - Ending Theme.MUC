@@ -1,0 +1,54 @@
+#mucom88 1.7
+#title Ending Theme
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D1678 o1b%11 r96 @1 D19186 b12 r24}
+#*2{o6c+ r c+ r}
+#*3{*1 @2 *1 @2}
+#*4{r o3e r}
+#*5{D1678 o1b12 @1 D19186 b48 b48 b12 r96 b32}
+#*6{o6c+%21 r32 c+ r d%15 r32}
+#*7{o7f+8 r f+8 g f+8 g+1 a8 r8 a8 r8.}
+#*8{o6e r}
+#*9{P1 E255,255,2,176,0,255 v11}
+#*10{o5a r g%15 r32}
+
+A C96 l16 vm2 r%108 @41 v113 D0 MF0 p3 *6 D-3 <b4 r D0 [ >c+ r ]3 *10 D-3 b4
+A r8. D0 *6 D-3 <b4 r D0 [ >c+ r ]3 *10 D-3 b4 r%114 v118 D2 *8 D-3 b D2 e r8
+A *8 D-3 b D2 e r4. v113 o3a8 r8 a8 r4. v105 <a%109
+
+B C96 l16 vm2 r1 @42 v118 D1 MF0 p3 [ o3a r a *4 e r g8. f+8 g f+8 a r a *4 e r
+B >d8. c+8 d c+8 ]2 <g *4 f r f+ r g g e r f r g *4 e r g+ r g+ r D-3 b r b r
+B D0 >d r d r8. o2a8. r a8. >g+8. a r v121 <a%109
+
+C C96 l16 vm2 r1 @12 v114 D2 MF0 p3 [ *8 *8 *2 D0 d8. d%30 D2 *8 *8 *2 g8. g%30
+C ]2 r8 D0 d8. r d r c+8. d8. c+8 <g+4 D-3 b4 D0 >d4 g+4 r8 D2 e8 r8 e8. D0
+C d+8. D2 *8 @42 v122 D4 o2a%109
+
+D C96 l16 @0 r%255 r%237 *9 D6 MF0 o4b8. r b r D5 a8. b8. a8 e4 D4 g+4 b4 >d4
+D r8 c+8 r8 c+8. D-8 c8. D18 c+
+
+E C96 l16 @0 r%255 r%255 r%78 *9 D-43 MF0 *8 D-58 b e r8 *8 b e r4
+
+F C96 l16 @0 P2 w1 E255,255,15,160,0,255 v12 D0 MF0 [ o4c32 r16. c%10 r48 ]30
+F c32 r32 c%11 r%7 c32 r16. c8 r96
+
+G C96 l16 t184 r%75 t183 r%86 t184 r%150 [ t183 r%87 t184 r%151 ]2 t183 r%78
+
+H C96 l16 vm2 r1 @12 v114 D0 MF0 p3 [ *2 <a r a r D-3 b8. b%30 D0 *2 <a r a r
+H >d8. d%30 ]2 r8 @43 v106 D4 g8 b8 >d8 *7 g+8. a8 @42 v122 M1,1,6,4 o2a%109
+
+I C96 l16 vm2 r%108 @41 v113 D4 MF0 p3 [ *6 <b4 r *2 c+ r *10 b4 r8. ]2 @43
+I v104 M1,1,6,4 >g8 M1,1,12,4 b8 M1,1,6,4 >d8 *7 g+8. a8
+
+K C96 l16 p3 @2 v62 [ *3 *1 @2 *5 @2 *3 *3 ]3 [ *1 @2 ]3 *5 [ @2 *1 ]2 @2 D1678
+K b @1 D19186 b12 r%10 b12 r24 @2 D1678 b%11 r96

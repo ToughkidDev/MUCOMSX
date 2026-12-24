@@ -1,0 +1,99 @@
+#mucom88 1.7
+#title Star Light Zone
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{r o4f r16 f16 r}
+#*2{D20 o5g48& M0,1,-19,255 g96& MF0 g32 D1 a16}
+#*3{r16 o4g r16 f2 *1 f2 r g+ r16 g+16 r}
+#*4{o6c16 r16 @21 v119 o8f+16 v112 f+16 v105 f+16}
+#*5{v91 o8f+16 r @12 v115 D21 o6e48& M0,1,-19,255 e96& MF0}
+#*6{o4d2 r d r16 d16 r d2 *1 f2}
+#*7{r16 o4e16 r e2 r D0 d r16 d16 r c+2 r}
+#*8{o3c r16 c16 r c4. r}
+#*9{o4g r16 g16 r g2 *1}
+#*10{o4b%7 r%11 b16 r b%7 r%11}
+#*11{o4a r16 g r16 f16 r16}
+#*12{o4f r16 D2 e r16 D0}
+#*13{r48 *4 v98 o8f+16 *5 e16. r D-17 c+48& M0,1,-20,255}
+#*14{o3c24 r48 c24 r48}
+#*15{D0 o2g r16 g16 r g4. r g24 r48 g24 r48 D-3}
+#*16{r16 *14 D-3 o2b r16 b r16 b24 r48 b24 r48 *15}
+#*17{r o3d4. r <a24 r48 >d24 r48 D2 e r16 e16 r}
+#*18{D0 *8 o2g24 r48 >c24 r48 d r16 d16 *17 e4.}
+#*19{*8 *14 o2a+ r16 a+16 r a4. r a24 r48 a24}
+#*20{o6f%60 D0 d4 D2 e4 f%84 D0 d16 D2 e16 f8.}
+#*21{D0 o5d4 D2 e4 f%84 D0 d16 D2 e16 f8. g8.}
+#*22{P2 w1 E255,255,20,160,0,255 v12 D0 MF0}
+#*23{o4a%7 r%11 a%7 r%11 a16 r a%7 r%11 a%5 r96 a24}
+#*24{o3d r16 d r16 d24 r48 d24 r48 c+ r16 c+}
+#*25{*24 r16 o3c+24 r48 c+24 r48 c r16 c *16 b}
+#*26{o4e16 r e4. r g8. r16 g16 r16 f8. r16 e16}
+#*27{o5c%7 r%11 c%7 r%11 c16 r c%7 r%11 c%5 r96 c24}
+#*28{o4g%7 r%11 g16 r g%7 r%11 g%7 r%11 g24 r48 g24}
+#*29{o5d%7 r%11 d%7 r%11 d16 r d%7 r%11 d%5 r96 d24}
+#*30{o5a+ a4 g4 f%60 f e f%60 *21 g+}
+#*31{o6a8. a+ a4 g4 f%60 f e *20 g8.}
+#*32{o5e%84 e16 f16 g8. a8. *30 g4 f4 e%60}
+#*33{o4a *3 g+2 r g r16 g16 r g4. r}
+#*34{o4f r16 e r16}
+#*35{o4b24 r48 b24 r%14}
+#*36{o6e%84 e16 f16 g8. *31 g+ g4 f4}
+#*37{o4a8. r16 g16 r16 f4 r *9 e2 r}
+#*38{o5a24 r48 >c24 *13 c+96& MF0 c+16. r}
+#*39{P1 E255,255,2,192,0,255 v10}
+#*40{*19 r48 *25 r16 o2b16 r b4. r}
+#*41{E255,255,4,144,0,255 v10}
+#*42{o4b%7 r%11}
+
+A C96 l8 vm2 @18 v127 D0 MF0 p3 o4g4 a4 >g4 L @18 v127 D2 MF0 p3 *32 f e D0
+A d4. <g4 a4 >g4 D2 *32 [ >e D0 c%120 r%60 D2 ]3 e D0 c2 o4g4 a4 >g4
+
+B C96 l8 vm2 r2. L @15 v121 D0 MF0 p3 *40 b24 r48 b24 r48 D0 *8 *14 d r16 d16
+B r <g4. >d <g *40 D0 >d24 r48 D-3 <b24 r48 *18 r D-3 <b24 r48 D2 >e24 r48 f
+B r16 f16 r f4. r g24 r48 f24 r48 *18 r e24 r48 f24 r48 g r <g2.
+
+C C96 l8 vm2 r2. L @19 v101 D0 MF0 p2 *9 D2 e2 r [ *11 ]2 *33 D-3 b8. r16 b16
+C r16 D1 *37 [ *11 ]2 a *3 g+2 r4 D-3 [ *42 ]4 b24 r48 b%5 r%13 D0 *27 r%14
+C d16 r [ d%7 r%11 ]3 d24 r48 d24 r%14 D2 [ e%7 r%11 ]3 D0 d16 r c%7 r%17 D-3
+C *10 *42 *35 D0 [ >c%7 r%11 ]4 c24 r48 c%5 r%13 *29 r%26 <a2.
+
+D C96 l8 @0 r2. L *39 D3 MF0 *9 e2 r [ *11 ]2 *33 b8. r16 b16 r16 *37 [ *11 ]2
+D a *3 g+2 r4 [ *42 ]4 b24 r48 b%5 r%13 D-8 *27 r%14 D8 d16 r [ d%7 r%11 ]3
+D d24 r48 d24 r%14 D5 [ e%7 r%11 ]3 d16 r D-8 c%7 r%17 D6 *10 *42 *35 D-8 [
+D >c%7 r%11 ]4 c24 r48 c%5 r%13 D8 *29 r%26 D5 <a2.
+
+E C96 l8 @0 r2. L *39 D5 MF0 o4e *7 [ *34 d16 r16 ]2 *34 *6 r e r16 *26 r16 d4
+E r e r16 e16 r e2 r d r16 d16 r c+2 r [ *34 d16 r16 ]2 *34 *6 r4 [ g%7 r%11
+E ]4 g24 r48 g%5 r%13 *23 r%14 b16 r [ *42 ]3 *35 D-8 [ >c%7 r%11 ]3 D6 <b16 r
+E D5 a%7 r%17 D3 *28 r%14 [ a%7 r%11 ]4 a24 r48 a%5 r%13 *42 *10 b%5 r96 b24
+E r%26 f2.
+
+F C96 l8 @0 r2 *22 o4c48 r24 c48 r24 *41 c16 r16 L *22 c32 r32 c32 r32 *41 c%7
+F r%5
+
+G C96 l8 t187 r%44 t186 r%28 L t186 r%46 [ t187 r%135 t186 r%93 ]2 [ t187
+G r%136 t186 r%93 t187 r%135 t186 r%93 ]3 t187 r%136 t186 r%93 t187 r%10
+
+H C96 l8 vm2 r2. L @19 v101 D2 MF0 p1 o4e *7 [ *12 d16 r16 ]2 *12 *6 r D2 e
+H r16 *26 r16 D0 d4 r D2 e *7 [ *12 d16 r16 ]2 *12 *6 r4 [ g%7 r%11 ]4 g24 r48
+H g%5 r%13 *23 r%14 D-3 b16 r [ *42 ]3 *35 D0 [ >c%7 r%11 ]3 D-3 <b16 r D1 a%7
+H r%17 *28 r%14 [ a%7 r%11 ]4 a24 r48 a%5 r%13 D-3 *42 *10 b%5 r96 b24 r%26 D0
+H f2.
+
+I C96 l8 vm2 @20 v95 D0 MF0 p3 o5g4 a4 >g4 L @20 v95 D2 MF0 p3 *36 e%60 f e D0
+I d4. <g4 a4 >g4 D2 *36 e @12 v115 *2 >c24 r48 c%5 r%7 *38 D20 <a48&
+I M0,1,-19,255 a96& MF0 a16. D0 >c <a r *2 >c24 r48 c24 r12 <a24 r48 >c%5 r96
+I *4 v98 f+16 *5 e16. D0 f D2 e f g r D0 c r *2 >c24 r48 c24 r12 *38 D1 <a%5
+I r96 a24 r48 >c <a r *2 >c%5 r96 c24 r12 <a24 r48 >c24 r48 *4 @12 v115 o6e16
+I f16 g16 r8. D32 b48& M0,1,37,255 b96& MF0 b%69
+
+K C96 l8 p3 r2. L @2 v62 D1678 o1b%11 r%13

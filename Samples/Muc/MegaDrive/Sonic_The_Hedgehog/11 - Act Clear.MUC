@@ -1,0 +1,41 @@
+#mucom88 1.7
+#title Act Clear
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D-3 M14,1,3,6}
+
+A C96 l16 vm2 r8. @34 v117 D0 MF0 p3 o4g8. a8. D-3 b8. D0 >c8. d8. D2 e8. f8.
+A g4. D-3 >b& M0,1,72,255 b96& MF0 b48 b16. D0 g16. M13,1,6,5 a%154
+
+B C96 l16 vm2 @46 v117 D0 MF0 p3 [ o3g16. g16. <g%11 r%7 g%11 r%7 ]2 >g16. g16.
+B r%54 <g%11 r6 a%154
+
+C C96 l16 vm2 @33 v106 D0 MF0 p2 [ o6c r32 c r%39 ]2 c r32 c r%57 c%27 d%154
+
+D C96 l16 @0 r8. P1 E255,255,2,176,0,255 v11 D3 MF0 o3g8. a8. b8. >c8. D0 d8.
+D e8. f8. g4. >b& M0,1,103,255 b96& MF0 b48 b16. D-13 g16. M13,1,-114,5
+D a%13& D-65 M0,1,-114,5 a%141
+
+E C96 l16 @0 P1 E255,255,2,168,0,255 v10 D-13 MF0 [ o5g8. >c8. D6 <b8. D-13 ]2
+E g8. >c8. D6 <b4. >c%27 <b%154
+
+G C96 l16 t198 r%187 t199 r%64 t198 r%110
+
+H C96 l16 vm2 @33 v106 D1 MF0 p1 [ o5a r32 a r%39 ]2 a r32 a r%57 a%27 D-3
+H b%154
+
+I C96 l16 vm2 @33 v107 D0 M13,2,3,3 p3 [ o5g8. >c8. *1 <b8. D0 M13,2,3,3 ]2 g8.
+I >c8. *1 <b4. D0 M13,2,3,3 >c%27 *1 <b%154
+
+K C96 l16 p3 @1 v62 [ D19186 o1b16. b16. @2 D1678 b%13 r%5 b%13 r%5 @1 ]2
+K D19186 b16. b16. @3 D8507 b16. b16. D310 [ a16. ]4 @1 D19186 b%10 r%17 b%10
+K r%143

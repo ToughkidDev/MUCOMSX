@@ -1,0 +1,60 @@
+#mucom88 1.7
+#title Drowning
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{MF0 o6c& M0,1,38,255 c& MF0 c& M0,1,-38,255}
+#*2{*1 o6c& *1 c& *1}
+#*3{o3c16 >c16 <c16 >c16 <c+16 >c+16 <c+16 >c+16}
+#*4{*2 o6c& *1}
+#*5{o6c+24 r48 >c+24 r48}
+#*6{o6c24 r48 >c24 r48}
+#*7{o5g24 r48 >g24 r48}
+#*8{o6c32 r32 >c32}
+#*9{o6c+32 r32 >c+32}
+#*10{o5f+24 r48 >f+24 r48}
+#*11{o6c24 r48 >c%5 r}
+#*12{o6c%5 r >c24 r48}
+#*13{o6c+%5 r >c+24 r48}
+#*14{p3 o5f+24 r48 >f+%5 r p2 *7 p3}
+#*15{o6c+24 r48 >c+%5 r}
+
+A C96 l96 vm2 @13 v119 D0 MF0 p3 [ *8 r32 *8 r32 *9 r32 *9 r32 ]2 <c24 r48 >c32
+A r32 *8 [ r32 *9 ]2 [ r32 *8 ]2 [ r32 *9 ]2 r32 [ *6 *6 *5 *5 ]2 <c%5 r >c%5 r
+A *6 *5 *13 *6 *11 [ *5 ]2 [ *12 ]2 *15 *5 *12 *11 *5 *13 c24 r32
+
+B C96 l96 vm2 @10 v114 D0 MF0 p3 *3 v115 *3 v116 *3 v117 *3 v118 *3 v119 *3
+B v120 *3 v121 *3 v122 *3 v123 *3 c%7
+
+C C96 l96 vm2 @54 v65 D0 MF0 p3 o6c48& M0,1,38,255 c& MF0 c& M0,1,-38,255 c& *2
+C v67 c& *4 v69 c& *4 v71 c& *4 v73 c& *4 v75 c& *4 v77 c& *4 v79 c& *4 v81
+C c& *4 v83 c& *4 v85 c& *4 v87 c& *4 v89 c& *4 v91 c& *4 v93 c& *4 v95 c& *4
+C v97 c& *4 v99 c& *4 v101 c& *4 v103 c& *4 v105 c& *4 v107 c& *4 v109 c& *4
+C v111 c& *4 v113 c& *4 v115 c& *4 v117 c& *4 v119 c& *4 v121 c& *4 v123 c& *2
+C c& MF0 c& M0,1,38,255 c& MF0 c c%7
+
+G C96 l96 t140 r%93 t141 r32 t170 r1 t180 r%67 t179 r%29 t186 r%59 t187 r%37
+G t192 r%103
+
+H C96 l96 vm2 r32 @55 v110 D0 MF0 [ p1 o5f+32 r32 >f+32 r32 p3 <f+32 r32 >f+32
+H r32 p2 <g32 r32 >g32 r32 p3 <g32 r32 >g32 r32 ]2 [ p1 *10 p3 *10 p2 *7 p3 *7
+H ]4 p1 *10 *14 *7 p1 <f+%5 r >f+24 r48 p3 *10 p2 <g24 r48 >g%5 r p3 *7 p1
+H <f+%5 r >f+24 r48 *14 <g%5 r >g24 r48 p1 <f+24 r48 >f+%5 r p3 *10 p2 <g%5 r
+H >g24 r48 p3 <g24 r48 >g%5 r
+
+I C96 l96 vm2 r24 @13 v102 D0 MF0 [ p2 *8 r32 *8 r32 p1 *9 r32 *9 r32 ]3 p2 [
+I *8 r32 ]2 p1 *9 r32 <c+32 r32 [ >c+24 r48 p2 *6 *6 p1 *5 <c+24 r48 ]2 >c+%5 r
+I p2 *6 *12 p1 *5 *15 p2 [ *6 ]2 p1 *13 *5 p2 <c%5 r >c%5 r *11 p1 *13 <c+%5 r
+I >c+%5 r p2 *11 *12 p1 <c+%5 r >c+%5 r *15
+
+K C96 l96 p3 @1 v62 D19186 [ o1b%5 r%7 ]8 [ b%7 r%5 ]8 b12 r24 [ b%7 r%5 ]7
+K b16. r32 [ b16. r32 b12 r24 ]2 b12 r24 b16. r32 b12 r24 b%10 r48 [ b16. r32
+K ]7 b16
