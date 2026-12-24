@@ -1,0 +1,91 @@
+#mucom88 1.7
+#title Neural Gear Keep Time (Loading)
+#composer Keishi Yonao
+#author ToughkidCST
+#comment Neural Gear (X68000)
+#voice NEURALG.DAT
+#pcm NEURALG.BIN
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts, msPb0100).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch4 H=ch5 I=ch6 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch3
+; K = MSM6258 ADPCM -> ADPCM-B (NEURALG.BIN)
+; G = YM2608 rhythm on top of K: cymbal for the crashes, hi-hat for SD2 / OH
+; F = tempo only: Timer-B values alternate so 1 clock = 2 driver ticks
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={3,2,17,5,186,196,18,164}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5a+ >d <a+ >e <a+}
+#*2{o6f f <a+ *1 >f <a+ >e *1}
+#*3{o5a+ *1 >d <a+ >c <a+ >g <a+ >e}
+#*4{*2 o6f f *3 <a+ *2 >g g}
+#*5{o5a+ *1 >d <a+ >c <a+ >c4}
+#*6{o6a+4 a4 f4 g q6 g8 g8 q0 g e8}
+#*7{o6g4 d+4 d4 *6 g4 d+4 d4 a+4}
+#*8{o6a8 g q6 g8 g8 q0 g g8}
+#*9{q0 *4 *3 o5a+ *4 *5 *7 a4 >c8 *8 *7}
+#*10{o5a >c}
+#*11{o6d d+ d <a+ f d+ d <a+}
+#*12{o5a+2 >d d c c <a+ a+ >c}
+#*13{o6d d c d c4 *12 c}
+#*14{o6g4 d+4 D2 d4 D4}
+#*15{o5a+8 a+8 q0 a+ >d+ <a+ >d q6 <a+8 a+8}
+#*16{q6 o6c8 c8 q0 c}
+#*17{o6d+ q6 *15 q0 a+ >d8 f *16 f c}
+#*18{*17 o6e <e >d <e >c <e >c8}
+#*19{q48 o5f1 q0 a+2 a+ a+ a a+}
+#*20{o5g8 g8 q0 g a+ g a+ q6 f8 f8}
+#*21{o6c q6 <a8 a8 q0 a >c <a @8 v116 p1}
+#*22{o6c *16 c8}
+#*23{@4 v112 p3 o5a+ q6 *20 q0 f a+8}
+#*24{o6d q6 d8 d8 q0 d d8}
+#*25{o4c8 c8 c8}
+#*26{o4f f f4 f8 f8 g4. g g}
+#*27{*26 o4c4 >c <g c8 f4.}
+#*28{o1c c c8 @11 c8 @4 c8}
+#*29{@12 D27080 o1c4 @11 D31695}
+#*30{o1c c}
+#*31{@4 *30 o1c8 c8 @11 c4 *29 c4 @4 *28}
+#*32{o1c6 r12 @11 c8 @4}
+#*33{o6f f D2 <a+ *1 D4 >f D2 <a+ >e *1}
+#*34{*33 D4 o6f f D2 *3 <a+ D4 *33 >g g}
+
+A C96 l16 vm2 @8 v118 p2 o6c32 <g32 d32 <g16. L @8 v116 p2 D0 *9 [ *10 f ]2 *10
+A v117 *11
+
+B C96 l16 vm2 @8 v118 p1 D3 o6c32 <g32 d32 <g16. L @8 v116 p1 D3 *9 D2 [ *10 f
+B ]2 *10 v117 *11
+
+C C96 l16 vm2 r8. L @4 v110 p3 D0 q0 *12 c f2 *13 g2 *13 a2 *13 g2 d d c d q12
+C g4. @8 v108 D4 q0 *14 *6 *14 a+4 a4 D2 >c8 D4 *8 *14 *6 *14 a+4 v111 D0 [ *10
+C f ]2 *10 v112 d d+ d <a+ f d+
+
+F C96 l16 t165 r96 t187 r%17 L t187 r%17 t186 r%13
+
+G C96 l16 v63,31,31,31,20,0,0 r8. L @5 o1c4 @8 [ c4. r8 c4 c4 ]2 c4. r8 c4. r8
+G c c4. r c4 c4 [ c4. r8 ]6 c c8. c c8. [ c ]4 @5 c4 @8 [ c4. r8 ]7 c4 c4 [ c4.
+G r8 ]7 c4
+
+H C96 l16 vm2 @4 v108 p3 D2 o7c32 D4 <g32 D2 d32 D4 <g16. L @4 v110 p3 D2 q0
+H *12 c f2 *13 D4 g2 D2 *13 a2 *13 D4 g2 D2 d d c d D4 g4 v112 D0 *18 *17 >c <b
+H g d c <b g d *18 d+ q6 *15 q0 a+ >d8 D2 [ *10 f ]2 @9 v118 a c *11
+
+I C96 l16 vm2 @4 v108 p3 o7c32 <g32 d32 <g16. L @4 v112 p3 D0 [ *19 g4 ]2 q48
+I f1 q0 >d2 <a+ a+ a a+ g4 *19 >e4 <a+ q6 *20 q0 f a+8 *21 *22 *23 *21 *24 *23
+I *21 *22 *23 [ *10 f ]2 @9 v118 a c *11
+
+J C96 l16 vm2 r8. L @10 v125 p3 D0 q0 [ *25 c c a+ >c *25 c8 c8 a+ >c <c c <a+
+J >a+ <a+ >a+ c4 ]4 f4. *27 *26 <g4 >f g <g8 f4. *27 f f f4 f d <f8 g8 >g8 <g
+J >g <g8 g+8 >g+8 <a+ >a+ <a+ a+
+
+K C96 l16 r8. L @3 D27080 p3 v240 o1c4 @9 c4 @4 D31695 *28 *29 c8 *31 c8 c8 @11
+K *30 *31 *32 *30 c8 c8 @11 c4 @4 c6 r12 @11 c4 @4 *28 c8 c8 @11 *30 @4 *30 @11
+K *30 @4 c8 @11 [ c ]4 @3 D27080 c4 @9 c8 @4 D31695 [ c8 *32 ]2 *30 [ *32 c8 ]3
+K *32 *30 *32 c8 *29 [ c8 @4 c8 c6 r12 @11 ]2 c8 @4 *30 [ *32 c8 ]3 *32 *30 c
+K @6 p2 *30 @4 p3 c @11 c @7 c @8 p1 c @4 p3 c
+
+MSXA C96 l16 r ?IU0 v14 D2 o6c32 <g32 d32 <g32 L r ?IU0 v13 D4 q0 *34 *3 <a+ D4
+MSXA *34 *5 r1 r%42 v14 *22 r1 r2 *24 r1 r2 *22 r1 r v13 [ *10 D4 f D2 ]2 *10 d
+MSXA d+ d <a+ D4 f D2 d+ d

@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Neural Gear Menu Jingle
+#composer Keishi Yonao
+#author ToughkidCST
+#comment Neural Gear (X68000)
+#voice NEURALG.DAT
+#CarrierCorrection Yes
+; Needs MucoMSX v1.5-Stable+ (MucoMSXExtension OPLL parts, msPb0100).
+; YM2151 FM -> OPNA FM: A=ch1 B=ch2 C=ch3 H=ch6 I=ch7 J=ch8
+; YM2151 FM -> MSX-MUSIC user voice (?IU): MSXA=ch4 MSXB=ch5
+; F = tempo only: Timer-B values alternate so 1 clock = 1 driver tick
+
+; MSX-MUSIC user voices: two-operator fit of the YM2151 voices
+?IU0={1,2,36,6,226,225,81,225}
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o3a4& v100 a4& v104 a4& v108 a4& v111 a4& v114}
+#*2{*1 o3a4& v116 a4& v118 a%96& a%96& a%96& a%54& v116}
+#*3{o3a4& v115 a4& v114 a4& v113 a4& v112 a4& v111}
+#*4{o3a4& v110 a4& v108 a4& v106 a4& v104 a4& v100}
+#*5{*2 *3 *4 o3a%48}
+#*6{o2a4& v102 a4& v106 a4& v109 a4& v112 a4& v115}
+#*7{o2a4& v98 *6 a4& v118 a%96& a%96& a%96& a%54& v115}
+#*8{o2a4& v114 a4& v113 a4& v112 a4& v111 a4& v109}
+#*9{o2a4& v108 a4& v106 a4& v103 a4& v102 a4& v98}
+#*10{v9 D1 o4a4& v11 a4& v12 a4& v13 a4& v14 a2& v15}
+#*11{?IU0 *10 o4a%96& a%96& a%96& a%60& D1 a2.& v14 a4& D1}
+#*12{*11 o4a4& v13 a2& v12 a4& D1 a4& v11 a4& v10}
+
+A C24 l24 vm2 @7 v95 p2 *5
+
+B C24 l24 vm2 @7 v95 p1 *5
+
+C C24 l24 vm2 @7 v95 p3 D-3 *5
+
+F C24 l24 t206 r%5 [ t209 r%79 t208 r%11 ]6 t209 r2. t208 r8
+
+H C24 l24 vm2 @7 v92 p3 D-3 o4a4& v97 a4& v101 a4& v106 a4& v109 a4& v112
+H a4& v115 a4& v118 a%96& a%96& a%96& a%54& v115 a4& v114 a4& v113 a4& v111
+H a4& v109 a4& v107 a4& v105 a4& v103 a4& v101 a4& v99 a4& v95 a%48
+
+I C24 l24 vm2 @7 v93 p2 D-1 *7 *8 *9 a%48
+
+J C24 l24 vm2 @7 v93 p1 D-1 *7 *8 *9 a%48
+
+MSXA C24 l24 *12 a%48
+
+MSXB C24 l24 *12 a%48
