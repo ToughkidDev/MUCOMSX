@@ -50,6 +50,7 @@ if (!mubFile)
     foreach (var e in r.Errors) Console.WriteLine($"  error [{e.Code}] {e.Row}:{e.Col} {e.Text}");
     foreach (var w in r.Warnings) Console.WriteLine($"  warn  [{w.Code}] {w.Row}:{w.Col} {w.Text}");
     if (!r.Ok) return 1;
+    if (r.Info != "") Console.WriteLine("  " + r.Info);
 }
 if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.WriteAllBytes(mubPath, r.Mub);
 // OPL4_ROM=file: the OPL4's sample ROM; OPL4_PLAY=1: the song is played as its #opl4 stream sounds;

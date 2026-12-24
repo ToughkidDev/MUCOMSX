@@ -1,0 +1,3 @@
+; expect: Pages (a digit after the row name)
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA0 @1 c

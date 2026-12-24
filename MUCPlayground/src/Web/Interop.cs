@@ -301,7 +301,8 @@ public static partial class Interop
             exportError = streamError ?? "";
             return opl4;
         }
-        byte[] vgm = MucPlayer.ExportVgm(r.Mub, Open, maxSeconds, out string error);
+        // (An OPL4 MML song is compiled into its stream MUB: the VGM is what that plays.)
+        byte[] vgm = Opl4Mub.IsStream(r.Mub) ? Opl4Mub.ToVgm(r.Mub, out string error) : MucPlayer.ExportVgm(r.Mub, Open, maxSeconds, out error);
         exportError = error ?? "";
         return vgm;
     }

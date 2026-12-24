@@ -69,6 +69,48 @@ public static class Opl4Mub
         Opl4Converter cv = new() { Opna = BitConverter.ToUInt32(log, 0x48) != 0 };
         List<int> restore = cv.Run(ticks, loopTick);
 
+        byte[] tags = TagBlock(mub, source);
+        byte[] samples = SampleBlock(cv.Waves, WaveBits(tags), out int waves8);
+        byte[] file = Assemble(new Parts
+        {
+            Ticks = ticks, LoopTick = loopTick, EndTicks = endTicks, Restore = restore, Tags = tags, Samples = samples,
+            Flags = (cv.UsesRhythm ? 4 : 0) | (cv.UsesScc && sccPlus ? 8 : 0) | (ticks[0].Period == Opl4Converter.VsyncPeriod ? 0x10 : 0),
+            Chips = (cv.UsesFm || cv.UsesOpll ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0) | (cv.UsesScc ? 0x20 : 0),
+            WaveCount = cv.Waves.Count, Headroom = cv.Headroom,
+        }, out Stats st, out error);
+        if (file == null) { if (error != null) error = "#opl4: " + char.ToLowerInvariant(error[0]) + error[1..]; return null; }
+
+        info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {tags.Length}); "
+            + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
+            + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; FM notes {cv.Notes}, RAM waves {cv.Waves.Count}, FM mix -{cv.Headroom * 3} dB"
+            + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick} ({restore.Count} writes to get back)" : "; ends")
+            + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" + (cv.OpllChannels != "" ? $" (FM {cv.OpllChannels})" : "") : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "") + (cv.Balance != "" ? "; with the YM2608: " + cv.Balance : "")
+            + (cv.DroppedPsgNotes > 0 ? $"; the MSX PSG parts are left out (the PSG plays the YM2608's SSG parts; {cv.DroppedPsgNotes} notes)" : "")
+            + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
+            + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
+            + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
+            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) longer than {Opl4Converter.MaxWaveSamples} samples made into fewer samples that play faster" : "")
+            + (waves8 > 0 ? $"; {waves8} of the {cv.Waves.Count} RAM waves in 8 bits" : "")
+            + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
+        return file;
+    }
+
+    // What a stream is put together from: the ticks' writes (Out) and periods, where it repeats,
+    // the writes that bring the chips back to what they held there, the tags and the sample block.
+    internal sealed class Parts
+    {
+        public List<Opl4Converter.Tick> Ticks; public int LoopTick = -1, EndTicks = 1;
+        public List<int> Restore = new();
+        public byte[] Tags, Samples;
+        public int Flags, Chips, WaveCount, Headroom;       // header 08h (bits 2-4), 09h, 35h, 36h
+    }
+
+    internal struct Stats { public int Stream, Segments, TotalTicks, Frames, Different, References, Deepest, MaxWrites, FirstTick, LoopTick; }
+
+    internal static byte[] Assemble(Parts parts, out Stats stats, out string error)
+    {
+        error = null; stats = default;
+        List<Opl4Converter.Tick> ticks = parts.Ticks; int loopTick = parts.LoopTick, endTicks = parts.EndTicks; List<int> restore = parts.Restore;
         // ---- frames: what one tick writes, then how many ticks until the next ----------------
         List<byte[]> frames = new(); List<int> frameTick = new();
         int loopFrame = -1, maxWrites = 0;
@@ -199,19 +241,15 @@ public static class Opl4Mub
         Room((int)tail.Length);
         s.Write(tail.ToArray());
         byte[] stream = s.ToArray();
-        if (stream.Length > 255 * SegmentSize) { error = "#opl4: the song is too long for the stream format."; return null; }
+        if (stream.Length > 255 * SegmentSize) { error = "The song is too long for the stream format."; return null; }
 
-        // ---- sample block: what goes into the OPL4's RAM from 200000h ---------------------------------
-        byte[] tags = TagBlock(mub, source);
-        byte[] samples = SampleBlock(cv.Waves, WaveBits(tags), out int waves8);
-
+        byte[] tags = parts.Tags ?? Array.Empty<byte>(), samples = parts.Samples ?? Array.Empty<byte>();
         byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
         Encoding.ASCII.GetBytes("msPs0101").CopyTo(file, 0);
-        file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | (cv.UsesRhythm ? 4 : 0) | (cv.UsesScc && sccPlus ? 8 : 0)
-            | (ticks[0].Period == Opl4Converter.VsyncPeriod ? 0x10 : 0));
-        file[0x09] = (byte)((cv.UsesFm || cv.UsesOpll ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0) | (cv.UsesScc ? 0x20 : 0));
+        file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | parts.Flags);
+        file[0x09] = (byte)parts.Chips;
         file[0x0A] = (byte)firstReg; file[0x0B] = (byte)firstDiv;
         U32(0x0C, totalTicks);
         U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
@@ -223,20 +261,11 @@ public static class Opl4Mub
         U32(0x18, at); U32(0x1C, stream.Length); stream.CopyTo(file, at); at += stream.Length;
         U32(0x20, samples.Length > 0 ? at : 0); U32(0x24, samples.Length); samples.CopyTo(file, at);
         U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count));
-        file[0x34] = (byte)deepest; file[0x35] = (byte)cv.Waves.Count; file[0x36] = (byte)cv.Headroom;
+        file[0x34] = (byte)deepest; file[0x35] = (byte)parts.WaveCount; file[0x36] = (byte)parts.Headroom;
 
-        info = $"msPs: {file.Length} bytes (stream {stream.Length} in {file[0x15]} segment(s), samples {samples.Length}, tags {tags.Length}); "
-            + $"{totalTicks} ticks, {n} frames ({ids.Count} different), {references} references (depth {deepest}), "
-            + $"most writes in a tick {maxWrites}, first tick {ticks[0].Out.Count}; FM notes {cv.Notes}, RAM waves {cv.Waves.Count}, FM mix -{cv.Headroom * 3} dB"
-            + (loopUnit >= 0 ? $"; repeats from tick {frameTick[loopFrame]} ({restore.Count} writes to get back)" : "; ends")
-            + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" + (cv.OpllChannels != "" ? $" (FM {cv.OpllChannels})" : "") : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "") + (cv.Balance != "" ? "; with the YM2608: " + cv.Balance : "")
-            + (cv.DroppedPsgNotes > 0 ? $"; the MSX PSG parts are left out (the PSG plays the YM2608's SSG parts; {cv.DroppedPsgNotes} notes)" : "")
-            + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
-            + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
-            + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
-            + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) longer than {Opl4Converter.MaxWaveSamples} samples made into fewer samples that play faster" : "")
-            + (waves8 > 0 ? $"; {waves8} of the {cv.Waves.Count} RAM waves in 8 bits" : "")
-            + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
+
+        stats = new Stats { Stream = stream.Length, Segments = file[0x15], TotalTicks = totalTicks, Frames = n, Different = ids.Count, References = references,
+            Deepest = deepest, MaxWrites = maxWrites, FirstTick = ticks[0].Out.Count, LoopTick = loopUnit >= 0 ? frameTick[loopFrame] : -1 };
         return file;
     }
 
@@ -258,7 +287,7 @@ public static class Opl4Mub
     // 128 wave headers of 12 bytes (waves 384-511), then the samples: 12 bits each (3 bytes a
     // pair) or 8 bits each. bits: 12, 8, or 0 to choose for each wave (Fits8). A wave whose bytes
     // are already there (the same, or the start of a longer wave's) points at them.
-    static byte[] SampleBlock(List<Opl4Converter.RamWave> waves, int bits, out int waves8)
+    internal static byte[] SampleBlock(List<Opl4Converter.RamWave> waves, int bits, out int waves8)
     {
         waves8 = 0;
         if (waves.Count == 0) return Array.Empty<byte>();
@@ -270,12 +299,13 @@ public static class Opl4Mub
         for (int w = 0; w < waves.Count; w++)
         {
             short[] pcm = waves[w].Pcm; int last = pcm.Length - 1, loop = waves[w].Loop;
-            bool eight = bits == 8 || bits == 0 && Fits8(waves[w]);
+            int given = waves[w].Bits;
+            bool eight = given == 8 || given == 0 && (bits == 8 || bits == 0 && Fits8(waves[w]));
             if (stats != null)
-                File.AppendAllText(stats, $"{pcm.Length} {waves[w].Noise:F2} {Error8(pcm):F2} {(eight ? 8 : 12)}\n");
-            byte[] body = eight ? Body8(pcm) : Body12(pcm);
+                File.AppendAllText(stats, $"{pcm.Length} {waves[w].Noise:F2} {Error8(pcm):F2} {(eight ? 8 : given == 16 ? 16 : 12)}\n");
+            byte[] body = eight ? Body8(pcm) : given == 16 ? Body16(pcm) : Body12(pcm);
             if (eight) waves8++;
-            int format = eight ? 0x00 : 0x40, at = -1;
+            int format = eight ? 0x00 : given == 16 ? 0x80 : 0x40, at = -1;
             foreach (var x in written)
                 if (x.Format == format && x.Body.Length >= body.Length && x.Body.AsSpan(0, body.Length).SequenceEqual(body)) { at = x.At; break; }
             if (at < 0)
@@ -286,10 +316,19 @@ public static class Opl4Mub
             }
             new byte[] { (byte)(format | ((at >> 16) & 0x3F)), (byte)(at >> 8), (byte)at, (byte)(loop >> 8), (byte)loop,
                 (byte)((last ^ 0xFFFF) >> 8), (byte)(last ^ 0xFFFF), 0x00, 0xF0, 0x00, 0x0F, 0x00 }.CopyTo(headers, w * 12);
+            waves[w].Env?.CopyTo(headers, w * 12 + 7);
         }
         byte[] image = b.ToArray();
         headers.CopyTo(image, 0);
         return image;
+    }
+
+    // 16 bits: the high byte first.
+    static byte[] Body16(short[] pcm)
+    {
+        byte[] o = new byte[pcm.Length * 2];
+        for (int i = 0; i < pcm.Length; i++) { o[i * 2] = (byte)(pcm[i] >> 8); o[i * 2 + 1] = (byte)pcm[i]; }
+        return o;
     }
 
     static byte[] Body8(short[] pcm)

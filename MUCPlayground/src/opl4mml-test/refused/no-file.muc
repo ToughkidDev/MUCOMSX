@@ -1,0 +1,3 @@
+; expect: the file 'none.wav' is not there
+#opl4wav 1, T, none.wav, 100
+WAVA @1 c

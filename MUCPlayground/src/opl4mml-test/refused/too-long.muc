@@ -1,0 +1,3 @@
+; expect: a wave holds 65534 at most when it plays once
+#opl4wav 1, T, long.wav, 100
+WAVA @1 c

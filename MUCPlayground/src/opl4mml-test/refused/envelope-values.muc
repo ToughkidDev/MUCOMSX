@@ -1,0 +1,3 @@
+; expect: ?HE takes six values
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?HE15,0,0 c

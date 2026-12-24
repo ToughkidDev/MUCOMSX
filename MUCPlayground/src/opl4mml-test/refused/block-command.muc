@@ -1,0 +1,3 @@
+; expect: cannot be written in the {commands}
+#opl4wav 1, T, tone16.wav, 100 {v10}
+WAVA @1 c

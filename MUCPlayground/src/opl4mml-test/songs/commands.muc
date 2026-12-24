@@ -1,0 +1,13 @@
+#title commands
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Pluck, pluck8.wav, 100 {?HE15,4,8,2,15,9 p2}
+#*1{ c8 *2 }
+#*2{ e8 }
+; ties, ^, loops, macros
+WAVA t200 @1 o4 l8 c&c c&d c4^8 r4^8 [c / d]3 [[e]2 f]2 *1 !  g
+; volume and pan
+WAVB @1 o4 l4 c v13 c ) c (2 c V-2 v13 c ?TL40 c ) c p1 c p2 c p3 c ?PA5 c ?PA-7 c
+; envelope: the instrument's, the row's, back, then another instrument
+WAVC @2 o4 l4 c ?HE10,3,2,1,15,7 c ?HE- c p3 c @1 c @2 c
+; q, K, C, D, tempo
+WAVD @1 o4 l4 q8 c q0 K12 c K0 k-12 c k0 C96 c4 C128 D-100 c D0 T120 c t100 c

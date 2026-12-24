@@ -1,0 +1,11 @@
+#title OPL4 MML test 1
+#composer test
+#opl4wav 1, Tone, tone16.wav, 100, , o1c-o4b
+#opl4wav 1, Tone, tone16hi.wav, 100, , o5c-o8b
+#opl4wav 2, Pluck, pluck8.wav, 80 {?PA-3 q2}
+#opl4wav 3, Noise, noise8.wav, 60
+#*1{ [c8 r8]2 }
+
+WAVA t200 @1 v13 o4 l4 L cdef g2 e2 >c<bag f1
+WAVB @2 v12 o3 l8 L [c>c<]8 [f>f<]4 [g>g<]4
+WAVC @3 v10 l8 L [*1]4 [c16c16 c8 r4]4

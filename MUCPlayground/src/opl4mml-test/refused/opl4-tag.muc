@@ -1,0 +1,4 @@
+; expect: #opl4 cannot be used
+#opl4
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

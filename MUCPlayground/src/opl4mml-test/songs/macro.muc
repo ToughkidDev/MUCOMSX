@@ -1,0 +1,6 @@
+#title a macro over two rows, inside a repeat
+#opl4wav 1, Tone, tone16.wav, 100
+#*3{ c d
+ e f }
+#*4{ [*3]2 g }
+WAVA t200 @1 o4 l8 *4 > *3

@@ -1,0 +1,3 @@
+; expect: lower than the OPL4 can play
+#opl4wav 1, T, slow.wav, 100, o8b
+WAVA @1 o1 c

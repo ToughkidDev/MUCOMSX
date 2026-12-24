@@ -1,0 +1,4 @@
+#title pitch
+#opl4wav 1, Tone, tone16.wav, 100, , o1c-o4b
+#opl4wav 1, Tone, tone16hi.wav, 100, , o5c-o8b
+WAVA t200 @1 v15 o4 l4 c e a >c e a D50 a D0 <<c

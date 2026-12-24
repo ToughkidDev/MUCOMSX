@@ -27,6 +27,7 @@ public sealed class CompileResult
     public List<CompileMessage> Errors = new();
     public List<CompileMessage> Warnings = new();
     public bool Ok => Mub != null && Errors.Count == 0;
+    public string Info = "";            // an OPL4 MML song: what the stream MUB holds
 }
 
 public static class MucEngine
@@ -140,6 +141,13 @@ public static class MucEngine
 
         try
         {
+            // OPL4 MML (docs/OPL4_MML.TXT): a song with WAV rows or #opl4wav is compiled here, into
+            // a stream MUB (msPs), which is what plays.
+            if (Opl4Mml.IsSong(Encoding.Latin1.GetString(source)))
+            {
+                Opl4Mml.Compile(source, openFile, result);
+                return result;
+            }
             // MUCOMSX: MSX parts with the chip extension commands (?EP, ?WD, PSGS …) become a
             // packed msPb0103–010A score, older native MSX songs an msPb0100–0102 one; both
             // through MDPlayer4Mac's native core, as MDPlayer4Mac compiles them.

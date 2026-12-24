@@ -1,0 +1,3 @@
+; expect: has 2 channels
+#opl4wav 1, T, stereo.wav, 100
+WAVA @1 c

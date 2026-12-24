@@ -1,0 +1,4 @@
+; expect: the ranges of rows 2 and 3 overlap
+#opl4wav 1, T, tone16.wav, 100, o4c, o1c-o4b
+#opl4wav 1, T, tone16hi.wav, 100, o5c, o4a-o8b
+WAVA @1 c

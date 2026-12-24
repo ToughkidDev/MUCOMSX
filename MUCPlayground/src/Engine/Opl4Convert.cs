@@ -95,7 +95,10 @@ public sealed class Opl4Converter
     int adWave = -1, adGain;                        // the playing sample's wave and the gain it was stored with (0.01 dB)
     readonly Dictionary<long, int> waveOf = new();  // start, stop, repeat -> index into Waves
     // Noise: the ADPCM's own rounding noise in the stored wave (mean square, in the units of Pcm).
-    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; public double Noise; public double Rate = 1; }
+    // Bits: 0 as #opl4bits says (the YM2608's ADPCM made into 8 or 12 bits), 8 or 16 as given (a
+    // #opl4wav file). Env: the header's five envelope bytes (registers 80h, 98h, B0h, C8h, E0h),
+    // or null for those of a converted sample.
+    public sealed class RamWave { public short[] Pcm; public int Loop; public int Gain; public double Noise; public double Rate = 1; public int Bits; public byte[] Env; }
     public readonly List<RamWave> Waves = new();
     // Rhythm
     readonly int[] rreg = new int[0x20];

@@ -1,0 +1,3 @@
+; expect: RHTM rows are not supported yet
+#opl4wav 1, Tone, tone16.wav, 100
+RHTM c
