@@ -1,0 +1,34 @@
+#mucom88 1.7
+#title Pro Yakyuu da yo Jinsei wa!
+#author ToughkidCST
+#comment Pro Yakyuu Fan (PC-8801, Telenet Music Box)
+#voice PROYAKYU.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @1}
+#*2{*3 o5c2 c2 c2 q4 c2}
+#*3{MF0 D0 q3}
+#*4{M2,2,1,6 q1}
+#*5{*6 f32 *7 *6 f32 q3 *8 f24 [ *7 *6 f32 ]2 e%93 r1 r%195}
+#*6{q2 >c4 q1 e8 f8 q12 g16. q0 g32 q2 g4 q1 g24 f24 e24 g8 q2 f4 q1 g16. q0}
+#*7{q3 e4. q1 <g8}
+#*8{e2 q12 e16. q0 e32 q2 e4 f24 f24 f24 q3 e2 q12 f16. q0 f32 q2 f4 g24 g24}
+#*9{p3 *3 o4e2 e2 e2 q4 e2}
+#*10{*4 b8 q2 >e4 *11 g4. q1}
+#*11{q1 g8 a8 q12 b16. q0 b32 q2 b4 q1 b24 a24 g24 b8 q2 a4 q1 b16. q0 a32 q3}
+#*12{<b8 q2 >e4 *11 g2 *13 g+24 g+24 g+24 *14 *15 g8 >c8 *15 q0 >c%23 r1}
+#*13{q12 g16. q0 g32 q2 g4}
+#*14{q3 g2 q12 g+16. q0 g+32 q2 g+4 g+24 g+24 g+24 q3 g4. q4 <b8 @4 MF0 q1 c8}
+#*15{<b8 a8 [ g8 f8 e8 d8 ]2 g8 e8 d8 c8}
+#*16{*3 o3g2 g2 g2 q4 g2}
+#*17{b24 b48 b48 b48 b16}
+A t199 C192 L *1 v107 p1 *2 @2 v108 *4 g8 *5
+B C192 L *1 v106 *9 @3 v107 *10 *12 r%193
+C C192 r48 L *1 v108 p3 *16 @3 v106 *4 o5g8 *5
+D C192 P3 S0 L r1 r%216 w10 m3158 D1466 q0 MF0 o1b12 [ [ b24 ]4 b12 ]40 *17 b12
+D *17 [ b24 ]12 [ b12 *17 ]2 [ b24 ]12
+G C192 v58,31,31,31,31,31,31 L r1 r1 r8 [ @2 c12 [ @2 c24 ]4 ]40 [ [ @2 c12 @2
+G c24 [ @2 c48 ]3 @2 c16 ]2 [ @2 c24 ]12 ]2
+H C192 r32 L *1 v102 p1 *16 @6 v99 *4 o5g8 *5
+I C192 r32 L *1 v105 p2 *2 @3 v106 *4 g8 *5
+J C192 r%13 L *1 v99 *9 @5 v102 *10 *12 r%193

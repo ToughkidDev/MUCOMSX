@@ -1,0 +1,25 @@
+#mucom88 1.7
+#title Goemon Shijou no Ai
+#author ToughkidCST
+#comment Saziri (PC-8801, Telenet Music Box)
+#voice SAZIRI.DAT
+#CarrierCorrection Yes
+
+#*1{M2,2,1,6 *2 c8 <b8& q8 >c16 *3}
+#*2{D0 q8 o6e16 [ e16 ]4 f16 e%168& g8& f8& d16 d16 d16 d16 d16 e16 q1 d%168}
+#*3{[ c16 ]4 d16 q1 c%168 <b8 a8& q8 [ b16 ]5 >c16 q3 <b2. q1 c8 <g+8 q0 f8}
+#*4{vm2 @23 v110 p3}
+#*5{M2,2,1,6 D0 q1}
+#*6{M2,2,1,6 D0 q2 o6e4 [ q1 <a8 q2 >e4 ]2 q1 <a8 >e8 d8}
+#*7{c8 q2 d4 [ q1 <g8 q2 >d4 ]2 q1 <g8 >d8 c8 <b8 [ q2 >c4 q1 <f8 ]3 >c8 <b8}
+#*8{a8 [ q2 b4 q1 e8 ]2 q3 b4. q1 f8 g+8 >f8}
+#*9{*5 o4f8 *10 <f8 g+8 >c8}
+#*10{[ >c8 f8 <f8 ]3 >c8 f8 [ <e8 b8 >e8 ]4 [ <d8 a8 >d8 ]4 [ <c8 g8 >c8 ]3}
+A t199 C192 r4 L vm2 @9 v106 p1 *1
+B C192 *4 *5 o5a8 >c8 L *4 *6 *7 *8
+C C192 r4 L *4 *9
+G C192 v58,31,31,31,28,31,19 p35 r4 L [ [ @8 c16 @8 c16 @8 c8 @8 c8 ]3 [ @8 c48
+G ]6 @32 c8 @32 c8 ]4
+H C192 r%53 L vm2 @23 v104 p1 *9
+I C192 r%56 L vm2 @9 v104 p2 *1
+J C192 r%5 vm2 @23 v106 p2 *5 o5a8 >c8 L vm2 @23 v106 p2 *6 *7 *8
