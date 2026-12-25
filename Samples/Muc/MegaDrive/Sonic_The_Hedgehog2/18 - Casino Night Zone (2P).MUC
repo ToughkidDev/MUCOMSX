@@ -1,0 +1,95 @@
+#mucom88 1.7
+#title Casino Night Zone (2P)
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog 2 (Mega Drive, World)
+#driver mucomDotNET
+#voice SONIC2.DAT
+#pcm SONIC2.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o3g r g8 a r a8 a+}
+#*2{o5d+32& M0,1,46,255 d+96& M0,1,3,3 d+%44}
+#*3{D0 M1,1,3,3 o5c32& M0,1,38,255 c96& M0,1,3,3 c%44}
+#*4{o6e32 D0 d r c8 D2 e r D0 c8 d}
+#*5{o4b32& M0,1,72,255 b96& M0,1,6,3 b%44 *3}
+#*6{o4d r c r d8 <d32 r d32 >d8 c8}
+#*7{o6g%15 D2 e r D0 c r f4 D2 e4}
+#*8{@1 D15993 o1b12 r24 @2 D-109 b12 r24 b12 r6 @1 D15993}
+#*9{o4d24 r%20 d%5}
+#*10{o5g%15 e r c r f4 e4}
+#*11{@2 D-109 o1b12}
+#*12{o5d r d r c16. d r}
+#*13{o6a%21 g32 f r e8 g r e8 f}
+#*14{r o3a r}
+#*15{r8 P1 E255,255,0,255,0,255}
+#*16{o4f24 r%20 f%5}
+#*17{o3f24 r%20 f%5}
+#*18{o5e32 f r e16. f r16. D0 p3 *2 M1,1,3,3 *2}
+#*19{*12 o5d8 c32 d r c16. d r16. D-3 M1,1,6,3}
+#*20{o4c r D-3 <b r D0 a+ *14 a r D2 >e}
+#*21{@1 D15993}
+#*22{D0 o6d r d r c16. d r <a%51 r16. *7}
+#*23{p2 o5f r f r D2 e16. f r f8 *18}
+#*24{o5a r f8 g16.}
+#*25{o3d8 *6 d16. <a32 *1 r%39 >c32 <d8 *6}
+#*26{r96 o1b32 b12 r24}
+#*27{p2 o6f%21 D2 *4 r8. @42 v113 p3 *1}
+#*28{D-8 o5c%5 r%19 c24 r%20 D18 c+%5 r%19 c+24}
+#*29{D8 o4c%5 r%19 c24 r%20 D2 c+%5 r%19 c+24}
+#*30{M1,1,3,3 p1}
+#*31{*9 r%19}
+
+A C96 l16 vm2 @4 v121 D1 MF0 p3 o3a *14 D-3 b r b r D0 >c r c r c+ r c+ r L @4
+A v121 D0 MF0 p3 [ <d16. a32 >d r c r D-3 <b8 D0 >c r%42 <g r g *14 a r a+ r%42
+A ]2 *25 d8 *1 r%42 *25 d16. a32 *1 r%42 v123 [ >c r *20 *14 D0 >d *14 >c r c+
+A r d16. d32 <a r >c r d r ]3 c r *20 r <a r%15 D0 d32 >d8 <d8 >d r32 <d r%45
+
+B C96 l16 vm2 @3 v114 D1 MF0 p3 o6a r8. a%21 e32 a r g r f r e r L @3 v114 D0
+B MF0 p3 [ c16. d r d r d32 c8 f r d4. r1 ]2 @41 v107 D3 [ f%21 e32 d r c8 e r
+B c8 d r%114 ]2 *13 r%114 *13 r%123 @3 v114 D0 *7 *22 r8 D0 d r D2 e16. D0 d r
+B f%51 r16. *7 *22 r16. D0 d%15 f r D2 e r32 D0 d r%45
+
+C C96 l16 vm2 r1 L r%156 @5 v111 D0 MF0 p3 o6f16. D2 e32 f16. e32 f r%162 f16.
+C e32 f16. e32 f r%150 v107 p1 *24 f32 D0 d8 r1. *24 a32 r%156 *24 f32 d8 r1.
+C *24 a32 r%21 @3 v112 D3 p3 *10 *12 <a%51 r16. *10 r8 d r e16. d r f%51 r16.
+C *10 *12 <a%51 r16. *10 r16. d%15 f r e r32 d r%45
+
+D C96 l16 @0 r1 L *15 v12 D3 MF0 [ *16 r%19 ]2 D0 [ *31 ]2 [ *16 r%19 ]2 *31 *9
+D r%115 *16 r%19 *16 r%115 *16 r%19 f24 r24 f24 r8 f%5 r%115 *16 r%19 *16 r%115
+D f24 r%20 [ f%5 r%19 ]3 D-8 >c%5 r%19 c%5 r%19 D18 c+%5 r%19 c+%5 r%19 D8 [
+D d%5 r%19 ]4 [ *28 r%20 D8 d%5 r%19 d24 r%20 d%5 r%19 d24 r%20 ]2 *28 r%104
+
+E C96 l16 @0 r1 L *15 v12 D0 MF0 [ *31 ]2 D6 [ <a+24 r%20 a+%5 r%19 ]2 D0 [ *31
+E ]2 D6 <a+24 r%20 a+%5 r%19 a+24 r%20 a+%5 r%115 D0 *31 *9 r%115 *31 d24 r24
+E d24 r8 d%5 r%115 *31 *9 r%115 d24 r%20 [ d%5 r%19 ]3 [ a%5 r%19 ]9 [ a24 r%20
+E a%5 r%19 ]9 a24 r%104
+
+F C96 l16 @0 r1 L *15 v11 D3 MF0 [ *17 r%19 ]2 [ d24 r%20 d%5 r%19 ]2 [ *17
+F r%19 ]2 d24 r%20 d%5 r%19 d24 r%20 d%5 r%115 *17 r%19 *17 r%115 *17 r%19 f24
+F r24 f24 r8 f%5 r%115 *17 r%19 *17 r%115 f24 r%20 [ f%5 r%19 ]3 >c%5 r%19 c%5
+F r%19 D2 c+%5 r%19 c+%5 r%19 D0 [ d%5 r%19 ]4 [ *29 r%20 D0 d%5 r%19 *31 d24
+F r%20 ]2 *29 r%104
+
+G C96 l16 L [ t177 r%22 t178 r%38 ]32
+
+H C96 l16 vm2 @3 v113 D3 MF0 p3 o5a r8. a%21 e32 a r g r f r e r L @3 v113 D2
+H MF0 p3 [ c16. d r d r d32 c8 f r d4. r1 ]2 @41 v109 M1,1,3,3 >f%21 *4 r%114
+H f%21 D2 *4 r%114 a%21 g32 f r D2 e8 g r e8 f r%114 *13 r%114 @3 v109 D0 [ *2
+H M1,1,3,3 ]2 *23 r8 M1,1,3,3 p2 f r g16. f r a%45 r p3 [ *2 M1,1,3,3 ]2 *23
+H r16. M1,1,3,3 p2 f16. r f16. r8 f r%45
+
+I C96 l16 vm2 r1 L r%156 @5 v111 D0 MF0 p1 o6d16. c32 d16. c32 d r%162 d16. c32
+I d16. c32 d r%102 @42 v111 p3 *1 r%39 >c32 r1 *1 r%42 @41 v109 M1,1,3,3 *27
+I r%39 >c32 @41 v109 *27 r%42 @3 v109 D-3 M1,1,6,3 *5 *30 *19 p3 *5 r8 *30 d r
+I D2 e16. D0 d32 r16. f%45 r D-3 M1,1,6,3 p3 *5 *30 *19 p3 *5 r16. *30 d16. r
+I d16. r8 d r%45
+
+K C96 l16 p3 r8 @1 v62 D15993 o1b%7 r%5 *11 r24 *21 b12 r24 b12 r24 b%7 r%5 b%7
+K r%5 b12 r24 L @2 v62 D-109 b12 *26 *21 b%7 r%5 @2 D-109 b16. r32 [ b12 r6 *21
+K b%7 r%17 *11 *26 *21 b%7 r%5 *11 r24 ]3 b12 r%13 *21 b32 [ b12 r6 *11 *26 *8
+K ]8 [ b12 r6 *11 r96 b32 b16. r32 *8 ]5 [ b12 r6 *11 *26 *8 ]2 b12 r%25 *11
+K r%7 *21 b12 r24 *11 r96 *21 b%7 r%20 b12 r24 b%7 r48 b32

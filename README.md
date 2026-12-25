@@ -35,21 +35,16 @@ Compose in MML · Compile on the MSX itself · Play on real hardware · Export M
 
 | Date | | |
 |---|---|---|
-| **2026-12-24** | `RELEASE` | [MucoMSX v1.6.1-Stable fixes muted PSG tones, improves initial FM timing and prevents corrupt MUBs when mixed OPNA and MSX data exceed the size limit.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) |
-| **2026-12-21** | `RELEASE` | [MucoMSX v1.6.0-Stable released — playback with available chips, corrected shuffle and portamento, faster Z80 playback and 53 rebuilt MUBs. Both scope players now require MSX2 or later.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) **NEW** |
+| **2026-12-24** | `RELEASE` | [MucoMSX v1.6.1-Stable fixes muted PSG tones, improves initial FM timing and prevents corrupt MUBs when mixed OPNA and MSX data exceed the size limit.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1) **NEW** |
+| 2026-12-22 | `WEB` | [MUCPlayground — A caret after a rest, as in `r4^16`, now compiles the same way as in MUC2MUB.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| **2026-12-21** | `RELEASE` | [MucoMSX v1.6.0-Stable released — playback with available chips, corrected shuffle and portamento, faster Z80 playback and 53 rebuilt MUBs. Both scope players now require MSX2 or later.](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0) |
 | **2026-12-12** | `RELEASE` | [MucoMSX v1.5.3-Stable released — up to 96 FM voices per song, `@255` is an error, faster LFO on MSX PSG rows, repeats wait for parts without `L`, tags kept in packed-format MUBs, MUBScope drops keys pressed while a song loads](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable) |
-| **2026-12-01** | `RELEASE` | [MucoMSX v1.5.1-Stable released — fixes after v1.5-Stable: MSX-MUSIC ties and vibrato across a block, PSG notes left between songs, a compile error when a macro is called before the first extension command, and the channel display of MUBScope and MUCScope](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable) |
-| 2026-11-26 | `TOOLS` | [After v1.5-Stable (in v1.5.1-Stable): MSX-MUSIC ties and vibrato across a block play at the written pitch; MUBScope and MUCScope show the sounding pitch and put FM + PSG, MSX-MUSIC + SSG and SCC + SSG on one page](shared/docs/RELEASE_NOTES.md) |
-| **2026-11-22** | `RELEASE` | [MucoMSX v1.5-Stable released — MUCVIEW, MSX1 support, direct start from MM, COM + MXR tools, sample songs in the ZIP, MUCPlayground replaces MUCVOICE](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable) |
-| 2026-11-22 | `TOOLS` | [v1.5 used the Makoto timer on MSX1 and required Makoto for playback. `/L<n>` and scope ONCE count a pass when every looping part has come round](shared/docs/RELEASE_NOTES.md) |
-| 2026-11-21 | `TOOLS` | [MUCVIEW — a read-only MUC viewer that compiles, plays and exports through MUCPLAY](MUCView/readme.md) |
-| 2026-11-19 | `TOOLS` | [MSX-DOS 2 support, direct start from MM (MUCOMSXE removed), `#pcm` embedded only on request, 8.3 names in `#pcm` / `#voice`](shared/docs/RELEASE_NOTES.md) |
-| 2026-11-14 | `DOCS` | [Toolchain documents updated: MUCVOICE removed, MUCPlayground is the official voice / wave / PCM editor, MucoMSX chip extension guide](shared/docs/RELEASE_NOTES.md) |
-| 2026-11-10 | `WEB` | [MUCPlayground follows MDPlayer4Mac v0.3.0: MUC compiles and plays as MucoMSX does](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
-| 2026-10-27 | `WEB` | [MUCPlayground follows MDPlayer4Mac v0.2.6 and offers chip extension templates in New](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
-| 2026-10-27 | `WEB` | [MUCPlayground plays the MucoMSX chip extension commands (MDPlayer4Mac v0.2.5) and adds their manual](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
-| 2026-10-19 | `WEB` | [MUCPlayground — write MUC in the browser and hear it right away](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
-| 2026-10-15 | `RELEASE` | [MucoMSX v1.0-Stable released — SCC/SCC+ SSG extension, PCMInvert, rhythm/session fixes and MUCVOICE v0.5beta](https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.0-stable) |
+| 2026-12-12 | `WEB` | [MUCPlayground — OPL4 streams now write to the PSG and SCC only when the song uses them, so the header reports the required chips correctly.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| 2026-12-12 | `WEB` | [MUCPlayground — OPL4 streams preserve the balance between chips, and channel faders work again.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| 2026-12-12 | `WEB` | [MUCPlayground — The folder browser asks before replacing unsaved edits. When you select songs in quick succession, only the last selection opens.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| 2026-12-12 | `WEB` | [MUCPlayground — The channel view now shows all 18 FM channels, rhythm sounds and 24 wave channels on the OPL4 panel.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| 2026-12-12 | `WEB` | [MUCPlayground — Play and audio export now use the OPL4 stream for `#opl4` songs. You can also open and play saved `msPs` files.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
+| 2026-12-12 | `WEB` | [MUCPlayground — Save a song with the `#opl4` tag as an OPL4 register stream (`msPs`) in a MUB file.](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/) |
 
 [All news →](NEWS.md)
 

@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Bad Luck
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; MSXA=VRC7-1-user MSXB=VRC7-2-user MSXC=VRC7-3-user MSXH=VRC7-4-user
+; MSXI=VRC7-5-user MSXJ=VRC7-6-user G=tempo
+?IU0={0,0,0,0,0,0,15,15}
+?IU1={3,97,11,6,232,146,66,71}
+#*1{ l%16 r%16 ?IU1 v13 MF0 D-6 }
+#*2{ a%96& a%96& q0 a%48 }
+G [ t198 r%80 t199 r%18 ]2 t198 r%49 t199 r%11
+MSXA *1 o4 c%96& c%96& q0 c%33 r%96
+MSXB *1 o3 *2 r%96
+MSXC *1 o3 f+%96& f+%96& q0 f+%48 r%96
+MSXH *1 o3 d+%96& d+%96& q0 d+%48 r%96
+MSXI *1 o3 c%96& c%96& q0 c%48 r%96
+MSXJ l%16 r%16 ?IU1 v14 MF0 D-6 o2 *2 r%96

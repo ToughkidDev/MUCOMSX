@@ -1,0 +1,27 @@
+#mucom88 1.7
+#title Defeated
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; H=VRC7-4-built-in I=VRC7-5-built-in J=VRC7-6-built-in MSXA=VRC7-1-user
+; MSXB=VRC7-2-user MSXC=VRC7-3-user G=tempo
+?IU0={33,38,14,6,66,132,98,21}
+#*1{ v109 > b v101 b v109 < b v101 b v109 > a v101 a v109 < b v101 b v109 > }
+#*2{ e f+ g g+ g f+ M67,6,7,1 q23 e%126 }
+#*3{ v105 > b v97 b v105 < b v97 b v105 > a v97 a v105 < b v97 b v105 > }
+#*4{ ?IU0 l%14 r%14 }
+#*5{ e v101 e v109 < b v101 b }
+#*6{ e v97 e v105 < b v97 b }
+G L [ t194 r%54 t195 r%20 ]12 t194 r%6 t195 r%2
+H vm2 L [ [ @120 v109 MF0 q4 D-6 o7 l%7 *5 ]5 *1 g+ v101 g+ v109 q9 e%14 ]3 q4 <
+H [ v109 > *5 ]5 *1 a g+ e v101 e
+I vm2 l%7 r%10 L [ [ @120 v105 MF0 q4 D-2 o7 l%7 *6 ]5 *3 g+ v97 g+ v105 q9 e%14
+I ]3 q4 < [ v105 > *6 ]5 *3 a g+ e v97 e
+J vm2 L @30 H2,4,0 v109 MF0 D-6 o3 l%14 e%96& q13 e%114 d%96& d%96& q14 d%32
+J c+%96& c+%96& q14 c+%32 q7 c%112 @29 q8 c%28 q4 [ c ]4 @30 q7 d%42
+MSXA L *4 v11 MF0 q2 D-6 o5 *2
+MSXB l%14 r%12 L *4 v10 MF0 q2 D-2 o5 *2
+MSXC l%14 r%4 L *4 v9 MF0 q2 D-10 o6 *2

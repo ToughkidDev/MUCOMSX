@@ -1,0 +1,39 @@
+#mucom88 1.7
+#title Chaos Emerald
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{E255,255,21,152,0,255 v11}
+#*2{E255,255,18,168,0,255 v13}
+
+A C96 l16 vm2 @56 v119 D2 MF0 p3 o5e g D0 >c D2 e8 D0 c8 g%42
+
+B C96 l16 vm2 @56 v119 D0 MF0 p3 o5c D2 e g D0 >c8 <a8 >d%42
+
+C C96 l16 vm2 @56 v120 D4 MF0 p3 o5e g D2 >c D4 e8 D2 c8 g%42
+
+D C96 l16 @0 r%47 P1 *2 D-13 MF0 o7g E255,255,8,216,0,255 D-21 f96 v12 f96 v11
+D f96 v10 f32 *2 D-43 e D-56 d *1 g E255,255,42,152,0,255 f
+D E255,255,10,200,0,255 e96 v10 e96 v9 e96 v8 e32 *1 d E255,255,26,128,0,255 v9
+D g f e E255,255,12,184,0,255 d96 v8 d96 v7 d96 v6 d32 E255,255,32,0,0,255 v7
+D g24 r48 f24 r48 e32 r32 E255,255,66,0,0,255 d32 r32
+
+E C96 l16 @0 r%45 P1 E255,255,2,184,0,255 v13 D-13 MF0 o7g D-21 f D-43 e D-56 d
+E E255,255,2,176,0,255 v11 g f e d E255,255,2,160,0,255 v9 g f e
+E E255,255,2,184,0,255 d E255,255,5,192,0,255 v7 g f E255,255,4,192,0,255 e
+E E255,255,0,255,0,255 d
+
+G C96 l16 t187 r%143
+
+H C96 l16 vm2 @22 v105 D2 MF0 p3 o5e8 e g r g r D0 >c%42
+
+I C96 l16 vm2 @22 v105 D0 MF0 p3 o6c8 c D2 e r e r g%42
+
+J C96 l16 vm2 @22 v105 D0 MF0 p3 o5g8 g >c r c r D2 e%42

@@ -1,0 +1,51 @@
+#mucom88 1.7
+#title Find Shutolte
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; A=VRC7-1-built-in B=VRC7-2-built-in C=VRC7-3-built-in H=VRC7-4-built-in
+; I=VRC7-5-built-in J=VRC7-6-built-in MSXJ=VRC7-6-user-sustain G=tempo
+?IU0={1,2,207,4,195,134,17,18}
+#*1{ q18 > c g g q36 g%72 q18 f < a+ > f f }
+#*2{ l%36 [ g q36 c%72 q18 ]2 g f g M53,3,4,3 q27 c%108 MF0 q18 f q36 < a+%72 }
+#*3{ d+ q36 < g+%72 q18 > d+ d d+ M53,3,4,3 q27 f%108 MF0 [ q18 g q36 c%72 ]2 }
+#*4{ d < a+ q36 > f%72 q18 < g+ q36 > d+%72 q18 < f g g+ M53,3,4,3 q27 a+%108 }
+#*5{ q18 < g+ > d+ d+ q36 d+%72 q18 f q36 d%72 q18 < a+ q27 f%108 *1 q36 f%72 }
+#*6{ MF0 *1 q20 f%108 *5 q18 d+ < f g g+ q36 > d%72 q18 c q27 c%108 < b%108 }
+#*7{ o6 *2 q18 > *3 q18 g f g q36 c%72 q18 *4 @25 H2,4,0 }
+#*8{ f v97 f v105 }
+#*9{ g v97 g v105 }
+#*10{ > c v97 c [ v105 g v97 g ]3 v93 g g v105 *8 < a+ v97 a+ v105 > [ *8 ]2 }
+#*11{ d q27 < g%72 q13 > c q27 < g%72 q13 > d c d q27 < g%72 q13 g+ }
+#*12{ d+ v97 d+ v105 }
+#*13{ g > c c q40 c%108 q13 < f a+ a+ q40 a+%108 q13 }
+#*14{ g%36 g%36 q6 g g }
+#*15{ g+ v97 g+ v105 }
+#*16{ *9 c v97 c v89 }
+#*17{ d v105 < a+ v97 a+ v105 }
+#*18{ *14 g @26 > d c d @17 < }
+#*19{ f%36 f%36 q6 f f q13 }
+#*20{ f v97 f }
+#*21{ MF0 q13 D-6 }
+#*22{ [ g+%36 ]2 q6 g+ g+ }
+G L [ t198 r%80 t199 r%18 ]35 t198 r%21 t199 r%5
+A vm2 L @16 H2,0,0 v113 MF0 q18 D-6 *7 v109 *6
+B vm2 l%36 r%12 L @16 H2,0,0 v109 MF0 q18 D-2 *7 v105 *6
+C vm2 l%36 r%25 L @16 H2,0,0 v101 MF0 q18 D-10 *7 v97 *6
+H vm2 L [ @142 v105 MF0 q12 D-2 o7 l%18 *16 c c ]2 v105 *9 *8 *16 [ c ]4 v105 *8
+H < a+ v97 a+ v89 a+ a+ v105 > *12 < g+ v97 g+ v89 g+ g+ v105 > *12 d v97 d
+H v105 *12 *20 v89 [ f ]4 [ v105 *16 c c ]2 v105 *9 *8 *16 c c v105 d v97 *17 >
+H *20 v89 f f v105 < *15 > d+ v97 d+ v89 d+ d+ v105 < *8 *9 *15 a+ v97 a+ v89 [
+H a+ ]4 *10 *20 v93 [ f ]4 v105 < *15 > [ *12 ]2 d+ v97 d+ v93 d+ d+ v105 *8 d
+H v97 d v93 d *17 *20 v93 [ f ]4 *10 *20 v93 f f v105 *12 < *8 *9 *15 > d v97 d
+H v93 d d [ v105 c v97 c ]2 v93 [ c ]4 v105 < b v97 b v93 [ b ]4
+I vm2 L @16 v105 *21 o6 l%36 *11 a+ q27 f%72 q13 g q27 d+%72 q13 f g g+ a+ > c <
+I b > *11 f q27 > d%72 q13 < d+ q27 > c%72 q13 < c d d+ d d+ f *13 d+ g+ g+ q40
+I g+%108 q27 a+%72 q13 f q40 < a+%108 q13 > *13 c d d+ f g g+ d d+ f q40 g%108
+J vm2 L v0 l%18 [ r%96 ]18 @17 v113 *21 o2 [ *22 q13 ]2 [ *14 q13 ]2 [ *19 ]2
+J *18 a+ g [ q13 *22 ]2 [ q13 *14 ]2 q13 *19 d%36 d%36 q6 d d q13 *18 b g
+MSXJ ?IS1 L ?IU0 v14 *21 o3 l%108 c < g+ > c < g+ g g+ f g [ > c < g+ ]2 g g+ f
+MSXJ g v0 [ r%96 ]18

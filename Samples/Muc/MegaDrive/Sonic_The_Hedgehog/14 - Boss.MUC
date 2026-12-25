@@ -1,0 +1,54 @@
+#mucom88 1.7
+#title Boss
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5f+ D-3 b D0 f+}
+#*2{D-3 M10,1,9,5}
+#*3{o6a12 >c12 M10,1,9,5 <b2. r4 M10,1,5,5 f+4 M10,1,9,5}
+#*4{D0 M10,1,5,5 o6f+4 *2 b4 D0 M10,1,5,5 >c+4 d1 D2}
+#*5{r16 D-3 o5b16 r16 D0 >c+16 r16 d1 r4. D-3 <b16 r16 D0}
+#*6{o6b12 M10,1,5,5 *3 b4 M10,1,5,5 >c+4 d1 D5}
+#*7{r16 o5c+16 r16 D-24 d1 r4. D-10 <b16 r16 D-13 g16}
+#*8{o6b12 D1 M10,1,5,5 a12 >c12 *2 <b2. r4 *4}
+#*9{o5b12 D-3 a12 >c12 <b2. r4 f+4 b4 D-14 >c+4}
+#*10{o3c+ c+ c c D-3 <b4. D0 >f+ D-3 b4}
+#*11{D0 o3d d *10 D1 a4 g g4 d g}
+#*12{o1b12 r6 b12}
+#*13{P1 E255,255,2,200,0,255 v12}
+#*14{o2b b *11 g4 f+ e e4}
+
+A C96 l8 vm2 L r1 @11 v109 D3 M10,1,9,5 p3 *6 e1 D3 M10,1,9,5 *6 e2 f2 f+1
+
+B C96 l8 vm2 L @4 v119 D0 MF0 p3 [ o3f+ >f+ ]4 D-3 *14 D-3 <b D2 >e e4 D-3 <b
+B *14 e d d4 d c+1
+
+C C96 l8 vm2 L r%156 @12 v112 D0 MF0 p2 o5f+16 *5 g16 r16 D2 e4. r4. D0 >d16
+C r16 c+16 r16 <a4. r%60 f+16 *5 g16 r16 D2 e4 D-3 b16 r16 D2 >e16 r16 e4 e16
+C r16 f16 r16 f4 f16 r16 f+1
+
+D C96 l8 @0 L r1 *13 D6 MF0 *9 d1 e1 D6 *9 d1 e2 f2 f+1
+
+E C96 l8 @0 L r%156 *13 D-14 MF0 o4f+16 r16 b16 *7 r16 e4. r4. D-24 >d16 r16
+E c+16 r16 <a4. r%60 D-14 f+16 r16 b16 *7 r16 e4 b16 r16 D-27 >e16 r16 e4 e16
+E r16 D-37 f16 r16 f4 f16 r16 D-38 f+1
+
+G C96 l8 L t179 r%203 t178 r%64 t179 r%255 r%150 t178 r%64 t179 r%224
+
+H C96 l8 vm2 L r1 @11 v109 *2 p1 *8 e1 *2 *8 e2 f2 f+1
+
+I C96 l8 vm2 L @44 v112 D0 MF0 p3 [ o6f+4 ]4 v110 D-3 <b D0 f+ >d *1 D2 e *1 >d
+I <f+ D-3 b D0 [ f+ a f+ g ]2 f+ D2 e f+ a f+ g f+ >c+ <f+ e *1 >d *1 D2 e *1
+I >d [ *1 a f+ g ]2 f+ a *1 >c+ D-3 <b D0 >f c+ v112 [ f+16 d16 ]8
+
+K C96 l8 p3 L @3 v62 [ D8507 o1b D-930 a+ ]4 @1 D19186 [ *12 b%7 r96 b12 b12
+K r24 *12 r24 b12 r%28 b12 r24 *12 r6 ]3 *12 b%7 r96 b12 [ b12 r24 *12 r24 ]3
+K b48 @3 D8507 b%10 [ D-930 a+ D8507 b ]3 D-930 a+

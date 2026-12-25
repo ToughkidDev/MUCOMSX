@@ -1,0 +1,48 @@
+#mucom88 1.7
+#title Act Clear
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog 2 (Mega Drive, World)
+#driver mucomDotNET
+#voice SONIC2.DAT
+#pcm SONIC2.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{MF0 o5a& M0,1,143,255 a24& MF0 a& M0,1,-143,255}
+#*2{MF0 o6a& M0,1,-8,255 a24& MF0 a& M0,1,8,255}
+#*3{MF0 o5b& M0,1,4,255 b%5& MF0 b& M0,1,-4,255}
+#*4{*2 o6a24& *2 a24& *2 a24& *2 a24& *2}
+#*5{*1 o5a24& *1 a24& *1 a24& *1 a24& *1}
+#*6{*3 o5b%5& *3 b%5& *3 b%5& *3 b%5& *3}
+
+A C96 l96 vm2 r8 @108 v117 D0 MF0 p3 o4g8 a8 D-3 b8 D0 >c8 d8 D2 e8 f8 g4 D-3
+A >b24& M0,1,72,255 b& MF0 b b16 D0 g16 MF0 a8& M0,1,8,255 a48& *4 a24& *4
+A a24& *2 a24& *2 a24& *2 a24& *2 a32
+
+B C96 l96 vm2 @109 v117 D0 MF0 p3 [ o3g16 g16 <g%7 r%5 g%7 r%5 ]2 >g16 g16 r4.
+B <g12 r%10 a%153
+
+C C96 l96 vm2 @110 v106 D0 MF0 p2 [ o6c24 r48 c24 r%26 ]2 c24 r48 c24 r%38 c8.
+C d%153
+
+D C96 l96 @0 r8 P1 E255,255,3,176,0,255 v11 D3 MF0 o3g8 a8 b8 >c8 D0 d8 e8 f8
+D E255,255,2,176,0,255 g4 >b24& M0,1,103,255 b& MF0 b b16 D-13 g16 MF0
+D a8& M0,1,-143,255 a48& *5 a24& *5 a24& *1 a24& *1 a24& *1 a24& *1 a32
+
+E C96 l96 @0 P1 E255,255,3,168,0,255 v10 D-13 MF0 [ o5g8 >c8 D6 <b8 D-13 ]2 g8
+E >c8 D6 <b4 >c8. E255,255,2,168,0,255 <b%153
+
+G C96 l96 t168 r2. t169 r%66 t198 r%153
+
+H C96 l96 vm2 @110 v106 D1 MF0 p1 [ o5a24 r48 a24 r%26 ]2 a24 r48 a24 r%38 a8.
+H D-3 b%153
+
+I C96 l96 vm2 @110 v107 D0 M9,1,2,4 p3 [ o5g8 >c8 D-3 M9,1,5,4 <b8 D0 M9,1,2,4
+I ]2 g8 >c8 D-3 M9,1,5,4 <b4 D0 M10,1,2,5 >c8. D-3 MF0 <b%13& M0,1,4,255
+I b48& MF0 b& M0,1,-4,255 b%5& *6 b%5& *6 b%5& *3 b%5
+
+K C96 l96 p3 @1 v62 [ D15993 o1b16 b16 @2 D-109 b%7 r%5 b%7 r%5 @1 ]2 D15993
+K b16 b16 @3 D7444 b16 b16 D-685 [ a16 ]4 @1 D15993 b%7 r%11 b%10 r%143

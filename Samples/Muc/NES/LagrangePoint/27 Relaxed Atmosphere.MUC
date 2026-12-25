@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title Relaxed Atmosphere
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; One clock is two NES frames.
+; A=VRC7-1-built-in B=VRC7-2-built-in C=VRC7-3-built-in H=VRC7-4-built-in
+; I=VRC7-5-built-in J=VRC7-6-built-in MSXA=VRC7-1-user-sustain
+; MSXB=VRC7-2-user-sustain MSXC=VRC7-3-user-sustain MSXH=VRC7-4-user-sustain
+; MSXI=VRC7-5-user-sustain G=tempo
+?IU0={97,161,14,33,118,82,18,34}
+?IU1={99,33,28,39,52,82,50,34}
+#*1{ g%36 q3 g c d e f g q6 f%36 }
+#*2{ c+ < b%5 b > d+%5 d+ c+%5 c+ e%5 e d+%5 d+ f+%5 f+ e%5 e c+%5 c+ d+%5 d+ }
+#*3{ l%108 r%36 }
+#*4{ a%5 a > c+%5 *2 < b%5 b > c+%5 c+ < a%5 a b%5 b g%5 g }
+#*5{ o6 l%18 *1 q3 f < a b > c d e q6 *1 c%36 q13 < a%72 }
+#*6{ v0 r%96 r%96 r%60 }
+#*7{ @87 v117 MF0 D-6 o3 l%18 c%96& q18 c%48 }
+#*8{ v11 MF0 q20 D-6 o4 }
+#*9{ g%36 q2 g c d e f g q4 f%36 }
+#*10{ @153 MT2,0 M0,2,1,5 }
+G L [ t140 r%40 t141 r%23 ]9 t140 r%6 t141 r%3
+A vm2 [ @122 v109 MF0 q3 D-6 o6 l%4 *4 ]2 L v0 l%4 [ r%96 ]6
+B vm2 l%4 r%10 @122 v105 q3 MF0 D-2 o6 [ *4 ]2 L v0 l%4 [ r%96 ]6
+C vm2 l%18 r%36 v0 r%96 r%96 r%63 L @123 H2,4,0 v102 MT0 MT2,4 M0,2,1,5 q4 D-10
+C o7 l%18 *9 q2 f *10 < a b @123 MT2,4 M0,2,1,5 > c d e q4 *9 c%36 *10 q9 < a%72
+H vm2 *3 *6 L *3 @87 v101 MF0 q20 D-6 o5 e r%36 c
+I vm2 *3 *6 L *3 @87 v101 MF0 q54 D-6 o5 c r%36 < a
+J vm2 [ *7 ]2 L *7 < f%96& q18 f%48 > c%96& q18 c%48 q13 < f%108 q2 a b
+MSXA ?IS1 [ l%18 r%96 r%48 ]2 L ?IU1 v11 MF0 q6 D-6 *5
+MSXB ?IS1 l%18 r%96 r%96 r%106 L ?IU1 v10 MF0 q6 D-2 *5
+MSXC ?IS1 ?IU0 *3 *8 g r%36 g r%3 L ?IU1 v0 l%108 [ r%96 ]6
+MSXH ?IS1 [ *3 ?IU0 *8 e ]2 L *3 ?IU1 *6
+MSXI ?IS1 [ *3 ?IU0 *8 c ]2 L *3 ?IU1 *6

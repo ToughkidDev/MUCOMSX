@@ -83,13 +83,14 @@ h2 .ko{color:var(--muted);font-weight:400;font-size:.95rem;margin-left:.6em}
 h3{font-size:1.06rem;margin:30px 0 10px}
 
 /* ---------- update news ---------- */
-/* Add a line by copying one <li> to the top; keep about 3-5 here, older ones go to NEWS.md. */
+/* Keep the ten newest entries from NEWS.md here, newest first. */
 #news{padding:30px 0}
 .news-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
 .news-all{font-size:.88rem;white-space:nowrap}
 .news-all::after{content:" \2192"}
 .news-list{list-style:none;margin:16px 0 0;padding:0;background:var(--panel);
            border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.news-list > li:nth-child(n+11){display:none}
 .news-list li+li{border-top:1px solid var(--line)}
 .news-list a{display:grid;grid-template-columns:96px 82px 1fr auto;align-items:center;gap:14px;
              padding:12px 20px;color:var(--ink);font-size:.93rem;line-height:1.5}
@@ -240,69 +241,33 @@ footer p{margin:5px 0}
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.1">
         <time datetime="2026-12-24">2026-12-24</time><span class="tag">RELEASE</span>
         <span class="text">MucoMSX v1.6.1-Stable fixes muted PSG tones, improves initial FM timing and prevents corrupt MUBs when mixed OPNA and MSX data exceed the size limit.<span class="new">NEW</span></span></a></li>
+      <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
+        <time datetime="2026-12-22">2026-12-22</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — A caret after a rest, as in r4^16, now compiles the same way as in MUC2MUB.</span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.6.0">
         <time datetime="2026-12-21">2026-12-21</time><span class="tag">RELEASE</span>
         <span class="text">MucoMSX v1.6.0-Stable released — playback with available chips, corrected shuffle and portamento, faster Z80 playback and 53 rebuilt MUBs. Both scope players now require MSX2 or later.</span></a></li>
       <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.3-stable">
         <time datetime="2026-12-12">2026-12-12</time><span class="tag">RELEASE</span>
         <span class="text">MucoMSX v1.5.3-Stable released — up to 96 FM voices per song, @255 is an error, faster LFO on MSX PSG rows, repeats wait for parts without L, tags kept in packed-format MUBs, MUBScope drops keys pressed while a song loads</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5.1-Stable">
-        <time datetime="2026-12-01">2026-12-01</time><span class="tag">RELEASE</span>
-        <span class="text">MucoMSX v1.5.1-Stable released — fixes after v1.5-Stable: MSX-MUSIC ties and vibrato across a block, PSG notes left between songs, a compile error when a macro is called before the first extension command, and the channel display of MUBScope and MUCScope</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
-        <time datetime="2026-11-26">2026-11-26</time><span class="tag">TOOLS</span>
-        <span class="text">After v1.5-Stable (in v1.5.1-Stable): MSX-MUSIC ties and vibrato across a block play at the written pitch; MUBScope and MUCScope show the sounding pitch and put FM + PSG, MSX-MUSIC + SSG and SCC + SSG on one page</span></a></li>
-      <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#files">
-        <time datetime="2026-11-25">2026-11-25</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground opens MDX files (MXDRV, Sharp X68000) with their PDX, converted to a MUC for the OPNA: a first test version</span></a></li>
-      <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#files">
-        <time datetime="2026-11-25">2026-11-25</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground: a MUC converted from an MGS file keeps time with MUCPLAY and MUBPLAY on a 3.58 MHz Z80 (a coarser clock for songs that were too much for it)</span></a></li>
-      <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#files">
-        <time datetime="2026-11-25">2026-11-25</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground opens MGS files (MGSDRV): an .mgs is converted to a MUC and played, as an arrangement for the OPNA with the SCC kept</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.5-Stable">
-        <time datetime="2026-11-22">2026-11-22</time><span class="tag">RELEASE</span>
-        <span class="text">MucoMSX v1.5-Stable released — MUCVIEW, MSX1 support, direct start from MM, COM + MXR tools, sample songs in the ZIP, MUCPlayground replaces MUCVOICE</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
-        <time datetime="2026-11-22">2026-11-22</time><span class="tag">TOOLS</span>
-        <span class="text">v1.5 used the Makoto timer on MSX1 and required Makoto for playback. /L&lt;n&gt; and scope ONCE count a pass when every looping part has come round</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/MUCView/readme.md">
-        <time datetime="2026-11-21">2026-11-21</time><span class="tag">TOOLS</span>
-        <span class="text">MUCVIEW — a read-only MUC viewer that compiles, plays and exports through MUCPLAY</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
-        <time datetime="2026-11-19">2026-11-19</time><span class="tag">TOOLS</span>
-        <span class="text">MSX-DOS 2 support, direct start from MM (MUCOMSXE removed), #pcm embedded only on request, 8.3 names in #pcm / #voice</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
-        <time datetime="2026-11-15">2026-11-15</time><span class="tag">TOOLS</span>
-        <span class="text">MUBPLAY, MUCPLAY and MUC2MUB on MSX1; 40-column messages</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/blob/main/shared/docs/RELEASE_NOTES.md">
-        <time datetime="2026-11-14">2026-11-14</time><span class="tag">DOCS</span>
-        <span class="text">Toolchain documents updated: MUCVOICE removed, MUCPlayground is the official voice / wave / PCM editor, MucoMSX chip extension guide</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-11-10">2026-11-10</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground follows MDPlayer4Mac v0.3.0: MUC compiles and plays as MucoMSX does</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — OPL4 streams now write to the PSG and SCC only when the song uses them, so the header reports the required chips correctly.</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-10-27">2026-10-27</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground follows MDPlayer4Mac v0.2.8: songs with inline @W waves keep #CarrierCorrection and their titles</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — OPL4 streams preserve the balance between chips, and channel faders work again.</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-10-27">2026-10-27</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground follows MDPlayer4Mac v0.2.7: #CarrierCorrection and #OPNA1RhythmMute work beside SCC and MSX-MUSIC parts</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — The folder browser asks before replacing unsaved edits. When you select songs in quick succession, only the last selection opens.</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-10-27">2026-10-27</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground follows MDPlayer4Mac v0.2.6 and offers chip extension templates in New</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — The channel view now shows all 18 FM channels, rhythm sounds and 24 wave channels on the OPL4 panel.</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-10-27">2026-10-27</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground plays the MucoMSX chip extension commands (MDPlayer4Mac v0.2.5) and adds their manual</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/Samples/Muc/Templates/6_Demos">
-        <time datetime="2026-10-21">2026-10-21</time><span class="tag">SAMPLES</span>
-        <span class="text">Midnight Pier — a city pop demo on every chip (OPNA, MSX-MUSIC, PSG, SCC)</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — Play and audio export now use the OPL4 stream for #opl4 songs. You can also open and play saved msPs files.</span></a></li>
       <li><a href="https://toughkiddev.github.io/MUCOMSX/MUCPlayground/">
-        <time datetime="2026-10-19">2026-10-19</time><span class="tag">WEB</span>
-        <span class="text">MUCPlayground — write MUC in the browser and hear it right away</span></a></li>
-      <li><a href="https://github.com/ToughkidDev/MUCOMSX/releases/tag/v1.0-stable">
-        <time datetime="2026-10-15">2026-10-15</time><span class="tag">RELEASE</span>
-        <span class="text">MucoMSX v1.0-Stable released — SCC/SCC+ SSG extension, PCMInvert, rhythm/session fixes and MUCVOICE v0.5beta</span></a></li>
+        <time datetime="2026-12-12">2026-12-12</time><span class="tag">WEB</span>
+        <span class="text">MUCPlayground — Save a song with the #opl4 tag as an OPL4 register stream (msPs) in a MUB file.</span></a></li>
     </ul>
   </div>
 </section>

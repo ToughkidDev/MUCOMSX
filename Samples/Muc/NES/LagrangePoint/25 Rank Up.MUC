@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Rank Up
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; C=VRC7-3-built-in H=VRC7-4-built-in J=VRC7-6-built-in MSXA=VRC7-1-user
+; MSXB=VRC7-2-user MSXI=VRC7-5-user G=tempo
+?IU0={3,33,14,4,134,163,51,21}
+#*1{ g+ d+ g g+ a+ a+ }
+#*2{ q11 > c%60 }
+#*3{ l%6 r%6 }
+G t198 r%80 t199 r%18 t198 r%11 t199 r%3
+C vm2 *3 @84 H2,4,0 v105 MF0 q2 D-2 o5 d+ < a+ > d d+ f f @25 q11 g%60 r%96
+H vm2 *3 @40 v109 MF0 q1 D-2 o5 *1 @16 *2 r%96
+J vm2 l%24 r%6 @84 H2,4,0 v109 MF0 q6 D-6 o3 g+ q3 a+%12 @25 *2 r%96
+MSXA ?IU0 *3 v13 MF0 q1 D-6 o6 *1 *2 r%96
+MSXB l%6 r%10 ?IU0 r%6 v11 MF0 q1 D-2 o6 *1 *2 r%96
+MSXI *3 ?IU0 v12 MF0 q2 D-6 o6 c < g a+ > c d d q11 e%60 r%96

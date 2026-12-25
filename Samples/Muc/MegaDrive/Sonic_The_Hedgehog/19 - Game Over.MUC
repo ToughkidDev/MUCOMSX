@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title Game Over
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog (Mega Drive, Japan/Korea)
+#driver mucomDotNET
+#voice SONIC1.DAT
+#pcm SONIC1.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 tone 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tick times)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D0 M32,1,3,6}
+#*2{o7e r e r c+ r c+ r}
+#*3{o3a r a r e r e r}
+#*4{D-3 M32,1,6,6}
+
+A C96 l8 vm2 r4 @41 v117 *1 p3 o5c+4. r c+ r d4. *4 <b%60 *1 [ >c+ r ]3 <a r
+A g4. *4 b4 r%37 *1 >c12 r12 c12 *4 <b r *1 a+ r a r D1 M41,1,23,255 g+%43& [
+A MF0 g+96& M0,1,-23,255 g+%5& MF0 g+96& M0,1,23,255 g+%5& ]13 MF0 g+96&
+A M0,1,-23,255 g+32
+
+B C96 l8 vm2 r48 @47 v112 D2 MF0 p3 *2 D0 d%42 d%54 D2 *2 g%42 g%55
+
+C C96 l8 vm2 @47 v112 D0 MF0 p3 o7c+4 c+4 <a4 a4 D-3 b%42 b%54 D0 >c+4 c+4 <a4
+C a4 >d%42 d%55
+
+G C96 l8 t195 r%255 r%226 [ t199 r%4 t198 r%14 ]11 t198 r%5
+
+H C96 l8 vm2 @48 v114 D1 MF0 p3 *3 g%42 f+4 g16 f+4 *3 >d%42 c+4 d16 c+%25
+H <a12 r12 a12 g+ r g r f+ r f+%203
+
+I C96 l8 vm2 r1 @49 v105 D0 MF0 p3 o5d4. r16 d%54 r1 g4. r16 g%55
+
+K C96 l8 p3 r2 @2 v62 D1678 o1b r%84 b%13 r%83 b r%84 b r4.

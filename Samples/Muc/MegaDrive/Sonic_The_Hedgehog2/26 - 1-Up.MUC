@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title 1-Up
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog 2 (Mega Drive, World)
+#driver mucomDotNET
+#voice SONIC2.DAT
+#pcm SONIC2.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o6c+%5 r%7 c+%5 r96 c+%5 r96 c+%5 r%7 c+%5 r%7 d8.}
+#*2{o6e%5 r%7 e%5 r96 e%5 r96 e%5 r%7 e%5 r%7 f+8.}
+#*3{o3a4 r a g r16 g r16 g a2}
+
+A C96 l8 vm2 @41 v111 D2 MF0 p2 *2 D0 d8. c+ D2 e2
+
+B C96 l8 vm2 @103 v111 D0 MF0 p3 *1 D-3 <b8. D1 a >c+2
+
+C C96 l8 vm2 @90 v111 D1 MF0 p2 *3
+
+D C96 l8 @0 P1 E255,255,2,160,0,255 v9 D-14 MF0 *1 D6 <b8. D-3 a D-14 >c+2
+
+G C96 l8 t183 r%98 t184 r%46
+
+H C96 l8 vm2 @41 v111 D5 MF0 p1 *2 D3 d8. c+ D5 e2
+
+I C96 l8 vm2 @90 v111 D4 MF0 p1 *3
+
+K C96 l8 p3 @3 v62 D7444 o1b3 r24 b D-685 a8. a8. [ a D7444 b D-685 ]2 a D7444
+K b4

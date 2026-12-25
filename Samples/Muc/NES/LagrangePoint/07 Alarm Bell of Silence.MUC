@@ -1,0 +1,104 @@
+#mucom88 1.7
+#title Alarm Bell of Silence
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; One clock is two NES frames.
+; A=VRC7-1-built-in B=VRC7-2-built-in C=VRC7-3-built-in H=VRC7-4-built-in
+; I=VRC7-5-built-in J=VRC7-6-built-in MSXA=VRC7-1-user-sustain
+; MSXB=VRC7-2-user-sustain MSXC=VRC7-3-user MSXH=VRC7-4-user-sustain
+; MSXI=VRC7-5-user MSXJ=VRC7-4-user D=drum-noise E=drum-pulse G=tempo
+?IU0={0,0,0,0,0,0,15,15}
+?IU1={11,1,14,5,198,163,50,20}
+?IU2={185,1,21,23,168,165,81,2}
+?IU3={33,33,21,4,18,49,82,35}
+?IU4={33,33,21,4,18,49,82,37}
+#*1{ f%1& v9 D43 c+%1& v8 < a+%1& v7 D6 a%1& v5 D-37 g%1 }
+#*2{ v7 w7 c%1& v5 w1 d%1 }
+#*3{ v6 b%1& v1 D487 b%1 }
+#*4{ v12 w31 c%1& v10 w9 d%1& v8 w4 c%1& v6 w1 d%1& v3 c%1 }
+#*5{ M0,1,3,255 D-101 }
+#*6{ r%36 @96 H2,0,0 o5 g > c+ q11 f+%36 @97 H2,4,0 }
+#*7{ o5 f+ > c q11 f%36 @97 H2,4,0 }
+#*8{ c+ o6 a+ > d+ g+ > d+ f+ a+ }
+#*9{ d+ g+ > c+ q0 c%2& c+%2& c%2& c+%2& c%2& c+%2& M24,1,6,3 c%84& M24,1,6,3 }
+#*10{ g%36& M1,3,-11,1 q30 D-6 g%60 *5 g+%36& M1,3,-11,1 q30 D-6 g+%60 }
+#*11{ d%36& M1,3,-11,1 q30 D-6 d%60 *5 d+%36& M1,3,-11,1 q30 D-6 d+%60 }
+#*12{ d%6 c+%6 < g%6 }
+#*13{ o7 f+ c+ < b g f f+ b > e d+ < a+ g+ e d *9 }
+#*14{ c+ d f+ }
+#*15{ v0 [ r%96 ]5 }
+#*16{ o4 b > f+ d a f+ > c+ < a > e < c g e b }
+#*17{ c c+ f g }
+#*18{ c%1& v7 D-28 < g+%1& v4 D-46 c+%1 r%15 }
+#*19{ > c c v105 c c v109 c c v113 c c v101 }
+#*20{ o6 c f a+ > d+ g+ < f a+ > d+ g+ > *8 }
+#*21{ d r%36 v0 [ r%96 ]4 r%72 @130 H2,0,0 }
+#*22{ q2 o5 d g > c f a+ < g > c f a+ }
+#*23{ l%6 r%24 v0 r%48 @98 H2,0,0 }
+#*24{ @96 H2,0,0 }
+#*25{ v12 D-29 }
+#*26{ g%6 > *12 }
+#*27{ a+ a+ r%60 @131 H2,4,0 }
+#*28{ [ r%96 ]8 r%120 ?IU1 }
+#*29{ v113 q3 a+ a+ v89 q4 }
+#*30{ v105 q2 a+ a+ v81 q3 }
+#*31{ v105 q2 g+ g+ v81 q3 }
+#*32{ d+%36 a+%36 q3 a%24 }
+#*33{ [ *2 r%2 ]3 *2 r%10 }
+#*34{ [ *3 r%2 ]3 *3 r%10 }
+#*35{ r%96 ?IU1 *15 ?IU4 }
+#*36{ [ *17 ]2 c c+ ?IU2 }
+G L [ t140 r%40 t141 r%23 ]29 t140 r%28 t141 r%17
+A vm2 L l%6 r%1 [ *23 v113 MF0 q1 D-6 o6 c < b q2 e%12 q5 *32 ]2 [ *29 [ a+ ]4
+A ]2 [ *29 a+ a+ ]2 *27 v113 q2 *13 D-6 c%66 r%54 *24 MF0 q2 *7 q1 > b%3 b%3 q2
+A b *6 q1 o8 c%3 c%3 q2 c r%36 *24 *7 q1 o8 c+%3 c+%3 q2 c+ *6 q1 o8 d%3 d%3 q2
+A *21 v109 MF0 q1 D-6 *16 q8 > f+%71
+B vm2 L l%6 r%6 [ *23 v105 MF0 q0 D-2 o6 c < b q1 e%12 q4 *32 ]2 [ *30 [ a+ ]4
+B ]2 [ *30 a+ a+ ]2 *27 v105 q1 *13 D-2 c%66 r%54 *24 MF0 q1 *7 q0 > b%3 b%3 q1
+B b *6 q0 o8 c%3 c%3 q1 c r%36 *24 *7 q0 o8 c+%3 c+%3 q1 c+ *6 q0 o8 d%3 d%3 q1
+B *21 v101 MF0 q0 D-2 *16 q3 > f+%66
+C vm2 L l%6 [ r%96 ]3 v0 r%96 @98 MF0 D-6 o5 [ *31 [ g+ ]4 ]2 [ *31 g+ g+ ]2 g+
+C g+ r%60 @16 v109 M48,1,6,3 q9 < g%72 MF0 q3 f+%24 M48,1,6,3 f%96& q24 D-6 f%96
+C *15 v105 q12 [ a+%96 a%96 ]2 g+%96 v0 r%48
+H vm2 L l%96 r%96 r%96 r%101 v0 [ r%96 ]10 r%91 @16 v101 MF0 q12 D-2 o4 a+ a a+
+H a g+ v0 r%48
+I vm2 L [ @30 H2,4,0 v101 MF0 q6 D1 o2 l%96 g%36 q11 > f%60 q6 < b%36 q11 > a%60
+I ]2 r%101 v0 [ r%96 ]8 r%93 @16 H2,0,0 v105 M48,1,6,3 q12 D-2 > e d+ e d+ d v0
+I r%46
+J vm2 L [ @30 H2,4,0 v113 MF0 q6 D-6 o2 l%12 g%36 q11 > g%60 q6 c+%36 q11 b%60
+J ]2 q9 c+%48 q4 c%24 < b%24 q9 a+%48 > e%48 q13 < a+%72 q4 a%24 g+%96& q36
+J g+%96 [ q2 g g+ q4 g%24 q3 g+%18 g%18 q2 f+ q4 b%24 e%24 f%24 a%24 ]2 r%96
+J v101 q3 *19 < b b v105 b b v109 b b v113 b b v101 *19 c+ c+ v105 c+ c+ v109
+J c+ c+ v113 c+ c+ v109 q1 < e%6 b%6 g%6 > d%6 < b%6 > f+%6 d%6 a%6 < f%6 > c%6
+J < a%6 > e%6 q21 b%71 v113 q0 < r%1
+MSXA ?IS1 L l%3 r%1 q1 MF0 D-6 o7 [ r%24 ?IU1 v14 *14 v12 *14 ?IU1 v8 *14 v7
+MSXA *14 v6 *14 r%3 v0 r%120 ]2 *28 v14 MF0 q2 D-6 o7 *12 ?IU1 v9 *26 v6 *26
+MSXA g%6 ?IU2 v13 [ ?IU2 q2 > e < b a g+ q11 g%84 q2 > d+ < a+ g+ g q11 f+%84
+MSXA ]2 v0 r%96 r%47
+MSXB ?IS1 L l%3 r%6 q0 MF0 D-2 o7 [ r%24 ?IU1 v12 *14 v10 *14 ?IU1 v6 *14 v5
+MSXB *14 v4 *14 r%3 v0 r%120 ]2 *28 v12 MF0 q1 D-2 o7 *12 ?IU1 v7 *26 v4 *26
+MSXB g%6 ?IU2 v11 [ ?IU2 q1 > e < b a g+ q10 g%84 q1 > d+ < a+ g+ g q10 f+%84
+MSXB ]2 v0 r%96 r%42
+MSXC L l%3 [ r%96 ]3 ?IU2 v13 MF0 q2 D-6 *20 v8 g+ *8 r%24 *15 ?IU3 v11 *5 o6
+MSXC *10 *5 *10 *35 v11 *5 f+%36& M1,3,-11,1 q6 D-6 f+%12
+MSXH ?IS1 L l%3 r%96 r%96 r%101 ?IU2 v10 MF0 q2 D-2 *20 v5 g+ *8 r%115 ?IU1 v11
+MSXH q0 D-6 < *17 v9 *17 v7 *17 v5 *36 v13 *22 > d+ r%24 v12 q0 < e d+ q12 d%66
+MSXH r%24 q0 d c+ q12 c%66 r%96 ?IU3 v0 [ r%96 ]10 r%48
+MSXI L [ l%3 r%96 r%96 ]2 r%101 ?IU1 v8 MF0 q0 D-2 o7 *17 v6 *17 v4 *17 v2 *36
+MSXI v10 *22 r%24 v11 q0 < b a+ q12 a%66 r%24 q0 a g+ q12 g%66 r%96 ?IU3 v10 [
+MSXI *5 a%36& M1,3,-11,1 q30 D-6 a%60 *5 a+%36& M1,3,-11,1 q30 D-6 a+%60 ]2
+MSXI r%96 ?IU2 *15 ?IU4 v11 M0,1,3,255 D-97 g%36& M1,3,-11,1 q4 D-2 g%10
+MSXJ L l%96 [ r%96 ]9 ?IU3 v10 *5 o6 *11 *5 *11 *35 v10 M0,1,3,255 D-97 c+%36&
+MSXJ M1,3,-11,1 q6 D-2 c+%12
+D L [ l%24 r P2 E255,0,0,255,0,255 v7 o4 w7 c%1& v5 w1 d%1 r%22 ]16 *33 *2 r%22
+D *33 *4 r%1 *4 r%13 [ r *2 r%22 ]8 [ *2 r%4 ]3 *2 r%28 [ v11 w31 c%1& v8 w4
+D d%1& v6 c%1& v4 w1 d%1 r%14 ]2 [ *4 r%1 ]2 [ *2 r%22 ]16 [ r *2 r%22 ]2 [ *2
+D r%4 ]4 [ *4 r%7 ]2
+E L [ l%24 r P1 E255,0,0,255,0,255 v6 D487 o8 b%1& v1 D487 b%1 r%22 ]16 *34 *3
+E r%22 *34 *25 o4 *1 r%1 *25 > *1 r%13 D487 o8 [ r *3 r%22 ]8 [ *3 r%4 ]3 *3
+E r%28 v11 D-24 o4 *18 v11 D-24 > *18 [ *25 > *1 r%1 ]2 D487 o8 [ *3 r%22 ]16 [
+E r *3 r%22 ]2 [ *3 r%4 ]4 *25 o4 *1 r%7 *25 > *1 r%7
