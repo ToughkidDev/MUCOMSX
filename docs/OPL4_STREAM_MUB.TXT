@@ -237,7 +237,8 @@ OPL4 MML의 곡에 OPNA의 A~K 줄이나 MSX-MUSIC의 줄이 함께 있을 때�
     (bit4, 포트 6). PSG와 SCC의 쓰기만 더해진 곡은 0101입니다.
   - 확인: MUCPlayground의 재생과 .vgm 저장(YM2608은 ADPCM 블록을 데이터 블록으로 넣음),
     OPL4TestPlayer의 판독기와 시뮬레이터에서만 했습니다. OPNA와 OPL4가 함께 있는 실기에서는
-    돌려 보지 않았고, 시험 재생기의 OPNA I/O 주소(14h~17h)는 임시 값입니다.
+    돌려 보지 않았습니다. 시험 재생기의 OPNA I/O 주소(14h~17h)는 공개된 MUBPLAY(v1.6.0)의
+    기계어가 쓰는 주소와 같습니다 (OPL4TestPlayer/SPEC.TXT 7.10절).
 
 
 4. 샘플 블록
