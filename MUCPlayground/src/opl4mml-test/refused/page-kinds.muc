@@ -1,0 +1,10 @@
+; expect: OP3A: @2 is an OPL voice and @1 is a YM2608 voice (38 values): a row plays voices of one kind
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A0 t200 @1 v12 o4 l4 c
+OP3A1 @2 l4 r1 r1 r r e

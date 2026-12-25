@@ -1,0 +1,14 @@
+#title pages
+#opl4wav 1, Tone, tone16.wav, 100
+#pcm TEST.BIN
+; The rows' names with pages: a digit after a row's letter is a page of that row, and a row
+; without one is its page 0. OP3A01B2 is OP3A0, OP3A1 and OP3B2; [| |] has a text for each.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A01B2 t200 @1 o4 l8 [| v12 p1 | v9 p2 o5 | v10 |] L [| c r4. | r4 e r | g2 |] [| r4 c4 | g r4. | r8 e r4 |]
+OP3B @1 v11 o3 l2 L c g
+WAVA0B1 @1 v12 o4 l4 L [| c r | e r |] [| r g | r > c < |]
+WAVB @1 v10 o3 l4 L r c r e
+; (both pages repeat; a page's L is its own)
+RHTM l8 v63,31,31,28,24,28,28 L @1 c r r r @2 c r r r
+RHTM1 l8 L r @8 c c c
+ADPB01 @1 o1 l4 [| v200 L c r r r | v120 p1 L r r e r |]

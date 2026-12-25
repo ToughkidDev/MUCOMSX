@@ -1,0 +1,4 @@
+; expect: ?PY is for a row of one page
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA0 @1 ?PY3 c
+WAVA1 @1 r c

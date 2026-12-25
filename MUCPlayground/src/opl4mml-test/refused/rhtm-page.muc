@@ -1,2 +1,0 @@
-; expect: Pages (a digit after the row name) are not supported on RHTM rows yet
-RHTM1 @1 c

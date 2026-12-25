@@ -1,0 +1,11 @@
+#title wavpage
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Pluck, pluck8.wav, 100
+; A WAV row's pages (WAVA0 WAVA1 WAVA2) take turns on the row's channel as an OP3 row's do:
+; the page whose note started last has it, with its instrument, level, pan and tables.
+?VE1={255, 160%4 / 0%4}
+WAVA0 t200 @1 v12 o4 l4 c2 r4 e g4. r8 D10 c8 & d8 r c2. q4 d e q0 v14 [c8 r8]4 @2 g2 r2 l8 cdef g4 r4 M4,1,6,3 c2 r2 MF0 g4 & a4 r2
+WAVA1 @2 v10 o5 l8 ?VE1 r4 p1 g r r4 b4 r4 r c & d r2 p2 M2,1,30,4 e2 a MF0 r2 v6 l16 [cr]8 r2 p4,3 [g8r8]4 p3 r1 D-8 l8 r c r c r4 c4 r1
+WAVA2 @1 v8 o3 l1 r r r l8 r c r4 r2 q2 l1 r l4 e & e r e r l1 r r l8 r4 g r4 g r1
+; (WAVB has no pages: it plays on.)
+WAVB @1 v10 o2 l1 c d e f g a b c d e

@@ -1,3 +1,0 @@
-; expect: Pages (a digit after the row name) are not supported on ADPB rows yet
-#pcm TEST.BIN
-ADPB2 @1 v200 o1 c

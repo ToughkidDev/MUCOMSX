@@ -32,10 +32,13 @@ songs/twin-*   have the same text on OP3A, with an OPL voice (this compiler play
                converter). The block and F-number of the two channels, their key and their pan
                must be the same on every tick. In twin-level the levels of the two are compared
                instead: the same, or the OPL voice's 2 steps above (v's table, as stage 3 has it).
+               (twin-page, twin-pageline: the rows' pages, OP3A0 OP3A1 against OP3B0 OP3B1.)
 songs/pair-*   are an ADPB or RHTM row. The row is also played as the K or G part of a YM2608 by
                mucomDotNET's driver: ADPB's pitch (within 2 cents), level (within 0.4 dB), key
                and pan must be the K part's on every tick; each drum of RHTM must be hit when
                the G part hits it, with the same pan.
+               (pair-adpb-page, pair-rhtm-page: the pages of the row against the K or G part's;
+               ADPB's level is compared sample by sample, each having its own gain.)
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -279,9 +282,9 @@ PAN = {0: 3, 9: 2, 7: 1, 8: 0}        # the wave part's pan as the YM2608's two 
 
 def pair(folder, name, mub):
     """An ADPB or RHTM row against the same text as the K or G part -> (what to say, ok)"""
-    row, part = ('ADPB', 'K') if name == 'pair-adpb' else ('RHTM', 'G')
+    row, part = ('ADPB', 'K') if name.startswith('pair-adpb') else ('RHTM', 'G')
     text = open(os.path.join(folder, name + '.muc')).read()
-    text = re.sub(r'(?m)^%s\b' % row, part, text) + OTHER_VOICE
+    text = re.sub(r'(?m)^%s(?=[0-9]*[ \t])' % row, part, text) + OTHER_VOICE
     open(os.path.join(folder, name + '-part.muc'), 'w').write(text)
     out, other = compile_song(folder, name + '-part')
     if other is None: return ', the %s part did not compile: %s' % (part, out), False
@@ -289,7 +292,7 @@ def pair(folder, name, mub):
     theirs, end2 = by_tick(other)
     n = bad = 0
     if part == 'K':
-        K, A, on, ratio, level0 = {}, {}, False, None, None
+        K, A, on, ratio, first = {}, {}, False, None, {}      # first: each sample's level against the K part's (the wave's own gain)
         for t in range(min(end, end2) + 1):
             for p, r, v in theirs.get(t, []):
                 if p == 5:
@@ -306,8 +309,7 @@ def pair(folder, name, mub):
             level = K.get(0x0B, 0) if on else 0
             mine_db = -0.375 * tl if key and tl < 127 else None
             their_db = 20 * math.log10(level / 255.0) if level > 1 else None      # (1 of 255 is below the wave part's last step)
-            if level0 is None and mine_db is not None and their_db is not None: level0 = mine_db - their_db
-            if mine_db is not None and their_db is not None: off = mine_db - their_db - level0
+            if mine_db is not None and their_db is not None: off = mine_db - their_db - first.setdefault(A.get(0x1F), mine_db - their_db)
             else: off = 0 if (mine_db is None) == (their_db is None) else 99
             n += 1
             bad += bool(key and abs(cents) > 2) or abs(off) > 0.4 or bool(key and K.get(0x01, 0) >> 6 != PAN.get(A.get(0x7F, 0) & 15, -1))

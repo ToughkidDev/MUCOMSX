@@ -1,0 +1,7 @@
+#title pair-rhtm-page
+#driver mucomdotnet
+; RHTM's pages (RHTM0 RHTM1): every page strikes its drums; the levels and the pans are the
+; row's. check.py plays the rows as the pages of the G part of a YM2608 too (mucomDotNET's
+; driver), and compares each drum's pan at each of its hits.
+RHTM0 t200 v63,31,31,28,24,28,28 l8 @1 cccc r4 @2 c4 p$11 [c r]4 @1 cccc q4 c4 c4 q0 [@33 c @1 c]4 r1
+RHTM1 l16 @8 r4 cccc cccc r4 p$23 [cc]4 @4 [r8 c8]4 @16 p$32 c4 r4 c4 r4 [r c]8 r1

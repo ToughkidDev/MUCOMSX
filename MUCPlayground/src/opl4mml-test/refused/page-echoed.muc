@@ -1,0 +1,5 @@
+; expect: ?EC echoes a row of one page, and WAVA has pages
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA0 @1 c
+WAVA1 @1 r c
+WAVB ?ECA,6,4

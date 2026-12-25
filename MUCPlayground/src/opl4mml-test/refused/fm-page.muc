@@ -1,6 +1,0 @@
-; expect: Pages (a digit after the row name) are not supported on OP3 rows yet
-@1:{
- 5,  0
-15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
-15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}
-OP3A0 @1 c

@@ -1,0 +1,8 @@
+#title pair-adpb-page
+#driver mucomdotnet
+#pcm TEST.BIN
+; ADPB's pages (ADPB0 ADPB1): the page whose note started last has the channel, with its sample,
+; level and pan. check.py plays the rows as the pages of the K part of a YM2608 too
+; (mucomDotNET's driver), and compares pitch, level, key and pan tick by tick.
+ADPB0 t200 @1 v200 o1 l4 c2 r4 e g4. r8 c8 & d8 r c2. q4 d e q0 v150 [c8 r8]4 @2 g2 r2 l8 cdef g4 r4 c2 r2 g4 & a4 r2 r1
+ADPB1 @2 v120 o2 l8 r4 p1 g r r4 b4 r4 r c & d r2 p2 e2 a r2 v90 l16 [cr]8 r2 p3 [g8r8]4 r1 D200 l8 r c r c r4 c4 r1

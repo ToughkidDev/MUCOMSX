@@ -1,0 +1,12 @@
+#title twin-pageline
+#driver mucomdotnet
+; [| |] on a line that names pages of both kinds of row: OP3A0 OP3A1 (OPL voices) and OP3B0 OP3B1
+; (YM2608 voices, played by mucomDotNET). check.py compares the two rows tick by tick.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A01B01 t200 o4 l4 [| @2 v12 | @2 v10 o5 | @1 v12 | @1 v10 o5 |] [| c2 r4 e | r4 p1 g8 r8 r4 b4 | c2 r4 e | r4 p1 g8 r8 r4 b4 |] [| g2 r2 | r8 c8 r4 e2 | g2 r2 | r8 c8 r4 e2 |]
