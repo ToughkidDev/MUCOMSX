@@ -8,7 +8,8 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                OPL4TestPlayer/test/msps.py (a reader written from the format description), must be
                those of songs/*.txt. --write makes the .txt files from what the compiler gives:
                read them before keeping them.
-               pitch.muc is also played, and the pitch of each of its notes measured in the sound.
+               pitch.muc and fmpitch.muc are also played, and the pitch of each of their notes
+               measured in the sound.
                Every MUB is played by the Z80 player in OPL4TestPlayer's simulator, when that is
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
                chip is busy or loading a wave header. The compiler's estimate of the heaviest
@@ -53,12 +54,19 @@ def writes_text(mub):
     return '\n'.join(lines) + '\n'
 
 
-def pitches(path):
-    """pitch.muc: eight quarter notes at t200; the pitch of each by its rising zero crossings."""
+PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 440 Hz)
+    'pitch': [60, 64, 69, 72, 76, 81, 81.5, 48],
+    # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
+    'fmpitch': [69, 48, 72, 45, 88, 69 + 12 * math.log2(1050 / 1040), 24, 107],
+}
+
+
+def pitches(path, notes):
+    """eight quarter notes at t200; the pitch of each by its rising zero crossings."""
     w = wave.open(path); n = w.getnframes(); left = struct.unpack('<%dh' % (n * 2), w.readframes(n))[0::2]
     tick = (256 - 200) * 2304 / 7987200
     worst = 0
-    for k, note in enumerate([60, 64, 69, 72, 76, 81, 81.5, 48]):
+    for k, note in enumerate(notes):
         seg = left[int((k * 32 + 8) * tick * 44100):int((k * 32 + 28) * tick * 44100)]
         zc = [i - 1 - seg[i - 1] / (seg[i] - seg[i - 1]) for i in range(1, len(seg)) if seg[i - 1] < 0 <= seg[i]]
         if len(zc) < 3: return 9999
@@ -69,6 +77,8 @@ def pitches(path):
 
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, os.path.join(here, 'mkwav.py'), tmp], check=True)
+    for f in os.listdir(os.path.join(here, 'songs')):
+        if f.endswith('.voice'): shutil.copy(os.path.join(here, 'songs', f), tmp)
     sim = None
     if os.path.exists(os.path.join(player, 'build', 'player.bin')):
         try:
@@ -79,7 +89,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not f.endswith('.muc'): continue
         name = f[:-4]
         shutil.copy(os.path.join(here, 'songs', f), tmp)
-        out, mub = compile_song(tmp, name, 5 if name == 'pitch' else 1)
+        out, mub = compile_song(tmp, name, 5 if name in PITCH else 1)
         if mub is None: failed.append(name); print('FAIL', name, 'did not compile:\n' + out); continue
         got = writes_text(mub)
         want_path = os.path.join(here, 'songs', name + '.txt')
@@ -87,10 +97,10 @@ with tempfile.TemporaryDirectory() as tmp:
         want = open(want_path).read() if os.path.exists(want_path) else ''
         ok = got == want
         note = ''
-        if name == 'pitch':
-            cents = pitches(os.path.join(tmp, name + '.out.wav'))
+        if name in PITCH:
+            cents = pitches(os.path.join(tmp, name + '.out.wav'), PITCH[name])
             note += ', notes within %.1f cents' % cents
-            ok = ok and cents < 2
+            ok = ok and cents < (2 if name == 'pitch' else 3)
         if sim:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])

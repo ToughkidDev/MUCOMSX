@@ -1,6 +1,7 @@
 // node worker.mjs <folder with the wavs, songs and their .mub files> <song names...>   (check.py --worker runs it)
 // The shipping worker and WASM (MUCPlayground/engine): each song exported there must be the
-// MUB the desktop build gave, byte for byte, and the first one must play to its end.
+// MUB the desktop build gave, byte for byte, and the first one must play to its end. The OP3
+// song fm must play too, and its VGM must hold its FM writes.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 const [, , dir, ...names] = process.argv;
@@ -31,7 +32,7 @@ async function run(message, expect) {
 }
 await run({ type: 'boot', language: 'en' }, 'ready');
 await send({ type: 'audioPort', port });
-for (const f of readdirSync(dir).filter(f => /\.wav$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
+for (const f of readdirSync(dir).filter(f => /\.(wav|voice)$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
 let same = 0;
 for (const name of names) {
   const text = readFileSync(`${dir}/${name}.muc`, 'latin1');
@@ -42,5 +43,27 @@ for (const name of names) {
 const ending = names.find(n => n === 'commands') ?? names[0];
 const played = await run({ type: 'compile', play: true, text: readFileSync(`${dir}/${ending}.muc`, 'latin1') }, 'end');
 assert.ok(played.peak > 0.01, 'the song is silent');
-console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's; ${ending} plays to its end (${(played.frames / 44100).toFixed(1)} s)`);
+let fmNote = '';
+if (names.includes('fm')) {
+  // An OP3 song: it plays to its end, and its VGM holds the FM writes of songs/fm.txt (YMF278B ports 0 and 1).
+  const text = readFileSync(`${dir}/fm.muc`, 'latin1');
+  const fm = await run({ type: 'compile', play: true, text }, 'end');
+  assert.ok(fm.peak > 0.01, 'the OP3 song is silent');
+  const vgm = Buffer.from((await run({ type: 'export', id: 2, kind: 'vgm', text }, 'exported')).data);
+  assert.equal(vgm.toString('latin1', 0, 4), 'Vgm ');
+  let writes = 0;
+  for (let i = 0x34 + vgm.readUInt32LE(0x34); i < vgm.length;) {
+    const c = vgm[i];
+    if (c === 0xd0) { if (vgm[i + 1] < 2) writes++; i += 4; }
+    else if (c === 0x61) i += 3;
+    else if (c === 0x62 || c === 0x63 || (c & 0xf0) === 0x70) i += 1;
+    else if (c === 0x67) i += 7 + vgm.readUInt32LE(i + 3);
+    else if (c === 0x66) break;
+    else assert.fail('the VGM has a command this check does not know: ' + c.toString(16));
+  }
+  const want = readFileSync(new URL('./songs/fm.txt', import.meta.url), 'latin1').split(/\s+/).filter(t => /^(0:|f)[0-9A-F]{2}=/.test(t)).length;
+  assert.equal(writes, want, 'the VGM of fm.muc does not hold the FM writes of fm.txt');
+  fmNote = `; fm plays to its end (${(fm.frames / 44100).toFixed(1)} s) and its VGM holds its ${writes} FM writes`;
+}
+console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's; ${ending} plays to its end (${(played.frames / 44100).toFixed(1)} s)${fmNote}`);
 process.exit(0);

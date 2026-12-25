@@ -1,0 +1,7 @@
+; expect: cannot have rows of other chips yet
+@1:{
+ 5,  0
+15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
+15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}
+OP3M @1 c
+OP3A @1 c

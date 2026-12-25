@@ -1,0 +1,10 @@
+#title fmloop
+; repeats: a row that goes from 4 operators to 2 and back, [ ]n, ( on a row that settles at v0
+@1:{
+ 5,  0
+15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
+15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}
+@2:{ 3,2, 15,1,3,1,20,0,1,0,0,1,0,0, 15,1,4,2,2,1,1,0,0,1,0,1, 14,2,5,3,25,0,2,0,1,1,0,2, 13,3,6,4,4,2,1,1,0,0,1,3,"Four" }
+OP3D t210 @2 o4 c8 L @1 e8 @2 p2 g8 [ c16 / d16 ]3 p3
+OP3L @1 v3 o6 L c8 ( d8
+OP3B @1 o2 c8 L r4

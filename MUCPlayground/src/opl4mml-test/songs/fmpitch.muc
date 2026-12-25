@@ -1,0 +1,4 @@
+#title fmpitch
+; a sine (the modulator silent, ALG 1): the pitch of each note is measured in the sound
+@0:{ 0,1, 15,0,15,0,63,0,1,0,0,1,0,0, 15,0,15,0,0,0,1,0,0,1,0,0 }
+OP3A t200 @0 v15 l4 o5 a o4 c o6 c o3 a o7 e o5 D10 a D0 o2 c o8 b

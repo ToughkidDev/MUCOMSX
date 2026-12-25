@@ -1,0 +1,2 @@
+; expect: plays a note before a voice is chosen
+OP3A c

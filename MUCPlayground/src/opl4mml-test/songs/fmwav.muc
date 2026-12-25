@@ -1,0 +1,9 @@
+#title fmwav
+; OP3 and WAV rows together, the voices from a file, a tempo change
+#opl3voice fm.voice
+#opl4wav 1, Tone, tone16.wav, 80
+OP3A t200 @1 o4 L c8 e8 g8 t180 >c8<
+OP3F @2 o3 v13 L c4 & c8 r8
+OP3J @7 o5 l16 L [ c e g ]4
+WAVA @1 o4 L c4 e4
+WAVB @1 o5 v10 l16 L g r ?PA-7 g r ?PA7

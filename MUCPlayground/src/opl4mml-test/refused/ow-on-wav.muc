@@ -1,0 +1,3 @@
+; expect: ?OW is a command of the OP3 rows
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?OW1,2 c

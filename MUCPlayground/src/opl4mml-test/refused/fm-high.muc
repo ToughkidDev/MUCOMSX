@@ -1,0 +1,6 @@
+; expect: 1 note(s) of the OP3 rows are higher than the OPL plays
+@1:{
+ 5,  0
+15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
+15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}
+OP3A @1 K12 o8 f g

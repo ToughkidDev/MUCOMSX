@@ -1,0 +1,3 @@
+; expect: @1 has no closing brace
+OP3A @1 c
+@1:{ 5,0, 15,4,6

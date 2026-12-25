@@ -1,0 +1,6 @@
+; expect: p4 to p6 (automatic pan) are not supported yet
+@1:{
+ 5,  0
+15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
+15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}
+OP3A @1 p4 c
