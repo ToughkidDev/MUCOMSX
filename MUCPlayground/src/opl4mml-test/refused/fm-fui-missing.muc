@@ -1,0 +1,3 @@
+; expect: #opl3voice: the file 'nothere.fui' is not there
+#opl3voice 1, nothere.fui
+OP3A @1 c

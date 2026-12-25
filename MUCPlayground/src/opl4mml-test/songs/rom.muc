@@ -1,0 +1,5 @@
+#title rom
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 ?GM0 v15 o4 l8 c o2 c o6 c ?GM48 o4 c ?PA-3 d @1 e ?WT300 o4 a ?HE15,2,3,4,5,6 a
+WAVB ?GM2,2 o4 l8 c r ?GM128 o2 c d o3 c ?GM128 ?LV3 o2 c ?WT10 ?LS3 ?LV2 o4 c ?RV1 c
+WAVC ?GM21,2 o4 l8 c ?GM2 o1 c ?GM2,2 c

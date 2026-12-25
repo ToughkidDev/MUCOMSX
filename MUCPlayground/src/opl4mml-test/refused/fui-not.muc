@@ -1,0 +1,3 @@
+; expect: it is not a Furnace instrument file
+#opl4wav 1, Not, tone16.wav.fui, 100
+WAVA @1 c

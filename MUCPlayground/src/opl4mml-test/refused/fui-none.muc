@@ -1,0 +1,3 @@
+; expect: it holds no samples
+#opl4wav 1, None, none.fui, 100
+WAVA @1 c

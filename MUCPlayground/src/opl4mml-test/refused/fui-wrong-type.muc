@@ -1,0 +1,3 @@
+; expect: it is a Furnace instrument of type 14: #opl4wav takes a MultiPCM instrument (type 28); an OPL instrument goes to #opl3voice
+#opl4wav 1, Bass, bass.fui, 100
+WAVA @1 c

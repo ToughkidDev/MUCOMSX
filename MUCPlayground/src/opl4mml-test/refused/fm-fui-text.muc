@@ -1,0 +1,3 @@
+; expect: with a number the file is a Furnace instrument (.fui)
+#opl3voice 1, fm.voice
+OP3A @1 c

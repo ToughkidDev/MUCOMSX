@@ -1,0 +1,3 @@
+; expect: loops backwards or back and forth; the OPL4 loops forwards only
+#opl4wav 1, Back, back.fui, 100
+WAVA @1 c

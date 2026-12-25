@@ -8,8 +8,10 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                OPL4TestPlayer/test/msps.py (a reader written from the format description), must be
                those of songs/*.txt. --write makes the .txt files from what the compiler gives:
                read them before keeping them.
-               pitch.muc, fmpitch.muc, adpitch.muc and compat-pitch.muc are also played, and the pitch
-               of each of their notes measured in the sound.
+               pitch.muc, fuipitch.muc, fmpitch.muc, adpitch.muc and compat-pitch.muc are also
+               played, and the pitch of each of their notes measured in the sound.
+               (rom.muc plays tones of the OPL4's ROM, which is not here: its writes are compared
+               only. They were checked once against what Linux's driver computes for the notes.)
                Every MUB is played by the Z80 player in OPL4TestPlayer's simulator, when that is
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
                chip is busy or loading a wave header. The compiler's estimate of the heaviest
@@ -30,8 +32,9 @@ refused/*.muc  must give a message that holds the text after "; expect:" on thei
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
                Node 22+): the MUBs must be the same, byte for byte.
 
-The wav files are made by mkwav.py, the ADPCM bank by mkbank.py and the YM2608 voice file by
-mkvoice.py, from formulas, into a temporary folder with the songs.
+The wav files are made by mkwav.py, the ADPCM bank by mkbank.py, the YM2608 voice file by
+mkvoice.py and the Furnace instruments by mkfui.mjs (Node; with the page's own writers), from
+formulas, into a temporary folder with the songs.
 """
 import math, os, re, shutil, struct, subprocess, sys, tempfile, wave, zlib
 
@@ -227,6 +230,8 @@ def compat(folder, name, mub, out):
 
 PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 440 Hz)
     'pitch': [60, 64, 69, 72, 76, 81, 81.5, 48],
+    # a Furnace instrument's 12-bit sample of o6c, mapped two octaves down, and from o5c a fifth more
+    'fuipitch': [60, 64, 69, 65, 69, 74, 74.5, 48],
     # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
     'fmpitch': [69, 48, 72, 45, 88, 69 + 12 * math.log2(1050 / 1040), 24, 107],
 }
@@ -257,6 +262,8 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, os.path.join(here, 'mkwav.py'), tmp], check=True)
     subprocess.run([sys.executable, os.path.join(here, 'mkbank.py'), tmp], check=True)
     subprocess.run([sys.executable, os.path.join(here, 'mkvoice.py'), tmp], check=True)
+    subprocess.run(['node', os.path.join(here, 'mkfui.mjs'), tmp], check=True)
+    shutil.copy(os.path.join(tmp, 'tone16.wav'), os.path.join(tmp, 'tone16.wav.fui'))
     for f in os.listdir(os.path.join(here, 'songs')):
         if f.endswith('.voice'): shutil.copy(os.path.join(here, 'songs', f), tmp)
     sim = None
@@ -280,7 +287,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if name in PITCH:
             cents = pitches(os.path.join(tmp, name + '.out.wav'), PITCH[name])
             note += ', notes within %.1f cents' % cents
-            ok = ok and cents < (2 if name == 'pitch' else 3)
+            ok = ok and cents < (2 if name in ('pitch', 'fuipitch') else 3)
         if name.startswith('with-'):
             m, differ = others(tmp, name, mub)
             note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)

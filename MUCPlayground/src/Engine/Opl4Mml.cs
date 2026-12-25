@@ -3,13 +3,14 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 6: songs written on the OP3, WAV, RHTM and ADPB rows,
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 7: songs written on the OP3, WAV, RHTM and ADPB rows,
 // with or without rows of other chips (YM2608 A to K, the MSX rows: PSG, SCC, MSX-MUSIC).
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
 //               1:0+1:3, 1:1+1:4, 1:2+1:5), OP3G-OP3L of 2 (0:6-0:8, 1:6-1:8)
 //   @n:{...}    an OPL voice, in the song or in the text file of #opl3voice: FB, ALG, then
 //               AR DR RR SL TL KSL ML AM VIB EGT KSR WS for each of 2 or 4 operators
+//               (#opl3voice n, file.fui: a Furnace OPL instrument as voice n; Opl4Fui.cs)
 //               An OP3A-OP3F row that picks voices of the YM2608 (@n:{...} of 38 values, or a
 //               number of the #voice file) is not compiled here: mucomDotNET's compiler and
 //               driver play it as the YM2608's FM part A B C H I J, with every command of
@@ -17,7 +18,8 @@ namespace MucPlayground;
 //               driver wrote (ReadCompat, Converted)
 //   WAVA-WAVX   the OPL4's 24 wave channels, one row each (WAVA is channel 0)
 //   #opl4wav    number, name, file, volume[, base note[, range]] [{commands}]: a wav file as
-//               instrument `number` (several lines of one number: a wav for each range of notes)
+//               instrument `number` (several lines of one number: a wav for each range of notes),
+//               or a Furnace MultiPCM instrument (.fui) with its samples, ranges, envelope and LFO
 //   RHTM        the G part's commands on the YRW801's drum tones: wave channels 17 to 22, one
 //               drum each (a song with RHTM has WAVA to WAVQ; channel 23 is kept for ADPB)
 //   ADPB        the K part's commands on wave channel 23: the samples of the #pcm bank as RAM
@@ -49,6 +51,10 @@ namespace MucPlayground;
 //   ?PYn                               the row takes n channels, a new note the one that is free
 //   ?ECrow,clocks,level                the row is the echo of another; ?ES0 ?ES1 on that row
 //   ?LD0 ?LD1                          a level changed while a note sounds: smoothed, or at once
+//   ?LSn ?LVn ?LAn ?RVn                the chip's LFO (speed, vibrato depth, tremolo depth) and pseudo reverb
+//   ?WTn                               wave n of the ROM (0-383) as the instrument; o4a plays it as recorded
+//   ?GMn[,2]                           a General MIDI instrument of the YRW801 (128: the drum kit), as
+//                                      Linux's OPL4 driver plays it (Opl4Gm.cs); ,2: its second layer
 //
 // RHTM and ADPB write what the #opl4 converter (Opl4Convert.cs) makes of the driver's writes for
 // the G and K parts: @ v ( ) p (and vm, pm, the single v of mucomDotNET) on RHTM, a rest or q
@@ -65,9 +71,8 @@ namespace MucPlayground;
 // repeats when both sides are back where they were: from the later of the two starts, every least
 // common multiple of the two lengths. A second YM2608, a YM2610 or a YM2151 is refused.
 //
-// What the rest of the document describes (YM2608 voices on OP3 rows, ?LS ?LV ?LA ?RV
-// ?WT ?GM, M, { }, H, R, S, E, y, J, pages, ROM tones, .fui files) is refused with a message that
-// names it.
+// What the rest of the document describes (M, { }, H, R, S, E, y, J, pages) is refused with a
+// message that names it.
 //
 // A value a register already holds is not written again, and a wave number is written only when
 // the channel plays another wave than before (8.5 of the document).
@@ -112,7 +117,9 @@ public static class Opl4Mml
     sealed class Sample                         // one wav file: one RAM wave
     {
         public int Wave;                        // 0-127: wave number 384 + this
-        public int Rate;                        // of the file
+        public int Rom = -1;                    // 0-383: a wave of the ROM (?WT, ?GM), which has no Wave
+        public int Number => Rom >= 0 ? Rom : Opl4Converter.FirstRamWave + Wave;
+        public double Rate;                     // of the file
         public int Unity = -1;                  // the smpl chunk's note, -1 when it has none
         public int Length; public bool Loops;   // samples; a wave that does not loop falls silent after them
     }
@@ -122,6 +129,9 @@ public static class Opl4Mml
         public Sample Sample;
         public int Tl;                          // from the volume argument, 0.375 dB steps
         public int Base, Low = 0, High = 127;
+        public int Scale = 100;                 // % of a key's step in pitch (a ROM tone's key scaling; 0: one pitch)
+        public int Pan = Unset;                 // a ROM tone's own
+        public int[] Regs;                      // a ROM tone's registers 80h, 98h, B0h, C8h, E0h
         public int Row;
     }
 
@@ -130,6 +140,9 @@ public static class Opl4Mml
         public List<Zone> Zones = new();
         public List<Ev> Block;                  // its {commands}
         public int BlockRow;
+        // What a Furnace instrument (.fui) says besides its envelope: a fast fall at the key-off,
+        // pseudo reverb, the LFO from its start at each note, level changes at once.
+        public bool Damp, Reverb, Direct, LfoOff;
     }
 
     // An OPL voice (section 4 of the document): @n:{ FB,ALG, 12 values an operator } with 2 or 4 operators.
@@ -153,7 +166,7 @@ public static class Opl4Mml
 
     // ---- what a row is compiled into -------------------------------------------------------------
     enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
-             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es, Ow }
+             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es, Ow, Ls, Lv, La, Rv }
 
     // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes).
     sealed class Table
@@ -241,6 +254,56 @@ public static class Opl4Mml
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
+
+        // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
+        const int RomWaveKey = 1000, RomToneKey = 2000;
+        public bool UsesRom;
+        public int RomWave(int n)
+        {
+            UsesRom = true;
+            if (!instruments.ContainsKey(RomWaveKey + n))
+            {
+                Instrument ins = new();
+                ins.Zones.Add(new Zone { Sample = new Sample { Rom = n, Rate = 44100, Loops = true }, Base = 69 });
+                instruments[RomWaveKey + n] = ins;
+            }
+            return RomWaveKey + n;
+        }
+
+        // ?GMn[,layer]: a General MIDI instrument of the YRW801 (128: its drum kit, a key a drum) as
+        // Linux's OPL4 driver plays it: the wave of the note's range, at the table's pitch, with
+        // its envelope, LFO and pan, at the level the driver gives it at full volume and velocity.
+        // An instrument that sounds two waves at once has the second as layer 2. -1: no such layer.
+        public int RomTone(int n, int layer)
+        {
+            UsesRom = true;
+            int key = RomToneKey + n * 16 + layer - 1;
+            if (instruments.ContainsKey(key)) return key;
+            int[] r = Opl4Gm.Regions[n]; int f = Opl4Gm.Fields; Instrument made = new();
+            // A note's layers are the regions of the table that hold it, in the table's order.
+            int last = -1;
+            for (int note = 0; note < 128; note++)
+            {
+                int at = -1;
+                for (int i = 0, seen = 0; i < r.Length; i += f)
+                    if (r[i + Opl4Gm.KeyMin] <= note && note <= r[i + Opl4Gm.KeyMax] && ++seen == layer) { at = i; break; }
+                if (at < 0) { last = -1; continue; }
+                if (at == last) { made.Zones[^1].High = note; continue; }
+                last = at;
+                int att = 127 - (127 - r[at + Opl4Gm.Attenuate]) * r[at + Opl4Gm.Factor] / 254 - 8;
+                made.Zones.Add(new Zone
+                {
+                    Sample = new Sample { Rom = r[at + Opl4Gm.Wave], Rate = 22050.0 * Math.Pow(2, (7680 + r[at + Opl4Gm.Pitch]) / 1536.0 - 8), Loops = true },
+                    Base = 60, Low = note, High = note,
+                    Scale = n == Opl4Gm.Drums ? 0 : r[at + Opl4Gm.Scaling],
+                    Tl = Math.Max(0, Math.Min(126, att)), Pan = r[at + Opl4Gm.Pan],
+                    Regs = new[] { (r[at + Opl4Gm.RegLfo] & ~7) | (n == Opl4Gm.Drums ? 0 : r[at + Opl4Gm.Vibrato] & 7), r[at + Opl4Gm.RegAd1], r[at + Opl4Gm.RegLd2], r[at + Opl4Gm.RegRc], r[at + Opl4Gm.RegAm] },
+                });
+            }
+            if (made.Zones.Count == 0) return -1;
+            instruments[key] = made;
+            return key;
+        }
 
         public void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
         public bool HasInstrument(int number) => instruments.ContainsKey(number);
@@ -621,13 +684,33 @@ public static class Opl4Mml
         {
             string name = text.Split(';')[0].Trim();
             if (name.Length == 0) throw new Refused(row, 1, "#opl3voice: the file name is missing.");
-            if (name.Contains(',') || name.EndsWith(".fui", StringComparison.OrdinalIgnoreCase))
-                throw new Refused(row, 1, "#opl3voice: Furnace instrument files (.fui) are not supported yet; give a text file of @n:{...} voices.");
+            int number = -1;
+            if (name.Contains(','))
+            {
+                // number, file.fui: one OPL instrument of Furnace as voice `number`.
+                string[] f = name.Split(',').Select(x => x.Trim()).ToArray();
+                if (f.Length != 2 || !int.TryParse(f[0], out number) || number < 0 || number > 255 || f[1].Length == 0)
+                    throw new Refused(row, 1, "#opl3voice takes a text file of @n:{...} voices, or: number (0 to 255), file.fui (a Furnace OPL instrument).");
+                name = f[1];
+                if (!name.EndsWith(".fui", StringComparison.OrdinalIgnoreCase)) throw new Refused(row, 1, "#opl3voice: with a number the file is a Furnace instrument (.fui); a text file of @n:{...} voices is given without one.");
+            }
+            else if (name.EndsWith(".fui", StringComparison.OrdinalIgnoreCase))
+                throw new Refused(row, 1, "#opl3voice: a Furnace instrument (.fui) is given with the voice's number: #opl3voice number, file.fui.");
             byte[] d;
             using (Stream s = Open?.Invoke(name))
             {
                 if (s == null) throw new Refused(row, 1, $"#opl3voice: the file '{name}' is not there.");
                 using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray();
+            }
+            if (number >= 0)
+            {
+                Opl4Fui.Voice fv = Opl4Fui.ReadVoice(d, out string error);
+                if (fv == null) throw new Refused(row, 1, $"#opl3voice: '{name}': {error}.");
+                if (patches.ContainsKey(number)) throw new Refused(row, 1, $"#opl3voice: @{number} is defined twice.");
+                patches[number] = new Patch { Number = number, Row = row, Ops = fv.Ops, Fb = fv.Fb, Alg = fv.Alg, Op = fv.Op, Carriers = (fv.Ops == 4 ? Carriers4 : Carriers2)[fv.Alg] };
+                if (fv.Ignored.Count > 0)
+                    Warn(row, 1, $"#opl3voice: '{name}': the instrument's {string.Join(", ", fv.Ignored.Distinct())} data (macros and the like) is not used.");
+                return;
             }
             string[] lines = Encoding.Latin1.GetString(d).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             int before = patches.Count;
@@ -800,11 +883,23 @@ public static class Opl4Mml
             if (f.Length < 4 || f.Length > 6) throw new Refused(row, 1, "#opl4wav takes: number, name, file, volume[, base note[, range]] [{commands}].");
             if (!int.TryParse(f[0], out int number) || number < 1 || number > 128) throw new Refused(row, 1, "#opl4wav: the number is 1 to 128.");
             if (f[2].Length == 0) throw new Refused(row, 1, "#opl4wav: the file name is missing.");
-            if (f[2].EndsWith(".fui", StringComparison.OrdinalIgnoreCase)) throw new Refused(row, 1, "#opl4wav: Furnace instrument files (.fui) are not supported yet; give a wav file.");
             if (!int.TryParse(f[3], out int volume) || volume < 0 || volume > 100) throw new Refused(row, 1, "#opl4wav: the volume is 0 to 100.");
+            int level = volume == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(volume / 100.0) / 0.375));
+            if (f[2].EndsWith(".fui", StringComparison.OrdinalIgnoreCase))
+            {
+                // A Furnace MultiPCM instrument: its samples, their ranges of notes, its envelope and LFO.
+                if (f.Length > 4 && (f[4].Length > 0 || (f.Length > 5 && f[5].Length > 0)))
+                    throw new Refused(row, 1, "#opl4wav: a Furnace instrument (.fui) brings its own base notes and ranges; the line takes number, name, file, volume [{commands}].");
+                if (instruments.ContainsKey(number)) throw new Refused(row, 1, $"#opl4wav {number}: a Furnace instrument (.fui) is the whole instrument; the number has another line.");
+                Instrument whole = instruments[number] = LoadFui(row, f[2], level);
+                fuiInstruments.Add(number);
+                if (blockText != null) Block(row, number, whole, blockText);
+                return;
+            }
+            if (fuiInstruments.Contains(number)) throw new Refused(row, 1, $"#opl4wav {number}: a Furnace instrument (.fui) is the whole instrument; the number has another line.");
             Sample sample = Load(row, f[2]);
             Zone zone = new() { Sample = sample, Row = row, Base = sample.Unity >= 0 ? sample.Unity : 60 };
-            zone.Tl = volume == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(volume / 100.0) / 0.375));
+            zone.Tl = level;
             if (f.Length > 4 && f[4].Length > 0)
             {
                 Match m = NoteName.Match(f[4]);
@@ -821,16 +916,70 @@ public static class Opl4Mml
             }
             if (!instruments.TryGetValue(number, out Instrument ins)) instruments[number] = ins = new Instrument();
             ins.Zones.Add(zone);
-            if (blockText != null)
+            if (blockText != null) Block(row, number, ins, blockText);
+        }
+
+        void Block(int row, int number, Instrument ins, string blockText)
+        {
+            if (ins.Block != null) throw new Refused(row, 1, $"#opl4wav {number}: the {{commands}} are written on one of its lines only (row {ins.BlockRow} has them).");
+            List<Ch> chars = new();
+            // (Columns are not the row's: the line was read as Shift-JIS up to the brace.)
+            foreach (char c in blockText) chars.Add(new Ch { C = c, Row = row, Col = 1 });
+            Track t = new();
+            new Parser(this, chars, t).Block();
+            ins.Block = t.Events; ins.BlockRow = row;
+        }
+
+        readonly HashSet<int> fuiInstruments = new();
+        readonly Dictionary<string, Instrument> fuiFiles = new(StringComparer.OrdinalIgnoreCase);
+
+        // A Furnace MultiPCM instrument (docs/OPL4_MML.TXT 3.4): each sample a RAM wave with the
+        // instrument's envelope and LFO in its header, the sample map as ranges of notes.
+        Instrument LoadFui(int row, string name, int level)
+        {
+            if (!fuiFiles.TryGetValue(name, out Instrument made))
             {
-                if (ins.Block != null) throw new Refused(row, 1, $"#opl4wav {number}: the {{commands}} are written on one of its lines only (row {ins.BlockRow} has them).");
-                List<Ch> chars = new();
-                // (Columns are not the row's: the line was read as Shift-JIS up to the brace.)
-                foreach (char c in blockText) chars.Add(new Ch { C = c, Row = row, Col = 1 });
-                Track t = new();
-                new Parser(this, chars, t).Block();
-                ins.Block = t.Events; ins.BlockRow = row;
+                byte[] d;
+                using (Stream s = Open?.Invoke(name))
+                {
+                    if (s == null) throw new Refused(row, 1, $"#opl4wav: the file '{name}' is not there.");
+                    using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray();
+                }
+                Opl4Fui.Wave w = Opl4Fui.ReadWave(d, out string error);
+                if (w == null) throw new Refused(row, 1, $"#opl4wav: '{name}': {error}.");
+                byte[] env = { (byte)(w.Lfo[0] << 3 | w.Lfo[1]), (byte)(w.Env[0] << 4 | w.Env[1]), (byte)(w.Env[2] << 4 | w.Env[3]), (byte)(w.Env[5] << 4 | w.Env[4]), (byte)w.Lfo[2] };
+                List<Sample> made2 = new();
+                for (int k = 0; k < w.Samples.Count; k++)
+                {
+                    Opl4Fui.WaveSample fs = w.Samples[k];
+                    bool loops = fs.LoopStart >= 0;
+                    // The OPL4 plays a loop forwards only.
+                    if (loops && fs.LoopMode != 0) throw new Refused(row, 1, $"#opl4wav: '{name}': sample {k + 1} loops backwards or back and forth; the OPL4 loops forwards only.");
+                    int n = loops ? fs.LoopEnd : fs.Pcm.Length, limit = loops ? 65535 : 65534;
+                    if (n == 0) throw new Refused(row, 1, $"#opl4wav: '{name}': sample {k + 1} has no sound data.");
+                    if (fs.Rate <= 0) throw new Refused(row, 1, $"#opl4wav: '{name}': sample {k + 1} has no rate.");
+                    if (n > limit) throw new Refused(row, 1, $"#opl4wav: '{name}': sample {k + 1} has {n} samples; a wave holds {limit} at most{(loops ? "" : " when it plays once")}.");
+                    if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, 1, $"#opl4wav: a song has {Opl4Converter.MaxRamWaves} wav files at most.");
+                    // One that plays once ends on a silent sample of its own; 12-bit samples are stored in pairs.
+                    // (A looping one of an odd length is stored in 16 bits, with the same values.)
+                    int bits = fs.Bits == 12 && loops && n % 2 != 0 ? 16 : fs.Bits;
+                    short[] pcm = new short[loops ? n : bits == 12 && n % 2 == 0 ? n + 2 : n + 1];
+                    Array.Copy(fs.Pcm, pcm, n);
+                    waves.Add(new Opl4Converter.RamWave { Pcm = pcm, Loop = loops ? fs.LoopStart : n, Bits = bits, Env = env });
+                    made2.Add(new Sample { Wave = waves.Count - 1, Rate = fs.Rate, Length = n, Loops = loops });
+                }
+                made = new Instrument { Damp = w.Damp, Reverb = w.Reverb, Direct = w.Direct, LfoOff = w.LfoOff };
+                // A sample's rate is that of o4c (Furnace's C-4); a range's shift moves the note played.
+                if (w.Map == null) made.Zones.Add(new Zone { Sample = made2[w.First], Row = row, Base = 60 });
+                else foreach (var (low, high, sample, shift) in w.Map) made.Zones.Add(new Zone { Sample = made2[sample], Row = row, Base = 60 - shift, Low = low, High = high });
+                if (w.Ignored.Count > 0)
+                    Warn(row, 1, $"#opl4wav: '{name}': the instrument's {string.Join(", ", w.Ignored.Distinct())} data (macros and the like) is not used.");
+                fuiFiles[name] = made;
             }
+            // (The same file under another number: the same waves, at that line's volume.)
+            Instrument ins = new() { Damp = made.Damp, Reverb = made.Reverb, Direct = made.Direct, LfoOff = made.LfoOff };
+            foreach (Zone z in made.Zones) ins.Zones.Add(new Zone { Sample = z.Sample, Row = row, Base = z.Base, Low = z.Low, High = z.High, Tl = level });
+            return ins;
         }
 
         void CheckZones(int number, Instrument ins)
@@ -917,9 +1066,10 @@ public static class Opl4Mml
         // from the registers, and an echo row applies those of its row some ticks later.
         struct Sound
         {
-            public bool On, Start, Key, Mute, Direct;
-            public int Wave, R38, R20, E1, E2, E3, Tl, Pan;
-            public override string ToString() => On ? $"{(Start ? 1 : 0)}{(Key ? 1 : 0)}{(Mute ? 1 : 0)}{(Direct ? 1 : 0)}.{Wave}.{R38}.{R20}.{E1}.{E2}.{E3}.{Tl}.{Pan}" : "-";
+            public bool On, Start, Key, Mute, Direct, Damp, Reset, LfoOff;
+            public int Wave, R38, R20, E1, E2, E3, Tl, Pan;     // Wave: the wave number, 0-511. E1 to E3, Lfo, Am: -1 leaves the register as the wave's header set it
+            public int Lfo, Am;
+            public override string ToString() => On ? $"{(Start ? 1 : 0)}{(Key ? 1 : 0)}{(Mute ? 1 : 0)}{(Direct ? 1 : 0)}{(Damp ? 1 : 0)}{(Reset ? 1 : 0)}{(LfoOff ? 1 : 0)}.{Wave}.{R38}.{R20}.{E1}.{E2}.{E3}.{Lfo}.{Am}.{Tl}.{Pan}" : "-";
         }
 
         // A table (?VE ?KE ?PE) as one note runs it.
@@ -969,6 +1119,7 @@ public static class Opl4Mml
             public bool Start, Key, Releasing, Silent = true, Mute;
             public int Age, Qf, BaseTl, PanBase;
             public int[] He;
+            public int Ls = Unset, Lv = Unset, La = Unset; public bool Rv, Damp, LfoOff;    // ?LS ?LV ?LA ?RV as the note took them
             public Env Ve, Ke, Pe;
             public int OnTick = -1, OffTick = -1, EndedTick = -1;
             public double Left = double.PositiveInfinity, RelLeft, RelTotal;      // samples of a wave that plays once; seconds of release
@@ -977,7 +1128,7 @@ public static class Opl4Mml
 
             public string State() =>
                 $"{(Zone == null ? -1 : Zone.GetHashCode())}.{Note}.{Cents}.{(Key ? 1 : 0)}{(Releasing ? 1 : 0)}{(Silent ? 1 : 0)}{(Mute ? 1 : 0)}.{Age}.{Qf}.{BaseTl}.{PanBase}."
-                + $"{(He == null ? "-" : string.Join('.', He))}.{Ve?.Key()}.{Ke?.Key()}.{Pe?.Key()}.{R38}.{R20}."
+                + $"{(He == null ? "-" : string.Join('.', He))}.{Ls}.{Lv}.{La}.{(Rv ? 1 : 0)}{(Damp ? 1 : 0)}{(LfoOff ? 1 : 0)}.{Ve?.Key()}.{Ke?.Key()}.{Pe?.Key()}.{R38}.{R20}."
                 + (Silent ? "" : $"{(double.IsInfinity(Left) ? -1 : Math.Round(Left))}.{(Key ? 0 : Math.Round(RelLeft * 1e6))}");
         }
 
@@ -988,9 +1139,11 @@ public static class Opl4Mml
             public bool Ended, Held, TieIn, TieOut;
             public Instrument Ins;
             public int V = 15, Tl = -1;                     // Tl >= 0: ?TL was written after v
-            public int Pan, Detune, Q, Ld; public bool Es = true;       // the row's own
+            public int Pan, Detune, Q, Ld = Unset; public bool Es = true;       // the row's own (Ld unset: as the instrument has it)
             public int[] He;                                 // the row's, to the next @
             public int Ve = Unset, Ke = Unset, Pe = Unset, Kt = Unset, KtStart, Qf = Unset;
+            public int Ls = Unset, Lv = Unset, La = Unset, Rv = Unset;      // ?LS ?LV ?LA ?RV: the row's, to the next @
+            public int InsLs = Unset, InsLv = Unset, InsLa = Unset, InsRv = Unset;
             // The instrument's {commands}: until a row command of the kind or the next @.
             public int InsPan = Unset, InsDetune = Unset, InsQ = Unset;
             public int[] InsHe;
@@ -1018,6 +1171,7 @@ public static class Opl4Mml
                     .Append(',').Append(He == null ? "-" : string.Join('.', He)).Append(',').Append(InsHe == null ? "-" : string.Join('.', InsHe))
                     .Append(',').Append(Ve).Append('.').Append(Ke).Append('.').Append(Pe).Append('.').Append(Kt).Append('.').Append(KtStart).Append('.').Append(Qf)
                     .Append(',').Append(InsVe).Append('.').Append(InsKe).Append('.').Append(InsPe).Append('.').Append(InsKt).Append('.').Append(InsKtStart).Append('.').Append(InsQf)
+                    .Append(',').Append(Ls).Append('.').Append(Lv).Append('.').Append(La).Append('.').Append(Rv).Append('.').Append(InsLs).Append('.').Append(InsLv).Append('.').Append(InsLa).Append('.').Append(InsRv)
                     .Append(',').Append(VolSlide?.Key(tick)).Append(',').Append(PanSlide?.Key(tick));
                 foreach (var (k, v) in Left.OrderBy(x => x.Key)) b.Append(';').Append(k).Append('=').Append(v);
                 if (T.Fm)
@@ -1435,6 +1589,12 @@ public static class Opl4Mml
             static int Detune(Voice v) => v.InsDetune != Unset ? v.InsDetune : v.Detune;
             static int SetPan(Voice v) => v.InsPan != Unset ? v.InsPan : v.Pan;
             static int RowPan(Voice v, int tick) => v.PanSlide != null ? v.PanSlide.At(tick) : SetPan(v);
+            // A ROM tone's own pan (the YRW801's table) is added to the row's.
+            static int NotePan(Voice v, Zone z, int tick)
+            {
+                int p = RowPan(v, tick);
+                return z.Pan == Unset || p == -8 ? p : Math.Max(-7, Math.Min(7, p + z.Pan));
+            }
             static int RowTl(Voice v, int tick) => v.VolSlide != null ? v.VolSlide.At(tick) : v.Tl >= 0 ? v.Tl : VolumeTl(v.V);
 
             int KtCents(Voice v, int note)
@@ -1466,7 +1626,8 @@ public static class Opl4Mml
             void KeyOff(Tone t, int tick, int since)
             {
                 t.Key = false; t.Releasing = false; t.OffTick = since;
-                t.RelLeft = t.RelTotal = ReleaseSeconds(t.Out.E3 >> 4, t.Out.E3 & 15, t.Oct, t.Fn);
+                // (A ROM wave's own release is not known here: taken as the fastest, like a damped key-off.)
+                t.RelLeft = t.RelTotal = t.Damp || t.Out.E3 < 0 ? ReleaseSeconds(15, 15, t.Oct, t.Fn) : ReleaseSeconds(t.Out.E3 >> 4, t.Out.E3 & 15, t.Oct, t.Fn);
             }
 
             // How long the chip takes from full level to silence at release rate rr (the envelope
@@ -1573,7 +1734,7 @@ public static class Opl4Mml
                                 t.Ke = Run(song.bendTables, v.Ke, v.InsKe);
                                 t.Pe = Run(song.panTables, v.Pe, v.InsPe);
                                 t.Qf = Math.Max(0, Or(v.Qf, v.InsQf));
-                                t.BaseTl = RowTl(v, tick); t.PanBase = RowPan(v, tick);
+                                t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick);
                                 t.Left = t.Zone.Sample.Loops ? double.PositiveInfinity : t.Zone.Sample.Length;
                                 v.Held = true; Notes++;
                             }
@@ -1582,9 +1743,12 @@ public static class Opl4Mml
                                 // After &: the pitch moves and the key stays as it is (the wave too).
                                 t = v.Cur ??= v.Tones[0];
                                 if (t.Zone == null) { t.Zone = ZoneFor(v.Ins, e.A); t.Silent = false; }
-                                if (v.Tones.Length == 1) { t.BaseTl = RowTl(v, tick); t.PanBase = RowPan(v, tick); }
+                                if (v.Tones.Length == 1) { t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick); }
                             }
                             t.Note = e.A; t.Cents = Detune(v) + KtCents(v, e.A); t.He = v.He ?? v.InsHe;
+                            t.Ls = Or(v.Ls, v.InsLs); t.Lv = Or(v.Lv, v.InsLv); t.La = Or(v.La, v.InsLa);
+                            int rv = Or(v.Rv, v.InsRv);
+                            t.Rv = rv != Unset ? rv != 0 : v.Ins.Reverb; t.Damp = v.Ins.Damp; t.LfoOff = v.Ins.LfoOff;
                             Pitch(t, count: true);
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
@@ -1593,7 +1757,7 @@ public static class Opl4Mml
                             wrapped = false;
                             if (v.T.Fm) { v.FmKey = v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return; }
                             if (v.Cur != null) Release(v, v.Cur, tick);
-                            if (v.Tones.Length == 1 && v.Tones[0].Zone != null) { v.Tones[0].BaseTl = RowTl(v, tick); v.Tones[0].PanBase = RowPan(v, tick); }
+                            if (v.Tones.Length == 1 && v.Tones[0].Zone != null) { v.Tones[0].BaseTl = RowTl(v, tick); v.Tones[0].PanBase = NotePan(v, v.Tones[0].Zone, tick); }
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
                         case K.V: v.V = e.A; v.Tl = -1; v.VolSlide = null; break;
@@ -1624,6 +1788,10 @@ public static class Opl4Mml
                         case K.Kt: v.Kt = e.A; v.KtStart = e.A2; break;
                         case K.Qf: v.Qf = e.A; break;        // Unset: ?QR
                         case K.Ld: v.Ld = e.A; break;
+                        case K.Ls: v.Ls = e.A; break;
+                        case K.Lv: v.Lv = e.A; break;
+                        case K.La: v.La = e.A; break;
+                        case K.Rv: v.Rv = e.A; break;
                         case K.Es: v.Es = e.A != 0; break;
                         case K.Ow:
                             if (v.Patch == null) throw new Refused(e.Row, e.Col, $"{v.T.Name}: ?OW follows the @ whose waveforms it changes.");
@@ -1635,7 +1803,9 @@ public static class Opl4Mml
                             // What the instrument before brought, and what the row set for it, end here (6.9 (12)).
                             v.Ins = song.instruments[e.A];
                             v.InsPan = v.InsDetune = v.InsQ = v.InsVe = v.InsKe = v.InsPe = v.InsKt = v.InsQf = Unset; v.InsHe = null;
+                            v.InsLs = v.InsLv = v.InsLa = v.InsRv = Unset;
                             v.He = null; v.Ve = v.Ke = v.Pe = v.Kt = v.Qf = Unset;
+                            v.Ls = v.Lv = v.La = v.Rv = Unset;
                             if (v.Ins.Block != null)
                                 foreach (Ev b in v.Ins.Block)
                                     switch (b.Kind)
@@ -1649,6 +1819,10 @@ public static class Opl4Mml
                                         case K.Pe: v.InsPe = b.A; break;
                                         case K.Kt: v.InsKt = b.A; v.InsKtStart = b.A2; break;
                                         case K.Qf: v.InsQf = b.A; break;
+                                        case K.Ls: v.InsLs = b.A; break;
+                                        case K.Lv: v.InsLv = b.A; break;
+                                        case K.La: v.InsLa = b.A; break;
+                                        case K.Rv: v.InsRv = b.A; break;
                                     }
                             break;
                     }
@@ -1662,7 +1836,7 @@ public static class Opl4Mml
             void Pitch(Tone t, bool count)
             {
                 Zone z = t.Zone;
-                double r = z.Sample.Rate * Math.Pow(2, (t.Note - z.Base + (t.Cents + (t.Ke?.Value ?? 0)) / 100.0) / 12) / 44100.0;
+                double r = z.Sample.Rate * Math.Pow(2, ((t.Note - z.Base) * z.Scale / 100.0 + (t.Cents + (t.Ke?.Value ?? 0)) / 100.0) / 12) / 44100.0;
                 int oct = 0;
                 while (r >= 2) { r /= 2; oct++; }
                 while (r < 1) { r *= 2; oct--; }
@@ -1672,7 +1846,8 @@ public static class Opl4Mml
                 if (oct > 7) { oct = 7; fn = 1023; if (count) High++; }
                 if (oct < -7) { oct = -7; fn = 0; if (count) Low++; }
                 t.Oct = oct; t.Fn = fn;
-                t.R38 = (oct & 15) << 4 | fn >> 7; t.R20 = (fn & 127) << 1 | 1;
+                // With the pitch: pseudo reverb (38h bit 3), and the wave number's bit 8 (20h bit 0).
+                t.R38 = (oct & 15) << 4 | (t.Rv ? 8 : 0) | fn >> 7; t.R20 = (fn & 127) << 1 | z.Sample.Number >> 8;
                 t.Rate = 22050.0 * Math.Pow(2, oct) * (1024 + fn) / 1024;
             }
 
@@ -1887,17 +2062,27 @@ public static class Opl4Mml
                     if (t.Ve != null && t.Key) t.Ve.Next();          // it stays where the key went off
                     if (!t.Silent && t.Ke != null) { int was = t.Ke.Value; t.Ke.Next(); if (t.Ke.Value != was) Pitch(t, count: false); }
                     if (!t.Silent) t.Pe?.Next();
-                    byte[] env = song.waves[t.Zone.Sample.Wave].Env;
+                    // The envelope and LFO a wave number brings: a RAM wave's header, a ROM tone's
+                    // table; of a ROM wave picked by its number (?WT) they are not known here.
+                    Sample sm = t.Zone.Sample;
+                    int[] regs = t.Zone.Regs;
+                    byte[] env = sm.Rom < 0 ? song.waves[sm.Wave].Env : null;
+                    int lfo = regs != null ? regs[0] : env != null ? env[0] : -1, am = regs != null ? regs[4] : env != null ? env[4] : -1;
+                    if (t.Ls != Unset || t.Lv != Unset) lfo = (t.Ls != Unset ? t.Ls : lfo < 0 ? 0 : lfo >> 3 & 7) << 3 | (t.Lv != Unset ? t.Lv : lfo < 0 ? 0 : lfo & 7);
+                    if (t.La != Unset) am = t.La;
                     Sound s = new()
                     {
-                        On = true, Start = t.Start, Key = t.Key, Wave = t.Zone.Sample.Wave, R38 = t.R38, R20 = t.R20,
-                        E1 = t.He != null ? t.He[0] << 4 | t.He[1] : env[1],
-                        E2 = t.He != null ? t.He[2] << 4 | t.He[3] : env[2],
-                        E3 = t.He != null ? t.He[4] << 4 | t.He[5] : env[3],
+                        On = true, Start = t.Start, Key = t.Key, Wave = sm.Number, R38 = t.R38, R20 = t.R20,
+                        E1 = t.He != null ? t.He[0] << 4 | t.He[1] : regs != null ? regs[1] : env != null ? env[1] : -1,
+                        E2 = t.He != null ? t.He[2] << 4 | t.He[3] : regs != null ? regs[2] : env != null ? env[2] : -1,
+                        E3 = t.He != null ? t.He[4] << 4 | t.He[5] : regs != null ? regs[3] : env != null ? env[3] : -1,
+                        Lfo = lfo, Am = am, Damp = t.Damp, LfoOff = t.LfoOff,
+                        // The LFO from its start at each note, where it is heard.
+                        Reset = t.Start && !t.LfoOff && ((lfo > 0 && (lfo & 7) != 0) || am > 0),
                         Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Ve != null ? VeTl[t.Ve.Value] : 0) + 8 * headroom)),
                         Pan = Math.Max(-8, Math.Min(7, t.Pe != null ? t.Pe.Value : t.PanBase)) & 15,
                         // What ?VE and a slide write clock by clock is not smoothed by the chip (6.9 (10)).
-                        Direct = t.Start || t.Ve != null || sliding || v.Ld == 1,
+                        Direct = t.Start || t.Ve != null || sliding || v.Ld == 1 || (v.Ld == Unset && v.Ins != null && v.Ins.Direct),
                     };
                     t.Out = s; t.Start = false;
                     Apply(t.Channel, s);
@@ -1945,28 +2130,38 @@ public static class Opl4Mml
                 }
                 if (s.Start)
                 {
-                    if (keyed) Write(0x68 + c, s.Pan);
+                    // (With the key-off the LFO is put back to its start, when the note asks for it.)
+                    if (keyed || s.Reset) Write(0x68 + c, (s.Reset ? 0x20 : 0) | s.Pan);
                     Write(0x38 + c, s.R38); Write(0x20 + c, s.R20);
-                    int number = Opl4Converter.FirstRamWave + s.Wave;
-                    if (channelWave[c] != number)
+                    if (channelWave[c] != s.Wave)
                     {
-                        // The chip reads the wave's header: its envelope registers now hold the header's values.
-                        Write(0x08 + c, number & 255, true);
-                        channelWave[c] = number;
-                        byte[] env = song.waves[s.Wave].Env;
-                        wave[0x80 + c] = env[0]; wave[0x98 + c] = env[1]; wave[0xB0 + c] = env[2]; wave[0xC8 + c] = env[3]; wave[0xE0 + c] = env[4];
+                        // The chip reads the wave's header: its envelope and LFO registers now hold the
+                        // header's values (a ROM wave's are not known here).
+                        Write(0x08 + c, s.Wave & 255, true);
+                        channelWave[c] = s.Wave;
+                        byte[] env = s.Wave >= Opl4Converter.FirstRamWave ? song.waves[s.Wave - Opl4Converter.FirstRamWave].Env : null;
+                        wave[0x80 + c] = env?[0] ?? -1; wave[0x98 + c] = env?[1] ?? -1; wave[0xB0 + c] = env?[2] ?? -1; wave[0xC8 + c] = env?[3] ?? -1; wave[0xE0 + c] = env?[4] ?? -1;
                     }
-                    Write(0x98 + c, s.E1); Write(0xB0 + c, s.E2); Write(0xC8 + c, s.E3);
+                    Envelope(c, s);
                     Write(0x50 + c, s.Tl << 1 | 1);
-                    Write(0x68 + c, 0x80 | s.Pan, true);
+                    Write(0x68 + c, 0x80 | (s.LfoOff ? 0x20 : 0) | s.Pan, true);
                     return;
                 }
-                if (!s.Key && keyed) Write(0x68 + c, s.Pan);
+                if (!s.Key && keyed) Write(0x68 + c, (s.Damp ? 0x40 : 0) | s.Pan);
                 Write(0x38 + c, s.R38); Write(0x20 + c, s.R20);
-                Write(0x98 + c, s.E1); Write(0xB0 + c, s.E2); Write(0xC8 + c, s.E3);
+                Envelope(c, s);
                 // A level that changes while a note sounds is moved to by the chip, unless it is to be at once.
                 if (wave[0x50 + c] < 0 || wave[0x50 + c] >> 1 != s.Tl) Write(0x50 + c, s.Tl << 1 | (s.Direct ? 1 : 0));
-                Write(0x68 + c, (s.Key ? 0x80 : 0) | s.Pan);
+                Write(0x68 + c, s.Key ? 0x80 | (s.LfoOff ? 0x20 : 0) | s.Pan : (s.Damp ? 0x40 : 0) | s.Pan);
+            }
+
+            void Envelope(int c, in Sound s)
+            {
+                if (s.Lfo >= 0) Write(0x80 + c, s.Lfo);
+                if (s.E1 >= 0) Write(0x98 + c, s.E1);
+                if (s.E2 >= 0) Write(0xB0 + c, s.E2);
+                if (s.E3 >= 0) Write(0xC8 + c, s.E3);
+                if (s.Am >= 0) Write(0xE0 + c, s.Am);
             }
         }
 
@@ -2387,7 +2582,7 @@ public static class Opl4Mml
             throw Bad(at, $"'{c}' is not a command.");
         }
 
-        static readonly string[] Later = { "LS", "LV", "LA", "RV", "WT", "GM" };
+        static readonly string[] Later = { };
 
         // ",n" after a command's first number: the clocks of a slide, and the like.
         bool Comma()
@@ -2408,7 +2603,7 @@ public static class Opl4Mml
             if (t.Fm)
             {
                 if (name != "OW")
-                    throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" || Later.Contains(name)
+                    throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" or "LS" or "LV" or "LA" or "RV" or "WT" or "GM"
                         ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW).");
                 // ?OWw1,w2[,w3,w4]: the operators' waveforms, until the next @.
                 List<int> w = new() { Need("?OW", 0, 7) };
@@ -2417,9 +2612,9 @@ public static class Opl4Mml
                 Add(K.Ow, at).He = w.ToArray();
                 return;
             }
-            if (block && name is not ("PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF"))
+            if (block && name is not ("PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "LS" or "LV" or "LA" or "RV"))
                 throw Bad(at, name == "TL" ? "#opl4wav: ?TL cannot be written in the {commands} (the volume argument is the instrument's level)."
-                    : $"#opl4wav: ?{name} cannot be written in the {{commands}} (they take p, q, D, ?PA, ?HE, ?VE, ?KE, ?PE, ?KT and ?QF).");
+                    : $"#opl4wav: ?{name} cannot be written in the {{commands}} (they take p, q, D, ?PA, ?HE, ?LS, ?LV, ?LA, ?RV, ?VE, ?KE, ?PE, ?KT and ?QF).");
             if (t.EchoOf != 0) throw Bad(at, "An echo row (?EC) holds nothing else.");
             switch (name)
             {
@@ -2464,6 +2659,21 @@ public static class Opl4Mml
                     if (!song.HasTable(name, n)) throw Bad(at, $"?{name}{n}: there is no ?{name}{n}={{...}}.");
                     Ev e = Add(kind, at, n);
                     if (name == "KT" && Comma()) e.A2 = Need("?KT's first note", 0, 103);
+                    return;
+                }
+                // The chip's LFO (speed, vibrato depth, tremolo depth) and pseudo reverb: to the next @.
+                case "LS": Add(K.Ls, at, Need("?LS", 0, 7)); return;
+                case "LV": Add(K.Lv, at, Need("?LV", 0, 7)); return;
+                case "LA": Add(K.La, at, Need("?LA", 0, 7)); return;
+                case "RV": Add(K.Rv, at, Need("?RV", 0, 1)); return;
+                // A wave of the ROM by its number, and a General MIDI instrument of the YRW801.
+                case "WT": Add(K.Inst, at, song.RomWave(Need("?WT", 0, 383))); return;
+                case "GM":
+                {
+                    int n = Need("?GM", 0, 128), layer = Comma() ? Need("?GM's layer", 1, 2) : 1;
+                    int key = song.RomTone(n, layer);
+                    if (key < 0) throw Bad(at, $"?GM{n},{layer}: the instrument has one layer only.");
+                    Add(K.Inst, at, key);
                     return;
                 }
                 case "QF": Add(K.Qf, at, Need("?QF", 1, 255)); return;

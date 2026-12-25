@@ -1,0 +1,2 @@
+; expect: ?WT is 0 to 383, not 384
+WAVA ?WT384 c

@@ -1,0 +1,66 @@
+// node mkfui.mjs <folder>: the Furnace instrument files the songs here use, written by the
+// page's own writers (opl4-wave.js, opl-voice.js: what its editors save), from formulas.
+import { writeFileSync } from 'node:fs';
+import { writeFui as writeWave, newInstrument } from '../../opl4-wave.js';
+import { writeFui as writeVoice, newVoice } from '../../opl-voice.js';
+const out = process.argv[2];
+const tone = (n, period, bits) => Int16Array.from({ length: n }, (_, i) => Math.round(12000 * Math.sin(2 * Math.PI * i / period)) & (bits === 8 ? ~255 : bits === 12 ? ~15 : ~0));
+const fall = (n, period) => Int16Array.from({ length: n }, (_, i) => Math.round(14000 * Math.exp(-4 * i / n) * Math.sin(2 * Math.PI * i / period)) & ~255);
+
+// A MultiPCM instrument as the wave editor saves it: three samples (16 bits looping, 12 bits
+// looping, 8 bits once), a map of three ranges (the top one played a fifth down), an envelope,
+// the LFO, pseudo reverb and damp.
+const lead = newInstrument('Lead');
+lead.samples = [
+  { name: 'low', rate: 16744, bits: 16, data: tone(512, 64, 16), loopStart: 448, loopEnd: 512 },     // 261.6 Hz at its rate: o4c
+  { name: 'high', rate: 33488, bits: 12, data: tone(480, 32, 12), loopStart: 448, loopEnd: 480 },    // 1046.5 Hz: o6c
+  { name: 'once', rate: 11025, bits: 8, data: fall(900, 25), loopStart: -1, loopEnd: -1 },
+];
+lead.map = [{ lo: 24, hi: 71, sample: 0, shift: 0 }, { lo: 72, hi: 95, sample: 1, shift: -24 }, { lo: 96, hi: 119, sample: 2, shift: -7 }];
+lead.env = { AR: 12, D1R: 4, DL: 3, D2R: 2, RR: 9, RC: 6 };
+lead.lfo = { LFO: 5, VIB: 3, AM: 2 };
+lead.reverb = true; lead.damp = true; lead.levelDirect = false;
+writeFileSync(out + '/lead.fui', writeWave(lead));
+
+// One without a map: its one sample for every note, Furnace's defaults (level changes at once).
+const bell = newInstrument('Bell');
+bell.samples = [{ name: 'bell', rate: 22050, bits: 8, data: fall(1200, 21), loopStart: -1, loopEnd: -1 }];
+writeFileSync(out + '/bell.fui', writeWave(bell));
+
+// The LFO held off (Furnace's "LFO Reset").
+const still = newInstrument('Still');
+still.samples = [lead.samples[0]]; still.lfo = { LFO: 6, VIB: 4, AM: 0 }; still.lfoReset = true;
+writeFileSync(out + '/still.fui', writeWave(still));
+
+// What the compiler refuses: a loop played backwards, an instrument without its samples.
+const back = newInstrument('Back');
+back.samples = [lead.samples[0]];
+const b = writeWave(back);
+b[b.length - 512 * 2 - 16 - 8 - 3] = 1;       // the SMP2 block's loop direction (the byte after the depth)
+writeFileSync(out + '/back.fui', b);
+const none = newInstrument('None');
+writeFileSync(out + '/none.fui', writeWave(none));
+
+// OPL instruments as the voice editor saves them: 2 operators, and 4 (Furnace keeps those as 1, 3, 2, 4).
+const op = (a) => Object.fromEntries(['AR', 'DR', 'RR', 'SL', 'TL', 'KSL', 'ML', 'AM', 'VIB', 'EGT', 'KSR', 'WS'].map((f, i) => [f, a[i]]));
+const bass = newVoice(2); bass.name = 'Bass'; bass.fb = 5; bass.alg = 0;
+bass.op = [op([15, 4, 6, 3, 30, 0, 1, 0, 0, 1, 0, 0]), op([15, 2, 6, 2, 0, 0, 1, 0, 0, 1, 0, 0])];
+writeFileSync(out + '/bass.fui', writeVoice(bass));
+const pad = newVoice(4); pad.name = 'Pad'; pad.fb = 3; pad.alg = 2;
+pad.op = [op([10, 3, 5, 2, 24, 1, 2, 0, 1, 1, 0, 1]), op([11, 2, 6, 3, 4, 0, 1, 1, 0, 1, 1, 0]), op([12, 4, 7, 4, 28, 2, 3, 0, 0, 0, 0, 2]), op([13, 5, 8, 5, 2, 0, 1, 0, 1, 1, 0, 3])];
+writeFileSync(out + '/pad.fui', writeVoice(pad));
+
+// Data the compiler does not use (a macro), Furnace's old format, and a 12-bit sample alone
+// (the pitch song's: 32 samples a cycle at 33,488 Hz, o6c, played two octaves down on o4c to o5b).
+const b2 = writeWave(bell), en = b2.findIndex((x, i) => x === 69 && b2[i + 1] === 78 && b2[i - 1] === 0 && i > 20 && b2[i + 2] === 83);
+const extra = new Uint8Array(b2.length + 6);
+extra.set(b2.subarray(0, en)); extra.set([77, 65, 2, 0, 0, 255], en); extra.set(b2.subarray(en), en + 6);
+// (the LS feature's pointers are counted from the file's start: the sample block moved by 6)
+const ls = extra.findIndex((x, i) => x === 76 && extra[i + 1] === 83 && extra[i + 2] === 8);
+extra[ls + 8] += 6;
+writeFileSync(out + '/macro.fui', extra);
+writeFileSync(out + '/old.fui', new TextEncoder().encode('-Furnace instr.-\0\0\0\0\0\0\0\0'));
+const high = newInstrument('High');
+high.samples = [lead.samples[1]];
+high.map = [{ lo: 0, hi: 71, sample: 0, shift: -24 }, { lo: 72, hi: 127, sample: 0, shift: -31 }];
+writeFileSync(out + '/high.fui', writeWave(high));

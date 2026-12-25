@@ -1,0 +1,3 @@
+; expect: 'macro.fui': the instrument's MA data (macros and the like) is not used
+#opl4wav 1, Bell, macro.fui, 100
+WAVA @1 c

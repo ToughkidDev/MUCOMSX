@@ -1,0 +1,3 @@
+; expect: a Furnace instrument (.fui) brings its own base notes and ranges
+#opl4wav 1, Lead, lead.fui, 100, o4c
+WAVA @1 c

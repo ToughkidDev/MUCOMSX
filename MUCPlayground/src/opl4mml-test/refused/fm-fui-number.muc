@@ -1,0 +1,3 @@
+; expect: a Furnace instrument (.fui) is given with the voice's number: #opl3voice number, file.fui
+#opl3voice bass.fui
+OP3A @1 c

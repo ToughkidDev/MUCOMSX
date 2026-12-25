@@ -1,0 +1,3 @@
+; expect: ?GM cannot be written in the {commands}
+#opl4wav 1, Tone, tone16.wav, 100 {?GM3}
+WAVA @1 c

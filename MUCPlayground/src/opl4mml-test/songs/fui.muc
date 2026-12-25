@@ -1,0 +1,11 @@
+#title fui
+#opl4wav 1, Lead, lead.fui, 100
+#opl4wav 2, Bell, bell.fui, 50 {?PA3}
+#opl4wav 3, Still, still.fui, 100
+#opl4wav 4, Lead2, lead.fui, 70 {?HE15,0,0,0,15,12}
+#opl3voice 1, bass.fui
+#opl3voice 2, pad.fui
+WAVA t200 @1 v15 o4 l8 c >c >c >c r <<< v12 c& v9 c r4
+WAVB @2 o4 l8 c d @3 c d v10 e& v14 e @4 o4 c o7 c
+OP3A @2 v13 o4 l4 c e
+OP3G @1 v13 o3 l4 c e

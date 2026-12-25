@@ -1,3 +1,0 @@
-; expect: Furnace instrument files (.fui) are not supported yet; give a text file
-#opl3voice 1, bass.fui
-OP3A @1 c

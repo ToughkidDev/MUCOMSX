@@ -1,0 +1,7 @@
+#title lfo
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Tone2, tone16.wav, 100 {?LS4 ?LV2 ?RV1}
+#opl4wav 3, Pluck, pluck8.wav, 100
+WAVA t200 @1 v15 o4 l8 c ?LS5 ?LV3 d ?LA2 e ?RV1 f @1 g
+WAVB @2 o4 l8 c d ?LV0 e ?RV0 f @2 g ?LS1 a
+WAVC @3 o4 l8 ?LV7 L c d

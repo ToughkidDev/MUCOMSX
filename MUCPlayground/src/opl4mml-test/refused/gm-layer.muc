@@ -1,0 +1,2 @@
+; expect: ?GM0,2: the instrument has one layer only
+WAVA ?GM0,2 c

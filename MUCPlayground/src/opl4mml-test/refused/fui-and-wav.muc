@@ -1,0 +1,4 @@
+; expect: a Furnace instrument (.fui) is the whole instrument; the number has another line
+#opl4wav 1, Lead, lead.fui, 100
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

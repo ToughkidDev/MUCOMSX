@@ -1,0 +1,3 @@
+; expect: ?LS is a command of the WAV rows
+#opl3voice fm.voice
+OP3A @1 ?LS3 c

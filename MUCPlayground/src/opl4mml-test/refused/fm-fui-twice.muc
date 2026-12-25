@@ -1,0 +1,4 @@
+; expect: #opl3voice: @1 is defined twice
+#opl3voice 1, bass.fui
+#opl3voice 1, pad.fui
+OP3A @1 c

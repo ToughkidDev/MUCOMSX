@@ -1,0 +1,3 @@
+; expect: it is in Furnace's old instrument format
+#opl4wav 1, Old, old.fui, 100
+WAVA @1 c
