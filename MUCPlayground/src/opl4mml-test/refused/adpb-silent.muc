@@ -1,0 +1,3 @@
+; expect: this v is silent or nearly so, as on the K part
+#pcm TEST.BIN
+ADPB @1 v250 o1 c

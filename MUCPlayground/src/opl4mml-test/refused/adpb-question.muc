@@ -1,0 +1,3 @@
+; expect: ? commands are those of the WAV rows: ADPB takes the commands of the K part
+#pcm TEST.BIN
+ADPB @1 v200 ?VE1 o1 c

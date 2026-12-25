@@ -1,0 +1,4 @@
+; expect: RHTM is one row: it takes no letters after its name
+#opl4wav 1, Tone, tone16.wav, 80
+WAVA @1 c
+RHTMA @1 c

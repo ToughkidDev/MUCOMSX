@@ -1,0 +1,5 @@
+#title adpcm
+#pcm TEST.BIN
+; ADPB: the K part's commands on a RAM wave (wave channel 23)
+ADPB t200 @1 v200 o1 l8 c e g > c < q4 a4 q0 @2 c & c c ^4 r4
+ADPB @1 D500 c4 D-500 c4 D0 p1 c p2 c p0 c p3 c )40 c (60 c V-20 v200 c V0 @4 v245 c4 @1 v250 c4 v1 c & e4 K2 c4 k-1 c4

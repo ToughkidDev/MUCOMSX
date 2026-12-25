@@ -1,0 +1,2 @@
+; expect: @ is 0 to 63, not 64
+RHTM @64 c

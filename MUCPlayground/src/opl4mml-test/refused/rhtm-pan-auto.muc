@@ -1,0 +1,2 @@
+; expect: p$4x to p$6x (automatic pan) are not supported yet
+RHTM @1 p$40 c

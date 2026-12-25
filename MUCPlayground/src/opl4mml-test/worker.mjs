@@ -1,7 +1,8 @@
 // node worker.mjs <folder with the wavs, songs and their .mub files> <song names...>   (check.py --worker runs it)
 // The shipping worker and WASM (MUCPlayground/engine): each song exported there must be the
 // MUB the desktop build gave, byte for byte, and the first one must play to its end. The OP3
-// song fm must play too, and its VGM must hold its FM writes.
+// song fm must play too, and its VGM must hold its FM writes; the VGM of kit must hold the
+// key-ons of its drums and its ADPCM.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 const [, , dir, ...names] = process.argv;
@@ -32,7 +33,7 @@ async function run(message, expect) {
 }
 await run({ type: 'boot', language: 'en' }, 'ready');
 await send({ type: 'audioPort', port });
-for (const f of readdirSync(dir).filter(f => /\.(wav|voice)$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
+for (const f of readdirSync(dir).filter(f => /\.(wav|voice|BIN)$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
 let same = 0;
 for (const name of names) {
   const text = readFileSync(`${dir}/${name}.muc`, 'latin1');
@@ -65,5 +66,28 @@ if (names.includes('fm')) {
   assert.equal(writes, want, 'the VGM of fm.muc does not hold the FM writes of fm.txt');
   fmNote = `; fm plays to its end (${(fm.frames / 44100).toFixed(1)} s) and its VGM holds its ${writes} FM writes`;
 }
-console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's; ${ending} plays to its end (${(played.frames / 44100).toFixed(1)} s)${fmNote}`);
+let kitNote = '';
+if (names.includes('kit')) {
+  // OP3, WAV, RHTM and ADPB together (a repeating song: it is exported, not played to an end).
+  const text = readFileSync(`${dir}/kit.muc`, 'latin1');
+  const vgm = Buffer.from((await run({ type: 'export', id: 3, kind: 'vgm', text }, 'exported')).data);
+  assert.equal(vgm.toString('latin1', 0, 4), 'Vgm ');
+  // The VGM holds the drums' key-ons (wave registers 79h to 7Eh, bit 7) and the ADPCM's (7Fh).
+  let drums = 0, adpcm = 0;
+  for (let i = 0x34 + vgm.readUInt32LE(0x34); i < vgm.length;) {
+    const c = vgm[i];
+    if (c === 0xd0) {
+      if (vgm[i + 1] === 2 && vgm[i + 3] & 0x80) { if (vgm[i + 2] >= 0x79 && vgm[i + 2] <= 0x7e) drums++; else if (vgm[i + 2] === 0x7f) adpcm++; }
+      i += 4;
+    }
+    else if (c === 0x61) i += 3;
+    else if (c === 0x62 || c === 0x63 || (c & 0xf0) === 0x70) i += 1;
+    else if (c === 0x67) i += 7 + vgm.readUInt32LE(i + 3);
+    else if (c === 0x66) break;
+    else assert.fail('the VGM has a command this check does not know: ' + c.toString(16));
+  }
+  assert.ok(drums > 0 && adpcm > 0, 'the VGM of kit.muc has no drum or ADPCM key-on');
+  kitNote = `; the VGM of kit holds ${drums} drum key-ons and ${adpcm} of the ADPCM`;
+}
+console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's; ${ending} plays to its end (${(played.frames / 44100).toFixed(1)} s)${fmNote}${kitNote}`);
 process.exit(0);

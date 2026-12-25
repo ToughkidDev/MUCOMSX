@@ -1,0 +1,10 @@
+#title kit
+#pcm TEST.BIN
+#opl3voice fm.voice
+#opl4wav 1, Tone, tone16.wav, 80
+; OP3, WAV, RHTM and ADPB together: the FM part comes down for the drums and the ADPCM
+OP3A t200 @1 v13 o4 L l8 c e g e c e g e
+WAVA @1 v12 o4 L l2 c e
+WAVQ @1 v9 o5 L l1 g
+RHTM v63,31,31,28,24,28,28 L l8 @1 c @8 c @2 c @8 c @1 c @8 c @2 c @20 c
+ADPB @1 v230 o1 L l4 c r @2 c r

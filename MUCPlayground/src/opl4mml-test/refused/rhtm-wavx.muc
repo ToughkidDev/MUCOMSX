@@ -1,0 +1,4 @@
+; expect: WAVX is one of the wave channels RHTM takes
+#opl4wav 1, Tone, tone16.wav, 80
+WAVX @1 c
+RHTM @1 c

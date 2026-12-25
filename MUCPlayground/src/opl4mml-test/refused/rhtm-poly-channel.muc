@@ -1,0 +1,4 @@
+; expect: WAVP takes 3 channels, and WAVR is one of the wave channels RHTM takes
+#opl4wav 1, Tone, tone16.wav, 80
+WAVP ?PY3 @1 c
+RHTM @1 c

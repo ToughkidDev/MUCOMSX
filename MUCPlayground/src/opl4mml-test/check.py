@@ -8,7 +8,7 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                OPL4TestPlayer/test/msps.py (a reader written from the format description), must be
                those of songs/*.txt. --write makes the .txt files from what the compiler gives:
                read them before keeping them.
-               pitch.muc and fmpitch.muc are also played, and the pitch of each of their notes
+               pitch.muc, fmpitch.muc and adpitch.muc are also played, and the pitch of each of their notes
                measured in the sound.
                Every MUB is played by the Z80 player in OPL4TestPlayer's simulator, when that is
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
@@ -19,7 +19,8 @@ refused/*.muc  must give a message that holds the text after "; expect:" on thei
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
                Node 22+): the MUBs must be the same, byte for byte.
 
-The wav files are made by mkwav.py from formulas, into a temporary folder with the songs.
+The wav files are made by mkwav.py and the ADPCM bank by mkbank.py, from formulas, into a
+temporary folder with the songs.
 """
 import math, os, re, shutil, struct, subprocess, sys, tempfile, wave
 
@@ -59,6 +60,12 @@ PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 44
     # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
     'fmpitch': [69, 48, 72, 45, 88, 69 + 12 * math.log2(1050 / 1040), 24, 107],
 }
+# ADPB plays its sample at 55,467 Hz x delta-N / 65,536, as the K part does: delta-N is MUCOM88's
+# table for c to b (with D added), halved for each octave above 1. Sample @3 has 32 samples a cycle.
+DELTA = [0x49BA, 0x4E1C, 0x52C1, 0x57AD, 0x5CE4, 0x626A, 0x6844, 0x6E77, 0x7509, 0x7BFE, 0x835E, 0x8B2D]
+def adpb(semitone, octave, d=0):
+    return 69 + 12 * math.log2(7987200 / 144 * ((DELTA[semitone] + 200 + d) >> (octave - 1)) / 65536 / 32 / 440)
+PITCH['adpitch'] = [adpb(0, 1), adpb(9, 1), adpb(0, 2), adpb(9, 2), adpb(0, 3), adpb(0, 1, 1000), adpb(4, 1), adpb(11, 1)]
 
 
 def pitches(path, notes):
@@ -77,6 +84,7 @@ def pitches(path, notes):
 
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, os.path.join(here, 'mkwav.py'), tmp], check=True)
+    subprocess.run([sys.executable, os.path.join(here, 'mkbank.py'), tmp], check=True)
     for f in os.listdir(os.path.join(here, 'songs')):
         if f.endswith('.voice'): shutil.copy(os.path.join(here, 'songs', f), tmp)
     sim = None
@@ -107,7 +115,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ok = ok and r['ok'] and r['viol'] == 0 and r['ldviol'] == 0
             said = re.search(r'heaviest tick about (\d+)% of a tick', out)
             if said and r['ticks']:
-                est, real = int(said.group(1)), max(100 * x[0] / x[2] for x in r['ticks'])
+                est, real = int(said.group(1)), max(100 * x[0] / x[1] for x in r['ticks'])     # of the tick's length
                 note += ', heaviest tick %d%% estimated, %.0f%% played' % (est, real)
                 ok = ok and abs(est - real) <= max(3, real * 0.15)
         print('ok  ' if ok else 'FAIL', name + note + ('' if got == want else ': the writes are not those of ' + name + '.txt'))

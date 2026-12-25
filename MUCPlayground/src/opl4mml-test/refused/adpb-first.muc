@@ -1,0 +1,3 @@
+; expect: ADPB plays a note before a sample is chosen
+#pcm TEST.BIN
+ADPB v200 o1 c

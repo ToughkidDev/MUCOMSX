@@ -1,0 +1,2 @@
+; expect: v takes one number (the drums @ chose) or seven
+RHTM v60,31,31 @1 c

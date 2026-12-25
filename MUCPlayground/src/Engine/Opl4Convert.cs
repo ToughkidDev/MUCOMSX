@@ -51,13 +51,13 @@ public sealed class Opl4Converter
     // would need (both against one FM channel). The OPL4 cannot raise a wave channel, so the FM
     // part is mixed down instead (register F8h, 3 dB steps, at most the chip's own default of
     // -9 dB) and the PSG's volumes follow; samples are stored normalized.
-    const double WaveShortfall = 11.45;
+    public const double WaveShortfall = 11.45;
     const int MaxHeadroom = 3;
     // The ROM drum tones (wave number, pitch registers 38h and 20h, envelope registers 98h, B0h,
     // C8h as the YRW801's tone table has them) and how much louder than total level 0 each would
     // have to be to match the OPNA's rhythm sound at full level (by the first 100 ms of a hit, less
     // 3 dB because the ROM's drums ring two to three times as long).
-    static readonly int[][] Drum =
+    public static readonly int[][] Drum =
     {
         new[] { 0x11, 0xF6, 0x5E, 0xF0, 0x00, 0x06 },   // bass drum
         new[] { 0xD1, 0xF5, 0xEA, 0xF0, 0x05, 0x05 },   // snare drum
@@ -66,7 +66,7 @@ public sealed class Opl4Converter
         new[] { 0xC7, 0x02, 0x62, 0xF6, 0x17, 0x07 },   // tom
         new[] { 0xD2, 0xF6, 0x98, 0xF0, 0x00, 0x06 },   // rim shot
     };
-    static readonly double[] DrumShortfall = { 3.1, -1.5, 9.8, 18.8, 13.3, 3.5 };
+    public static readonly double[] DrumShortfall = { 3.1, -1.5, 9.8, 18.8, 13.3, 3.5 };
 
     sealed class Op { public int dt, ml, tl = 127, ks, ar, am, dr, sr, sl, rr; }
     sealed class Ch
@@ -529,14 +529,26 @@ public sealed class Opl4Converter
         if (waveOf.TryGetValue(key, out int have)) return have;
         int from = (int)(startAddr >> 4), to = (int)(stopAddr >> 4);
         if (to <= from || Waves.Count >= MaxRamWaves) { if (to > from) DroppedSamples++; waveOf[key] = -1; return -1; }
+        RamWave made = AdpcmWave(ram, from, to, repeat, 0x3FFFF);
+        if (made.Rate != 1) LongSamples++;
+        Waves.Add(made);
+        waveOf[key] = Waves.Count - 1;
+        return Waves.Count - 1;
+    }
+
+    // The YM2608's ADPCM between two byte addresses of ram as a RAM wave (also for the ADPB row
+    // of an OPL4 MML song, Opl4Mml.cs).
+    public static RamWave AdpcmWave(byte[] ram, int from, int to, bool repeat, int mask)
+    {
         int n = (to - from) * 2, tail = repeat ? 0 : 4;
         double[] s = new double[n];
         int x = 0, step = 127;
         double steps = 0;
         for (int i = 0; i < n; i++)
         {
-            int at = (from + (i >> 1)) & 0x3FFFF;
-            int nib = (i & 1) == 0 ? ram[at] >> 4 : ram[at] & 15;
+            int at = (from + (i >> 1)) & mask;
+            int data = at < ram.Length ? ram[at] : 0;
+            int nib = (i & 1) == 0 ? data >> 4 : data & 15;
             steps += (double)step * step;
             x = Math.Max(-32768, Math.Min(32767, x + AdStep[nib] * step / 8));
             step = Math.Max(127, Math.Min(24576, step * AdScale[nib] / 64));
@@ -550,16 +562,14 @@ public sealed class Opl4Converter
         // A longer sample is made into fewer samples that play faster, so it is all there.
         double rate = 1;
         int fit = MaxWaveSamples - 1 - tail;
-        if (n > fit) { rate = (double)fit / n; s = Resample(s, fit, repeat); n = fit; noise *= rate; LongSamples++; }
+        if (n > fit) { rate = (double)fit / n; s = Resample(s, fit, repeat); n = fit; noise *= rate; }
         short[] pcm = new short[(n + tail + 1) & ~1];
         double peak = 1;
         for (int i = 0; i < n; i++) peak = Math.Max(peak, Math.Abs(s[i]));
         // Stored as loud as it goes (at most 24 dB up); the channel's level takes the gain back.
         double g = Math.Min(32000.0 / peak, 15.85);
         for (int i = 0; i < n; i++) pcm[i] = (short)Math.Max(-32768, Math.Min(32767, Math.Round(s[i] * g)));
-        Waves.Add(new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)), Noise = noise * g * g, Rate = rate });
-        waveOf[key] = Waves.Count - 1;
-        return Waves.Count - 1;
+        return new RamWave { Pcm = pcm, Loop = repeat ? 0 : pcm.Length - 1, Gain = (int)Math.Round(2000 * Math.Log10(g)), Noise = noise * g * g, Rate = rate };
     }
 
     // The most samples a RAM wave has (even, for the 12-bit pairs).

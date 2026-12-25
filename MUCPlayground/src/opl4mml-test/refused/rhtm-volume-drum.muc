@@ -1,0 +1,2 @@
+; expect: v (a drum's level) is 0 to 31, not 40
+RHTM v60,31,31,40,31,31,31 @1 c

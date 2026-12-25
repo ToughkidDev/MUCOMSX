@@ -355,7 +355,7 @@ public static class Opl4Mub
 
     // #opl4bits 8, 12 or auto (the default): how the RAM waves are stored. (OPL4_WAVE_BITS, when
     // set, overrides it: for comparing.)
-    static int WaveBits(byte[] tags)
+    internal static int WaveBits(byte[] tags)
     {
         string forced = Environment.GetEnvironmentVariable("OPL4_WAVE_BITS");
         string text = forced != null ? "#opl4bits " + forced : Encoding.ASCII.GetString(tags);

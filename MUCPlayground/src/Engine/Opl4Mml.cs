@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 3: songs written on the OP3 and WAV rows.
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 4: songs written on the OP3, WAV, RHTM and ADPB rows.
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
 //               1:0+1:3, 1:1+1:4, 1:2+1:5), OP3G-OP3L of 2 (0:6-0:8, 1:6-1:8)
@@ -12,6 +12,10 @@ namespace MucPlayground;
 //   WAVA-WAVX   the OPL4's 24 wave channels, one row each (WAVA is channel 0)
 //   #opl4wav    number, name, file, volume[, base note[, range]] [{commands}]: a wav file as
 //               instrument `number` (several lines of one number: a wav for each range of notes)
+//   RHTM        the G part's commands on the YRW801's drum tones: wave channels 17 to 22, one
+//               drum each (a song with RHTM has WAVA to WAVQ; channel 23 is kept for ADPB)
+//   ADPB        the K part's commands on wave channel 23: the samples of the #pcm bank as RAM
+//               waves (a song with ADPB has WAVA to WAVW)
 //
 // The rows are compiled here, not by mucomDotNET's compiler: their notes become register writes
 // tick by tick, and those go into a stream MUB (msPs, Opl4Stream.cs) with the wavs as its sample
@@ -40,6 +44,12 @@ namespace MucPlayground;
 //   ?ECrow,clocks,level                the row is the echo of another; ?ES0 ?ES1 on that row
 //   ?LD0 ?LD1                          a level changed while a note sounds: smoothed, or at once
 //
+// RHTM and ADPB write what the #opl4 converter (Opl4Convert.cs) makes of the driver's writes for
+// the G and K parts: @ v ( ) p (and vm, pm, the single v of mucomDotNET) on RHTM, a rest or q
+// stopping the drums @ chose; @ v ( ) V p D q & on ADPB, its notes the K part's delta-N. The FM
+// part is mixed down by 3 dB steps until the loudest bass drum, snare, rim shot or ADPCM note is
+// as loud against it as on a YM2608 (9 dB at most), and the WAV rows come down with it.
+//
 // What the rest of the document describes (other rows, YM2608 voices on OP3 rows, ?LS ?LV ?LA ?RV
 // ?WT ?GM, M, { }, H, R, S, E, y, J, pages, ROM tones, .fui files) is refused with a message that
 // names it.
@@ -57,6 +67,8 @@ public static class Opl4Mml
     static readonly Regex AnyRow = new(@"^[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[0-9]*[ \t]", RegexOptions.CultureInvariant);
     static readonly Regex WavRow = new(@"^([ \t]*WAV)([A-X]+)([0-9]*)[ \t]", RegexOptions.CultureInvariant);
     static readonly Regex Op3Row = new(@"^([ \t]*OP3)([A-L]+)([0-9]*)[ \t]", RegexOptions.CultureInvariant);
+    static readonly Regex OneRow = new(@"^([ \t]*(?:RHTM|ADPB))()([0-9]*)[ \t]", RegexOptions.CultureInvariant);
+    static readonly Regex PcmTag = new(@"^#pcm(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex VoiceHead = new(@"^[ \t]*@[ \t]*([0-9]+)[ \t]*:[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
@@ -121,6 +133,8 @@ public static class Opl4Mml
     // The YM2608's F-numbers of c to b (MUCOM88's table): an OP3 row plays the pitches its FM rows play.
     static readonly int[] OpnFnum = { 0x26A, 0x28F, 0x2B6, 0x2DF, 0x30B, 0x339, 0x36A, 0x39E, 0x3D5, 0x410, 0x44E, 0x48F };
     const double OpnRate = 7987200 / 144.0, OplRate = 33868800 / 684.0;
+    // The K part's delta-N of c to b in its octave 1 (MUCOM88's table); an octave up halves it.
+    static readonly int[] PcmDelta = { 0x49BA + 200, 0x4E1C + 200, 0x52C1 + 200, 0x57AD + 200, 0x5CE4 + 200, 0x626A + 200, 0x6844 + 200, 0x6E77 + 200, 0x7509 + 200, 0x7BFE + 200, 0x835E + 200, 0x8B2D + 200 };
 
     // ---- what a row is compiled into -------------------------------------------------------------
     enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
@@ -144,6 +158,9 @@ public static class Opl4Mml
     {
         public int Channel, Row; public string Name = "";
         public bool Fm;                         // an OP3 row: Channel is 0-11 (OP3A-OP3L)
+        public bool Rhythm, Adpcm;              // RHTM (wave channels 17-22), ADPB (wave channel 23)
+        public bool Plain => !Fm && !Rhythm && !Adpcm;      // a WAV row
+        public string Kind => Fm ? "OP3" : Rhythm ? "RHTM" : Adpcm ? "ADPB" : "WAV";
         public List<Ev> Events = new();
         public int LoopAt = -1;                 // the event L stands before
         public int Poly = 1;                    // ?PYn: the channels it takes
@@ -182,11 +199,14 @@ public static class Opl4Mml
         readonly List<Track> tracks = new();
         readonly Dictionary<int, Patch> patches = new();
         public bool HasFm => tracks.Any(t => t.Fm);
+        // ADPB: the #pcm bank (MUCOM88's: 32 entries of 32 bytes, then the ADPCM), its samples as RAM waves.
+        byte[] bank; readonly Dictionary<int, int> bankWave = new();
+        int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
 
-        void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
+        public void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
         public bool HasInstrument(int number) => instruments.ContainsKey(number);
         public Patch PatchOf(int number) => patches.TryGetValue(number, out Patch p) ? p : null;
 
@@ -197,6 +217,7 @@ public static class Opl4Mml
             string[] lines = Encoding.Latin1.GetString(source).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             Dictionary<string, List<Ch>> rows = new(); Dictionary<string, int> firstRow = new();
             List<(int row, string text)> tags = new(), voiceFiles = new();
+            (int row, string text) pcm = (-1, null);
             Dictionary<int, Patch> own = new();
             for (int i = 0; i < lines.Length; i++)
             {
@@ -227,6 +248,7 @@ public static class Opl4Mml
                         macros[number] = body;
                         continue;
                     }
+                    if (PcmTag.IsMatch(line)) pcm = (row, MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(4))).Split(';')[0].Trim());
                     Match tag = OwnTag.Match(line);
                     if (tag.Success)
                         (tag.Groups[1].Value.ToLowerInvariant() == "opl3voice" ? voiceFiles : tags)
@@ -258,40 +280,74 @@ public static class Opl4Mml
                 if (voiceEnd >= 0) { i = voiceEnd; continue; }
                 Match m = WavRow.Match(line);
                 if (!m.Success) m = Op3Row.Match(line);
+                if (!m.Success) m = OneRow.Match(line);
                 if (m.Success)
                 {
                     string kind = m.Groups[1].Value.TrimStart();
                     if (m.Groups[3].Length > 0)
                         throw new Refused(row, m.Groups[1].Length + m.Groups[2].Length + 1, $"Pages (a digit after the row name) are not supported on {kind} rows yet.");
                     string text = Uncommented(line);
-                    foreach (char letter in m.Groups[2].Value)
+                    foreach (string name in m.Groups[2].Length == 0 ? new[] { kind } : m.Groups[2].Value.Select(letter => kind + letter))
                     {
-                        string name = kind + letter;
                         if (!rows.TryGetValue(name, out List<Ch> list)) { rows[name] = list = new List<Ch>(); firstRow[name] = row; }
                         for (int c = m.Length; c < text.Length; c++) list.Add(new Ch { C = text[c], Row = row, Col = c + 1 });
                         list.Add(new Ch { C = ' ', Row = row, Col = text.Length + 1 });
                     }
                     continue;
                 }
-                if (AnyRow.IsMatch(line))
-                    throw new Refused(row, 1, $"{line.TrimStart().Substring(0, 4)} rows are not supported yet: this version compiles the OP3 and WAV rows.");
+                if (Regex.IsMatch(line, @"^[ \t]*(RHTM|ADPB)[A-Za-z]"))
+                    throw new Refused(row, 1, $"{line.TrimStart().Substring(0, 4)} is one row: it takes no letters after its name.");
                 string trimmed = line.TrimStart(' ', '\t');
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') continue;
-                throw new Refused(row, 1, "A song with OP3 or WAV rows cannot have rows of other chips yet: this version compiles songs written on OP3 and WAV rows only.");
+throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have rows of other chips yet: this version compiles songs written on those rows only.");
             }
             foreach (var (row, text) in voiceFiles) ReadVoiceFile(row, text);
             foreach (var (number, p) in own) patches[number] = p;       // the song's own voices come before the file's
             foreach (var (row, text) in tags) ReadInstrument(row, text);
             foreach (var (number, ins) in instruments) CheckZones(number, ins);
-            foreach (string name in rows.Keys.Order(StringComparer.Ordinal))
+            if (rows.ContainsKey("ADPB")) ReadBank(pcm.row, pcm.text, firstRow["ADPB"]);
+            // In a tick the OP3 rows write first, then the WAV rows, RHTM and ADPB (the wave part's writes together).
+            foreach (string name in rows.Keys.OrderBy(n => n.StartsWith("OP3") ? 0 : n.StartsWith("WAV") ? 1 : n == "RHTM" ? 2 : 3).ThenBy(n => n, StringComparer.Ordinal))
             {
-                bool fm = name.StartsWith("OP3");
-                Track t = new() { Channel = name[3] - 'A', Name = name, Row = firstRow[name], Fm = fm };
+                bool fm = name.StartsWith("OP3"), rhythm = name == "RHTM", adpcm = name == "ADPB";
+                Track t = new() { Channel = rhythm ? Opl4Converter.RhythmChannel : adpcm ? Opl4Converter.AdpcmChannel : name[3] - 'A', Name = name, Row = firstRow[name], Fm = fm, Rhythm = rhythm, Adpcm = adpcm };
                 new Parser(this, Expand(rows[name], 0), t).Row();
                 tracks.Add(t);
             }
-            if (tracks.Count == 0) throw new Refused(1, 1, "The song has no OP3 or WAV rows.");
+            if (tracks.Count == 0) throw new Refused(1, 1, "The song has no OP3, WAV, RHTM or ADPB rows.");
             Channels();
+        }
+
+        // ---- ADPB: the #pcm bank ---------------------------------------------------------------
+        void ReadBank(int row, string name, int adpbRow)
+        {
+            if (name == null) throw new Refused(adpbRow, 1, "ADPB plays the samples of the #pcm bank, as the K part does: the song has no #pcm tag.");
+            if (name.Length == 0) name = "MUCOMPCM.BIN";
+            using (Stream s = Open?.Invoke(name))
+            {
+                if (s == null) throw new Refused(row, 1, $"#pcm: the file '{name}' is not there.");
+                using MemoryStream m = new(); s.CopyTo(m); bank = m.ToArray();
+            }
+            if (bank.Length < 0x400 || (bank.Length > 4 && Encoding.ASCII.GetString(bank, 0, 3) == "mda") || (bank.Length > 4 && Encoding.ASCII.GetString(bank, 0, 3) == "mdb"))
+                throw new Refused(row, 1, $"#pcm: '{name}' is not a MUCOM88 ADPCM bank (32 entries of 32 bytes, then the samples).");
+        }
+
+        // The wave of sample n of the bank, made when a row first chooses it; -1: the bank has no such
+        // sample. n counts the entries that hold a sample (a name), as the K part's driver does.
+        public int BankWave(int n, int row, int col)
+        {
+            if (bankWave.TryGetValue(n, out int have)) return have;
+            int at = -1;
+            for (int i = 0, k = 0; i < 32 && at < 0; i++)
+                if (bank[i * 32] != 0 && ++k == n) at = i * 32;
+            if (at < 0) return -1;
+            // Start and length as the K part's driver reads them: the address registers count 4 bytes.
+            int start = bank[at + 28] | bank[at + 29] << 8, length = bank[at + 30] | bank[at + 31] << 8;
+            int from = 0x400 + start * 4, to = 0x400 + (start + (length >> 2) + 1) * 4;
+            if (from >= bank.Length) return -1;
+            if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, col, $"A song has {Opl4Converter.MaxRamWaves} RAM waves at most (wav files and ADPCM samples together).");
+            waves.Add(Opl4Converter.AdpcmWave(bank, from, Math.Min(to, bank.Length), false, int.MaxValue));
+            return bankWave[n] = waves.Count - 1;
         }
 
         // ---- OPL voices: @n:{ ... } in the song, or in the file of #opl3voice ------------------
@@ -396,11 +452,17 @@ public static class Opl4Mml
                 t.Poly = at.Poly;
             }
             string[] owner = new string[24 + 8];
-            foreach (Track t in tracks.Where(t => !t.Fm))
+            // RHTM takes wave channels 17-22 for its drums and keeps 23 for ADPB; ADPB takes 23.
+            bool rhythm = tracks.Any(t => t.Rhythm), adpcm = tracks.Any(t => t.Adpcm);
+            foreach (Track t in tracks.Where(t => t.Plain))
                 for (int i = 0; i < t.Poly; i++)
                 {
                     int c = t.Channel + i;
                     if (c >= 24) throw new Refused(t.Row, -1, $"{t.Name} takes {t.Poly} channels, which goes past WAVX.");
+                    if ((rhythm && c >= Opl4Converter.RhythmChannel) || (adpcm && c == Opl4Converter.AdpcmChannel))
+                        throw new Refused(t.Row, -1, rhythm
+                            ? $"{t.Name}{(i > 0 ? $" takes {t.Poly} channels, and WAV{(char)('A' + c)}" : "")} is one of the wave channels RHTM takes (WAVR to WAVW its drums, WAVX kept for ADPB): a song with RHTM has WAVA to WAVQ."
+                            : $"{t.Name}{(i > 0 ? $" takes {t.Poly} channels, and WAVX" : "")} is the wave channel ADPB plays on: a song with ADPB has WAVA to WAVW.");
                     if (owner[c] != null)
                         throw new Refused(t.Row, -1, i == 0
                             ? $"{t.Name} is one of the {tracks.First(x => x.Name == owner[c]).Poly} channels {owner[c]} takes: that row is left empty."
@@ -744,6 +806,9 @@ public static class Opl4Mml
             // An OP3 row: the voice @ chose, the one its channel holds (loaded when a note starts), ?OW.
             public Patch Patch, Loaded; public int[] Ow, LoadedOw;
             public int FmNote = -1, FmF, FmBlock; public bool FmKey, FmStart;
+            // RHTM: the drums @ chose, v's levels, p's pans. ADPB: the wave @ chose, the note it plays.
+            public int RMask, RTotal = 63, RDump; public int[] RLevel = new int[6], RPan = { 3, 3, 3, 3, 3, 3 }; public bool RHit;
+            public int ASample = -1, ADelta, ACode = -1; public bool AKey, AStart;
 
             public string Key(int tick)
             {
@@ -761,6 +826,8 @@ public static class Opl4Mml
                     b.Append('/').Append(Patch?.Number ?? -1).Append('.').Append(Loaded?.Number ?? -1)
                         .Append('.').Append(Ow == null ? "-" : string.Join('.', Ow)).Append('.').Append(LoadedOw == null ? "-" : string.Join('.', LoadedOw))
                         .Append('.').Append(FmNote).Append('.').Append(FmF).Append('.').Append(FmBlock).Append(FmKey ? 'k' : '-');
+                if (T.Rhythm) b.Append('/').Append(RMask).Append('.').Append(RTotal).Append('.').Append(string.Join('.', RLevel)).Append('.').Append(string.Join('.', RPan));
+                if (T.Adpcm) b.Append('/').Append(ASample).Append('.').Append(ADelta).Append('.').Append(ACode).Append(AKey ? 'k' : '-');
                 if (Tones != null)
                 {
                     b.Append('/').Append(Cur == null ? -1 : Array.IndexOf(Tones, Cur));
@@ -790,17 +857,29 @@ public static class Opl4Mml
         // The song is played twice: once to learn where each row repeats, then for the stream.
         public void Run()
         {
-            Pass first = new(this);
+            Pass first = new(this, 0);
             first.Play(-1, 0, out _, out _);
+            if (tracks.Any(t => t.Rhythm || t.Adpcm))
+            {
+                // As the #opl4 converter: the FM part comes down by 3 dB steps (9 dB at most) until the
+                // loudest drum hit or ADPCM note is as loud against it as on a YM2608; the WAV rows
+                // come down with it, so what the song set between OP3 and WAV rows stays.
+                need = first.Need;
+                headroom = Math.Max(0, Math.Min(3, (int)Math.Ceiling(need / 3 - 0.01)));
+                if (headroom > 0) { first = new(this, headroom); first.Play(-1, 0, out _, out _); }
+                remarks.Add($"FM mix {(headroom == 0 ? "0" : "-" + 3 * headroom)} dB for RHTM and ADPB" + (need > 3 * headroom + 0.05 ? $" (the loudest is {need - 3 * headroom:0.0} dB short of the YM2608's balance)" : ""));
+            }
             Pass used = first;
             if (first.Loop < 0) ticks = first.Ticks;
             else
             {
-                used = new(this);
+                used = new(this, headroom);
                 ticks = used.Play(first.Loop, first.Period, out loopTick, out restore);
                 if (!used.Settled)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
             }
+            if (used.Stops > 0)
+                Warn(tracks.First(t => t.Rhythm).Row, -1, $"RHTM: {used.Stops} time(s) a ) or ( after vm1 went past a drum's level 0 or 31: the level stops there (on the G part the driver's level wraps around).");
             notes = used.Notes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
             foreach (Voice v in used.Voices)
             {
@@ -817,7 +896,9 @@ public static class Opl4Mml
             readonly int[] wave = new int[256];             // the wave part's registers, -1: not written
             readonly int[] channelWave = new int[24];
             readonly int[] fm = new int[512];               // the FM part's registers (bank << 8 | register), -1: not written
-            readonly bool hasFm;
+            readonly bool hasFm; readonly int headroom;
+            public double Need = -99;                       // of the loudest RHTM hit or ADPB note: dB over total level 0
+            public int Stops;                               // ) ( after vm1 that went past a drum's 0 or 31
             List<int> o;
             public List<Opl4Converter.Tick> Ticks = new();
             public List<Voice> Voices;
@@ -827,7 +908,7 @@ public static class Opl4Mml
             int timerB = DefaultTimerB; bool tempoSet;
             double period;                                   // of this tick, seconds
 
-            public Pass(Song s) { song = s; hasFm = s.HasFm; Array.Fill(wave, -1); Array.Fill(channelWave, -1); Array.Fill(fm, -1); }
+            public Pass(Song s, int headroom) { song = s; this.headroom = headroom; hasFm = s.HasFm; Array.Fill(wave, -1); Array.Fill(channelWave, -1); Array.Fill(fm, -1); }
 
             void Fm(int bank, int reg, int val)
             {
@@ -850,7 +931,8 @@ public static class Opl4Mml
                 foreach (Track t in song.tracks)
                 {
                     Voice v = of[t];
-                    if (t.Fm) { v.Pan = 3; continue; }
+                    if (t.Fm || t.Rhythm) { v.Pan = 3; continue; }
+                    if (t.Adpcm) { v.Pan = 3; v.V = 0; continue; }      // the K part starts at v0
                     if (t.Source != null)
                     {
                         v.Source = of[t.Source]; v.Delay = t.Delay; v.Atten = t.Atten; v.Ended = true;
@@ -931,7 +1013,7 @@ public static class Opl4Mml
                     {
                         // The wave part on (NEW2), waves 384-511 read from the RAM's headers, both mixes at 0 dB.
                         o.Add(Opl4Converter.PortFm1 << 16 | 0x05 << 8 | 0x03);
-                        Write(0x02, 0x10); Write(0xF8, 0x00); Write(0xF9, 0x00);
+                        Write(0x02, 0x10); Write(0xF8, headroom << 3 | headroom); Write(0xF9, 0x00);
                         if (hasFm)
                         {
                             // The FM part as the #opl4 converter sets it up: no rhythm mode, every channel
@@ -955,6 +1037,8 @@ public static class Opl4Mml
                     foreach (Voice v in voices)
                     {
                         if (v.T.Fm) AdvanceFm(v, tick);
+                        else if (v.T.Rhythm) AdvanceRhythm(v);
+                        else if (v.T.Adpcm) AdvanceAdpcm(v);
                         else if (v.Source == null) Advance(v, tick);
                         else Echo(v, tick);
                     }
@@ -998,6 +1082,8 @@ public static class Opl4Mml
                 if (v.Counter > 0) v.Counter--;
                 if (v.Counter == 0) Fetch(v, tick);
                 else if (v.T.Fm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) v.FmKey = v.Held = false; }
+                else if (v.T.Rhythm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) { v.RDump |= v.RMask; v.Held = false; } }
+                else if (v.T.Adpcm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) v.AKey = v.Held = false; }
                 else if (v.Held && !v.TieOut && v.Cur.Qf <= 0 && v.Counter <= Q(v)) Release(v, v.Cur, tick);
             }
 
@@ -1085,7 +1171,9 @@ public static class Opl4Mml
                         {
                             // The row is over (or its repeat holds no note or rest).
                             if (v.T.Fm) v.FmKey = v.Held = false;
-                            else if (v.Cur != null) Release(v, v.Cur, tick);
+                            else if (v.T.Adpcm) v.AKey = v.Held = false;
+                            else if (v.T.Rhythm) { v.RDump |= v.RMask; v.Held = false; }      // the driver's key-off at a part's end
+                            else if (v.T.Plain && v.Cur != null) Release(v, v.Cur, tick);
                             v.Ended = true; v.EndTick = tick; return;
                         }
                         if (v.Wraps++ == 0) v.LoopLength = tick - v.FirstLoop;
@@ -1093,6 +1181,12 @@ public static class Opl4Mml
                     }
                     if (v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
                     Ev e = v.T.Events[v.Pc++];
+                    if ((v.T.Rhythm || v.T.Adpcm) && e.Kind is K.Note or K.Rest or K.V or K.VRel or K.Pan or K.Inst)
+                    {
+                        if (!Other(v, e)) continue;
+                        wrapped = false;
+                        return;
+                    }
                     switch (e.Kind)
                     {
                         case K.LoopStart: break;
@@ -1239,6 +1333,129 @@ public static class Opl4Mml
                 t.Rate = 22050.0 * Math.Pow(2, oct) * (1024 + fn) / 1024;
             }
 
+            // A command of the RHTM or ADPB row, as MUCOM88's driver has those of its G and K parts.
+            // True: it took time (a note or a rest).
+            bool Other(Voice v, Ev e)
+            {
+                if (v.T.Rhythm)
+                    switch (e.Kind)
+                    {
+                        case K.Note:
+                            // After &: the drums do not strike again, whatever the note (the G part's driver).
+                            if (!v.TieIn) { v.RHit = true; Notes++; }
+                            v.Held = true; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
+                            return true;
+                        // A rest stops the drums @ chose (the YM2608's dump), as q does before a note's end.
+                        case K.Rest: v.RDump |= v.RMask; v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
+                        case K.Inst: v.RMask = e.A; break;
+                        case K.V:
+                            if (e.He != null) { v.RTotal = e.He[0]; for (int i = 0; i < 6; i++) v.RLevel[i] = e.He[i + 1]; }
+                            else for (int i = 0; i < 6; i++) if ((v.RMask >> i & 1) != 0) v.RLevel[i] = e.A;
+                            break;
+                        case K.VRel:
+                            if (!e.Tie) v.RTotal = (v.RTotal + e.A) & 255;
+                            else
+                                for (int i = 0; i < 6; i++)
+                                    if ((v.RMask >> i & 1) != 0)
+                                    {
+                                        int to = v.RLevel[i] + e.A;
+                                        if (to < 0 || to > 31) Stops++;
+                                        v.RLevel[i] = Math.Max(0, Math.Min(31, to));
+                                    }
+                            break;
+                        case K.Pan: v.RPan[e.A & 15] = e.A >> 4; break;
+                    }
+                else
+                    switch (e.Kind)
+                    {
+                        case K.Note:
+                        {
+                            if (v.ASample < 0) throw new Refused(e.Row, e.Col, "ADPB plays a note before a sample is chosen (@n of the #pcm bank).");
+                            // After &: the same note plays on; another note starts the sample again (the K part's driver).
+                            if (!v.TieIn || e.A != v.ACode) { v.AStart = v.AKey = v.Held = true; Notes++; }
+                            v.ACode = e.A;
+                            int at = e.A - 24;
+                            v.ADelta = Math.Max(256, Math.Min(65535, (PcmDelta[at % 12] + v.Detune) >> (at / 12)));
+                            v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
+                            return true;
+                        }
+                        case K.Rest: v.AKey = v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
+                        case K.Inst: v.ASample = e.A; break;
+                        case K.V: v.V = e.A; break;
+                        case K.VRel: v.V = (v.V + e.A) & 255; break;
+                        case K.Pan: v.Pan = e.A; break;
+                    }
+                return false;
+            }
+
+            static int WavePan(int p) => p switch { 3 => 0, 2 => 9, 1 => 7, _ => 8 };     // both, left, right, off
+
+            // ---- RHTM: the YRW801's drum tones on wave channels 17-22, as the #opl4 converter plays the G part ----
+            // A hit: the key off if it is on, the tone (the first time), the level, the key on. v and
+            // p move a drum that is sounding at once, as the YM2608's registers do.
+            void AdvanceRhythm(Voice v)
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    int c = Opl4Converter.RhythmChannel + i, held = wave[0x68 + c];
+                    bool keyed = held >= 0 && (held & 0x80) != 0, hit = v.RHit && (v.RMask >> i & 1) != 0;
+                    if (!hit && !keyed) continue;
+                    // 0.75 dB a step of the total and the drum's level, from the level at which the ROM
+                    // tone is as loud as the YM2608's drum against its FM (DrumShortfall).
+                    double need = Opl4Converter.DrumShortfall[i] - ((63 - (v.RTotal & 63)) + (31 - v.RLevel[i])) * 0.75;
+                    int tl = Math.Max(0, Math.Min(127, (int)Math.Round((-need + 3 * headroom) / 0.375)));
+                    int pan = WavePan(v.RPan[i]);
+                    if (!hit) { Write(0x50 + c, tl << 1 | 1); Write(0x68 + c, ((v.RDump >> i & 1) != 0 ? 0 : 0x80) | pan); continue; }
+                    // The cymbal, hi-hat and tom tones are far quieter than the YM2608's: they do not decide the mix.
+                    if (i is 0 or 1 or 5) Need = Math.Max(Need, need);
+                    int[] d = Opl4Converter.Drum[i];
+                    if (keyed) Write(0x68 + c, held & 0x7F);
+                    int number = (d[2] & 1) << 8 | d[0];
+                    if (channelWave[c] != number)
+                    {
+                        // The tone's wave number (the chip reads its header), then what the tone table gives the drum.
+                        Write(0x20 + c, d[2]); Write(0x08 + c, d[0], true); Write(0x38 + c, d[1]);
+                        Write(0x80 + c, 0, true); Write(0x98 + c, d[3], true); Write(0xB0 + c, d[4], true); Write(0xC8 + c, d[5], true); Write(0xE0 + c, 0, true);
+                        channelWave[c] = number;
+                    }
+                    Write(0x50 + c, tl << 1 | 1);
+                    Write(0x68 + c, 0x80 | pan, true);
+                }
+                v.RHit = false; v.RDump = 0;
+            }
+
+            // ---- ADPB: a sample of the #pcm bank on wave channel 23, as the #opl4 converter plays the K part ----
+            void AdvanceAdpcm(Voice v)
+            {
+                int c = Opl4Converter.AdpcmChannel, held = wave[0x68 + c];
+                bool keyed = held >= 0 && (held & 0x80) != 0;
+                if (v.AStart)
+                {
+                    Opl4Converter.RamWave w = song.waves[v.ASample];
+                    // v as the K part's driver writes it (250 and over is 0); the level is that of the
+                    // YM2608's ADPCM against its FM, less what the wave was stored louder by.
+                    int level = v.V >= 250 ? 0 : v.V;
+                    double need = level == 0 ? -99 : Opl4Converter.WaveShortfall - w.Gain / 100.0 + 20 * Math.Log10(level / 255.0);
+                    Need = Math.Max(Need, need);
+                    int tl = Math.Max(0, Math.Min(127, (int)Math.Round((-need + 3 * headroom) / 0.375)));
+                    if (keyed) Write(0x68 + c, held & 0x7F);
+                    // 55,467 Hz x delta-N / 65,536 (times the wave's own rate when it was made shorter).
+                    double r = OpnRate * v.ADelta / 65536 / 44100.0 * w.Rate; int oct = 0;
+                    while (r >= 2) { r /= 2; oct++; }
+                    while (r < 1) { r *= 2; oct--; }
+                    int fn = (int)Math.Round((r - 1) * 1024);
+                    if (fn == 1024) { fn = 0; oct++; }
+                    Write(0x38 + c, ((oct + 1) & 15) << 4 | fn >> 7); Write(0x20 + c, (fn & 127) << 1 | 1);
+                    int number = Opl4Converter.FirstRamWave + v.ASample;
+                    if (channelWave[c] != number) { Write(0x08 + c, number & 255, true); channelWave[c] = number; }
+                    Write(0x50 + c, tl << 1 | 1);
+                    Write(0x68 + c, 0x80 | (level == 0 ? 8 : WavePan(v.Pan)), true);
+                }
+                // The key off: silent at once, as the YM2608's ADPCM stops.
+                else if (!v.AKey && keyed) { Write(0x50 + c, 0xFF); Write(0x68 + c, 0x08); }
+                v.AStart = false;
+            }
+
             // ---- an OP3 row's channel, tick by tick ----
             // A note that starts: the key off if it is on, the voice if the channel holds another, the
             // pitch, the key on. v and p are written when they change, also while a note sounds.
@@ -1334,7 +1551,7 @@ public static class Opl4Mml
                         E1 = t.He != null ? t.He[0] << 4 | t.He[1] : env[1],
                         E2 = t.He != null ? t.He[2] << 4 | t.He[3] : env[2],
                         E3 = t.He != null ? t.He[4] << 4 | t.He[5] : env[3],
-                        Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Ve != null ? VeTl[t.Ve.Value] : 0))),
+                        Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Ve != null ? VeTl[t.Ve.Value] : 0) + 8 * headroom)),
                         Pan = Math.Max(-8, Math.Min(7, t.Pe != null ? t.Pe.Value : t.PanBase)) & 15,
                         // What ?VE and a slide write clock by clock is not smoothed by the chip (6.9 (10)).
                         Direct = t.Start || t.Ve != null || sliding || v.Ld == 1,
@@ -1413,14 +1630,18 @@ public static class Opl4Mml
         // ---- the stream MUB ---------------------------------------------------------------------
         public void Write(byte[] source)
         {
-            byte[] samples = Opl4Mub.SampleBlock(waves, 0, out int eight);
+            // The wav files are stored as they are given (8 or 16 bits); the ADPCM samples as #opl4bits
+            // says (8, 12, or without the tag 8 where the sample loses nothing by it).
+            byte[] tagText = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source);
+            byte[] samples = Opl4Mub.SampleBlock(waves, Opl4Mub.WaveBits(tagText), out int eight);
             if (samples.Length > 0x200000)
-                throw new Refused(-1, -1, $"The wav files take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM; a song has 2,048 KB.");
+                throw new Refused(-1, -1, $"The waves take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM; a song has 2,048 KB.");
             byte[] file = Opl4Mub.Assemble(new Opl4Mub.Parts
             {
                 Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore,
-                Tags = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source), Samples = samples,
+                Tags = tagText, Samples = samples, Headroom = headroom,
                 Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0), WaveCount = waves.Count,
+                Flags = tracks.Any(t => t.Rhythm) ? 4 : 0,
             }, out Opl4Mub.Stats st, out string error);
             if (file == null) throw new Refused(-1, -1, error ?? "The stream could not be written.");
             Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers, out int itsFm);
@@ -1433,7 +1654,7 @@ public static class Opl4Mml
             Result.Mub = file;
             Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length}); "
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
-                + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm)}, " : "")}WAV rows {tracks.Count(t => !t.Fm)}, notes {notes}, RAM waves {waves.Count}"
+                + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm)}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
                 + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
                 + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
@@ -1481,6 +1702,7 @@ public static class Opl4Mml
         readonly Song song; readonly List<Ch> s; readonly Track t; int i;
         int octave = 6, length = 24, clock = 128, shift, shift2, offset;    // as MUCOM88's compiler starts a part
         int lastNote = -1, commands; bool polySet;
+        int mask; bool relMode, panMode;        // RHTM: the drums @ chose; vm1, pm1 (mucomDotNET)
         readonly Stack<int> loops = new();
         readonly Dictionary<int, List<int>> breaks = new();
 
@@ -1583,6 +1805,7 @@ public static class Opl4Mml
                 while (i < s.Count && (s[i].C == '+' || s[i].C == '#' || s[i].C == '-')) semi += s[i++].C == '-' ? -1 : 1;
                 int note = 12 * (octave + 1) + semi + shift + shift2;
                 if (note < 0 || note > 127) throw Bad(at, "The note is outside what a row can play (with K and k).");
+                if (t.Adpcm && (note < 24 || note >= 24 + 96)) throw Bad(at, "The note is outside what ADPB can play (o1c to o8b, with K and k).");
                 Ev e = Add(K.Note, at, note); e.A2 = Length(at);
                 lastNote = note;
                 return true;
@@ -1628,8 +1851,97 @@ public static class Opl4Mml
                     return true;
                 }
                 case 'q': i++; Add(K.Q, at, Need("q", 0, 255)); return true;
+                case 'v' when t.Rhythm:
+                {
+                    i++;
+                    if (i < s.Count && s[i].C == 'm') { i++; relMode = Need("vm", 0, 1) != 0; return true; }
+                    // Seven numbers: the total and the six drums. One (mucomDotNET): the drums @ chose.
+                    int[] all = new int[7];
+                    all[0] = Need("v", 0, 63);
+                    if (!Comma())
+                    {
+                        if (all[0] > 31) throw Bad(at, $"v with one number is the level of the drums @ chose, 0 to 31, not {all[0]} (v total,BD,SD,TOP,HH,TOM,RIM sets them all).");
+                        Add(K.V, at, offset < 0 ? 31 : Math.Min(31, all[0] + offset));
+                        return true;
+                    }
+                    for (int k = 1; k < 7; k++)
+                    {
+                        if (k > 1 && !Comma()) throw Bad(at, "v takes one number (the drums @ chose) or seven: total,BD,SD,TOP,HH,TOM,RIM.");
+                        all[k] = Need("v (a drum's level)", 0, 31);
+                    }
+                    // V on the G part, as mucomDotNET compiles it: it is added to the total, which stops
+                    // at 63; a negative V makes the total 63 (its offset is kept as a byte).
+                    all[0] = offset < 0 ? 63 : Math.Min(63, all[0] + offset);
+                    Add(K.V, at).He = all;
+                    return true;
+                }
+                // The K part's v: 0 to 255, written to the YM2608 with 4 (and V) added.
+                case 'v' when t.Adpcm:
+                {
+                    i++;
+                    int n = (Need("v", 0, 255) + offset + 4) & 255;
+                    if (n >= 250 || n < 4) song.Warn(s[at].Row, s[at].Col, $"{t.Name}: this v is silent or nearly so, as on the K part (4 and V are added to it, and of what comes of that 250 to 255 is 0 and 256 on starts again from 0): v245 is the loudest.");
+                    Add(K.V, at, n);
+                    return true;
+                }
                 case 'v': i++; Add(K.V, at, Math.Max(0, Math.Min(15, Need("v", 0, 15) + offset))); return true;
+                case 'V' when t.Rhythm || t.Adpcm: i++; offset = Need("V", -128, 127, true); return true;
                 case 'V': i++; offset = Need("V", -15, 15, true); return true;
+                case ')' or '(' when t.Rhythm || t.Adpcm:
+                {
+                    i++;
+                    int n = Digit(i) ? Need(c.ToString(), 0, t.Rhythm ? 63 : 255) : 1;
+                    // RHTM: the total; after vm1 (mucomDotNET) the drums @ chose.
+                    Add(K.VRel, at, c == ')' ? n : -n).Tie = t.Rhythm && relMode;
+                    return true;
+                }
+                case 'p' when t.Rhythm:
+                {
+                    i++;
+                    if (i < s.Count && s[i].C == 'm') { i++; panMode = Need("pm", 0, 1) != 0; return true; }
+                    int n = Need("p", 0, 255);
+                    if (panMode)
+                    {
+                        // pm1 (mucomDotNET): p1 to p3 for the drums @ chose.
+                        if (n < 1 || n > 6) throw Bad(at, $"p (after pm1) is 1 to 3, not {n}.");
+                        if (n > 3) throw Bad(at, "p4 to p6 (automatic pan) are not supported yet.");
+                        for (int k = 0; k < 6; k++) if ((mask >> k & 1) != 0) Add(K.Pan, at, n << 4 | k);
+                        return true;
+                    }
+                    // MUCOM88's: p$PD, P 1 right, 2 left, 3 both; D 0 BD, 1 SD, 2 TOP, 3 HH, 4 TOM, 5 RIM.
+                    if ((n >> 4) is >= 4 and <= 6) throw Bad(at, "p$4x to p$6x (automatic pan) are not supported yet.");
+                    if ((n >> 4) < 1 || (n >> 4) > 3 || (n & 15) > 5)
+                        throw Bad(at, $"p on RHTM is p$PD: P 1 (right), 2 (left) or 3 (both), D the drum, 0 (BD) to 5 (RIM); not ${n:X} (after pm1, p1 to p3 pans the drums @ chose).");
+                    Add(K.Pan, at, n);
+                    return true;
+                }
+                case 'p' when t.Adpcm:
+                {
+                    i++;
+                    int n = Need("p", 0, 6);
+                    if (n > 3) throw Bad(at, "p4 to p6 (automatic pan) are not supported yet.");
+                    Add(K.Pan, at, n);
+                    return true;
+                }
+                case '@' when t.Rhythm:
+                    i++;
+                    mask = Need("@", 0, 63);
+                    Add(K.Inst, at, mask);
+                    return true;
+                case '@' when t.Adpcm:
+                {
+                    i++;
+                    int n = Need("@", 1, 32);
+                    int w = song.BankWave(n, s[at].Row, s[at].Col);
+                    if (w < 0) throw Bad(at, $"@{n}: the #pcm bank has no sample {n}.");
+                    Add(K.Inst, at, w);
+                    return true;
+                }
+                // The K part's D: added to its delta-N (19,074 to 35,829 from c to b in octave 1).
+                case 'D' when t.Adpcm: i++; Add(K.D, at, Need("D", -32768, 32767, true)); return true;
+                case 'D' when t.Rhythm: throw Bad(at, "D is not a command of the RHTM row.");
+                case '?' when t.Rhythm || t.Adpcm:
+                    throw Bad(at, $"? commands are those of the WAV rows: {t.Name} takes the commands of the {(t.Rhythm ? "G" : "K")} part.");
                 case ')': case '(':
                 {
                     i++;
@@ -1705,7 +2017,14 @@ public static class Opl4Mml
             };
             if (t.Fm && later == null) later = c switch { 'H' => "H (the hardware LFO)", 'S' => "S", 'R' => "R (reverb)", _ => null };
             if (t.Fm && c == 'E') later = null;
-            if (later != null) throw Bad(at, $"{later} is not supported on {(t.Fm ? "OP3" : "WAV")} rows yet.");
+            if (t.Rhythm || t.Adpcm)
+            {
+                // What the G and K parts take besides: not looked into for these rows yet.
+                later ??= c switch { 'H' => "H", 'S' => "S", 'R' => "R", 'P' => "P", 'w' => "w", _ => null };
+                if (later != null) throw Bad(at, $"{later} is not supported on the {t.Name} row yet.");
+                throw Bad(at, $"'{c}' is not a command.");
+            }
+            if (later != null) throw Bad(at, $"{later} is not supported on {t.Kind} rows yet.");
             if (c is 'H' or 'S' or 'R' or 'P' or 'w' or 'E') throw Bad(at, $"{c} is not a command of the {(t.Fm ? "OP3" : "WAV")} rows.");
             throw Bad(at, $"'{c}' is not a command.");
         }

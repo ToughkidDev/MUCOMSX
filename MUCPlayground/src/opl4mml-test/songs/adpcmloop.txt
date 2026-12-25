@@ -1,0 +1,52 @@
+ticks 505, repeats from 337, tempo 0:120/2
+waves 2, sample block 9972 bytes
+    0: f05=03 w02=10 wF8=1B wF9=00 w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+   12: w7F=00 w7F=80
+   24: w7F=00 w4F=F6 w37=BB w1F=81 w67=11 w7F=80
+   36: w67=FF w7F=08
+   48: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+   60: w7F=00 w7F=80
+   72: w7F=00 w7F=80
+   84: w7F=00 w4F=F6 w37=BB w1F=81 w67=11 w7F=80
+   96: w67=FF w7F=08
+  108: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  120: w7F=00 w4F=F1 w37=CF w1F=81 w67=11 w7F=80
+  162: w67=FF w7F=08
+  168: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  174: w67=FF w7F=08
+  180: w67=19 w7F=80
+  186: w67=FF w7F=08
+  192: w4F=F6 w37=BB w1F=81 w67=11 w7F=80
+  204: w67=FF w7F=08
+  216: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  222: w67=FF w7F=08
+  228: w67=19 w7F=80
+  234: w67=FF w7F=08
+  240: w67=19 w7F=80
+  246: w67=FF w7F=08
+  252: w4F=F6 w37=BB w1F=81 w67=11 w7F=80
+  264: w67=FF w7F=08
+  276: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  282: w67=FF w7F=08
+  288: w4F=F1 w37=CF w1F=81 w67=11 w7F=80
+  330: w67=FF w7F=08
+  336: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  342: w67=FF w7F=08
+  348: w67=19 w7F=80
+  354: w67=FF w7F=08
+  360: w4F=F6 w37=BB w1F=81 w67=13 w7F=80
+  372: w67=FF w7F=08
+  384: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  390: w67=FF w7F=08
+  396: w67=19 w7F=80
+  402: w67=FF w7F=08
+  408: w67=19 w7F=80
+  414: w67=FF w7F=08
+  420: w4F=F6 w37=BB w1F=81 w67=13 w7F=80
+  432: w67=FF w7F=08
+  444: w4F=F3 w37=B7 w1F=80 w67=19 w7F=80
+  450: w67=FF w7F=08
+  456: w4F=F1 w37=CF w1F=81 w67=13 w7F=80
+  498: w67=FF w7F=08
+  504: w4F=F3 w37=B7 w1F=80 w67=1B w7F=80
+  505: w67=19

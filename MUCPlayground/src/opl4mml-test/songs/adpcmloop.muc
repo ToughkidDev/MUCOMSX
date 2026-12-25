@@ -1,0 +1,5 @@
+#title adpcmloop
+#pcm TEST.BIN
+#opl4bits 12
+; ADPB repeating, with #opl4bits 12; a rest that follows a tied note
+ADPB C96 t180 v180 L @2 o1 l8 [c c @1 e & r @2 c]2 @1 o2 q6 a2 (3

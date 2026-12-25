@@ -1,0 +1,5 @@
+; expect: WAVW takes 2 channels, and WAVX is the wave channel ADPB plays on
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 80
+WAVW ?PY2 @1 c
+ADPB @1 v200 o1 c

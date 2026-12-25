@@ -1,0 +1,3 @@
+; expect: is not a MUCOM88 ADPCM bank
+#pcm SHORT.BIN
+ADPB @1 v200 o1 c

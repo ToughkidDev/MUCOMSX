@@ -1,0 +1,2 @@
+; expect: p on RHTM is p$PD
+RHTM @1 p3 c

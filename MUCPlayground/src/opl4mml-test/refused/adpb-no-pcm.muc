@@ -1,0 +1,2 @@
+; expect: ADPB plays the samples of the #pcm bank, as the K part does: the song has no #pcm tag
+ADPB @1 v200 o1 c

@@ -1,0 +1,3 @@
+; expect: The note is outside what ADPB can play (o1c to o8b, with K and k)
+#pcm TEST.BIN
+ADPB @1 v200 K-3 o1 c

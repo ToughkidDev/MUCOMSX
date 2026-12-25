@@ -1,0 +1,2 @@
+; expect: ? commands are those of the WAV rows: RHTM takes the commands of the G part
+RHTM @1 ?TL10 c

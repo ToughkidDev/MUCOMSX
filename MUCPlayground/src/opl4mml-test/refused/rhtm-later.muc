@@ -1,0 +1,2 @@
+; expect: M (the software LFO) is not supported on the RHTM row yet
+RHTM @1 M1,2,3,4 c

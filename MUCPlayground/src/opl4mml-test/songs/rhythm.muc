@@ -1,0 +1,6 @@
+#title rhythm
+; RHTM: the G part's commands on the ROM's drum tones (wave channels 17 to 22)
+RHTM t200 l8 v63,31,31,31,31,31,31 @1 c @2 c @4 c @8 c @16 c @32 c @63 c4 r4
+RHTM v50,20,24,10,12,14,16 @3 c c (10 c )4 c @8 v25 c vm1 )3 c (5 c vm0 )6 c
+RHTM p$10 p$21 p$33 @3 c4 pm1 @12 p1 c4 @8 p2 c4 pm0 p$34 @48 c4 V-5 v60,31,31,31,31,31,31 @1 c2
+RHTM V2 v40,20,20,20,20,20,20 @9 q3 c4 @1 c & c c & d q0 @4 c4 v12 r4 @3 c4

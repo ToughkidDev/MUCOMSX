@@ -1,0 +1,2 @@
+; expect: D is not a command of the RHTM row
+RHTM @1 D10 c

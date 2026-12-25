@@ -1,0 +1,4 @@
+#title adpitch
+#pcm TEST.BIN
+; ADPB's pitch, measured: sample 3 (the third the bank holds) has 32 samples a cycle
+ADPB t200 @3 v245 o1 l4 q2 c a > c a > c < < D1000 c D0 e b

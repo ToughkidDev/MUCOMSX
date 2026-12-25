@@ -1,0 +1,2 @@
+; expect: went past a drum's level 0 or 31
+RHTM v60,28,28,20,20,24,24 @2 vm1 )9 c
