@@ -1,0 +1,27 @@
+#mucom88 1.7
+#title Knuckles (Sonic 3)
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#pcm SONIC3KA.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{D206 o1g D1275 b12 D206 g24 g}
+#*2{o2d%5 @210 v124 o4f+ @209 v124 o2d r d @210 v124}
+#*3{*1 o1g g12 g24 D1275}
+#*4{*1 o1g%20 g24 D1275}
+
+A C96 l8 vm2 L @209 v124 D0 MF0 p3 o2d12 d24 r%7 *2 o4f+4 @209 v124 o2d r%7 *2
+A o4f+%19 r%5
+
+B C96 l8 vm2 L @211 v103 D2 MF0 p3 o2e%7 e%5 e%7 r [ e%5 e%7 ]5 e%5
+
+G C96 l8 L [ t177 r6 t178 r3 ]32
+
+K C96 l8 p3 r L @10 v62 [ *3 b4 r *4 b4 r ]5 *3 b4 r [ *4 b%23 r%13 *3 b%23
+K r%13 ]2 *4 b4 @19 D13437 b

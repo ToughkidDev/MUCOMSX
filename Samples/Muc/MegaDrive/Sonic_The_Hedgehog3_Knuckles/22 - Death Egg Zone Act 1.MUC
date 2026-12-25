@@ -1,0 +1,97 @@
+#mucom88 1.7
+#title Death Egg Zone Act 1
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#pcm SONIC3KA.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{@1 D20830 o1b}
+#*2{@2 D20964}
+#*3{M11,2,4,3 o2g8 MF0}
+#*4{M11,2,4,3 o2a+8 MF0}
+#*5{o1b b}
+#*6{MF0 o5e%11 r%13 M11,2,4,3 f%108 MF0 a a+ a r}
+#*7{r%102 M11,2,4,3 o5a+8. MF0 a r g r a+}
+#*8{*6 o5g a g r f g f r e}
+#*9{o4d d+ D2 e <a+ b g g+ e}
+#*10{p1 o5a+ a a+ a+ >a+ a a+ a+}
+#*11{*10 o5a+ a a+ a+ r4 p2 <a+ f f+}
+#*12{*1 *5 o1b%5 r96 *2 b%15 r16. @1 D20830 b%5 r96}
+#*13{o5g8 r8 M11,2,4,3 f4. r4 MF0 g%11 r%13 f%11 r%37}
+#*14{o5e%11 r%13 D0 d%11 r%37 c8 d%11 r%13 D2 e%11 r%13 D0}
+#*15{*2 o1b8 *5 *1}
+#*16{o4a+ D0 >c D2 e D0 c r4}
+#*17{*2 o1b%14 r%10 *1}
+#*18{o5f8 r8 M11,2,4,3 f%127& f%41 *8 f e}
+#*19{o1b%5 r96}
+#*20{o2a+8 *4}
+#*21{M11,2,4,3 o5d%127& d%41 MF0 c%11 r%13 M11,2,4,3 d%108 MF0}
+#*22{M11,2,4,3 o5e8 MF0 f8 r8}
+#*23{*2 o1b8}
+#*24{o5g%11 r%13 f%11 r%37}
+#*25{M11,2,4,3 o5d4. r4 D2 MF0 *14 d%11 r%13 *21 <a}
+#*26{D2 o3e r2 p1 *16 p2 <d+ g f a+ r2. *11}
+#*27{r2 p2 o3g a+ g *26 *9 f+ r4 *11 D0 *9}
+#*28{r%102 M11,2,4,3 o5g8. MF0 f r D2 e r g}
+#*29{o3e r2 p2 *16 p1 <d+ g f a+ *27 f+}
+#*30{@1 D20830}
+#*31{o2g8 *3 >f g}
+#*32{o4a+ >c d f}
+#*33{r32 o3c32 r32 <a+32 r32 >c <a+ >c32 r32 c r}
+#*34{o5e8 M11,2,4,3 f8 r8}
+#*35{*25 o4a+ a r g a g r f g}
+#*36{o3c c32 r32 a+ >c32 r32 <f g32 *33 c}
+#*37{*7 r o5g a r M11,2,4,3 a+8. MF0}
+#*38{o2g+32 r32 >g+32 r32}
+#*39{o2a+32 r32 >a+32 r32}
+#*40{M11,2,4,3 o2g+8 MF0}
+#*41{*2 o1b%15 r16.}
+#*42{o1b r *17 b *19 b *23 *1}
+#*43{*7 o5g r >c r <a+ r g}
+#*44{*3 o2g8}
+#*45{*5 o1b}
+#*46{*5 *19 *23 *1}
+#*47{*35 o4f r D2 e f e}
+#*48{o5c d+}
+#*49{o4g+ a+}
+
+A C96 l16 vm2 L r4 @95 v112 D0 MF0 p3 *24 D2 e8 f8 r8 *13 *34 MF0 g8 r8 *18
+A r%30 *24 *22 *13 e8 f8 r8 g8 r8 *18 r @96 v104 *49 D0 [ *48 *49 ]3 *48 [ *32
+A ]4 *37 [ *49 *48 ]4 [ *32 ]4 *43
+
+B C96 l16 vm2 L @97 v116 D0 MF0 p3 o2g8 *31 <g8 *3 g [ >d *44 *31 *44 >c ]2 d [
+B *44 ]2 >f g *44 >c d <g8 [ *20 a+8 ]2 *4 g+ a+ [ *20 ]2 [ a+8 *20 ]2 *20 a+8
+B *20 g+ a+ *4 a+8 [ *20 ]2 a+8 a+8 *44 g8 >f g <g8 *3 g [ >d <g8 *3 *31 <g8 *3
+B >c ]2 d *44 *31 *44 >c d *3 a+8 [ *20 ]2 a+8 a+8 g+ a+ [ *20 a+8 ]3 *4 a+8 [
+B *20 ]2 g+ a+ [ *20 ]2 a+8 *20 a+8 g+8 *40 [ *38 ]2 <g+8 g+8 [ *38 ]2 *4 a+8 [
+B *39 ]2 <a+8 a+8 [ *39 ]2 *36 r c M11,2,4,3 c8 MF0 c8 r2. *40 g+8 [ *38 ]2
+B <g+8 *40 [ *38 ]2 <a+8 a+8 [ *39 ]2 *20 [ *39 ]2 *36 r c c8 M11,2,4,3 c8 r2.
+
+C C96 l16 vm2 L @98 v115 D0 MF0 p1 o3g a+ g D2 *29 p1 g a+ g *29
+C r%255 r%255 r%255 r32
+
+G C96 l16 L [ t196 r%45 t197 r%19 ]36
+
+H C96 l16 vm2 L r4 @95 v112 D2 MF0 p2 *14 *47 r%30 >e%11 r%13 D0 d%11 r%37
+H M11,2,4,3 c8 MF0 d%11 r%13 D2 e%11 r%13 D0 *47 r @96 v104 <g+ a+ D0 [ >c d+
+H <g+ a+ ]3 >c d+ [ <a+ >c d f ]4 *28 r e f%5 r%7 M11,2,4,3 g8. MF0 o3g+ a+ D0
+H [ >c d+ <g+ a+ ]3 >c d+ [ <a+ >c d f ]4 *28 e r a r g r e
+
+I C96 l16 vm2 r6 L r4 @95 v103 D0 MF0 p3 *24 D2 *22 M11,2,4,3 g8 r8 f4. r4 MF0
+I *24 *22 M11,2,4,3 g8 r8 f8 r8 f%127& f%41 *8 f e r%30 *24 *34 MF0 *13 *34 g8
+I r8 MF0 *18 r @99 v95 *49 D0 [ *48 *49 ]3 *48 [ *32 ]4 *37 [ *49 *48 ]4 [ *32
+I ]4 *43
+
+K C96 l16 p3 L @1 v62 D20830 [ o1b ]4 *17 b *19 [ b *41 *1 *45 *17 *19 b ]2 b
+K *41 *12 *45 *15 *46 b b%5 r%7 [ *42 *19 b r ]2 b r *17 *19 *5 *23 *30 *19 *5
+K *2 b *1 r *15 *19 *5 *2 b%14 r%10 *12 *45 *2 b%14 r%10 *30 [ b ]4 *41 *30 *19
+K *45 *17 b *19 b *41 *30 [ b ]4 *2 b%14 r%10 *30 [ b ]4 *23 *5 *30 [ b ]4 *23
+K *1 *5 r b r *41 *1 *46 *5 r b r *17 *46 b b%5 r%7 *42 *5 *2 b *1 r *15 b *19
+K [ b *15 *45 *15 *19 b ]2 b *2 [ b ]6 *1 *23 b8 b *30 *19 *2 b *1 b *23 b8 *12
+K [ *45 *15 b *19 b *15 ]2 *45 *2 [ b ]6 *1 *23 b8 b b8 b%14 r%70

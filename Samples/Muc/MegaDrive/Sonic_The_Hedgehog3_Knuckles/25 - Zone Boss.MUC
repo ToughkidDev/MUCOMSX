@@ -1,0 +1,71 @@
+#mucom88 1.7
+#title Zone Boss
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#pcm SONIC3KA.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o5e r e r e8 <b r b r}
+#*2{@1 D20830 o1b r @2 D20964}
+#*3{o5a8 M12,1,2,6 b4 a4 g4 f+4 MF0 g8 *1}
+#*4{o5g8 *3 >e8 f+ r a8 g8 f+8 M12,1,2,6}
+#*5{o5e r b8 g r e r D0 >d8 c r}
+#*6{r o5a8 f+ r}
+#*7{o5b8 g r D2 *5 <b8}
+#*8{o5b8 g r g r g8}
+#*9{M0,1,-36,255 o5g& M0,1,36,255}
+#*10{M12,1,2,6 o4e4. f+2}
+#*11{o1b8 @1 D20830 b}
+#*12{o4g8 r%84 @113 v115 D0 >d8 d8 d8 M12,1,2,6 f+%60}
+#*13{@106 v115 MF0 o4b8 r%84 g8 r%84 b8 r%84 @113 v115}
+#*14{o5e r D0 c r}
+#*15{o5b r *8 e r e r M12,1,2,6 g4. a2}
+#*16{o5e%60 MF0 f+8 *4}
+#*17{*7 o6c r <b r M12,1,2,6 g%60 MF0}
+#*18{*16 o5a%60 *16 a4 MF0 a8 b8 a8 g8}
+#*19{*7 o5a r b r D2 M12,1,2,6 >e%60}
+#*20{o4a2 >d2 <g2 b2 D2 >e4 <b4 g4 e4}
+#*21{o4d8 d8 >d8 d8 <a8 a8 >d8 d8 D2}
+#*22{o4c8 c8 >c8 c8 <g8 g8 >c8 c8 *21}
+#*23{o1b8 *2 b8 b8 b b *2 b8}
+#*24{o5e *6 D0}
+#*25{D0 o4d8 D2 e8}
+
+A C96 l16 vm2 L @108 v115 D0 MF0 p3 [ o6b r ]9 @109 v115 D2 *10 @108 v115 MF0 [
+A o6b r ]9 @109 v115 *10 @110 v115 *18 [ *14 g8 D2 ]2 *24 [ d *6 ]2 *17 [ g8 D2
+A *14 ]2 g8 D2 *24 [ d *6 ]2 *19
+
+B C96 l16 vm2 L @111 v115 D2 MF0 p3 [ o4e8 e r e r e8 e r e r e8 e8 r8 D0
+B M12,1,2,6 c4. d2 D2 MF0 ]2 [ <e8 >e8 ]12 D0 [ d8 >d8 ]4 D2 [ o3e8 >e8 ]12 D0
+B [ d8 >d8 ]4 *22 o3e8 e8 >e8 e8 <b8 b8 e8 e8 >e8 *25 <e8 e8 b8 >e8 b8 D0 *22 [
+B o3e8 >e8 e8 ]2 *25 a8 b8 *25 <a8 b8 M12,1,2,6 e4
+
+C C96 l16 vm2 L @112 v115 D2 MF0 p1 o6e8 <b r *15 MF0 >e8 <b r *15 *13 D0 o6c8
+C <b8 a8 M12,1,2,6 a%60 *13 o6c8 <b8 a8 M12,1,2,6 >d%60 @114 v115 o4g2 >c2 *20
+C g2 D0 >c2 *20
+
+D C96 l16 @0 L r%255 r%255 r%255 r%255 o4 r%255 r%165 P1 E255,255,0,255,0,255
+D v12 D8 MF0 >d8 D5 e r d r M12,1,-18,6 <b%60 MF0 b8 D3 [ g r e r b8 ]2 g [ r
+D D-8 >c8 D5 <a r D2 f+ ]2 r D-8 >c8 D5 <a r >d8 <b r D3 g r >d8 <b r g r >f+8
+D e r d8 D-8 c r D8 d r D-13 MF0 g8& M0,1,-35,255 g32& M0,1,35,255 g& *9 g& *9
+D g& *9 g& M0,1,-35,255 g32
+
+G C96 l16 L [ t198 r%82 t199 r%14 ]20
+
+H C96 l16 vm2 L @112 v115 D0 MF0 p2 *8 D2 *1 M12,1,2,6 >e4. f+2 MF0 *8 *1
+H M12,1,2,6 >e4. f+2 @106 v115 MF0 <g8 r%84 e8 r%84 *12 @106 v115 MF0 <g8 r%84
+H D2 e8 r%84 *12 @114 v115 D2 [ <e2 g2 f+2 a2 e2 g2 b4 g4 e4 <b4 ]2
+
+I C96 l16 vm2 r%29 L @108 v108 D0 MF0 p3 [ o6b r ]9 @109 v108 D2 *10 @108 v108
+I MF0 [ o6b r ]9 @109 v108 *10 @110 v108 *18 [ *14 g8 D2 ]2 *24 [ d *6 ]2 *17 [
+I g8 D2 *14 ]2 g8 D2 *24 [ d *6 ]2 *19
+
+K C96 l16 p3 L @2 v62 [ D20964 *11 r b r @2 ]2 D20964 b8 *2 *11 r%30 b r8. @2
+K D20964 b8 b8 [ *11 r b r @2 D20964 ]2 b8 *2 *11 r%30 b r @2 D20964 b8 b8 [
+K *23 *2 ]15 *23 b8 b8
