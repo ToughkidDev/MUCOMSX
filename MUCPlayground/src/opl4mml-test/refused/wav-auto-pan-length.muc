@@ -1,0 +1,3 @@
+; expect: p4 to p6 step every 1 to 255 clocks: the l length is
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 C192 l1. p4 c

@@ -1,3 +1,0 @@
-; expect: M (the software LFO) is not supported on WAV rows yet
-#opl4wav 1, Tone, tone16.wav, 100
-WAVA @1 c M1,2,3,4 d

@@ -1,0 +1,14 @@
+#title twin-level
+#driver mucomdotnet
+; v ( ) in vm0 (the OPL voice 2 steps above), vm1 (a table), vm2 (0 to 127), and R's level
+; (OP3A has an OPL voice: this compiler plays it. OP3B has a YM2608 voice: mucomDotNET's driver
+; plays it, through the #opl4 converter. check.py compares the two rows tick by tick.)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A t200 @2 v12 o4 l8 c v15 c v0 c v7 c )3 c (6 c vm2 v100 c v127 c v90 c (10 c )5 c vm1,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2 v15 c v0 c v9 c vm0 v12 c q4 R8 c4 r4 v15 c4 R2 c4 r4 q0 c4
+OP3B t200 @1 v12 o4 l8 c v15 c v0 c v7 c )3 c (6 c vm2 v100 c v127 c v90 c (10 c )5 c vm1,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2 v15 c v0 c v9 c vm0 v12 c q4 R8 c4 r4 v15 c4 R2 c4 r4 q0 c4

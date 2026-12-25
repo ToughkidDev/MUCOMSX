@@ -1,0 +1,3 @@
+; expect: { } is closed after its second note, which takes no length
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 {c4g4}

@@ -1,0 +1,14 @@
+#title twin-gate
+#driver mucomdotnet
+; q255 (the key stays on), R Rm RF (the echo keeps the key on), p4 p5 (the pan steps)
+; (OP3A has an OPL voice: this compiler plays it. OP3B has a YM2608 voice: mucomDotNET's driver
+; plays it, through the #opl4 converter. check.py compares the two rows tick by tick.)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A t200 @2 v12 o4 l8 c d q255 e f r g q0 a b r c q3 d q255 e & f g q0 r c q255 e q0 f g r q255 a q2 r4 b q4 R8 c4 d4 r4 e4&e4 r4 Rm1 c4 r4 d4 RF0 e4 r4 RF1 q0 c4 d4 r4 Rm0 q2 l16 p4 cdefgab>c< p5,3 cdefgab>c< p3 c4
+OP3B t200 @1 v12 o4 l8 c d q255 e f r g q0 a b r c q3 d q255 e & f g q0 r c q255 e q0 f g r q255 a q2 r4 b q4 R8 c4 d4 r4 e4&e4 r4 Rm1 c4 r4 d4 RF0 e4 r4 RF1 q0 c4 d4 r4 Rm0 q2 l16 p4 cdefgab>c< p5,3 cdefgab>c< p3 c4

@@ -1,0 +1,2 @@
+; expect: { is not a command of the RHTM row
+RHTM @1 {c4g}

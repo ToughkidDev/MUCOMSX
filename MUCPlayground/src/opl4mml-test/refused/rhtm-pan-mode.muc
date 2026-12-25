@@ -1,2 +1,2 @@
-; expect: p (after pm1) is 1 to 3, not 7
+; expect: p (after pm1) is 1 to 6, not 7
 RHTM @1 pm1 p7 c

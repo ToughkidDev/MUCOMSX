@@ -1,0 +1,4 @@
+; expect: Macro *4 is not defined (** adds 3 to the number)
+#opl4wav 1, Tone, tone16.wav, 100
+# *1{ c }
+WAVA @1 **3 *1

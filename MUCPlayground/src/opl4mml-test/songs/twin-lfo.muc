@@ -1,0 +1,14 @@
+#title twin-lfo
+#driver mucomdotnet
+; M and its parts (MF MW MC ML MD), ties and rests under it
+; (OP3A has an OPL voice: this compiler plays it. OP3B has a YM2608 voice: mucomDotNET's driver
+; plays it, through the #opl4 converter. check.py compares the two rows tick by tick.)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A t200 @2 v12 o4 l8 M4,1,3,6 c2 d4 & e4 r4 MF0 c4 MF1 c4&c4 ML-5 g2 MW0 MC2 MD3 o3 b2 > M0,1,12,255 c1 MF0 D7 c4 & c4 r4
+OP3B t200 @1 v12 o4 l8 M4,1,3,6 c2 d4 & e4 r4 MF0 c4 MF1 c4&c4 ML-5 g2 MW0 MC2 MD3 o3 b2 > M0,1,12,255 c1 MF0 D7 c4 & c4 r4

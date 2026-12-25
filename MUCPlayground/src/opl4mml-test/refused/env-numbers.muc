@@ -1,0 +1,3 @@
+; expect: E takes 6 numbers
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 E1,2,3 c

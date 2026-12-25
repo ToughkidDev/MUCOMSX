@@ -1,3 +1,0 @@
-; expect: E (the software envelope) is not supported on the ADPB row yet
-#pcm TEST.BIN
-ADPB @1 v200 E1,2,3,4,5,6 o1 c

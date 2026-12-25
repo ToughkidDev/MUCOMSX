@@ -1,0 +1,3 @@
+; expect: yTL takes an operator and a value
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A @1 yTL,1 c

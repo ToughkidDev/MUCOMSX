@@ -1,0 +1,13 @@
+#title fxloop
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 100
+; rows that repeat with M, a voice that moves, automatic pan, R, E: the stream repeats too
+; (the pan steps go on from note to note, so a row is back where it was when its repeat is a
+; whole number of the pan's rounds: 4 steps of the clocks after the comma)
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+@3:{ 2,1, 12,3,5,2,20,1,2,1,0,1,0,1, 14,3,5,3,4,0,1,0,1,1,0,2,"Other"}
+OP3A t200 @2 v12 o4 l8 M3,1,2,5 p4,5 q2 R6 L c e {g4>c} < @2,3,2 c2 @2 e r
+OP3G @2 v10 o3 l4 MT1,8 M0,3,1,3 L c g
+WAVA @1 v14 o4 l8 M2,1,8,4 p5,4 E255,255,6,150,1,40 L c e g4 {c4e} r4
+ADPB @1 v200 o1 l4 M1,1,200,3 E255,255,10,100,2,20 p4,8 L c e {c2g}
+RHTM v63,31,31,28,24,28,28 l8 p$40,3 p$51,6 L @1 c @2 c @1 c c @2 c r

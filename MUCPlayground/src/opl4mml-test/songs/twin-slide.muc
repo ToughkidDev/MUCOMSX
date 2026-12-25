@@ -1,0 +1,16 @@
+#title twin-slide
+#driver mucomdotnet
+; { }, PO POS POR POL _ __, and what the compiler does alone: x \ \= s %% ** : ' PC
+; (OP3A has an OPL voice: this compiler plays it. OP3B has a YM2608 voice: mucomDotNET's driver
+; plays it, through the #opl4 converter. check.py compares the two rows tick by tick.)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+# *1{c8 e8}
+# *3{g8 a8}
+OP3A t200 @2 v12 o4 l8 {c4>c} {g2<<a}&a4 r4 q2 {e4.f+} q0 c x x4 > x < d \ \=2,1 e \ s3 c c c c s0 D5 {c2g} D0 PO1,-2,12 c4 e4 g2 _ c4 __ d4 POS0 c4 _ e4 __ f+4 POL4 POR5 POS1 b4 POS0 %7 c c l8 **2 *1 **0 *1 M2,1,2,4 {c2>c} MF0 'memo x' PC3 c4 : c1
+OP3B t200 @1 v12 o4 l8 {c4>c} {g2<<a}&a4 r4 q2 {e4.f+} q0 c x x4 > x < d \ \=2,1 e \ s3 c c c c s0 D5 {c2g} D0 PO1,-2,12 c4 e4 g2 _ c4 __ d4 POS0 c4 _ e4 __ f+4 POL4 POR5 POS1 b4 POS0 %7 c c l8 **2 *1 **0 *1 M2,1,2,4 {c2>c} MF0 'memo x' PC3 c4 : c1

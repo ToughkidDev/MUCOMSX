@@ -1,0 +1,3 @@
+; expect: { is followed by a note
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 {4c g}

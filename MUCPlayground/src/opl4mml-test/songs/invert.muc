@@ -1,0 +1,7 @@
+#title invert
+#invert on
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 100
+; #invert on: > goes an octave down and < an octave up, on every row ({ } too)
+WAVA t200 @1 o4 l4 c > c < c < c {c>c}
+ADPB @1 v200 o2 l4 c > c < c

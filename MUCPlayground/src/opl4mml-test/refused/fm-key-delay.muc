@@ -1,0 +1,3 @@
+; expect: KD (the operators keyed on one after another) is not played
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A @1 KD1,2,3,4 c

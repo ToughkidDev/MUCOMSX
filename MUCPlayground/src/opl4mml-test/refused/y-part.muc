@@ -1,0 +1,3 @@
+; expect: the part is 0 or 1 (the two halves of the FM part) or 2 (the wave part), not 3
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}
+OP3A @1 y5,3,$40,1 c

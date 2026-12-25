@@ -1,0 +1,7 @@
+#title pcminvert
+#pcminvert on
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 100
+; #pcminvert on: > and < change places on ADPB alone (mucomDotNET's K part)
+WAVA t200 @1 o4 l4 c > c < c < c
+ADPB @1 v200 o2 l4 c > c < c

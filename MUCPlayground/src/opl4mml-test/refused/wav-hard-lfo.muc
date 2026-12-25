@@ -1,0 +1,3 @@
+; expect: H is a command of the FM rows: a WAV row has ?LS ?LV ?LA
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 H1,2,3 c

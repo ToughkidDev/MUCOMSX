@@ -1,3 +1,0 @@
-; expect: p4 to p6 (automatic pan) are not supported yet
-#pcm TEST.BIN
-ADPB @1 v200 p5 o1 c

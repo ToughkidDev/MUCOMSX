@@ -1,0 +1,3 @@
+; expect: #opl4wav: p4 to p6 (automatic pan) are written in the row
+#opl4wav 1, Tone, tone16.wav, 100 {p4}
+WAVA @1 c

@@ -1,0 +1,9 @@
+#title wavfx
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Pluck, pluck8.wav, 100
+; WAV rows: M (in cents), { } and PO, E, p4 to p6, q255, y
+WAVA t200 @1 v15 o4 l8 M2,1,10,3 c2 MF0 {c4g} {g4>c}&c4 r4 PO1,2,6 c4 e4 POS0 E255,255,8,120,2,60 q4 c2 q0 e4 r2 p4,5 c4 c4 q255 c4 d4 r4 q0 p3 c4
+WAVB @1 v13 o4 l8 M0,2,-25,2 c4 & d4 MW8 MC1 ML5 MD6 e2 r4 y$F9,$2D c4 y5,2,$F9,$1B c4 p5,7 q255 c d e q0 f p6,4 c2 c2
+?VE1={255, 160%4 / 0%4}
+; (E takes the place of ?VE; ?VE takes it back)
+WAVC @1 v12 o3 l4 ?VE1 c E200,20,4,100,1,30 c ?VE1 d E255,255,255,255,0,255 e & f r

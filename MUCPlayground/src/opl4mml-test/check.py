@@ -27,6 +27,15 @@ songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the p
                OP3G to OP3L is a row of the song, is left out when the conversion uses one.)
                And the song without those rows is compiled: its wave writes, its writes to
                the other FM channels and its bits of 104h must be the stream's too.
+songs/twin-*   have the same text on OP3A, with an OPL voice (this compiler plays it), and on
+               OP3B, with a YM2608 voice (mucomDotNET's driver plays it, through the #opl4
+               converter). The block and F-number of the two channels, their key and their pan
+               must be the same on every tick. In twin-level the levels of the two are compared
+               instead: the same, or the OPL voice's 2 steps above (v's table, as stage 3 has it).
+songs/pair-*   are an ADPB or RHTM row. The row is also played as the K or G part of a YM2608 by
+               mucomDotNET's driver: ADPB's pitch (within 2 cents), level (within 0.4 dB), key
+               and pan must be the K part's on every tick; each drum of RHTM must be hit when
+               the G part hits it, with the same pan.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -238,6 +247,89 @@ PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 44
 # ADPB plays its sample at 55,467 Hz x delta-N / 65,536, as the K part does: delta-N is MUCOM88's
 # table for c to b (with D added), halved for each octave above 1. Sample @3 has 32 samples a cycle.
 DELTA = [0x49BA, 0x4E1C, 0x52C1, 0x57AD, 0x5CE4, 0x626A, 0x6844, 0x6E77, 0x7509, 0x7BFE, 0x835E, 0x8B2D]
+def by_tick(mub):
+    d, h = msps.read(mub)
+    w, tempo, seen, end, deep = msps.play(d, h)
+    ticks = {}
+    for t, p, r, v in w: ticks.setdefault(t, []).append((p, r, v))
+    return ticks, end
+
+
+def twin(name, mub):
+    """OP3A (channel 0) against OP3B (channel 1) -> (what to say, ok)"""
+    ticks, end = by_tick(mub)
+    if name == 'twin-level': mine, theirs = [(0x43, 0x3F)], [(0x44, 0x3F)]
+    else: mine, theirs = [(0xA0, 0xFF), (0xB0, 0xFF), (0xC0, 0x30)], [(0xA1, 0xFF), (0xB1, 0xFF), (0xC1, 0x30)]
+    a, b, differ = [None] * len(mine), [None] * len(mine), 0
+    for t in range(end + 1):
+        for p, r, v in ticks.get(t, []):
+            if p != 0: continue
+            for i in range(len(mine)):
+                if r == mine[i][0]: a[i] = v & mine[i][1]
+                if r == theirs[i][0]: b[i] = v & theirs[i][1]
+        same = a == b or (name == 'twin-level' and None not in a + b and a[0] == b[0] - 2)
+        differ += not same
+    what = 'levels' if name == 'twin-level' else 'pitch, key and pan'
+    return ', %s as the driver\'s on %d ticks' % (what, end + 1) if differ == 0 and end > 100 else ', %s DIFFER from the driver\'s on %d of %d ticks' % (what, differ, end + 1), differ == 0 and end > 100
+
+
+OTHER_VOICE = '@9:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}\nOP3L @9 r1\n'
+PAN = {0: 3, 9: 2, 7: 1, 8: 0}        # the wave part's pan as the YM2608's two bits (left, right)
+
+
+def pair(folder, name, mub):
+    """An ADPB or RHTM row against the same text as the K or G part -> (what to say, ok)"""
+    row, part = ('ADPB', 'K') if name == 'pair-adpb' else ('RHTM', 'G')
+    text = open(os.path.join(folder, name + '.muc')).read()
+    text = re.sub(r'(?m)^%s\b' % row, part, text) + OTHER_VOICE
+    open(os.path.join(folder, name + '-part.muc'), 'w').write(text)
+    out, other = compile_song(folder, name + '-part')
+    if other is None: return ', the %s part did not compile: %s' % (part, out), False
+    mine, end = by_tick(mub)
+    theirs, end2 = by_tick(other)
+    n = bad = 0
+    if part == 'K':
+        K, A, on, ratio, level0 = {}, {}, False, None, None
+        for t in range(min(end, end2) + 1):
+            for p, r, v in theirs.get(t, []):
+                if p == 5:
+                    K[r] = v
+                    if r == 0x00: on = v == 0xA0 or (on and v != 0x21)
+            for p, r, v in mine.get(t, []):
+                if p == 2: A[r] = v
+            if 0x4F not in A or 0x09 not in K: continue
+            delta = K[0x09] | K.get(0x0A, 0) << 8
+            rate = 2.0 ** (((A[0x4F] >> 4) ^ 8) - 8) * (1 + ((A[0x4F] & 7) << 7 | A[0x37] >> 1) / 1024.0)
+            if ratio is None: ratio = delta / rate
+            cents = 1200 * math.log2(rate * ratio / delta) if delta else 0
+            key, tl = A.get(0x7F, 0) & 0x80, A.get(0x67, 0xFF) >> 1
+            level = K.get(0x0B, 0) if on else 0
+            mine_db = -0.375 * tl if key and tl < 127 else None
+            their_db = 20 * math.log10(level / 255.0) if level > 1 else None      # (1 of 255 is below the wave part's last step)
+            if level0 is None and mine_db is not None and their_db is not None: level0 = mine_db - their_db
+            if mine_db is not None and their_db is not None: off = mine_db - their_db - level0
+            else: off = 0 if (mine_db is None) == (their_db is None) else 99
+            n += 1
+            bad += bool(key and abs(cents) > 2) or abs(off) > 0.4 or bool(key and K.get(0x01, 0) >> 6 != PAN.get(A.get(0x7F, 0) & 15, -1))
+        return (', pitch, level, key and pan as the K part\'s on %d ticks' % n if bad == 0 and n > 100 else ', DIFFERS from the K part on %d of %d ticks' % (bad, n)), bad == 0 and n > 100
+    G, H, keyed = [3] * 6, [None] * 6, [False] * 6
+    for t in range(min(end, end2) + 1):
+        theirs_hit = mine_hit = 0
+        for p, r, v in theirs.get(t, []):
+            if p == 4 and 0x18 <= r <= 0x1D: G[r - 0x18] = v >> 6
+            if p == 4 and r == 0x10 and not v & 0x80: theirs_hit |= v
+        for p, r, v in mine.get(t, []):
+            if p == 2 and 0x79 <= r <= 0x7E:
+                H[r - 0x79] = PAN.get(v & 15)
+                if v & 0x80 and not keyed[r - 0x79]: mine_hit |= 1 << (r - 0x79)      # (a pan step writes the key again)
+                keyed[r - 0x79] = bool(v & 0x80)
+        for i in range(6):
+            if (theirs_hit | mine_hit) >> i & 1:
+                n += 1
+                bad += G[i] != H[i] or theirs_hit >> i & 1 != mine_hit >> i & 1
+    return (', %d hits as the G part\'s, pan and all' % n if bad == 0 and n > 30 else ', DIFFERS from the G part on %d of %d hits' % (bad, n)), bad == 0 and n > 30
+
+
 def adpb(semitone, octave, d=0):
     return 69 + 12 * math.log2(7987200 / 144 * ((DELTA[semitone] + 200 + d) >> (octave - 1)) / 65536 / 32 / 440)
 PITCH['compat-pitch'] = PITCH['fmpitch']     # the same notes on a row with a YM2608 voice (through the #opl4 converter)
@@ -294,6 +386,12 @@ with tempfile.TemporaryDirectory() as tmp:
             ok = ok and differ == 0 and m > 100
         if 'compat' in name:
             said, good = compat(tmp, name, mub, out)
+            note += said; ok = ok and good
+        if name.startswith('twin-'):
+            said, good = twin(name, mub)
+            note += said; ok = ok and good
+        if name.startswith('pair-'):
+            said, good = pair(tmp, name, mub)
             note += said; ok = ok and good
         if sim:
             r = sim.run(mub)

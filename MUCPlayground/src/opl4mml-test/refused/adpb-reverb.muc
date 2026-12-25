@@ -1,0 +1,3 @@
+; expect: R is not a command of the ADPB row
+#pcm TEST.BIN
+ADPB @1 v200 R5 o1 c

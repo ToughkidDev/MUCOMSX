@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 7: songs written on the OP3, WAV, RHTM and ADPB rows,
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 8: songs written on the OP3, WAV, RHTM and ADPB rows,
 // with or without rows of other chips (YM2608 A to K, the MSX rows: PSG, SCC, MSX-MUSIC).
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
@@ -71,8 +71,27 @@ namespace MucPlayground;
 // repeats when both sides are back where they were: from the later of the two starts, every least
 // common multiple of the two lengths. A second YM2608, a YM2610 or a YM2151 is refused.
 //
-// What the rest of the document describes (M, { }, H, R, S, E, y, J, pages) is refused with a
-// message that names it.
+// The other commands of mucomDotNET's FM, rhythm and ADPCM parts (stage 8) are played as its
+// driver plays them when #driver is mucomdotnet, whatever the song's #driver says: each tick the
+// automatic pan, then the row's commands and notes, the voice that moves to another, the LFO,
+// the slide, one write of the pitch, and E's level (music2.cs FMENT, AddEffect).
+//
+//   M MF MW MC ML MD        the software LFO: on an OP3 row its step is one of the YM2608's
+//                           F-number (a block counts 26Ah), on a WAV row a cent, on ADPB one of delta-N
+//   MTs,b                   OP3: the LFO on the levels of the operators s names (MT0: back to pitch)
+//   {c4>g}, PO POS POR POL _ __    slides; on a WAV row in cents, straight from note to note
+//   R Rm RF                 OP3: a note's end is its level halfway down to R's, the key still on
+//   vm0 to vm3, v a,b,c,d   OP3: v's table, a table of 20, 0 to 127, a level for each operator
+//   p4 p5 p6[,clocks]       the pan steps (RHTM: p$4x to p$6x, and p4 to p6 after pm1)
+//   H s,v,t                 OP3: the voice's vibrato and tremolo bits (the OPL's LFO has one speed)
+//   @a,b[,clocks[,again]]   OP3: voice a moves to voice b, every value one step each `clocks`
+//   E al,ar,dr,sl,sr,rr     WAV and ADPB: the K part's software envelope
+//   y r,v  y5,part,r,v  yDM yTL yKA ySL ySE,op,v    a write to a register
+//   q255                    the key does not go off
+//   x \ \=n,m s %n **n [| a | b |] : 'memo' PC   as mucomDotNET's compiler has them
+//   KD S J                  read and not played (a message says so)
+//
+// Pages (a row written more than once) are refused with a message that names them.
 //
 // A value a register already holds is not written again, and a wave number is written only when
 // the channel plays another wave than before (8.5 of the document).
@@ -166,7 +185,9 @@ public static class Opl4Mml
 
     // ---- what a row is compiled into -------------------------------------------------------------
     enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
-             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es, Ow, Ls, Lv, La, Rv }
+             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es, Ow, Ls, Lv, La, Rv,
+             // MUCOM88's and mucomDotNET's own (stage 8): M, { }, R, vm, v a,b,c,d, p4-p6, H, y, @a,b, E
+             Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv }
 
     // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes).
     sealed class Table
@@ -198,6 +219,9 @@ public static class Opl4Mml
     static readonly int[] FmVolume = { 0x2A, 0x28, 0x25, 0x22, 0x20, 0x1D, 0x1A, 0x18, 0x15, 0x12, 0x10, 0x0D, 0x0A, 0x08, 0x05, 0x02 };
     // v as the YM2608's FM parts have it (0.75 dB a step of their table), v15 at total level 0.
     static int VolumeTl(int v) => (FmVolume[Math.Max(0, Math.Min(15, v))] - 2) * 2;
+    // MUCOM88's table of the FM parts' v (20 total levels; v0 to v15 are its entries 4 to 19).
+    static readonly int[] FmVolume20 = { 0x36, 0x33, 0x30, 0x2D, 0x2A, 0x28, 0x25, 0x22, 0x20, 0x1D, 0x1A, 0x18, 0x15, 0x12, 0x10, 0x0D, 0x0A, 0x08, 0x05, 0x02 };
+    static readonly int[] AutoPanTable = { 2, 3, 1, 3 };     // p4 and p5 go round it: left, both, right, both
     static readonly int[] PanOf = { -8, 7, -7, 0 };        // p0-p3: off, right, left, both (the register's 4 bits, signed)
     // ?VE's 0-255 (255: the note's own level) as total level steps of 0.375 dB.
     static readonly int[] VeTl = Enumerable.Range(0, 256).Select(x => x == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(x / 255.0) / 0.375))).ToArray();
@@ -258,6 +282,7 @@ public static class Opl4Mml
         // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
         const int RomWaveKey = 1000, RomToneKey = 2000;
         public bool UsesRom;
+        public bool Invert, PcmInvert;          // #invert, #pcminvert
         public int RomWave(int n)
         {
             UsesRom = true;
@@ -357,6 +382,13 @@ public static class Opl4Mml
                     Match voiceTag = Regex.Match(line, @"^#voice[ \t]+([^;]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                     if (voiceTag.Success && voiceTag.Groups[1].Value.Trim().Length > 0)
                         opnaVoiceFile = MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(voiceTag.Groups[1].Value)).Trim();
+                    // #invert on: > and < change places on every row; #pcminvert on: on ADPB (mucomDotNET's K part).
+                    Match turn = Regex.Match(line, @"^#(pcm)?invert[ \t]+([^;]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    if (turn.Success)
+                    {
+                        bool on = turn.Groups[2].Value.Trim().ToLowerInvariant() == "on";
+                        if (turn.Groups[1].Success) PcmInvert = on; else Invert = on;
+                    }
                     Match tag = OwnTag.Match(line);
                     if (tag.Success)
                     {
@@ -416,10 +448,11 @@ public static class Opl4Mml
                     string text = Uncommented(line);
                     mine[i] = true;
                     if (kind == "OP3") op3Lines.Add((i, m.Groups[1].Length + m.Groups[2].Length, m.Groups[2].Value));
+                    int pos = 0;
                     foreach (string name in m.Groups[2].Length == 0 ? new[] { kind } : m.Groups[2].Value.Select(letter => kind + letter))
                     {
                         if (!rows.TryGetValue(name, out List<Ch> list)) { rows[name] = list = new List<Ch>(); firstRow[name] = row; }
-                        for (int c = m.Length; c < text.Length; c++) list.Add(new Ch { C = text[c], Row = row, Col = c + 1 });
+                        foreach (int c in Chosen(text, m.Length, pos++)) list.Add(new Ch { C = text[c], Row = row, Col = c + 1 });
                         list.Add(new Ch { C = ' ', Row = row, Col = text.Length + 1 });
                     }
                     continue;
@@ -501,7 +534,8 @@ public static class Opl4Mml
         // The text one of the song's other compilers gets: line i as take[i] (null: the row left
         // blank, so that every row keeps its number). A macro that only rows left out use stays out
         // too (a ? in a macro makes MucoMSX compile the MSX rows as a packed score): those kept are
-        // the ones the rows taken, or a macro kept already, call by number.
+        // the ones the rows taken, or a macro kept already, call by number (or, when they use **,
+        // every macro that holds no ? command).
         static string TextFor(string[] lines, string[] take, List<(int number, int from, int to)> macroRows)
         {
             bool[] macro = new bool[lines.Length], keep = new bool[lines.Length];
@@ -514,7 +548,10 @@ public static class Opl4Mml
                 more = false;
                 foreach (var (number, from, to) in macroRows)
                 {
-                    if (kept.Contains(number) || !Regex.IsMatch(calls.ToString(), @"\*[ \t]*" + number + "(?![0-9])")) continue;
+                    if (kept.Contains(number)) continue;
+                    // (After ** a call's number is not the macro's: every macro without a ? command is kept.)
+                    bool shifted = calls.ToString().Contains("**") && !string.Join("\n", lines.Skip(from).Take(to - from + 1)).Contains('?');
+                    if (!shifted && !Regex.IsMatch(calls.ToString(), @"\*[ \t]*" + number + "(?![0-9])")) continue;
                     kept.Add(number); more = true;
                     for (int k = from; k <= to && k < lines.Length; k++) { calls.Append(lines[k]).Append('\n'); keep[k] = true; }
                 }
@@ -839,22 +876,59 @@ public static class Opl4Mml
         }
 
         // *n: the macro's text in its place (MUCOM88's macros are text, so what a macro sets stays set).
-        List<Ch> Expand(List<Ch> s, int depth)
+        List<Ch> Expand(List<Ch> s, int depth) { int shift = 0; return Expand(s, depth, ref shift); }
+
+        // **n: added to the numbers of the macros called after it in the row (mucomDotNET).
+        List<Ch> Expand(List<Ch> s, int depth, ref int shift)
         {
             List<Ch> o = new();
             for (int i = 0; i < s.Count; i++)
             {
                 if (s[i].C != '*') { o.Add(s[i]); continue; }
                 int j = i + 1, n = 0;
-                if (j < s.Count && s[j].C == '*') throw new Refused(s[i].Row, s[i].Col, "** is not supported yet.");
-                if (j >= s.Count || !char.IsAsciiDigit(s[j].C)) throw new Refused(s[i].Row, s[i].Col, "* needs a macro number.");
+                bool set = j < s.Count && s[j].C == '*', minus = false;
+                if (set) { j++; if (j < s.Count && s[j].C == '-') { minus = true; j++; } }
+                if (j >= s.Count || !char.IsAsciiDigit(s[j].C)) throw new Refused(s[i].Row, s[i].Col, set ? "** needs a number (what is added to the macro numbers after it)." : "* needs a macro number.");
                 while (j < s.Count && char.IsAsciiDigit(s[j].C) && n < 1_000_000) n = n * 10 + s[j++].C - '0';
-                if (!macros.TryGetValue(n, out List<Ch> body)) throw new Refused(s[i].Row, s[i].Col, $"Macro *{n} is not defined.");
-                if (depth >= MaxMacroDepth) throw new Refused(s[i].Row, s[i].Col, $"Macros are nested more than {MaxMacroDepth} deep.");
-                o.AddRange(Expand(body, depth + 1));
                 i = j - 1;
+                if (set) { shift = minus ? -n : n; continue; }
+                n += shift;
+                if (!macros.TryGetValue(n, out List<Ch> body)) throw new Refused(s[i].Row, s[i].Col, shift != 0 ? $"Macro *{n} is not defined (** adds {shift} to the number)." : $"Macro *{n} is not defined.");
+                if (depth >= MaxMacroDepth) throw new Refused(s[i].Row, s[i].Col, $"Macros are nested more than {MaxMacroDepth} deep.");
+                o.AddRange(Expand(body, depth + 1, ref shift));
             }
             return o;
+        }
+
+        // [| a | b | c |] in a line for several rows: the kth row of the line takes the kth text
+        // (mucomDotNET). The places of the characters the row at pos keeps.
+        static IEnumerable<int> Chosen(string text, int from, int pos)
+        {
+            bool on = false;
+            for (int c = from; c < text.Length; c++)
+            {
+                if (!on && text[c] == '[' && c + 1 < text.Length && text[c + 1] == '|')
+                {
+                    c += 2; on = true;
+                    for (int left = pos; left > 0 && on;)
+                    {
+                        if (c >= text.Length) { on = false; break; }
+                        if (text[c++] != '|') continue;
+                        if (c < text.Length && text[c] == ']') { c++; on = false; } else left--;
+                    }
+                    c--;
+                    continue;
+                }
+                if (on && text[c] == '|')
+                {
+                    // The row's own text is over: on to the |] that closes them all.
+                    int end = text.IndexOf("|]", c, StringComparison.Ordinal);
+                    c = end < 0 ? text.Length : end + 1;
+                    on = false;
+                    continue;
+                }
+                yield return c;
+            }
         }
 
         // ---- #opl4wav ------------------------------------------------------------------------------
@@ -1104,6 +1178,31 @@ public static class Opl4Mml
             public string Key() => $"{T.Number}:{(part == T.Release ? 1 : 0)}.{seg}.{k}.{from}.{Value}.{(Done ? 1 : 0)}";
         }
 
+        // MUCOM88's software LFO (M), stepped as mucomDotNET's driver steps it (music2.cs prcLFO).
+        sealed class Lfo
+        {
+            public bool On, Cont;
+            public int Delay, DelayWork, Count, CountWork, Delta, DeltaWork, Peak, PeakWork;
+            public void Reset() { DelayWork = Delay; Cont = false; }
+            public void Reset2() { PeakWork = Peak >> 1; DeltaWork = Delta; }
+
+            // One tick: the step to take now, or null. again: called when the LFO starts anew.
+            public int? Tick(Action again)
+            {
+                if (!On) return null;
+                if (!Cont) { Reset(); Reset2(); again?.Invoke(); CountWork = Count; Cont = true; }
+                if (DelayWork != 0) { DelayWork--; return null; }
+                if (Count == 0) return null;                // the driver's counter never comes back to 0
+                if (--CountWork != 0) return null;
+                CountWork = Count;
+                if (PeakWork == 0) { DeltaWork = -DeltaWork; PeakWork = Peak; }
+                if (PeakWork > -1) PeakWork--;              // MD0: the driver's goes on down, and never turns
+                return DeltaWork;
+            }
+
+            public string Key() => On || Cont ? $"{(On ? 1 : 0)}{(Cont ? 1 : 0)}.{Delay}.{DelayWork}.{Count}.{CountWork}.{Delta}.{DeltaWork}.{Peak}.{PeakWork}" : "";
+        }
+
         sealed class Slide
         {
             public int From, To, Len, Start, Last;
@@ -1120,6 +1219,8 @@ public static class Opl4Mml
             public int Age, Qf, BaseTl, PanBase;
             public int[] He;
             public int Ls = Unset, Lv = Unset, La = Unset; public bool Rv, Damp, LfoOff;    // ?LS ?LV ?LA ?RV as the note took them
+            public int Bend;                                 // cents M and { } have moved the note by
+            public int[] Env; public int EnvPhase, EnvCnt;   // E: MUCOM88's software envelope (1 attack, 2 decay, 3 sustain, 4 release)
             public Env Ve, Ke, Pe;
             public int OnTick = -1, OffTick = -1, EndedTick = -1;
             public double Left = double.PositiveInfinity, RelLeft, RelTotal;      // samples of a wave that plays once; seconds of release
@@ -1129,6 +1230,7 @@ public static class Opl4Mml
             public string State() =>
                 $"{(Zone == null ? -1 : Zone.GetHashCode())}.{Note}.{Cents}.{(Key ? 1 : 0)}{(Releasing ? 1 : 0)}{(Silent ? 1 : 0)}{(Mute ? 1 : 0)}.{Age}.{Qf}.{BaseTl}.{PanBase}."
                 + $"{(He == null ? "-" : string.Join('.', He))}.{Ls}.{Lv}.{La}.{(Rv ? 1 : 0)}{(Damp ? 1 : 0)}{(LfoOff ? 1 : 0)}.{Ve?.Key()}.{Ke?.Key()}.{Pe?.Key()}.{R38}.{R20}."
+                + (Bend != 0 || Env != null ? $"b{Bend}.{(Env == null ? "-" : string.Join('.', Env))}.{EnvPhase}.{EnvCnt}." : "")
                 + (Silent ? "" : $"{(double.IsInfinity(Left) ? -1 : Math.Round(Left))}.{(Key ? 0 : Math.Round(RelLeft * 1e6))}");
         }
 
@@ -1160,6 +1262,43 @@ public static class Opl4Mml
             // RHTM: the drums @ chose, v's levels, p's pans. ADPB: the wave @ chose, the note it plays.
             public int RMask, RTotal = 63, RDump; public int[] RLevel = new int[6], RPan = { 3, 3, 3, 3, 3, 3 }; public bool RHit;
             public int ASample = -1, ADelta, ACode = -1; public bool AKey, AStart;
+            // MUCOM88's and mucomDotNET's effects (stage 8), as the driver keeps them of a part.
+            public Lfo Lf = new();                          // M
+            public int FNum, FBlk, FmDetune; public bool FLive;     // an OP3 row's pitch as the YM2608's F-number and block: M and { } move it
+            public bool TlLfo, TlEver; public int TlSlots, TlBase, TlVal, TlNow = -1;      // MT
+            public bool PortaOn, PortaCont; public int PortaFrom, PortaTo, PortaTotal, PortaWork, PortaBefore;
+            public bool RevOn, RevMode, RevTail; public int RevVol;         // R Rm RF
+            public int VMode; public int[] VTable, VOps = { 255, 255, 255, 255 };   // vm, v a,b,c,d
+            public int AutoPan, PanCount, PanWork, PanIx;   // p4-p6
+            public int[] RAuto = new int[6], RCount = new int[6], RWork = new int[6], RIx = new int[6];
+            public int HVib = Unset, HAm = Unset;           // H
+            public Patch MorphFrom, MorphTo; public int MorphWait, MorphWork; public bool MorphAgain, Rewrite, FmLoad;     // @a,b
+            public int[] Env; public int EnvPhase, EnvCnt;  // E (ADPB's own; a WAV row's notes keep theirs)
+            public int AOff, ABase; public bool APitch;     // ADPB: a slide's part of the delta-N; the pitch has moved
+
+            string Effects()
+            {
+                StringBuilder b = new();
+                b.Append("|fx").Append(Lf.Key());
+                if (T.Fm) b.Append('.').Append(FNum).Append('.').Append(FBlk).Append(FLive ? 'l' : '-').Append(FmDetune);
+                if (TlEver) b.Append(".t").Append(TlLfo ? 1 : 0).Append(TlSlots).Append('.').Append(TlBase).Append('.').Append(TlVal).Append('.').Append(TlNow);
+                if (PortaOn) b.Append(".p").Append(PortaCont ? 1 : 0).Append(PortaFrom).Append('.').Append(PortaTo).Append('.').Append(PortaTotal).Append('.').Append(PortaWork).Append('.').Append(PortaBefore);
+                if (RevOn || RevMode || RevTail) b.Append(".r").Append(RevOn ? 1 : 0).Append(RevMode ? 1 : 0).Append(RevTail ? 1 : 0).Append(RevVol);
+                if (VMode != 0) b.Append(".v").Append(VMode).Append(VTable == null ? "" : string.Join('.', VTable)).Append('.').Append(string.Join('.', VOps));
+                if (AutoPan != 0) b.Append(".a").Append(AutoPan).Append('.').Append(PanCount).Append('.').Append(PanWork).Append(AutoPan == 6 ? "" : "." + PanIx);
+                if (T.Rhythm && RAuto.Any(x => x != 0))
+                    b.Append(".a").Append(string.Join('.', RAuto)).Append('.').Append(string.Join('.', RCount)).Append('.').Append(string.Join('.', RWork)).Append('.').Append(string.Join('.', RIx.Select((x, i) => RAuto[i] == 6 ? 0 : x)));
+                if (HVib != Unset || HAm != Unset) b.Append(".h").Append(HVib).Append('.').Append(HAm);
+                if (MorphTo != null)
+                {
+                    b.Append(".m").Append(MorphFrom.Number).Append('.').Append(MorphTo.Number).Append('.').Append(MorphWait).Append('.').Append(MorphWork).Append(MorphAgain ? 1 : 0)
+                        .Append('.').Append(Patch.Fb).Append('.').Append(Patch.Alg);
+                    foreach (int[] op in Patch.Op) b.Append('.').Append(string.Join('.', op));
+                }
+                if (Env != null) b.Append(".e").Append(string.Join('.', Env)).Append('.').Append(EnvPhase).Append('.').Append(EnvCnt);
+                if (T.Adpcm) b.Append(".o").Append(AOff).Append('.').Append(ABase);
+                return b.Length == 3 ? "" : b.ToString();
+            }
 
             public string Key(int tick)
             {
@@ -1174,6 +1313,7 @@ public static class Opl4Mml
                     .Append(',').Append(Ls).Append('.').Append(Lv).Append('.').Append(La).Append('.').Append(Rv).Append('.').Append(InsLs).Append('.').Append(InsLv).Append('.').Append(InsLa).Append('.').Append(InsRv)
                     .Append(',').Append(VolSlide?.Key(tick)).Append(',').Append(PanSlide?.Key(tick));
                 foreach (var (k, v) in Left.OrderBy(x => x.Key)) b.Append(';').Append(k).Append('=').Append(v);
+                b.Append(Effects());
                 if (T.Fm)
                     b.Append('/').Append(Patch?.Number ?? -1).Append('.').Append(Loaded?.Number ?? -1)
                         .Append('.').Append(Ow == null ? "-" : string.Join('.', Ow)).Append('.').Append(LoadedOw == null ? "-" : string.Join('.', LoadedOw))
@@ -1576,13 +1716,79 @@ public static class Opl4Mml
             void Step(Voice v, int tick)
             {
                 if (v.Ended) return;
+                AutoPan(v, tick);
                 if (v.Counter > 0) v.Counter--;
                 if (v.Counter == 0) Fetch(v, tick);
-                else if (v.T.Fm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) v.FmKey = v.Held = false; }
-                else if (v.T.Rhythm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) { v.RDump |= v.RMask; v.Held = false; } }
-                else if (v.T.Adpcm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) v.AKey = v.Held = false; }
-                else if (v.Held && !v.TieOut && v.Cur.Qf <= 0 && v.Counter <= Q(v)) Release(v, v.Cur, tick);
+                // (q255, mucomDotNET: the key does not go off.)
+                else if (v.T.Fm)
+                {
+                    if (v.Held && !v.TieOut && v.Counter <= v.Q)
+                    {
+                        // With R the note is not keyed off: its level comes down, until the next note.
+                        if (v.Q != 255) { if (v.RevOn) v.RevTail = true; else v.FmKey = false; }
+                        v.Held = false;
+                    }
+                }
+                else if (v.T.Rhythm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) { if (v.Q != 255) v.RDump |= v.RMask; v.Held = false; } }
+                else if (v.T.Adpcm) { if (v.Held && !v.TieOut && v.Counter <= v.Q) { if (v.Q != 255) AdpcmOff(v); v.Held = false; } }
+                else if (v.Held && !v.TieOut && v.Cur.Qf <= 0 && v.Counter <= Q(v) && Q(v) != 255) Release(v, v.Cur, tick);
             }
+
+            // ---- p4 to p6: the pan moves by itself, a step every so many clocks (music2.cs PANNING) ----
+            ushort random = 0x1993;
+            int Random()
+            {
+                int a;
+                do { random = (ushort)(random * 5 + 0x1993); a = random & 0x300; } while (a == 0);
+                return a >> 8;
+            }
+
+            void SetPanOf(Voice v, int a, int tick)
+            {
+                if (v.T.Fm || v.T.Adpcm) { v.Pan = a; return; }
+                v.Pan = PanOf[a]; v.InsPan = Unset; v.PanSlide = null;
+                foreach (Tone t in v.Tones) if (t.Zone != null && !t.Silent) t.PanBase = NotePan(v, t.Zone, tick);
+            }
+
+            void AutoPan(Voice v, int tick)
+            {
+                if (v.T.Rhythm)
+                {
+                    for (int n = 0; n < 6; n++)
+                    {
+                        if (v.RAuto[n] == 0 || --v.RWork[n] != 0) continue;
+                        v.RWork[n] = v.RCount[n];
+                        v.RIx[n] = v.RAuto[n] == 6 ? Random() : (v.RIx[n] + 1) & 3;
+                        // (As the driver has it: the place in the table is written as the pan, so p$4x
+                        // goes right, both, off, right, left, both, off ... and p$5x left, right, left, both, off ...)
+                        v.RPan[n] = v.RIx[n];
+                    }
+                    return;
+                }
+                if (v.AutoPan == 0 || --v.PanWork != 0) return;
+                v.PanWork = v.PanCount;
+                int a;
+                if (v.AutoPan == 6) a = Random();
+                else { v.PanIx = (v.PanIx + 1) & 3; a = AutoPanTable[v.PanIx]; }
+                SetPanOf(v, a, tick);
+            }
+
+            // ADPB's key-off: with E the sample plays on and its level falls (the K part's driver).
+            void AdpcmOff(Voice v)
+            {
+                if (v.Env != null && v.AKey && v.EnvPhase != 0) v.EnvPhase = 4;
+                else v.AKey = false;
+            }
+
+            // The level MT's LFO swings about: its own and the volume's (music2.cs LFORST2).
+            void TlRestart(Voice v)
+            {
+                int ix = Math.Max(0, Math.Min(15, v.V)) + 4;
+                int e = v.VMode == 2 ? 127 - Math.Max(0, Math.Min(127, v.V)) : v.VMode == 3 ? 0 : v.VMode == 1 && v.VTable != null ? v.VTable[19 - ix] : FmVolume20[ix] - 2;
+                v.TlVal = v.TlBase + e; v.TlNow = -1;
+            }
+
+            static Patch Copy(Patch p) => new() { Number = p.Number, Row = p.Row, Ops = p.Ops, Fb = p.Fb, Alg = p.Alg, Op = p.Op.Select(x => (int[])x.Clone()).ToArray(), Carriers = p.Carriers };
 
             static int Or(int own, int ins) => own != Unset ? own : ins;
             static int Q(Voice v) => v.InsQ != Unset ? v.InsQ : v.Q;
@@ -1618,7 +1824,9 @@ public static class Opl4Mml
             {
                 if (t == v.Cur) v.Held = false;
                 if (!t.Key || t.Releasing) return;
-                if (t.Ve != null && t.Ve.T.HasRelease) { t.Releasing = true; t.OffTick = tick; t.Ve.Release(); }
+                // E: the key stays on while the level falls by its last number a clock.
+                if (t.Env != null && t.EnvPhase != 0 && t.EnvCnt > 0) { t.Releasing = true; t.OffTick = tick; t.EnvPhase = 4; }
+                else if (t.Ve != null && t.Ve.T.HasRelease) { t.Releasing = true; t.OffTick = tick; t.Ve.Release(); }
                 else KeyOff(t, tick, tick);
                 t.Ke?.Release(); t.Pe?.Release();
             }
@@ -1667,6 +1875,9 @@ public static class Opl4Mml
             void Fetch(Voice v, int tick)
             {
                 bool wrapped = false;
+                // (q255, mucomDotNET: the note that ends here was not keyed off if q was 255 when it
+                // ended, whatever q the commands before the next note set. A rest goes by the q before it.)
+                bool hold = (v.T.Plain ? Q(v) : v.Q) == 255;
                 while (true)
                 {
                     if (v.Pc >= v.T.Events.Count)
@@ -1674,10 +1885,15 @@ public static class Opl4Mml
                         if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count)
                         {
                             // The row is over (or its repeat holds no note or rest).
-                            if (v.T.Fm) v.FmKey = v.Held = false;
-                            else if (v.T.Adpcm) v.AKey = v.Held = false;
+                            if (v.T.Fm) v.FmKey = v.Held = false;        // (R's echo keeps its level as the key goes off)
+                            else if (v.T.Adpcm) { v.AKey = v.Held = false; v.EnvPhase = 0; }
                             else if (v.T.Rhythm) { v.RDump |= v.RMask; v.Held = false; }      // the driver's key-off at a part's end
-                            else if (v.T.Plain && v.Cur != null) Release(v, v.Cur, tick);
+                            else if (v.T.Plain && v.Cur != null)
+                            {
+                                Release(v, v.Cur, tick);
+                                // (E's release may never end: the row's end is the notes' end.)
+                                foreach (Tone x in v.Tones) if (x.Env != null && x.Key) KeyOff(x, tick, tick);
+                            }
                             v.Ended = true; v.EndTick = tick; return;
                         }
                         if (v.Wraps++ == 0) v.LoopLength = tick - v.FirstLoop;
@@ -1685,7 +1901,7 @@ public static class Opl4Mml
                     }
                     if (v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
                     Ev e = v.T.Events[v.Pc++];
-                    if ((v.T.Rhythm || v.T.Adpcm) && e.Kind is K.Note or K.Rest or K.V or K.VRel or K.Pan or K.Inst)
+                    if ((v.T.Rhythm || v.T.Adpcm) && e.Kind is K.Note or K.Rest or K.V or K.VRel or K.Pan or K.Inst or K.AutoPan or K.SoftEnv)
                     {
                         if (!Other(v, e)) continue;
                         wrapped = false;
@@ -1715,22 +1931,46 @@ public static class Opl4Mml
                                 if (v.Patch == null) throw new Refused(e.Row, e.Col, $"{v.T.Name} plays a note before a voice is chosen (@n of an OPL voice).");
                                 // A new note: the key goes off and on again, the voice @ chose is loaded.
                                 // After &: the pitch moves and the key stays as it is.
-                                if (!v.TieIn) { v.FmStart = v.FmKey = v.Held = true; Notes++; }
-                                v.FmNote = e.A;
-                                FmPitch(e.A, v.Detune, out v.FmF, out v.FmBlock);
+                                // (q255, mucomDotNET: the key stays on from note to note.)
+                                bool legato = !v.TieIn && hold && v.FmKey;
+                                bool same = v.TieIn && e.A == v.FmNote && v.Detune == v.FmDetune;
+                                if (legato) { v.Held = v.FmLoad = true; Notes++; }
+                                else if (!v.TieIn) { v.FmStart = v.FmKey = v.Held = true; Notes++; }
+                                if (!same)
+                                {
+                                    // The LFO starts anew with a note; after & to another note only its swing does.
+                                    if (!v.TieIn)
+                                    {
+                                        v.Lf.Reset();
+                                        if (v.MorphTo != null && v.MorphAgain) { v.Patch = Copy(v.MorphFrom); v.MorphWork = v.MorphWait; }
+                                    }
+                                    v.Lf.Reset2();
+                                    if (v.TlLfo) TlRestart(v);
+                                    v.RevTail = false;
+                                    int from = e.A - 24;
+                                    v.FBlk = from >= 0 ? from / 12 : -((11 - from) / 12);
+                                    v.FNum = OpnFnum[from - v.FBlk * 12] + v.Detune; v.FLive = false;
+                                }
+                                v.FmNote = e.A; v.FmDetune = v.Detune;
+                                if (!same || !v.FLive) FmPitch(e.A, v.Detune, out v.FmF, out v.FmBlock);
                                 v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                                 return;
                             }
                             if (v.Ins == null) throw new Refused(e.Row, e.Col, $"{v.T.Name} plays a note before an instrument is chosen (@n of #opl4wav).");
                             Tone t;
-                            if (!v.TieIn)
+                            // (q255, mucomDotNET: the key stays on from note to note, as after &.)
+                            bool slur = !v.TieIn && hold && v.Cur != null && v.Cur.Key && !v.Cur.Releasing;
+                            if (slur) { v.Lf.Reset(); Notes++; }
+                            if (!v.TieIn && !slur)
                             {
                                 // A new note: the one before ends, and this one takes a channel.
                                 if (v.Cur != null) Release(v, v.Cur, tick);
                                 t = v.Cur = Take(v);
+                                t.Bend = 0; v.Lf.Reset(); v.Lf.Reset2();
+                                t.Env = v.Env; t.EnvPhase = v.Env != null ? 1 : 0; t.EnvCnt = v.Env != null ? v.Env[0] : 0;
                                 t.Zone = ZoneFor(v.Ins, e.A);
                                 t.Start = t.Key = true; t.Releasing = t.Silent = false; t.Age = 0; t.OnTick = tick; t.Mute = !v.Es;
-                                t.Ve = Run(song.volumeTables, v.Ve, v.InsVe);
+                                t.Ve = v.Env != null ? null : Run(song.volumeTables, v.Ve, v.InsVe);
                                 t.Ke = Run(song.bendTables, v.Ke, v.InsKe);
                                 t.Pe = Run(song.panTables, v.Pe, v.InsPe);
                                 t.Qf = Math.Max(0, Or(v.Qf, v.InsQf));
@@ -1743,6 +1983,7 @@ public static class Opl4Mml
                                 // After &: the pitch moves and the key stays as it is (the wave too).
                                 t = v.Cur ??= v.Tones[0];
                                 if (t.Zone == null) { t.Zone = ZoneFor(v.Ins, e.A); t.Silent = false; }
+                                if (t.Note != e.A) { t.Bend = 0; v.Lf.Reset2(); }
                                 if (v.Tones.Length == 1) { t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick); }
                             }
                             t.Note = e.A; t.Cents = Detune(v) + KtCents(v, e.A); t.He = v.He ?? v.InsHe;
@@ -1755,13 +1996,74 @@ public static class Opl4Mml
                         }
                         case K.Rest:
                             wrapped = false;
-                            if (v.T.Fm) { v.FmKey = v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return; }
-                            if (v.Cur != null) Release(v, v.Cur, tick);
+                            if (v.T.Fm)
+                            {
+                                // With R (and not Rm1) a rest is the note's echo: its level down, its key on.
+                                if (v.Q != 255) { if (v.RevOn && !v.RevMode) v.RevTail = true; else v.FmKey = false; }
+                                v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
+                                return;
+                            }
+                            if (v.Cur != null && Q(v) != 255) Release(v, v.Cur, tick);
                             if (v.Tones.Length == 1 && v.Tones[0].Zone != null) { v.Tones[0].BaseTl = RowTl(v, tick); v.Tones[0].PanBase = NotePan(v, v.Tones[0].Zone, tick); }
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
                         case K.V: v.V = e.A; v.Tl = -1; v.VolSlide = null; break;
-                        case K.VRel: v.V = Math.Max(0, Math.Min(15, v.V + e.A)); v.Tl = -1; v.VolSlide = null; break;
+                        case K.VRel:
+                            // (vm3: every operator's level moves.)
+                            if (v.T.Fm && v.VMode == 3) v.VOps = v.VOps.Select(x => x == 255 ? 255 : Math.Max(0, Math.Min(127, x - e.A))).ToArray();
+                            v.V = Math.Max(0, Math.Min(v.T.Fm && v.VMode >= 2 ? 127 : 15, v.V + e.A)); v.Tl = -1; v.VolSlide = null;
+                            break;
+                        case K.VMode:
+                            v.VMode = e.A;
+                            if (e.He != null) v.VTable = e.He;
+                            if (e.A < 2) v.V = Math.Min(15, v.V);
+                            break;
+                        case K.VOps: v.VOps = e.He; break;
+                        case K.Lfo:
+                            switch (e.A)
+                            {
+                                case 0:
+                                    v.Lf.Delay = v.Lf.DelayWork = e.He[0]; v.Lf.Count = v.Lf.CountWork = e.He[1];
+                                    v.Lf.Delta = v.Lf.DeltaWork = e.He[2]; v.Lf.Peak = e.He[3]; v.Lf.PeakWork = e.He[3] >> 1;
+                                    v.Lf.On = true;
+                                    break;
+                                case 1: v.Lf.On = false; break;
+                                case 2: v.Lf.On = true; break;
+                                case 3: v.Lf.Delay = v.Lf.DelayWork = e.He[0]; break;
+                                case 4: v.Lf.Count = v.Lf.CountWork = e.He[0]; break;
+                                case 5: v.Lf.Delta = v.Lf.DeltaWork = e.He[0]; v.Lf.Reset(); break;
+                                case 6: v.Lf.Peak = e.He[0]; v.Lf.PeakWork = e.He[0] >> 1; break;
+                                case 7:
+                                    if (e.He[0] == 0) { v.TlLfo = false; v.TlNow = -1; }
+                                    else { v.TlLfo = v.TlEver = true; v.TlSlots = e.He[0]; v.TlBase = v.TlVal = e.He[1]; }
+                                    break;
+                            }
+                            break;
+                        case K.Porta:
+                            v.PortaOn = true; v.PortaCont = false; v.PortaWork = 0;
+                            v.PortaFrom = e.A; v.PortaTo = e.A2; v.PortaTotal = e.He[0];
+                            break;
+                        case K.Reverb:
+                            if (e.A == 0) { v.RevVol = e.A2; v.RevOn = true; }
+                            else if (e.A == 1) v.RevMode = e.A2 != 0;
+                            else { v.RevOn = e.A2 != 0; if (!v.RevOn) v.RevTail = false; }
+                            break;
+                        case K.AutoPan:
+                            v.AutoPan = e.A; v.PanCount = v.PanWork = e.A2; v.PanIx = e.A == 4 ? 2 : e.A == 5 ? 0 : 1;
+                            SetPanOf(v, AutoPanTable[v.PanIx], tick);
+                            break;
+                        case K.HLfo: v.HVib = e.He[1] != 0 ? 1 : Unset; v.HAm = e.He[2] != 0 ? 1 : Unset; v.Rewrite = true; break;
+                        case K.Y:
+                            // The write as it is; what the rows write themselves they write again in their turn.
+                            if (e.A == 2) Write(e.He[0], e.He[1], true);
+                            else { fm[e.A << 8 | e.He[0]] = -1; Fm(e.A, e.He[0], e.He[1]); }
+                            break;
+                        case K.Morph:
+                            v.MorphFrom = song.PatchOf(e.A); v.MorphTo = song.PatchOf(e.He[0]); v.MorphWait = v.MorphWork = e.He[1]; v.MorphAgain = e.He[2] != 0;
+                            v.Patch = Copy(v.MorphFrom); v.Ow = null;
+                            break;
+                        // E holds until a ?VE is written; a note takes it when it starts.
+                        case K.SoftEnv: v.Env = e.He; break;
                         case K.Tl: v.Tl = e.A; v.VolSlide = null; break;
                         case K.TlSlide: case K.VSlide:
                         {
@@ -1771,18 +2073,18 @@ public static class Opl4Mml
                             v.VolSlide = new Slide { From = from, To = RowTlSet(v), Len = e.A2, Start = tick, Last = from };
                             break;
                         }
-                        case K.Pan: v.Pan = e.A; v.InsPan = Unset; v.PanSlide = null; break;
+                        case K.Pan: v.Pan = e.A; v.InsPan = Unset; v.PanSlide = null; v.AutoPan = 0; break;
                         case K.PanSlide:
                         {
                             int from = RowPan(v, tick);
-                            v.Pan = e.A; v.InsPan = Unset;
+                            v.Pan = e.A; v.InsPan = Unset; v.AutoPan = 0;
                             v.PanSlide = new Slide { From = from, To = e.A, Len = e.A2, Start = tick, Last = from };
                             break;
                         }
                         case K.Q: v.Q = e.A; v.InsQ = Unset; break;
                         case K.D: v.Detune = e.A; v.InsDetune = Unset; break;
                         case K.He: v.He = e.He; break;       // null: ?HE-
-                        case K.Ve: v.Ve = e.A; break;        // Unset: ?VE-, the instrument's
+                        case K.Ve: v.Ve = e.A; v.Env = null; break;        // Unset: ?VE-, the instrument's
                         case K.Ke: v.Ke = e.A; break;
                         case K.Pe: v.Pe = e.A; break;
                         case K.Kt: v.Kt = e.A; v.KtStart = e.A2; break;
@@ -1799,7 +2101,7 @@ public static class Opl4Mml
                             v.Ow = e.He;
                             break;
                         case K.Inst:
-                            if (v.T.Fm) { v.Patch = song.PatchOf(e.A); v.Ow = null; break; }
+                            if (v.T.Fm) { v.Patch = song.PatchOf(e.A); v.Ow = null; v.MorphTo = null; break; }
                             // What the instrument before brought, and what the row set for it, end here (6.9 (12)).
                             v.Ins = song.instruments[e.A];
                             v.InsPan = v.InsDetune = v.InsQ = v.InsVe = v.InsKe = v.InsPe = v.InsKt = v.InsQf = Unset; v.InsHe = null;
@@ -1836,7 +2138,7 @@ public static class Opl4Mml
             void Pitch(Tone t, bool count)
             {
                 Zone z = t.Zone;
-                double r = z.Sample.Rate * Math.Pow(2, ((t.Note - z.Base) * z.Scale / 100.0 + (t.Cents + (t.Ke?.Value ?? 0)) / 100.0) / 12) / 44100.0;
+                double r = z.Sample.Rate * Math.Pow(2, ((t.Note - z.Base) * z.Scale / 100.0 + (t.Cents + t.Bend + (t.Ke?.Value ?? 0)) / 100.0) / 12) / 44100.0;
                 int oct = 0;
                 while (r >= 2) { r /= 2; oct++; }
                 while (r < 1) { r *= 2; oct--; }
@@ -1864,7 +2166,7 @@ public static class Opl4Mml
                             v.Held = true; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return true;
                         // A rest stops the drums @ chose (the YM2608's dump), as q does before a note's end.
-                        case K.Rest: v.RDump |= v.RMask; v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
+                        case K.Rest: if (v.Q != 255) v.RDump |= v.RMask; v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
                         case K.Inst: v.RMask = e.A; break;
                         case K.V:
                             if (e.He != null) { v.RTotal = e.He[0]; for (int i = 0; i < 6; i++) v.RLevel[i] = e.He[i + 1]; }
@@ -1881,7 +2183,14 @@ public static class Opl4Mml
                                         v.RLevel[i] = Math.Max(0, Math.Min(31, to));
                                     }
                             break;
-                        case K.Pan: v.RPan[e.A & 15] = e.A >> 4; break;
+                        case K.Pan: v.RPan[e.A & 15] = e.A >> 4; v.RAuto[e.A & 15] = 0; break;
+                        case K.AutoPan:
+                        {
+                            int b = e.A & 15, m = e.A >> 4;
+                            v.RAuto[b] = m; v.RCount[b] = v.RWork[b] = e.A2; v.RIx[b] = m == 4 ? 2 : m == 5 ? 0 : 1;
+                            v.RPan[b] = AutoPanTable[v.RIx[b]];
+                            break;
+                        }
                     }
                 else
                     switch (e.Kind)
@@ -1890,18 +2199,30 @@ public static class Opl4Mml
                         {
                             if (v.ASample < 0) throw new Refused(e.Row, e.Col, "ADPB plays a note before a sample is chosen (@n of the #pcm bank).");
                             // After &: the same note plays on; another note starts the sample again (the K part's driver).
-                            if (!v.TieIn || e.A != v.ACode) { v.AStart = v.AKey = v.Held = true; Notes++; }
+                            bool again = !v.TieIn || e.A != v.ACode;
+                            if (again)
+                            {
+                                v.AStart = v.AKey = v.Held = true; Notes++;
+                                // The LFO starts anew with every sample; E with every note that is not tied.
+                                v.AOff = 0; v.Lf.Reset(); v.Lf.Reset2();
+                                if (!v.TieIn || v.EnvPhase == 0) { v.EnvPhase = v.Env != null ? 1 : 0; v.EnvCnt = v.Env != null ? v.Env[0] : 0; }
+                            }
                             v.ACode = e.A;
                             int at = e.A - 24;
-                            v.ADelta = Math.Max(256, Math.Min(65535, (PcmDelta[at % 12] + v.Detune) >> (at / 12)));
+                            if (again || !v.Lf.On) v.ADelta = Math.Max(256, Math.Min(65535, (PcmDelta[at % 12] + v.Detune) >> (at / 12)));
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return true;
                         }
-                        case K.Rest: v.AKey = v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
+                        case K.Rest: if (v.Q != 255) AdpcmOff(v); v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie; return true;
+                        case K.SoftEnv: v.Env = e.He; break;
+                        case K.AutoPan:
+                            v.AutoPan = e.A; v.PanCount = v.PanWork = e.A2; v.PanIx = e.A == 4 ? 2 : e.A == 5 ? 0 : 1;
+                            v.Pan = AutoPanTable[v.PanIx];
+                            break;
                         case K.Inst: v.ASample = e.A; break;
                         case K.V: v.V = e.A; break;
                         case K.VRel: v.V = (v.V + e.A) & 255; break;
-                        case K.Pan: v.Pan = e.A; break;
+                        case K.Pan: v.Pan = e.A; v.AutoPan = 0; break;
                     }
                 return false;
             }
@@ -1947,31 +2268,101 @@ public static class Opl4Mml
             {
                 int c = Opl4Converter.AdpcmChannel, held = wave[0x68 + c];
                 bool keyed = held >= 0 && (held & 0x80) != 0;
-                if (v.AStart)
+                if (!v.Ended)
                 {
-                    Opl4Converter.RamWave w = song.waves[v.ASample];
-                    // v as the K part's driver writes it (250 and over is 0); the level is that of the
-                    // YM2608's ADPCM against its FM, less what the wave was stored louder by.
-                    int level = v.V >= 250 ? 0 : v.V;
-                    double need = level == 0 ? -99 : Opl4Converter.WaveShortfall - w.Gain / 100.0 + 20 * Math.Log10(level / 255.0);
-                    Need = Math.Max(Need, need);
-                    int tl = Math.Max(0, Math.Min(127, (int)Math.Round((-need + 3 * headroom) / 0.375)));
-                    if (keyed) Write(0x68 + c, held & 0x7F);
+                    // M moves the delta-N itself, a slide what is added to it (music2.cs prcPLS2, prcCTPRO1_PCM).
+                    int? step = v.Lf.Tick(null);
+                    if (step != null) { v.ADelta += step.Value; v.APitch = true; }
+                    if (v.PortaOn)
+                    {
+                        if (!v.PortaCont) { v.PortaWork = 0; v.PortaCont = true; }
+                        if (v.PortaTotal != 0)
+                        {
+                            int st = v.PortaFrom - 24, ed = v.PortaTo - 24;
+                            int stOct = st / 12, stNote = st % 12, edOct = ed / 12, edNote = ed % 12;
+                            // (On the K part a higher octave is a lower pitch.)
+                            bool neg = edNote < stNote; int dist = Math.Abs(stNote - edNote);
+                            if (stOct != edOct) { neg = stOct < edOct; dist = neg ? stNote + 12 * (edOct - stOct) - edNote : edNote + 12 * (stOct - edOct) - stNote; }
+                            double at = (double)(dist * v.PortaWork) / v.PortaTotal;
+                            int i = (int)at; double frac = at - i;
+                            if (neg) i = -i;
+                            int a = i + stNote, b = ((a % 12) + 12) % 12, n = (((a + (neg ? -1 : 1)) % 12) + 12) % 12, bsOct, nxOct;
+                            if (neg) { bsOct = stOct + ((11 - stNote) - i) / 12; nxOct = b < n ? bsOct + 1 : bsOct; }
+                            else { bsOct = stOct - (stNote + i) / 12; nxOct = b > n ? bsOct - 1 : bsOct; }
+                            int bs = PcmDelta[b] >> Math.Max(0, bsOct), nx = PcmDelta[n] >> Math.Max(0, nxOct);
+                            double d = neg ? nx + (bs - nx) * (1.0 - frac) : bs + (nx - bs) * frac;
+                            if (v.PortaWork == 0) v.PortaBefore = neg ? bs : (int)d;
+                            int delta = (int)d - v.PortaBefore; v.PortaBefore = (int)d;
+                            if (delta != 0) { v.AOff += delta; v.APitch = true; }
+                            // (As the driver has it: the note the row holds is now the c of the octave the
+                            // slide is in, so only a tie to that c plays on without starting the sample again.)
+                            v.ACode = 24 + Math.Max(0, bsOct) * 12;
+                            if (++v.PortaWork == v.PortaTotal) v.PortaOn = false;
+                        }
+                    }
+                    if (v.Env != null && v.EnvPhase != 0)
+                    {
+                        EnvStep(v.Env, ref v.EnvPhase, ref v.EnvCnt);
+                        if (v.EnvPhase == 4 && v.EnvCnt == 0) { v.AKey = false; v.EnvPhase = 0; }
+                    }
+                }
+                bool env = v.Env != null && v.EnvPhase != 0;
+                void Pitch()
+                {
                     // 55,467 Hz x delta-N / 65,536 (times the wave's own rate when it was made shorter).
-                    double r = OpnRate * v.ADelta / 65536 / 44100.0 * w.Rate; int oct = 0;
+                    Opl4Converter.RamWave w = song.waves[v.ASample];
+                    double r = OpnRate * Math.Max(256, Math.Min(65535, v.ADelta + v.AOff)) / 65536 / 44100.0 * w.Rate; int oct = 0;
                     while (r >= 2) { r /= 2; oct++; }
                     while (r < 1) { r *= 2; oct--; }
                     int fn = (int)Math.Round((r - 1) * 1024);
                     if (fn == 1024) { fn = 0; oct++; }
                     Write(0x38 + c, ((oct + 1) & 15) << 4 | fn >> 7); Write(0x20 + c, (fn & 127) << 1 | 1);
+                }
+                int Level()
+                {
+                    Opl4Converter.RamWave w = song.waves[v.ASample];
+                    // v as the K part's driver writes it (250 and over is 0); the level is that of the
+                    // YM2608's ADPCM against its FM, less what the wave was stored louder by. With E:
+                    // the envelope's part of v (music2.cs SOFENVex).
+                    int level = env ? (v.EnvCnt * ((v.V & 255) + 1)) >> 8 : v.V >= 250 ? 0 : v.V;
+                    int full = env ? v.V & 255 : level;
+                    if (full > 0) Need = Math.Max(Need, Opl4Converter.WaveShortfall - w.Gain / 100.0 + 20 * Math.Log10(full / 255.0));
+                    if (level == 0) return -1;
+                    double need = Opl4Converter.WaveShortfall - w.Gain / 100.0 + 20 * Math.Log10(level / 255.0);
+                    return Math.Max(0, Math.Min(127, (int)Math.Round((-need + 3 * headroom) / 0.375)));
+                }
+                if (v.AStart)
+                {
+                    int tl = Level();
+                    if (keyed) Write(0x68 + c, held & 0x7F);
+                    Pitch();
                     int number = Opl4Converter.FirstRamWave + v.ASample;
                     if (channelWave[c] != number) { Write(0x08 + c, number & 255, true); channelWave[c] = number; }
-                    Write(0x50 + c, tl << 1 | 1);
-                    Write(0x68 + c, 0x80 | (level == 0 ? 8 : WavePan(v.Pan)), true);
+                    Write(0x50 + c, (tl < 0 ? 127 : tl) << 1 | 1);
+                    Write(0x68 + c, 0x80 | (tl < 0 && !env ? 8 : WavePan(v.Pan)), true);
                 }
                 // The key off: silent at once, as the YM2608's ADPCM stops.
                 else if (!v.AKey && keyed) { Write(0x50 + c, 0xFF); Write(0x68 + c, 0x08); }
-                v.AStart = false;
+                else if (keyed)
+                {
+                    if (v.APitch) Pitch();
+                    if (env) { int tl = Level(); Write(0x50 + c, (tl < 0 ? 127 : tl) << 1 | 1); }
+                    if (v.AutoPan != 0) Write(0x68 + c, 0x80 | WavePan(v.Pan));
+                }
+                v.AStart = v.APitch = false;
+            }
+
+            // E: MUCOM88's software envelope, a step a clock (music2.cs SOFENVex). p: the level it starts
+            // at, what it rises by, falls by, the level it falls to, what it falls by from there and after the key-off.
+            static void EnvStep(int[] p, ref int phase, ref int cnt)
+            {
+                switch (phase)
+                {
+                    case 1: cnt = Math.Min(cnt + p[1], 255); if (cnt == 255) phase = 2; break;
+                    case 2: cnt = cnt < p[2] || cnt - p[2] < p[3] ? p[3] : cnt - p[2]; if (cnt == p[3]) phase = 3; break;
+                    case 3: cnt = Math.Max(cnt - p[4], 0); if (cnt == 0) phase = 4; break;
+                    default: cnt = Math.Max(cnt - p[5], 0); break;
+                }
             }
 
             // ---- an OP3 row's channel, tick by tick ----
@@ -1981,10 +2372,13 @@ public static class Opl4Mml
             {
                 int n = v.T.Channel, bank = n < 6 ? n / 3 : (n - 6) / 3, c = n < 6 ? n % 3 : 6 + (n - 6) % 3;
                 int b0 = fm[bank << 8 | 0xB0 + c];
+                if (!v.Ended) FmEffects(v);
                 if ((v.FmStart || !v.FmKey) && b0 >= 0 && (b0 & 0x20) != 0) Fm(bank, 0xB0 + c, b0 & ~0x20);
-                if (v.FmStart && (v.Loaded != v.Patch || v.LoadedOw != v.Ow))
+                bool load = (v.FmStart || v.FmLoad) && (v.Loaded != v.Patch || v.LoadedOw != v.Ow);
+                if (load || (v.Rewrite && v.Loaded != null))
                 {
-                    Patch p = v.Loaded = v.Patch; v.LoadedOw = v.Ow;
+                    if (load) { v.Loaded = v.Patch; v.LoadedOw = v.Ow; }
+                    Patch p = v.Loaded;
                     if (n < 6)
                     {
                         // OP3A-OP3F: the pair works as one channel of 4 operators, or its second half is left silent.
@@ -1996,19 +2390,30 @@ public static class Opl4Mml
                     for (int k = 0; k < p.Ops; k++)
                     {
                         int slot = SlotOf[c + (k >> 1) * 3] + (k & 1) * 3; int[] op = p.Op[k];
-                        Fm(bank, 0x20 + slot, op[7] << 7 | op[8] << 6 | op[9] << 5 | op[10] << 4 | op[6]);
+                        // (H: the vibrato of every operator, the tremolo of those that are heard.)
+                        int am = v.HAm == 1 && p.Carriers.Contains(k) ? 1 : op[7], vib = v.HVib == 1 ? 1 : op[8];
+                        Fm(bank, 0x20 + slot, am << 7 | vib << 6 | op[9] << 5 | op[10] << 4 | op[6]);
                         if (!p.Carriers.Contains(k)) Fm(bank, 0x40 + slot, op[5] << 6 | op[4]);
                         Fm(bank, 0x60 + slot, op[0] << 4 | op[1]);
                         Fm(bank, 0x80 + slot, op[3] << 4 | op[2]);
-                        Fm(bank, 0xE0 + slot, v.Ow != null ? v.Ow[k] : op[11]);
+                        Fm(bank, 0xE0 + slot, v.LoadedOw != null ? v.LoadedOw[k] : op[11]);
                     }
                 }
+                v.Rewrite = v.FmLoad = false;
                 if (v.Loaded != null)
                 {
                     // v: the carriers' total levels down by the steps of the YM2608's FM parts (0.75 dB), to 63 at most.
-                    Patch p = v.Loaded; int down = FmVolume[v.V] - 2;
-                    foreach (int k in p.Carriers)
-                        Fm(bank, 0x40 + SlotOf[c + (k >> 1) * 3] + (k & 1) * 3, p.Op[k][5] << 6 | Math.Min(63, p.Op[k][4] + down));
+                    Patch p = v.Loaded;
+                    for (int k = 0; k < p.Ops; k++)
+                    {
+                        // MT: the LFO's level on the operators it names, whatever their own; else v on those that are heard.
+                        int tl;
+                        if (v.TlLfo && v.TlNow >= 0 && (v.TlSlots >> k & 1) != 0) tl = Math.Min(63, v.TlNow);
+                        else if (p.Carriers.Contains(k)) tl = CarrierTl(v, p, k);
+                        else if (v.TlEver) tl = p.Op[k][4];
+                        else continue;
+                        Fm(bank, 0x40 + SlotOf[c + (k >> 1) * 3] + (k & 1) * 3, p.Op[k][5] << 6 | tl);
+                    }
                     int pan = ((v.Pan & 2) != 0 ? 0x10 : 0) | ((v.Pan & 1) != 0 ? 0x20 : 0);       // p1 right, p2 left
                     Fm(bank, 0xC0 + c, pan | p.Fb << 1 | (p.Alg & 1));
                     if (p.Ops == 4) Fm(bank, 0xC0 + c + 3, pan | (p.Alg >> 1 & 1));
@@ -2018,19 +2423,96 @@ public static class Opl4Mml
                 v.FmStart = false;
             }
 
+            // The level of an operator that is heard: its own and what v takes off it (vm: by which table).
+            static int CarrierTl(Voice v, Patch p, int k)
+            {
+                int e;
+                if (v.VMode == 2) e = 127 - Math.Max(0, Math.Min(127, v.V));
+                else if (v.VMode == 3) e = v.VOps[p.Ops - 1 - k];      // v a,b,c,d: from the last operator to the first
+                else
+                {
+                    int ix = Math.Max(0, Math.Min(15, v.V)) + 4;
+                    // R: the note's echo, at the level between its own and R's (music2.cs FS2).
+                    if (v.RevTail) ix = Math.Max(0, Math.Min(19, (ix + v.RevVol) >> 1));
+                    e = v.VMode == 1 && v.VTable != null ? v.VTable[19 - ix] : FmVolume20[ix] - 2;
+                }
+                return Math.Min(63, p.Op[k][4] + e);
+            }
+
+            // The YM2608's F-number kept between 26Ah and 4D3h by moving its block (music2.cs GetFnum):
+            // a block is 26Ah steps to the driver, so a step of M is of one size all over a block.
+            static void Norm(ref int blk, ref int num)
+            {
+                while (num < 0x26A) { if (blk <= 0) break; blk--; num += 0x26A; }
+                while (num >= 0x4D4) { if (blk >= 7) break; blk++; num -= 0x26A; }
+                num = Math.Max(0, Math.Min(0x7FF, num));
+            }
+
+            // An OP3 row's voice morphing, LFO and slide of this tick, in the driver's order (music2.cs AddEffect).
+            void FmEffects(Voice v)
+            {
+                if (v.MorphTo != null && v.MorphWait > 0 && --v.MorphWork == 0)
+                {
+                    v.MorphWork = v.MorphWait;
+                    Patch w = v.Patch, to = v.MorphTo; bool moved = false;
+                    for (int k = 0; k < w.Ops; k++)
+                        for (int f = 0; f < 12; f++)
+                            if (w.Op[k][f] != to.Op[k][f]) { w.Op[k][f] += Math.Sign(to.Op[k][f] - w.Op[k][f]); moved = true; }
+                    if (w.Fb != to.Fb) { w.Fb += Math.Sign(to.Fb - w.Fb); moved = true; }
+                    if (w.Alg != to.Alg) { w.Alg += Math.Sign(to.Alg - w.Alg); w.Carriers = (w.Ops == 2 ? Carriers2 : Carriers4)[w.Alg]; moved = true; }
+                    if (moved) v.Rewrite = true;
+                }
+                int num = v.FNum, blk = v.FBlk;
+                int? step = v.Lf.Tick(v.TlLfo ? () => TlRestart(v) : null);
+                if (step != null)
+                {
+                    if (v.TlLfo) v.TlNow = v.TlVal = Math.Max(0, Math.Min(0x7FF, v.TlVal + step.Value));
+                    else { v.FNum += step.Value; Norm(ref v.FBlk, ref v.FNum); }
+                }
+                if (v.PortaOn)
+                {
+                    if (!v.PortaCont) { v.PortaWork = 0; v.PortaCont = true; }
+                    if (v.PortaTotal != 0)
+                    {
+                        // music2.cs prcCTPRO1_FM: between the F-numbers of the two notes it is between,
+                        // a block counted as 26Ah; the last tick stops one step short of the note it goes to.
+                        int st = v.PortaFrom - 24, ed = v.PortaTo - 24;
+                        bool neg = ed < st; int dist = Math.Abs(st - ed);
+                        double at = (double)(dist * v.PortaWork) / v.PortaTotal;
+                        int i = (int)at; double frac = at - i;
+                        if (neg) i = -i;
+                        int a = i + st, b = ((a % 12) + 12) % 12, n = (((a + (neg ? 11 : 1)) % 12) + 12) % 12;
+                        int bsOct = (a - b) / 12, nx0 = a + (neg ? -1 : 1), nxOct = (nx0 - (((nx0 % 12) + 12) % 12)) / 12;
+                        int bs = OpnFnum[b] + bsOct * 0x26A, nx = OpnFnum[n] + nxOct * 0x26A;
+                        double d = neg ? nx + (bs - nx) * (1.0 - frac) : bs + (nx - bs) * frac;
+                        if (v.PortaWork == 0) v.PortaBefore = neg ? bs : (int)d;
+                        int delta = (int)d - v.PortaBefore; v.PortaBefore = (int)d;
+                        v.FNum += delta; Norm(ref v.FBlk, ref v.FNum);
+                        if (++v.PortaWork == v.PortaTotal) v.PortaOn = false;
+                    }
+                }
+                if (v.FNum == num && v.FBlk == blk) return;
+                v.FLive = true;
+                FmHz(Math.Max(1, v.FNum) * Math.Pow(2, v.FBlk) * OpnRate / (1 << 21), out v.FmF, out v.FmBlock, count: false);
+            }
+
             // The pitch a YM2608 FM row plays the note at with D (o1c is the row's lowest: block 0 of
             // MUCOM88's table), as the OPL's block and the largest F-number that fits its 10 bits.
             void FmPitch(int note, int detune, out int f, out int block)
             {
                 int at = note - 24, octave = at >= 0 ? at / 12 : -((11 - at) / 12);
-                double hz = Math.Max(1, OpnFnum[at - octave * 12] + detune) * Math.Pow(2, octave) * OpnRate / (1 << 21);
+                FmHz(Math.Max(1, OpnFnum[at - octave * 12] + detune) * Math.Pow(2, octave) * OpnRate / (1 << 21), out f, out block, count: true);
+            }
+
+            void FmHz(double hz, out int f, out int block, bool count)
+            {
                 for (block = 0; ; block++)
                 {
                     f = (int)Math.Round(hz * (1 << (20 - block)) / OplRate);
                     if (f < 1024) break;
-                    if (block == 7) { f = 1023; FmHigh++; break; }
+                    if (block == 7) { f = 1023; if (count) FmHigh++; break; }
                 }
-                if (f < 1) { f = 1; FmLow++; }
+                if (f < 1) { f = 1; if (count) FmLow++; }
             }
 
             // ---- the channels, tick by tick ----
@@ -2052,12 +2534,14 @@ public static class Opl4Mml
                     v.PanSlide.Last = now;
                     if (v.PanSlide.Over(tick)) v.PanSlide = null;
                 }
+                if (!v.Ended) WaveEffects(v);
                 Sound[] kept = v.Ring != null ? new Sound[v.Tones.Length] : null;
                 for (int i = 0; i < v.Tones.Length; i++)
                 {
                     Tone t = v.Tones[i];
                     if (t.Zone == null) continue;
-                    if (t.Releasing && t.Ve.ReleaseDone) KeyOff(t, tick, t.OffTick);
+                    if (t.Env != null && t.EnvPhase != 0 && t.Key) EnvStep(t.Env, ref t.EnvPhase, ref t.EnvCnt);
+                    if (t.Releasing && (t.Env != null ? t.EnvCnt == 0 : t.Ve.ReleaseDone)) KeyOff(t, tick, t.OffTick);
                     if (t.Key && !t.Releasing && t.Qf > 0 && t.Age >= t.Qf) Release(v, t, tick);
                     if (t.Ve != null && t.Key) t.Ve.Next();          // it stays where the key went off
                     if (!t.Silent && t.Ke != null) { int was = t.Ke.Value; t.Ke.Next(); if (t.Ke.Value != was) Pitch(t, count: false); }
@@ -2079,10 +2563,10 @@ public static class Opl4Mml
                         Lfo = lfo, Am = am, Damp = t.Damp, LfoOff = t.LfoOff,
                         // The LFO from its start at each note, where it is heard.
                         Reset = t.Start && !t.LfoOff && ((lfo > 0 && (lfo & 7) != 0) || am > 0),
-                        Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Ve != null ? VeTl[t.Ve.Value] : 0) + 8 * headroom)),
+                        Tl = Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + (t.Env != null ? VeTl[t.EnvCnt] : t.Ve != null ? VeTl[t.Ve.Value] : 0) + 8 * headroom)),
                         Pan = Math.Max(-8, Math.Min(7, t.Pe != null ? t.Pe.Value : t.PanBase)) & 15,
                         // What ?VE and a slide write clock by clock is not smoothed by the chip (6.9 (10)).
-                        Direct = t.Start || t.Ve != null || sliding || v.Ld == 1 || (v.Ld == Unset && v.Ins != null && v.Ins.Direct),
+                        Direct = t.Start || t.Ve != null || t.Env != null || sliding || v.Ld == 1 || (v.Ld == Unset && v.Ins != null && v.Ins.Direct),
                     };
                     t.Out = s; t.Start = false;
                     Apply(t.Channel, s);
@@ -2098,6 +2582,30 @@ public static class Opl4Mml
                     }
                 }
                 if (v.Ring != null) v.Ring[tick % v.Ring.Length] = kept;
+            }
+
+            // A WAV row's LFO and slide of this tick: in cents, on the note the row sounds now.
+            void WaveEffects(Voice v)
+            {
+                Tone t = v.Cur;
+                int? step = v.Lf.Tick(null);
+                int move = step ?? 0;
+                if (v.PortaOn)
+                {
+                    if (!v.PortaCont) { v.PortaWork = 0; v.PortaCont = true; }
+                    if (v.PortaTotal != 0)
+                    {
+                        // As the driver's: at its kth tick it is k parts of the clocks on its way, so
+                        // the last tick stops one step short of the note it goes to.
+                        int now = (int)(100.0 * (v.PortaTo - v.PortaFrom) * v.PortaWork / v.PortaTotal);
+                        if (v.PortaWork == 0) v.PortaBefore = now;
+                        move += now - v.PortaBefore; v.PortaBefore = now;
+                        if (++v.PortaWork == v.PortaTotal) v.PortaOn = false;
+                    }
+                }
+                if (move == 0 || t == null || t.Zone == null || t.Silent) return;
+                t.Bend += move;
+                Pitch(t, count: false);
             }
 
             void Echo(Voice v, int tick)
@@ -2256,6 +2764,22 @@ public static class Opl4Mml
         int octave = 6, length = 24, clock = 128, shift, shift2, offset;    // as MUCOM88's compiler starts a part
         int lastNote = -1, commands; bool polySet;
         int mask; bool relMode, panMode;        // RHTM: the drums @ chose; vm1, pm1 (mucomDotNET)
+        // What MUCOM88's compiler keeps of a part (stage 8): x, s, \, PO, vm.
+        int lastName = -1;                      // x: the name of the last note (0 c to 11 b)
+        int swing;                              // s: added to a note's length, its sign turning with every note
+        readonly List<int> history = new(); int lastLength;     // \: the notes before, the length of the last
+        int backAt, backDown;                   // \=n,m
+        int porSw, porDelta, porTime, porOld = -1, porPin;      // PO POS POR POL _ __
+        int volMode;                            // vm on an OP3 row
+        bool inBlock;
+        readonly HashSet<string> said = new();
+
+        void Once(int at, string key, string text)
+        {
+            if (!said.Add(key)) return;
+            Ch c = at < s.Count ? s[at] : new Ch { Row = t.Row, Col = -1 };
+            song.Warn(c.Row, c.Col, (t.Name != "" ? t.Name + ": " : "") + text);
+        }
         readonly Stack<int> loops = new();
         readonly Dictionary<int, List<int>> breaks = new();
 
@@ -2325,6 +2849,7 @@ public static class Opl4Mml
         // The {commands} of a #opl4wav line: what an instrument brings with it.
         public void Block()
         {
+            inBlock = true;
             for (Blanks(); i < s.Count; Blanks())
             {
                 char c = s[i].C;
@@ -2347,20 +2872,123 @@ public static class Opl4Mml
 
         static readonly int[] Semis = { 9, 11, 0, 2, 4, 5, 7 };
 
+        bool NoteAt(int at) => at < s.Count && ((s[at].C >= 'a' && s[at].C <= 'g') || s[at].C == 'x');
+
+        // A note's name at s[i] (x: the name of the note before, in the octave of now) as the note it plays.
+        int Pitch(int at)
+        {
+            char c = s[i++].C; int semi;
+            if (c == 'x')
+            {
+                if (lastName < 0) throw Bad(at, "x follows a note (it plays the name of the note before again).");
+                semi = lastName;
+            }
+            else
+            {
+                semi = Semis[c - 'a'];
+                while (i < s.Count && (s[i].C == '+' || s[i].C == '#' || s[i].C == '-')) semi += s[i++].C == '-' ? -1 : 1;
+                lastName = ((semi % 12) + 12) % 12;
+            }
+            int note = 12 * (octave + 1) + semi + shift + shift2;
+            if (note < 0 || note > 127) throw Bad(at, "The note is outside what a row can play (with K and k).");
+            if (t.Adpcm && (note < 24 || note >= 24 + 96)) throw Bad(at, "The note is outside what ADPB can play (o1c to o8b, with K and k).");
+            return note;
+        }
+
+        // A note's length: s adds to it, the sign of what it adds turning with every note.
+        int NoteLength(int at)
+        {
+            int n = Length(at) + swing; swing = -swing;
+            if (n < 1) throw Bad(at, "With s the note is shorter than one clock.");
+            return n;
+        }
+
+        void Remember(int note, int clocks)
+        {
+            history.Insert(0, note);
+            if (history.Count > 9) history.RemoveAt(9);
+            lastLength = clocks; lastNote = note;
+        }
+
+        // ) and ( as the row has them, for \.
+        void Louder(int at, int n)
+        {
+            if (n == 0) return;
+            Add(K.VRel, at, n).Tie = t.Rhythm && relMode;
+        }
+
+        void Slide(int at, int from, int to, int clocks)
+        {
+            if (t.Rhythm) throw Bad(at, "Portamento is not for the RHTM row.");
+            Ev p = Add(K.Porta, at, from); p.A2 = to; p.He = new[] { clocks };
+        }
+
+        // A note while PO is on (muc88.cs analyzePor): a slide from the note before over POL's clocks,
+        // then the note itself, tied, for the rest of its length.
+        void Glide(int note, int at)
+        {
+            int clk = NoteLength(at);
+            if (porSw == 0 && porPin == 2) porOld = -1;
+            if (porOld < 0)
+            {
+                porOld = note + porDelta;
+                if (porOld < 0 || porOld > 127 || (t.Adpcm && (porOld < 24 || porOld >= 24 + 96)))
+                    throw Bad(at, "PO: the note the slide starts from is outside what the row can play.");
+            }
+            int time = Math.Min(porTime, clk), all = clk;
+            if (time > 0)
+            {
+                Slide(at, porOld, note, time);
+                Ev e = Add(K.Note, at, porOld); e.A2 = time;
+                clk -= time;
+                if (clk > 0) e.Tie = true;
+            }
+            if (clk > 0) Add(K.Note, at, note).A2 = clk;
+            Remember(note, all);
+            porOld = note; porPin = 0;
+        }
+
+        int[] Numbers(string what, int count, int low, int high, bool sign = false)
+        {
+            int[] v = new int[count];
+            for (int k = 0; k < count; k++)
+            {
+                if (k > 0 && !Comma()) throw Bad(i, $"{what} takes {count} numbers.");
+                v[k] = Need(what, low, high, sign);
+            }
+            return v;
+        }
+
+        bool Letter(char c)
+        {
+            int at = i;
+            while (at < s.Count && (s[at].C == ' ' || s[at].C == '\t')) at++;
+            if (at >= s.Count || s[at].C != c) return false;
+            i = at + 1;
+            return true;
+        }
+
+        // The clocks an automatic pan (p4 to p6) waits between its steps: written, or the l length.
+        int PanWait(int at)
+        {
+            int w = Comma() ? Need("p (the clocks between the steps)", 1, 255) : length;
+            if (w < 1 || w > 255) throw Bad(at, $"p4 to p6 step every 1 to 255 clocks: the l length is {w}, so write the clocks after a comma.");
+            if (inBlock) throw Bad(at, "#opl4wav: p4 to p6 (automatic pan) are written in the row.");
+            return w;
+        }
+
         // One command at s[i]. False: the row stops here (!).
         bool Command()
         {
             int at = i; char c = s[i].C;
-            if (c >= 'a' && c <= 'g')
+            if ((c >= 'a' && c <= 'g') || c == 'x')
             {
-                i++;
-                int semi = Semis[c - 'a'];
-                while (i < s.Count && (s[i].C == '+' || s[i].C == '#' || s[i].C == '-')) semi += s[i++].C == '-' ? -1 : 1;
-                int note = 12 * (octave + 1) + semi + shift + shift2;
-                if (note < 0 || note > 127) throw Bad(at, "The note is outside what a row can play (with K and k).");
-                if (t.Adpcm && (note < 24 || note >= 24 + 96)) throw Bad(at, "The note is outside what ADPB can play (o1c to o8b, with K and k).");
-                Ev e = Add(K.Note, at, note); e.A2 = Length(at);
-                lastNote = note;
+                int note = Pitch(at);
+                // PO (mucomDotNET): the note is slid to from the one before.
+                if (((porSw != 0) != (porPin != 0)) && porOld != note) { Glide(note, at); return true; }
+                porOld = note; porPin = 0;
+                Ev e = Add(K.Note, at, note); e.A2 = NoteLength(at);
+                Remember(note, e.A2);
                 return true;
             }
             switch (c)
@@ -2377,7 +3005,9 @@ public static class Opl4Mml
                     i++;
                     int n = Length(at);
                     if (t.Events.Count == 0 || t.Events[^1].Kind is not (K.Note or K.Rest) || lastNote < 0) throw Bad(at, "^ follows a note.");
-                    if (t.Events[^1].Kind == K.Note) t.Events[^1].A2 += n;
+                    n += swing; swing = -swing;
+                    if (n < 1) throw Bad(at, "With s the length is shorter than one clock.");
+                    if (t.Events[^1].Kind == K.Note) { t.Events[^1].A2 += n; lastLength = t.Events[^1].A2; }
                     else { t.Events[^1].Tie = true; Ev e = Add(K.Note, at, lastNote); e.A2 = n; }
                     return true;
                 }
@@ -2387,9 +3017,14 @@ public static class Opl4Mml
                     length = Length(at);
                     return true;
                 case 'o': i++; octave = Need("o", 1, 8); return true;
-                case '>': i++; if (++octave > 8) throw Bad(at, "> goes above octave 8."); return true;
-                case '<': i++; if (--octave < 1) throw Bad(at, "< goes below octave 1."); return true;
+                case '>': case '<': i++; Octave(at, c); return true;
                 case 'C': i++; clock = Need("C", 1, 255); return true;
+                case 'K' when i + 1 < s.Count && s[i + 1].C == 'D':
+                    // The YM2608's operators keyed on one after another: an OPL channel has one key.
+                    i += 2; Numbers("KD", 4, 0, 255);
+                    if (!t.Fm) throw Bad(at, "KD is a command of the FM rows.");
+                    Once(at, "KD", "KD (the operators keyed on one after another) is not played: an OPL channel has one key for all its operators.");
+                    return true;
                 case 'K': i++; shift = Need("K", -128, 127, true); return true;
                 case 'k': i++; shift2 = Need("k", -128, 127, true); return true;
                 case 't': i++; Add(K.Tempo, at, Need("t", 0, 255)); return true;
@@ -2437,6 +3072,47 @@ public static class Opl4Mml
                     Add(K.V, at, n);
                     return true;
                 }
+                case 'v' when t.Fm:
+                {
+                    i++;
+                    if (i < s.Count && s[i].C == 'm')
+                    {
+                        // vm (mucomDotNET): 0 v0-v15, 1 a table of one's own, 2 v0-v127, 3 a level an operator.
+                        i++; volMode = Need("vm", 0, 3);
+                        Ev m = Add(K.VMode, at, volMode);
+                        if (volMode == 1)
+                        {
+                            m.He = new int[20];
+                            for (int k = 0; k < 20; k++)
+                            {
+                                if (!Comma()) throw Bad(i, "vm1 is followed by 20 total levels, from v15's down: vm1,0,1,2,...");
+                                m.He[k] = Need("vm1 (a total level)", 0, 127);
+                            }
+                        }
+                        return true;
+                    }
+                    int high = volMode >= 2 ? 127 : 15;
+                    int n = Need("v", 0, high);
+                    if (!Comma())
+                    {
+                        Add(K.V, at, volMode == 2 ? n : Math.Max(0, Math.Min(high, n + offset)));
+                        // (vm3: one number is the last operator's level, and the others are silent.)
+                        if (volMode == 3) Add(K.VOps, at).He = new[] { 127 - n, 255, 255, 255 };
+                        return true;
+                    }
+                    // v a,b,c,d (after vm3): the levels of the operators, from the last to the first.
+                    int[] ops = { 127 - n, 255, 255, 255 };
+                    for (int k = 1; ; k++)
+                    {
+                        if (k == 4) throw Bad(at, "v takes 4 levels at most: those of the operators, from the last to the first.");
+                        ops[k] = 127 - Need("v (an operator's level)", 0, 127);
+                        if (!Comma()) break;
+                    }
+                    Add(K.V, at, Math.Max(0, Math.Min(high, volMode == 2 ? n : n + offset)));
+                    Add(K.VOps, at).He = ops;
+                    if (volMode != 3) Once(at, "vops", "v with several levels sets the operators' levels for vm3; they are not heard before vm3 is written.");
+                    return true;
+                }
                 case 'v': i++; Add(K.V, at, Math.Max(0, Math.Min(15, Need("v", 0, 15) + offset))); return true;
                 case 'V' when t.Rhythm || t.Adpcm: i++; offset = Need("V", -128, 127, true); return true;
                 case 'V': i++; offset = Need("V", -15, 15, true); return true;
@@ -2456,24 +3132,22 @@ public static class Opl4Mml
                     if (panMode)
                     {
                         // pm1 (mucomDotNET): p1 to p3 for the drums @ chose.
-                        if (n < 1 || n > 6) throw Bad(at, $"p (after pm1) is 1 to 3, not {n}.");
-                        if (n > 3) throw Bad(at, "p4 to p6 (automatic pan) are not supported yet.");
-                        for (int k = 0; k < 6; k++) if ((mask >> k & 1) != 0) Add(K.Pan, at, n << 4 | k);
+                        if (n < 1 || n > 6) throw Bad(at, $"p (after pm1) is 1 to 6, not {n}.");
+                        int wait = n > 3 ? PanWait(at) : 0;
+                        for (int k = 0; k < 6; k++) if ((mask >> k & 1) != 0) Add(n > 3 ? K.AutoPan : K.Pan, at, n << 4 | k).A2 = wait;
                         return true;
                     }
                     // MUCOM88's: p$PD, P 1 right, 2 left, 3 both; D 0 BD, 1 SD, 2 TOP, 3 HH, 4 TOM, 5 RIM.
-                    if ((n >> 4) is >= 4 and <= 6) throw Bad(at, "p$4x to p$6x (automatic pan) are not supported yet.");
-                    if ((n >> 4) < 1 || (n >> 4) > 3 || (n & 15) > 5)
-                        throw Bad(at, $"p on RHTM is p$PD: P 1 (right), 2 (left) or 3 (both), D the drum, 0 (BD) to 5 (RIM); not ${n:X} (after pm1, p1 to p3 pans the drums @ chose).");
-                    Add(K.Pan, at, n);
+                    if ((n >> 4) < 1 || (n >> 4) > 6 || (n & 15) > 5)
+                        throw Bad(at, $"p on RHTM is p$PD: P 1 (right), 2 (left), 3 (both) or 4 to 6 (automatic), D the drum, 0 (BD) to 5 (RIM); not ${n:X} (after pm1, p1 to p6 pans the drums @ chose).");
+                    if ((n >> 4) > 3) Add(K.AutoPan, at, n).A2 = PanWait(at); else Add(K.Pan, at, n);
                     return true;
                 }
                 case 'p' when t.Adpcm:
                 {
                     i++;
                     int n = Need("p", 0, 6);
-                    if (n > 3) throw Bad(at, "p4 to p6 (automatic pan) are not supported yet.");
-                    Add(K.Pan, at, n);
+                    if (n > 3) Add(K.AutoPan, at, n).A2 = PanWait(at); else Add(K.Pan, at, n);
                     return true;
                 }
                 case '@' when t.Rhythm:
@@ -2498,7 +3172,7 @@ public static class Opl4Mml
                 case ')': case '(':
                 {
                     i++;
-                    int n = Digit(i) ? Need(c.ToString(), 0, 15) : 1;
+                    int n = Digit(i) ? Need(c.ToString(), 0, t.Fm && volMode >= 2 ? 127 : 15) : 1;
                     Add(K.VRel, at, c == ')' ? n : -n);
                     return true;
                 }
@@ -2506,8 +3180,7 @@ public static class Opl4Mml
                 {
                     i++;
                     int n = Need("p", 0, 6);
-                    if (n > 3) throw Bad(at, "p4 to p6 (automatic pan) are not supported yet.");
-                    Add(K.Pan, at, t.Fm ? n : PanOf[n]);
+                    if (n > 3) Add(K.AutoPan, at, n).A2 = PanWait(at); else Add(K.Pan, at, t.Fm ? n : PanOf[n]);
                     return true;
                 }
                 case 'D':
@@ -2522,7 +3195,15 @@ public static class Opl4Mml
                     Patch p = song.PatchOf(n) ?? throw Bad(at, $"@{n}: there is no OPL voice {n} (@{n}:{{...}} in the song or in the #opl3voice file).");
                     if (p.Opna) throw Bad(at, $"@{n} is a YM2608 voice (38 values): those are not supported on OP3 rows yet; an OPL voice has 26 or 50 values.");
                     if (p.Ops == 4 && t.Channel >= 6) throw Bad(at, $"@{n} is a voice of 4 operators: {t.Name} is a channel of 2 (OP3A to OP3F take it).");
-                    Add(K.Inst, at, n);
+                    if (!Comma()) { Add(K.Inst, at, n); return true; }
+                    // @a,b[,clocks[,again]] (mucomDotNET): voice a moves to voice b, a step every so many clocks.
+                    int to = Need("@ (the voice it moves to)", 0, 255);
+                    Patch q = song.PatchOf(to) ?? throw Bad(at, $"@{n},{to}: there is no OPL voice {to}.");
+                    if (q.Opna) throw Bad(at, $"@{n},{to}: voice {to} is a YM2608 voice (38 values); a voice moves to one of its own kind.");
+                    if (q.Ops != p.Ops) throw Bad(at, $"@{n},{to}: voice {n} has {p.Ops} operators and voice {to} has {q.Ops}; a voice moves to one with as many.");
+                    int wait = Comma() ? Need("@ (the clocks a step)", 1, 255) : 1;
+                    int again = Comma() ? Need("@ (from the start at each note: 0 or 1)", 0, 1) : 1;
+                    Add(K.Morph, at, n).He = new[] { to, wait, again };
                     return true;
                 }
                 case '@':
@@ -2533,6 +3214,8 @@ public static class Opl4Mml
                     Add(K.Inst, at, n);
                     return true;
                 }
+                case '[' when i + 1 < s.Count && s[i + 1].C == '|':
+                    throw Bad(at, "[| |] (a text for each row of the line) is written in the rows' lines, not in a macro.");
                 case '[': i++; loops.Push(t.Events.Count); Add(K.LoopStart, at); return true;
                 case '/':
                     i++;
@@ -2560,29 +3243,220 @@ public static class Opl4Mml
                     if (loops.Count > 0) throw Bad(at, "! is written outside [ ].");
                     i = s.Count; t.LoopAt = -1;
                     return false;
+                // The row ends here, as with !, and its L stays.
+                case ':':
+                    if (loops.Count > 0) throw Bad(at, ": is written outside [ ].");
+                    i = s.Count;
+                    return false;
                 case '?': Question(block: false); return true;
             }
-            string later = c switch
-            {
-                'M' => "M (the software LFO)", '{' or '}' => "{ } (portamento)", 'E' => "E (the software envelope)", 'y' => "y (register writes)",
-                'J' => "J", 's' => "s", '\\' => "\\", ':' => ":", 'x' => "x", '_' => "_", '\'' => "' (memo)", 'P' when i + 1 < s.Count && s[i + 1].C is 'O' or 'C' => "PO and PC",
-                _ => null,
-            };
-            if (t.Fm && later == null) later = c switch { 'H' => "H (the hardware LFO)", 'S' => "S", 'R' => "R (reverb)", _ => null };
-            if (t.Fm && c == 'E') later = null;
+            if (More(at, c)) return true;
             if (t.Rhythm || t.Adpcm)
             {
-                // What the G and K parts take besides: not looked into for these rows yet.
-                later ??= c switch { 'H' => "H", 'S' => "S", 'R' => "R", 'P' => "P", 'w' => "w", _ => null };
-                if (later != null) throw Bad(at, $"{later} is not supported on the {t.Name} row yet.");
+                if (c is 'H' or 'S' or 'R' or 'P' or 'w' or 'M' or 'E' or '{') throw Bad(at, $"{c} is not a command of the {t.Name} row.");
                 throw Bad(at, $"'{c}' is not a command.");
             }
-            if (later != null) throw Bad(at, $"{later} is not supported on {t.Kind} rows yet.");
+            if (!t.Fm && c is 'H' or 'S' or 'R')
+                throw Bad(at, $"{c} is a command of the FM rows: a WAV row has ?LS ?LV ?LA (the chip's LFO) and ?RV (its reverb).");
             if (c is 'H' or 'S' or 'R' or 'P' or 'w' or 'E') throw Bad(at, $"{c} is not a command of the {(t.Fm ? "OP3" : "WAV")} rows.");
             throw Bad(at, $"'{c}' is not a command.");
         }
 
-        static readonly string[] Later = { };
+        static readonly string[] YNames = { "DM", "TL", "KA", "DR", "SR", "SL", "SE" };
+        static readonly int[] YRegs = { 0x20, 0x40, 0x60, -1, -1, 0x80, 0xE0 };
+
+        // MUCOM88's and mucomDotNET's other commands (stage 8). False: not one of them on this row.
+        // > and <: an octave up and down, or (#invert on; #pcminvert on, on ADPB) down and up.
+        void Octave(int at, char c)
+        {
+            bool up = (c == '>') != (song.Invert || (song.PcmInvert && t.Adpcm));
+            if (up && ++octave > 8) throw Bad(at, $"{c} goes above octave 8.");
+            if (!up && --octave < 1) throw Bad(at, $"{c} goes below octave 1.");
+        }
+
+        bool More(int at, char c)
+        {
+            int bank = t.Channel < 6 ? t.Channel / 3 : (t.Channel - 6) / 3;
+            switch (c)
+            {
+                case '%': i++; length = Need("%", 1, 65535); return true;
+                case 's': i++; swing = Need("s", -128, 127, true); return true;
+                case 'J':
+                    i++;
+                    Once(at, "J", "J (play from here) is not used: the song is made from its start.");
+                    return true;
+                case '\\':
+                {
+                    i++;
+                    if (i < s.Count && s[i].C == '=')
+                    {
+                        i++;
+                        backAt = Math.Max(1, Need("\\=", 0, 9)) - 1;
+                        if (Comma()) backDown = Need("\\= (the steps it is quieter by)", 0, t.Rhythm ? 63 : t.Adpcm ? 255 : 127);
+                        return true;
+                    }
+                    if (history.Count <= backAt)
+                        throw Bad(at, backAt == 0 ? "\\ follows a note (it plays the note before again)." : $"\\ plays the note {backAt + 1} before it: the row has not played that many.");
+                    Louder(at, -backDown);
+                    Add(K.Note, at, history[backAt]).A2 = lastLength;
+                    Louder(at, backDown);
+                    return true;
+                }
+                case '\'':
+                {
+                    // A memo (for an editor): to the next ' of the line.
+                    int row = s[i].Row;
+                    i++;
+                    while (i < s.Count && s[i].Row == row && s[i].C != '\'') i++;
+                    if (i < s.Count && s[i].C == '\'') i++;
+                    return true;
+                }
+                case 'P' when i + 1 < s.Count && s[i + 1].C == 'C': i += 2; Need("PC", 0, 255); return true;
+                case 'P' when i + 1 < s.Count && s[i + 1].C == 'O':
+                {
+                    if (t.Rhythm) return false;
+                    i += 2;
+                    char k = i < s.Count ? s[i].C : ' ';
+                    if (k == 'S') { i++; porSw = Need("POS", 0, 1); return true; }
+                    if (k == 'R') { i++; porDelta = Need("POR", -128, 127, true); porOld = -1; return true; }
+                    if (k == 'L') { i++; porTime = Need("POL", 0, 65535); return true; }
+                    porSw = Need("PO", 0, 1);
+                    if (!Comma()) return true;
+                    porDelta = Need("PO (the notes away the first slide starts)", -128, 127, true); porOld = -1;
+                    if (!Comma()) return true;
+                    porTime = Need("PO (the clocks of a slide)", 0, 65535);
+                    return true;
+                }
+                case '_':
+                    if (t.Rhythm) return false;
+                    i++; porPin = 1;
+                    if (i < s.Count && s[i].C == '_') { i++; porPin = 2; }
+                    return true;
+                case '{':
+                {
+                    if (t.Rhythm) return false;
+                    i++;
+                    while (i < s.Count && (s[i].C == ' ' || s[i].C == '\t')) i++;
+                    if (!NoteAt(i)) throw Bad(at, "{ is followed by a note: {c4>g} slides from c to the g above over a quarter note.");
+                    int from = Pitch(i), clocks = NoteLength(at);
+                    for (; i < s.Count && (s[i].C is ' ' or '\t' or '>' or '<'); i++)
+                        if (s[i].C is '>' or '<') Octave(i, s[i].C);
+                    if (!NoteAt(i)) throw Bad(i, "{ } holds two notes, the length after the first: {c4>g} (in a macro, the first } ends the macro).");
+                    int to = Pitch(i);
+                    while (i < s.Count && (s[i].C == ' ' || s[i].C == '\t')) i++;
+                    if (i >= s.Count || s[i].C != '}') throw Bad(i, "{ } is closed after its second note, which takes no length: {c4>g}.");
+                    i++;
+                    Slide(at, from, to, clocks);
+                    Add(K.Note, at, from).A2 = clocks;
+                    Remember(from, clocks);
+                    return true;
+                }
+                case 'M':
+                {
+                    if (t.Rhythm) return false;
+                    i++;
+                    if (Letter('F')) { Add(K.Lfo, at, Need("MF", 0, 1) == 0 ? 1 : 2); return true; }
+                    if (Letter('W')) { Add(K.Lfo, at, 3).He = new[] { Need("MW", 0, 255) }; return true; }
+                    if (Letter('C')) { Add(K.Lfo, at, 4).He = new[] { Need("MC", 0, 255) }; return true; }
+                    if (Letter('L')) { Add(K.Lfo, at, 5).He = new[] { Need("ML", -32768, 32767, true) }; return true; }
+                    if (Letter('D')) { Add(K.Lfo, at, 6).He = new[] { Need("MD", 0, 255) }; return true; }
+                    if (Letter('T'))
+                    {
+                        if (!t.Fm) throw Bad(at, "MT (the LFO on the operators' levels) is a command of the OP3 rows.");
+                        int slots = Need("MT", 0, 15), level = 0;
+                        if (slots != 0)
+                        {
+                            if (!Comma()) throw Bad(i, "MT takes the operators and their level: MT s,b (MT0 ends it).");
+                            level = Need("MT (the level)", 0, 127);
+                        }
+                        Add(K.Lfo, at, 7).He = new[] { slots, level };
+                        return true;
+                    }
+                    int[] m = new int[4];
+                    m[0] = Need("M (the clocks before it starts)", 0, 255);
+                    if (!Comma()) throw Bad(i, "M takes 4 numbers: M delay,clocks,step,steps.");
+                    m[1] = Need("M (the clocks a step)", 0, 255);
+                    if (!Comma()) throw Bad(i, "M takes 4 numbers: M delay,clocks,step,steps.");
+                    m[2] = Need("M (the step)", -32768, 32767, true);
+                    if (!Comma()) throw Bad(i, "M takes 4 numbers: M delay,clocks,step,steps.");
+                    m[3] = Need("M (the steps of half a wave)", 0, 255);
+                    if (Comma()) Need("M", -32768, 65535, true);       // a fifth is read and not used, as in MUCOM88
+                    Add(K.Lfo, at, 0).He = m;
+                    return true;
+                }
+                case 'R':
+                    if (!t.Fm) return false;
+                    i++;
+                    if (i < s.Count && s[i].C == 'm') { i++; Add(K.Reverb, at, 1).A2 = Need("Rm", 0, 1); }
+                    else if (i < s.Count && s[i].C == 'F') { i++; Add(K.Reverb, at, 2).A2 = Need("RF", 0, 1); }
+                    else Add(K.Reverb, at, 0).A2 = Need("R", 0, 255);
+                    return true;
+                case 'H':
+                {
+                    if (!t.Fm) return false;
+                    i++;
+                    int[] h = new int[3];
+                    h[0] = Need("H (the speed)", 0, 7);
+                    if (!Comma()) throw Bad(i, "H takes 3 numbers: H speed,vibrato,tremolo.");
+                    h[1] = Need("H (the vibrato)", 0, 7);
+                    if (!Comma()) throw Bad(i, "H takes 3 numbers: H speed,vibrato,tremolo.");
+                    h[2] = Need("H (the tremolo)", 0, 3);
+                    Add(K.HLfo, at).He = h;
+                    Once(at, "H", "H turns the voice's vibrato (its second number, when not 0) and tremolo (its third) on: the OPL's LFO has one speed, and one depth for the whole chip (bits 6 and 7 of register $BD, with y).");
+                    return true;
+                }
+                case 'S':
+                    if (!t.Fm) return false;
+                    i++; Numbers("S", 4, -32768, 32767, true);
+                    Once(at, "S", "S (a detune for each operator) is not played: the operators of an OPL channel have one pitch.");
+                    return true;
+                case 'E' when t.Fm && i + 1 < s.Count && s[i + 1].C == 'X':
+                    // EXON, EXOF, EXn: the YM2608's third FM channel with a pitch for each operator.
+                    i += 2;
+                    if (i + 1 < s.Count && s[i].C == 'O' && s[i + 1].C is 'N' or 'F') i += 2;
+                    else Need("EX", 0, 65535);
+                    Once(at, "EX", "EXON, EXOF and EX (a pitch for each operator) are not played: the operators of an OPL channel have one pitch.");
+                    return true;
+                case 'E':
+                    if (t.Fm || t.Rhythm) return false;
+                    i++;
+                    Add(K.SoftEnv, at).He = Numbers("E", 6, 0, 255);
+                    return true;
+                case 'y':
+                {
+                    i++;
+                    if (i + 1 < s.Count && char.IsAsciiLetterUpper(s[i].C))
+                    {
+                        string name = $"{s[i].C}{s[i + 1].C}";
+                        int ix = Array.IndexOf(YNames, name);
+                        if (ix < 0) throw Bad(at, "y takes a register and a value, or DM, TL, KA, SL or SE with an operator and a value (yTL,1,20).");
+                        if (!t.Fm) throw Bad(at, $"y{name} is a command of the OP3 rows.");
+                        i += 2;
+                        if (!Comma()) throw Bad(i, $"y{name} takes an operator and a value: y{name},1,20.");
+                        int op = Need($"y{name} (the operator)", 1, 4);
+                        if (!Comma()) throw Bad(i, $"y{name} takes an operator and a value: y{name},1,20.");
+                        int val = Need($"y{name}", 0, 255);
+                        if (YRegs[ix] < 0) throw Bad(at, $"y{name}: the OPL has no register of the kind (its decay rate is in yKA's byte, its sustain level and release rate in ySL's).");
+                        if (op > 2 && t.Channel >= 6) throw Bad(at, $"y{name}: {t.Name} is a channel of 2 operators.");
+                        int c2 = t.Channel < 6 ? t.Channel % 3 : 6 + (t.Channel - 6) % 3;
+                        Add(K.Y, at, bank).He = new[] { YRegs[ix] + SlotOf[c2 + ((op - 1) >> 1) * 3] + ((op - 1) & 1) * 3, val };
+                        return true;
+                    }
+                    int a = Need("y", 0, 255);
+                    if (!Comma()) throw Bad(i, "y takes a register and a value: y register,value.");
+                    int b = Need("y", 0, 255);
+                    if (!Comma()) { Add(K.Y, at, t.Fm ? bank : 2).He = new[] { a, b }; return true; }
+                    int reg = Need("y", 0, 255);
+                    if (!Comma()) throw Bad(i, "y takes 2 numbers (a register of the row's own part and a value) or 4 (y5,part,register,value).");
+                    int value = Need("y", 0, 255);
+                    if (a != 5) throw Bad(at, $"y with 4 numbers names a chip first: the OPL4 is 5 (y5,part,register,value), not {a}.");
+                    if (b > 2) throw Bad(at, $"y5,part,register,value: the part is 0 or 1 (the two halves of the FM part) or 2 (the wave part), not {b}.");
+                    Add(K.Y, at, b).He = new[] { reg, value };
+                    return true;
+                }
+            }
+            return false;
+        }
 
         // ",n" after a command's first number: the clocks of a slide, and the like.
         bool Comma()
@@ -2702,7 +3576,6 @@ public static class Opl4Mml
                     return;
                 }
             }
-            if (Later.Contains(name)) throw Bad(at, $"?{name} is not supported yet.");
             if (name == "OW") throw Bad(at, "?OW is a command of the OP3 rows.");
             throw Bad(at, $"?{name} is not a command of the WAV rows.");
         }

@@ -1,0 +1,5 @@
+#title pair-rhtm
+#driver mucomdotnet
+; RHTM with p$4x to p$6x and (after pm1) p4 to p6. check.py plays the row as the G part of a
+; YM2608 too (mucomDotNET's driver), and compares each drum's pan at each of its hits.
+RHTM t200 v63,31,31,28,24,28,28 l16 @1 p$40,2 cccccccccccccccc p$51,3 @2 cccccccccccccccc pm1 @3 p4 cccccccc p3 cccc q255 @1 c r c q0 r

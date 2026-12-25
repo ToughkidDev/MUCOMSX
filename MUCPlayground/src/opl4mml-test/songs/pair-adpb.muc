@@ -1,0 +1,6 @@
+#title pair-adpb
+#driver mucomdotnet
+#pcm TEST.BIN
+; ADPB with M, { }, PO, E, p4 p5, q255. check.py plays the row as the K part of a YM2608 too
+; (mucomDotNET's driver), and compares pitch, level, key and pan tick by tick.
+ADPB t200 @1 v200 o1 l8 M2,1,300,4 c2 e4 & e4 MF0 g4 MF1 {c4g} {g2>c}&c4 r4 PO1,3,8 c4 e4 g4 POS0 E255,255,8,120,2,6 q4 c2 e2 q0 g4 & g4 r4 p4,5 c4 c4 c4 p5 c4 p3 c4 q255 e4 g4 q0 r1 r1

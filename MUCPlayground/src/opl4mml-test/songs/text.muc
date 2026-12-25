@@ -1,0 +1,9 @@
+#title text
+#opl4wav 1, Tone, tone16.wav, 100
+# *1{ c8 e8 }
+# *2{ g8 }
+# *3{ a8 *1 }
+; what the compiler does alone: x, \ and \=, s, %, **, [| |], :, 'memo', PC
+WAVA t200 @1 o4 l8 c x x4 > x < d \ \=2,1 e \ \=1 l4 f%10 g%1 l%12 a b s3 l8 c c c c s-2 c c ^ c s0 'a memo' PC12
+WAVB @1 o4 **1 *1 **0 *3 **-1 *2 *3 c : d e f
+WAVCD @1 o4 l4 [| c | e |] g [| p1 v10 | p2 v12 |] [| > | < |] c [| d |] e
