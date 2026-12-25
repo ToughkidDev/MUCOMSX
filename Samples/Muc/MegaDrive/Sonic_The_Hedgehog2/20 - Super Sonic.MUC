@@ -1,0 +1,77 @@
+#mucom88 1.7
+#title Super Sonic
+#composer Masato Nakamura
+#author ToughkidCST
+#comment Sonic The Hedgehog 2 (Mega Drive, World)
+#driver mucomDotNET
+#voice SONIC2.DAT
+#pcm SONIC2.BIN
+#CarrierCorrection Yes
+; A B C H I J = YM2612 FM1-6, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{@2 D-109 o1b%11 r96 @1 D15993}
+#*2{@2 D-109 o1b%10 r48 @1 D15993 b%10 r48}
+#*3{@2 D-109 o1b @1 D15993 b}
+#*4{o6g r d r}
+#*5{o5b r b r}
+#*6{E255,255,18,184,13,255 o6c32 E255,255,17,144,13,255}
+#*7{o1b%10 r48}
+#*8{o6e r f g8. r16.}
+#*9{*4 o6f r D5 *8 D3 b%15 *4 f8 @102 v108 D0 p3}
+#*10{D-13 o5g32 D10 f+32 D-5 f32}
+#*11{@3 v108 D3 p2 o6b%15 *9 o4c+ d D-3 <b8 D0 g8}
+#*12{o6b%15 D0 *4 f r D2 *8 D-3 b%15 D0 *4 f8}
+#*13{D1 o5a8 r8 a8 r8 D-3 *5 D1 a8 D-3 b r%54}
+#*14{o3g r g8 D0 d r d8 f r f8 D2}
+#*15{o5b%22 r48 b r D0 >c8. d8. D2 e8 D0}
+#*16{*1 o1b16. r32}
+#*17{o6d r}
+#*18{o1b @2 D-109 b%11 r%7 @1 D15993}
+#*19{*1 *7}
+#*20{o5b32 E255,255,26,176,12,255}
+#*21{o5a+32 E255,255,42,216,11,255}
+#*22{E255,255,42,216,11,255 v14}
+#*23{@99 v108}
+#*24{o6c r c r}
+#*25{o5a r a r}
+
+A C96 l16 vm2 L r%204 *23 D-3 MF0 p3 *15 [ *17 ]3 D-3 <b r D0 >c8. <a4 r8. D-3
+A *15 [ *17 ]3 D-3 <b r D0 >c8. <a4 r%15 D-3 *12 r%45 D-3 *12 r4. c4. <a >c D2
+A e4. D0 c D2 e g%60 r4.
+
+B C96 l16 vm2 L @100 v117 D0 MF0 p3 o3c+8. d8. d+8 d8. d+8. D2 e8 D0 d+8. D2
+B e8. f8 e8. f8. f+8 @101 v117 [ *14 e r e8 *14 e f e8 ]2 r%156 @100 v117 a+
+B D-3 b D0 g8 f+8 r%156 a+ D-3 b D0 g8 f+8 >f4 <f4 >f4 <f4 [ >f8 <f8 ]4
+
+C C96 l16 vm2 L *23 D-3 MF0 p3 o5b8. D0 >c8. c+8 c8. c+8. d8 c+8. d8. d+8 d8.
+C d+8. D2 e8 r8 @3 v108 <b%22 r48 b r D3 >c8. d8. D5 e8 D3 [ *17 ]3 <b r >c8.
+C <a4 r8. b%22 r48 b r >c8. d8. D5 e8 D3 [ *17 ]3 <b r >c8. <a4 r *23 D-3 b8 r8
+C b8 r8 *13 D0 >d8 r8 d8 r8 c8 r8 c8 r8 *17 *17 c8 d r%54 c4 r4 D2 e4 r4 [ g4
+C ]4
+
+D C96 l16 @0 L r%255 r%255 r%255 r%219 P1 *22 D-3 MF0 o5a32 D-12 g+32
+D E255,255,17,176,13,255 D-13 g32 E255,255,17,144,13,255 D10 f+32
+D E255,255,23,176,12,255 D-5 f32 E255,255,20,200,13,255 e96 v12 e48 *22 D-7
+D d+32 d32 d32 r%21 *6 *20 *21 [ a32 D-12 g+32 *10 ]2 E255,255,17,176,13,255
+D e32 E255,255,18,184,13,255 D-7 d+32 E255,255,17,144,13,255 d32
+D E255,255,26,176,12,255 D18 c+32 E255,255,42,216,11,255 D8 >c32 D6 <b32 D-3
+D a32 D-12 g+32 *10 D-11 >e32 d+32 d32 E255,255,17,176,13,255 D-14 c+32 *6 D6
+D *20 D-2 *21 D-3 a32 *10 e32 D-7 d+32 d32 D18 c+32 D6 <b32
+
+G C96 l16 L [ t196 r%17 t197 r%47 ]18
+
+H C96 l16 vm2 L *23 D0 MF0 p3 o5g8. g+8. a8 g+8. a8. a+8 a8. a+8. D-3 b8 D0
+H a+8. D-3 b8. D0 >c8 @102 v108 [ D-3 *5 *5 D0 *24 *24 D-3 *5 *5 D1 *25 *25 ]2
+H *23 g8 r8 g8 r8 f8 r8 f8 r8 g r g r f8 g r%54 D-3 b8 r8 b8 r8 *13 D1 a4 r4
+H >c4 r4 [ e4 ]4
+
+I C96 l16 vm2 L r%192 @102 v108 D0 MF0 p1 [ *17 ]4 D2 [ e r ]4 D0 [ *17 ]4 [ c
+I r ]4 [ *17 ]4 D2 [ e r ]4 D0 [ *17 ]4 [ c r ]3 c r%15 *11 r16. *11 @3 v108 D2
+I o6c4. <a >c D4 e4. D2 c D4 e g%60 r4.
+
+K C96 l16 p3 L @2 v62 D-109 *7 @1 D15993 *18 b16. r32 [ *1 *18 *7 ]2 *1 b @2
+K D-109 *7 @1 D15993 b *7 *16 [ *19 *2 ]2 *16 *19 *3 b16. r32 [ *19 *2 ]2 *16
+K *19 *16 *3 [ *7 *2 *1 ]2 b16. r32 [ *19 ]3 *3 [ *7 *1 ]3 b16. r32 [ *19 ]3 *2
+K *3 [ *7 *1 ]2 b16. r32 [ *19 *2 ]2 *16 *3 *7
