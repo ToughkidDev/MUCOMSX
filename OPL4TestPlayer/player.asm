@@ -9,7 +9,10 @@
 ; putting the samples into the OPL4's RAM, hooking the interrupt and stopping
 ; are the host program's work (SPEC.TXT, section 7). So is loading a 0102 file's ADPCM block
 ; into the YM2608's RAM and stopping the YM2608's timers (SPEC.TXT, section 7.10).
-; OPNA0/OPNA1 below are placeholders: the Makoto's I/O address is to be checked.
+; OPNA0/OPNA1 below are the YM2608 cartridge's I/O address as MucoMSX's own player writes it
+; (MUBPLAY v1.6.0, read in its binary: 14h register and 15h data, 16h and 17h for port 1).
+; That player waits for the busy flag (16h, bit 7) before a register; this routine counts
+; cycles instead (a Z80 at 3.58 MHz). Neither was run on the cartridge here.
 ;
 ; Format: docs/OPL4_STREAM_MUB.TXT. Assembler: Pasmo 0.5.3
 ;   pasmo --bin player.asm player.bin player.sym
@@ -44,7 +47,7 @@ OPLFM0  equ 0C4h                ; OPL4 FM bank 0: C4h register (and status when 
 OPLFM1  equ 0C6h                ; OPL4 FM bank 1: C6h register, C7h data
 OPLWAV  equ 7Eh                 ; OPL4 wave: 7Eh register, 7Fh data
 PSGP    equ 0A0h                ; PSG: A0h register, A1h data
-OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (the Makoto's I/O address: to be checked)
+OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (the Makoto's I/O address, as MUBPLAY writes it)
 OPNA1   equ 16h                 ; YM2608 port 1: register, data at +1 (the same)
 OPLLP   equ 7Ch                 ; MSX-MUSIC: 7Ch register, 7Dh data
 MAPPER1 equ 0FDh                ; memory mapper, page 1 (4000h-7FFFh)

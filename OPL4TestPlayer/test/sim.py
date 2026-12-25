@@ -15,8 +15,8 @@ What it models (SPEC.TXT, section 8):
   - the mapper (port FDh puts a stream segment in page 1) and the SCC in page 2
   - msPs 0102: the YM2608's write waits (17 of its 7.9872 MHz master clocks from register to
     data, 83 from data to the next register, 576 after the rhythm key, port 0's register 10h)
-    and the YM2413's (12 and 84 of its 3.58 MHz clocks). The Makoto's I/O address (14h-17h
-    here) is a placeholder
+    and the YM2413's (12 and 84 of its 3.58 MHz clocks). The Makoto's I/O address (14h-17h)
+    is the one MucoMSX's MUBPLAY writes (player.asm)
 
 What it checks:
   - every write the player makes equals what msps.py (the reference reader) reads from the
@@ -42,7 +42,7 @@ PFX = {0xCB, 0xED, 0xDD, 0xFD}                  # opcodes with a second M1 cycle
 PHI = 7987200.0                                 # YM2608 master clock (Hz)
 A2D, D2A, RHY = 17 * Z / PHI, 83 * Z / PHI, 576 * Z / PHI    # YM2608 waits in T-states
 LA2D, LD2A = 12, 84                             # YM2413 waits (its clock is the Z80's)
-OPNA0, OPNA1, OPLLP = 0x14, 0x16, 0x7C          # (the Makoto's address: a placeholder, as in player.asm)
+OPNA0, OPNA1, OPLLP = 0x14, 0x16, 0x7C          # (the Makoto's address, as in player.asm)
 BUILD = os.path.join(HERE, 'build')
 
 
