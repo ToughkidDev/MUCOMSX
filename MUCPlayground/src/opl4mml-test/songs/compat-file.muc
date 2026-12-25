@@ -1,0 +1,8 @@
+#title compat-file
+#voice opna.dat
+#opl3voice fm.voice
+; voices by number alone: a number that is no OPL voice (of the song or of fm.voice) is a voice
+; of the YM2608, of the #voice file. @20 and @37 are opna.dat's; @1 is fm.voice's OPL voice.
+OP3A t200 @20 v13 o4 L l8 c e g e @37 c e g e
+OP3F @37 v12 o3 L l4 c g
+OP3G @1 v12 o5 L l2 c e

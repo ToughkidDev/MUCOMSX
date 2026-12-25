@@ -1,0 +1,12 @@
+#title compat-tail
+#opl4wav 1, Tone, tone16.wav, 80
+; the WAV row ends and the OP3 row with a YM2608 voice repeats: the stream repeats the OP3 row
+; from where the WAV row is over
+  @13:{
+  2, 3
+  31, 8, 0, 7, 2, 26, 0, 1, 0
+  29, 9, 1, 7, 2, 30, 1, 1, 3
+  27, 10, 2, 7, 2, 21, 2, 2, 0
+  25, 11, 3, 7, 2, 0, 0, 1, 7  ,"v13"}
+OP3D t200 @13 v13 o4 L l8 c e g e c e g e
+WAVA @1 v12 o4 l8 c e g e c e g e c e

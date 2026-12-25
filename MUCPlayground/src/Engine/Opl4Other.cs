@@ -18,6 +18,7 @@ internal sealed class Opl4Other
 
     public List<List<int>> Ticks = new();       // port << 16 | register << 8 | value
     public int[] Timer;                         // by tick: the timer-B value the rows set in it, -1: none
+    public int StartTimer = -1;                 // BuildFm: the tempo the driver started with, when the rows set none
     public int Loop = -1, Period;               // ticks from Loop on come again every Period ticks; -1: the rows end
     public bool Exact = true;                   // false: the engine's pass is repeated, the registers put back
     public byte[] Adpcm = Array.Empty<byte>();  // the YM2608's ADPCM RAM from address 0
@@ -39,13 +40,49 @@ internal sealed class Opl4Other
         return true;
     }
 
+    // The OP3 rows that play YM2608 voices, compiled as the FM parts of a song of their own: what
+    // their driver writes to the YM2608's FM part in each tick (Ticks: source << 16 | register << 8
+    // | value, as the #opl4 converter reads them), for Opl4Mml.cs to convert.
+    public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error)
+    {
+        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error);
+        if (o == null) return null;
+        o.Timer = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            List<int> to = new(); o.Ticks.Add(to); o.Timer[i] = -1;
+            foreach (int w in log.Ticks[i])
+            {
+                int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (src > 1) continue;
+                if (src == 0 && reg == 0x26) { o.Timer[i] = val; continue; }
+                // the hardware LFO, the keys, and the channels' registers
+                if ((src == 0 && (reg == 0x22 || reg == 0x28)) || (reg >= 0x30 && reg <= 0xB6)) { to.Add(w); o.Writes++; }
+            }
+        }
+        // The driver sets the tempo when it starts: the song's first t, or without one the
+        // compiler's own (MucoMSX's 225). That one is no tempo the rows set.
+        if (o.Timer[0] == Opl4Mml.DefaultTimerB) { o.StartTimer = o.Timer[0]; o.Timer[0] = -1; }
+        return o;
+    }
+
     public static Opl4Other Build(byte[] mub, Func<string, Stream> open, out string error)
     {
-        MucPlayer.TickLog log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error);
+        Opl4Other o = Start(mub, open, "rows of the other chips", out MucPlayer.TickLog log, out int count, out error);
+        if (o == null) return null;
+        List<List<int>> raw = log.Ticks; int n = raw.Count;
+        return o.Filter(log, raw, n, count);
+    }
+
+    // The rows' driver played, and where what it writes repeats.
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error)
+    {
+        count = 0;
+        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error);
         if (log == null) return null;
         if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
         List<List<int>> raw = log.Ticks; int n = raw.Count;
-        if (n == 0) { error = "The rows of the other chips write nothing."; return null; }
+        if (n == 0) { error = $"The {what} write nothing."; return null; }
         Opl4Other o = new() { SccPlus = log.SccPlus };
 
         // ---- where the rows repeat ---------------------------------------------------------------
@@ -53,7 +90,7 @@ internal sealed class Opl4Other
         // round later. So the repeat is taken from the log itself: the shortest period with which
         // its last stretch (everything after the engine's second pass began, two periods at least)
         // repeats, from the earliest tick that repetition reaches back to.
-        int count = n;
+        count = n;
         if (!log.Ended && n > 3)
         {
             long[] hs = new long[n];
@@ -75,11 +112,16 @@ internal sealed class Opl4Other
             }
             if (o.Loop < 0)
             {
-                error = $"The rows of the other chips neither end nor repeat as a whole within {MaxSeconds} s.";
+                error = $"The {what} neither end nor repeat as a whole within {MaxSeconds} s.";
                 return null;
             }
         }
+        return o;
+    }
 
+    Opl4Other Filter(MucPlayer.TickLog log, List<List<int>> raw, int n, int count)
+    {
+        Opl4Other o = this;
         // ---- the writes --------------------------------------------------------------------------
         // A chip the rows do not sound (no key on MSX-MUSIC, no volume over 0 on the PSG or the SCC)
         // gets only what silences it: its writes are left out, and the file does not ask for it.

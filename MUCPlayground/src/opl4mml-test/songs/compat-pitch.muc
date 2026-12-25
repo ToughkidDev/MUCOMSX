@@ -1,0 +1,10 @@
+#title compat-pitch
+; a sine (ALG 4 with one carrier sounding, its modulator silent) as a YM2608 voice on an OP3 row:
+; the pitch of each note is measured in the sound. The notes are fmpitch.muc's.
+  @1:{
+  0, 4
+  31, 0, 0, 15, 0, 127, 0, 1, 0
+  31, 0, 0, 15, 0,   0, 0, 1, 0
+  31, 0, 0, 15, 0, 127, 0, 1, 0
+  31, 0, 0, 15, 0, 127, 0, 1, 0,"sine"}
+OP3A t200 @1 v15 l4 o5 a o4 c o6 c o3 a o7 e o5 D10 a D0 o2 c o8 b

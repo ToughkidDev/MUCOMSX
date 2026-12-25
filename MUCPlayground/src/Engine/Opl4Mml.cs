@@ -3,13 +3,18 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 5: songs written on the OP3, WAV, RHTM and ADPB rows,
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 6: songs written on the OP3, WAV, RHTM and ADPB rows,
 // with or without rows of other chips (YM2608 A to K, the MSX rows: PSG, SCC, MSX-MUSIC).
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
 //               1:0+1:3, 1:1+1:4, 1:2+1:5), OP3G-OP3L of 2 (0:6-0:8, 1:6-1:8)
 //   @n:{...}    an OPL voice, in the song or in the text file of #opl3voice: FB, ALG, then
 //               AR DR RR SL TL KSL ML AM VIB EGT KSR WS for each of 2 or 4 operators
+//               An OP3A-OP3F row that picks voices of the YM2608 (@n:{...} of 38 values, or a
+//               number of the #voice file) is not compiled here: mucomDotNET's compiler and
+//               driver play it as the YM2608's FM part A B C H I J, with every command of
+//               those parts, and the #opl4 converter makes the OPL4's writes of what the
+//               driver wrote (ReadCompat, Converted)
 //   WAVA-WAVX   the OPL4's 24 wave channels, one row each (WAVA is channel 0)
 //   #opl4wav    number, name, file, volume[, base note[, range]] [{commands}]: a wav file as
 //               instrument `number` (several lines of one number: a wav for each range of notes)
@@ -211,12 +216,28 @@ public static class Opl4Mml
         readonly Dictionary<int, List<Ch>> macros = new();
         readonly List<Track> tracks = new();
         readonly Dictionary<int, Patch> patches = new();
-        public bool HasFm => tracks.Any(t => t.Fm);
+        public bool HasFm => tracks.Any(t => t.Fm) || Compat != null;
         // ADPB: the #pcm bank (MUCOM88's: 32 entries of 32 bytes, then the ADPCM), its samples as RAM waves.
         byte[] bank; readonly Dictionary<int, int> bankWave = new();
         int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
         // The song's rows of other chips (the YM2608's A-K, the MSX rows): what their driver writes in each tick.
         public Opl4Other Other;
+        // The OP3 rows that pick YM2608 voices (docs/OPL4_MML.TXT 5.4): they are played as the
+        // YM2608's FM parts by its driver, and what it writes is converted as #opl4 converts it.
+        public Opl4Other Compat;
+        readonly List<(string name, int row)> compatRows = new();
+        string opnaVoiceFile = "voice.dat";         // the YM2608's voices: the #voice tag's file, or MUCOM88's own
+        bool? opnaVoices;
+        bool HasOpnaVoiceFile()
+        {
+            if (opnaVoices == null)
+            {
+                using Stream f = Open?.Invoke(opnaVoiceFile);
+                opnaVoices = f != null;
+            }
+            return opnaVoices.Value;
+        }
+        readonly bool[] noHelper = new bool[6];     // OP3G-OP3L is a row of the song: no second channel for OP3A-OP3F
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
@@ -237,6 +258,8 @@ public static class Opl4Mml
             // Rows that are this compiler's alone are taken out of what the song's own compiler gets
             // (the rows of other chips, with the tags, macros and YM2608 voices both read).
             bool[] mine = new bool[lines.Length]; int otherRow = -1; Refused stray = null;
+            bool[] opnaVoice = new bool[lines.Length];
+            List<(int line, int head, string letters)> op3Lines = new();
             List<(int number, int from, int to)> macroRows = new();
             for (int i = 0; i < lines.Length; i++)
             {
@@ -268,6 +291,9 @@ public static class Opl4Mml
                         continue;
                     }
                     if (PcmTag.IsMatch(line)) pcm = (row, MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(4))).Split(';')[0].Trim());
+                    Match voiceTag = Regex.Match(line, @"^#voice[ \t]+([^;]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    if (voiceTag.Success && voiceTag.Groups[1].Value.Trim().Length > 0)
+                        opnaVoiceFile = MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(voiceTag.Groups[1].Value)).Trim();
                     Match tag = OwnTag.Match(line);
                     if (tag.Success)
                     {
@@ -312,7 +338,8 @@ public static class Opl4Mml
                 {
                     // an OPL voice is this compiler's; a YM2608 voice (38 values) stays for the rows of the YM2608
                     Match head = VoiceHead.Match(line);
-                    if (!own[int.Parse(head.Groups[1].Value)].Opna) for (int k = i; k <= voiceEnd; k++) mine[k] = true;
+                    bool opna = own[int.Parse(head.Groups[1].Value)].Opna;
+                    for (int k = i; k <= voiceEnd; k++) { if (opna) opnaVoice[k] = true; else mine[k] = true; }
                     i = voiceEnd; continue;
                 }
                 Match m = WavRow.Match(line);
@@ -325,6 +352,7 @@ public static class Opl4Mml
                         throw new Refused(row, m.Groups[1].Length + m.Groups[2].Length + 1, $"Pages (a digit after the row name) are not supported on {kind} rows yet.");
                     string text = Uncommented(line);
                     mine[i] = true;
+                    if (kind == "OP3") op3Lines.Add((i, m.Groups[1].Length + m.Groups[2].Length, m.Groups[2].Value));
                     foreach (string name in m.Groups[2].Length == 0 ? new[] { kind } : m.Groups[2].Value.Select(letter => kind + letter))
                     {
                         if (!rows.TryGetValue(name, out List<Ch> list)) { rows[name] = list = new List<Ch>(); firstRow[name] = row; }
@@ -348,31 +376,75 @@ public static class Opl4Mml
             foreach (var (row, text) in tags) ReadInstrument(row, text);
             foreach (var (number, ins) in instruments) CheckZones(number, ins);
             if (rows.ContainsKey("ADPB")) ReadBank(pcm.row, pcm.text, firstRow["ADPB"]);
+            // An OP3 row is of the kind of the voices it picks: OPL voices, or the YM2608's (5.4).
+            HashSet<string> compat = new();
+            foreach (string name in rows.Keys.Where(n => n.StartsWith("OP3")).OrderBy(n => n, StringComparer.Ordinal))
+                if (PicksOpna(name, Expand(rows[name], 0))) { compat.Add(name); compatRows.Add((name, firstRow[name])); }
+            for (int c = 0; c < 6; c++) noHelper[c] = rows.ContainsKey("OP3" + (char)('G' + c));
             // In a tick the OP3 rows write first, then the WAV rows, RHTM and ADPB (the wave part's writes together).
-            foreach (string name in rows.Keys.OrderBy(n => n.StartsWith("OP3") ? 0 : n.StartsWith("WAV") ? 1 : n == "RHTM" ? 2 : 3).ThenBy(n => n, StringComparer.Ordinal))
+            foreach (string name in rows.Keys.Where(n => !compat.Contains(n)).OrderBy(n => n.StartsWith("OP3") ? 0 : n.StartsWith("WAV") ? 1 : n == "RHTM" ? 2 : 3).ThenBy(n => n, StringComparer.Ordinal))
             {
                 bool fm = name.StartsWith("OP3"), rhythm = name == "RHTM", adpcm = name == "ADPB";
                 Track t = new() { Channel = rhythm ? Opl4Converter.RhythmChannel : adpcm ? Opl4Converter.AdpcmChannel : name[3] - 'A', Name = name, Row = firstRow[name], Fm = fm, Rhythm = rhythm, Adpcm = adpcm };
                 new Parser(this, Expand(rows[name], 0), t).Row();
                 tracks.Add(t);
             }
-            if (tracks.Count == 0) throw new Refused(1, 1, "The song has no OP3, WAV, RHTM or ADPB rows.");
+            if (tracks.Count == 0 && compat.Count == 0) throw new Refused(1, 1, "The song has no OP3, WAV, RHTM or ADPB rows.");
             Channels();
+            if (compat.Count > 0) ReadCompat(lines, mine, opnaVoice, op3Lines, compat, macroRows);
+            if (Result.Errors.Count > 0) return;
             if (otherRow >= 0) ReadOther(lines, mine, otherRow, macroRows);
         }
 
-        // ---- the rows of other chips ---------------------------------------------------------------
-        // They are compiled as a song of their own (the rows of this compiler blank, so that every
-        // row keeps its number) and played by its driver; Opl4Other keeps what each tick writes.
-        void ReadOther(string[] lines, bool[] mine, int otherRow, List<(int number, int from, int to)> macroRows)
+        // ---- OP3 rows with YM2608 voices -------------------------------------------------------------
+        // The kind of an OP3 row: true when it picks voices of the YM2608. A number is an OPL voice
+        // when the song or the #opl3voice file has an OPL voice of that number; any other number,
+        // and a voice picked by its name, is a voice of the YM2608 (the song's own of 38 values, or
+        // one of the #voice file).
+        bool PicksOpna(string name, List<Ch> s)
         {
-            // A macro that only the rows here use stays out too (a ? in a macro makes MucoMSX compile
-            // the MSX rows as a packed score): those kept are the ones the other rows, or a macro
-            // kept already, call by number.
-            bool[] macro = new bool[lines.Length];
+            Ch opna = default; bool found = false; string oplText = null, opnaText = null; bool known = false;
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (s[i].C != '@') continue;
+                int j = i + 1;
+                if (j < s.Count && s[j].C == '"')
+                {
+                    int e = j + 1;
+                    while (e < s.Count && s[e].C != '"') e++;
+                    if (!found) { found = true; opna = s[i]; opnaText = "a voice picked by its name"; }
+                    i = e; continue;
+                }
+                if (j >= s.Count || !char.IsAsciiDigit(s[j].C)) continue;
+                int n = 0;
+                while (j < s.Count && char.IsAsciiDigit(s[j].C) && n < 100_000) n = n * 10 + s[j++].C - '0';
+                Patch p = PatchOf(n);
+                if (p != null && !p.Opna) oplText ??= "@" + n;
+                else if (!found) { found = true; opna = s[i]; opnaText = "@" + n; known = p != null; }
+                if (p == null && !HasOpnaVoiceFile())
+                    throw new Refused(s[i].Row, s[i].Col, $"{name}: @{n}: there is no OPL voice {n} (@{n}:{{...}} of 26 or 50 values in the song or in the #opl3voice file), and no YM2608 voice {n} either (@{n}:{{...}} of 38 values in the song; the voice file '{opnaVoiceFile}' is not there).");
+                i = j - 1;
+            }
+            if (!found) return false;
+            if (name[3] >= 'G')
+                throw new Refused(opna.Row, opna.Col, known
+                    ? $"{name}: {opnaText} is a YM2608 voice (38 values). OP3A to OP3F play YM2608 voices; {name} is a channel of 2 operators and takes OPL voices (26 values)."
+                    : $"{name}: {opnaText} is not an OPL voice of the song (@n:{{...}} of 26 or 50 values in the song or in the #opl3voice file). As a voice of the YM2608 it can be played on OP3A to OP3F only.");
+            if (oplText != null)
+                throw new Refused(opna.Row, opna.Col, $"{name}: {oplText} is an OPL voice and {opnaText} is {(known ? "a YM2608 voice (38 values)" : "not one (it is taken as a voice of the YM2608)")}: a row plays voices of one kind.");
+            return true;
+        }
+
+        // The text one of the song's other compilers gets: line i as take[i] (null: the row left
+        // blank, so that every row keeps its number). A macro that only rows left out use stays out
+        // too (a ? in a macro makes MucoMSX compile the MSX rows as a packed score): those kept are
+        // the ones the rows taken, or a macro kept already, call by number.
+        static string TextFor(string[] lines, string[] take, List<(int number, int from, int to)> macroRows)
+        {
+            bool[] macro = new bool[lines.Length], keep = new bool[lines.Length];
             foreach (var (_, from, to) in macroRows) for (int k = from; k <= to && k < lines.Length; k++) macro[k] = true;
             StringBuilder calls = new();
-            for (int i = 0; i < lines.Length; i++) if (!mine[i] && !macro[i]) calls.Append(lines[i]).Append('\n');
+            for (int i = 0; i < lines.Length; i++) if (take[i] != null && !macro[i]) calls.Append(take[i]).Append('\n');
             HashSet<int> kept = new();
             for (bool more = true; more;)
             {
@@ -381,14 +453,61 @@ public static class Opl4Mml
                 {
                     if (kept.Contains(number) || !Regex.IsMatch(calls.ToString(), @"\*[ \t]*" + number + "(?![0-9])")) continue;
                     kept.Add(number); more = true;
-                    for (int k = from; k <= to && k < lines.Length; k++) calls.Append(lines[k]).Append('\n');
+                    for (int k = from; k <= to && k < lines.Length; k++) { calls.Append(lines[k]).Append('\n'); keep[k] = true; }
                 }
             }
-            foreach (var (number, from, to) in macroRows)
-                if (!kept.Contains(number)) for (int k = from; k <= to && k < lines.Length; k++) mine[k] = true;
-            StringBuilder rest = new();
-            for (int i = 0; i < lines.Length; i++) rest.Append(mine[i] ? "" : lines[i]).Append('\n');
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(rest.ToString()), Open);
+            StringBuilder text = new();
+            for (int i = 0; i < lines.Length; i++) text.Append(macro[i] ? keep[i] ? lines[i] : "" : take[i] ?? "").Append('\n');
+            return text.ToString();
+        }
+
+        // The rows are compiled as a song for the YM2608 alone: OP3A B C D E F as its FM parts
+        // A B C H I J (the row's name padded, so that every command keeps its column), with the
+        // song's tags, YM2608 voices and macros. Its driver plays it; Opl4Other keeps what it
+        // writes to the FM part in each tick, for the #opl4 converter (Converted, below).
+        void ReadCompat(string[] lines, bool[] mine, bool[] opnaVoice, List<(int line, int head, string letters)> op3Lines, HashSet<string> compat, List<(int number, int from, int to)> macroRows)
+        {
+            string[] take = new string[lines.Length];
+            Dictionary<int, (int head, string letters)> heads = new();
+            foreach (var (line, head, letters) in op3Lines) heads[line] = (head, letters);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (heads.TryGetValue(i, out var h))
+                {
+                    string parts = string.Concat(h.letters.Distinct().Where(l => compat.Contains("OP3" + l)).Select(l => "ABCHIJ"[l - 'A']));
+                    if (parts.Length > 0) take[i] = parts.PadRight(h.head) + line.Substring(h.head);
+                    continue;
+                }
+                if (mine[i] || line.Length == 0) continue;
+                if (opnaVoice[i]) { take[i] = line; continue; }
+                // (the rows play no ADPCM and no SSG: the tags of those stay out)
+                if (line[0] == '#') { if (!PcmTag.IsMatch(line) && !Regex.IsMatch(line, @"^#(SSGExtend|PCMInvert)(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) take[i] = line; continue; }
+                string trimmed = line.TrimStart(' ', '\t');
+                if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
+            }
+            int row = compatRows.Min(x => x.row);
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open);
+            Result.Warnings.AddRange(r.Warnings);
+            if (!r.Ok)
+            {
+                Result.Errors.AddRange(r.Errors);
+                if (r.Errors.Count == 0) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled (as the YM2608's FM parts).");
+                return;
+            }
+            if (Opl4Mub.IsStream(r.Mub)) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled apart from the other rows.");
+            Compat = Opl4Other.BuildFm(r.Mub, Open, out string error);
+            if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
+        }
+
+        // ---- the rows of other chips ---------------------------------------------------------------
+        // They are compiled as a song of their own (the rows of this compiler blank, so that every
+        // row keeps its number) and played by its driver; Opl4Other keeps what each tick writes.
+        void ReadOther(string[] lines, bool[] mine, int otherRow, List<(int number, int from, int to)> macroRows)
+        {
+            string[] take = new string[lines.Length];
+            for (int i = 0; i < lines.Length; i++) take[i] = mine[i] ? null : lines[i];
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open);
             Result.Warnings.AddRange(r.Warnings);
             if (!r.Ok)
             {
@@ -933,47 +1052,136 @@ public static class Opl4Mml
         int notes, highNotes, lowNotes, fmHigh, fmLow;
         readonly List<string> remarks = new();
 
-        // The writes of the rows of other chips go into the ticks, before this compiler's rows'.
+        // The rows a driver of their own plays (the rows of other chips, and the OP3 rows with
+        // YM2608 voices), as one: where they repeat together, and the tempo they set in a tick.
+        int outLoop = -1, outCount; long outPeriod;
+        bool Outside => Other != null || Compat != null;
+        string OutName => Compat == null ? "the rows of the other chips" : Other == null ? "the OP3 rows with YM2608 voices" : "the rows of the other chips with the OP3 rows with YM2608 voices";
+        void Outsides()
+        {
+            long period = 1; int loop = -1, ended = 0;
+            foreach (Opl4Other side in new[] { Other, Compat })
+            {
+                if (side == null) continue;
+                if (side.Loop < 0) { ended = Math.Max(ended, side.Count); continue; }
+                loop = Math.Max(loop, side.Loop);
+                long g = period, b = side.Period; while (b != 0) (g, b) = (b, g % b);
+                period = period / g * side.Period;
+            }
+            if (loop < 0) { outCount = ended; return; }
+            if (period > MaxTicks) throw new Refused(-1, -1, $"The rows of the other chips repeat every {Other.Period} ticks and the OP3 rows with YM2608 voices every {Compat.Period}: they do not meet again within {MaxTicks} ticks.");
+            outLoop = Math.Max(loop, ended); outPeriod = period; outCount = outLoop + (int)period;
+        }
+        // (A tempo of the OP3 rows with YM2608 voices comes after one of the rows of other chips in
+        // the same tick. Rows without a t start with the compiler's own tempo: that is the song's
+        // only when the rows of other chips set none in the first tick.)
+        public int OutTimerAt(int tick)
+        {
+            int theirs = Compat?.TimerAt(tick) ?? -1;
+            if (theirs < 0) theirs = Other?.TimerAt(tick) ?? -1;
+            return theirs < 0 && tick == 0 && Compat != null ? Compat.StartTimer : theirs;
+        }
+
+        // The writes of those rows go into the ticks, before this compiler's rows'.
         void Merge(Pass used)
         {
-            int total = Math.Max(ticks.Count, Other.Count);
-            if (loopTick < 0 && Other.Loop >= 0)
+            int total = Math.Max(ticks.Count, outCount), period = (int)outPeriod;
+            if (loopTick < 0 && outLoop >= 0)
             {
-                // Only the rows of other chips repeat: from where the rows here have ended. Their tempo
-                // is not set again when they repeat, so the repeat starts where it starts as it ends.
-                loopTick = Math.Max(Other.Loop, ticks.Count);
+                // Only those rows repeat: from where the rows here have ended. Their tempo is not set
+                // again when they repeat, so the repeat starts where it starts as it ends.
+                loopTick = Math.Max(outLoop, ticks.Count);
                 int Entering(int tick)
                 {
                     int timer = -1;
-                    for (int i = tick - 1; i >= ticks.Count && timer < 0; i--) timer = Other.TimerAt(i);
+                    for (int i = tick - 1; i >= ticks.Count && timer < 0; i--) timer = OutTimerAt(i);
                     return timer >= 0 ? timer : used.TimerB;
                 }
-                if (Entering(loopTick) != Entering(loopTick + Other.Period)) loopTick += Other.Period;
-                total = loopTick + Other.Period;
+                if (Entering(loopTick) != Entering(loopTick + period)) loopTick += period;
+                total = loopTick + period;
             }
             int now = used.TimerB;
-            for (int i = 0; i < total; i++)
+            for (int i = ticks.Count; i < total; i++)
             {
-                if (i >= ticks.Count)
-                {
-                    Opl4Converter.Tick t = new();
-                    int theirs = Other.TimerAt(i);
-                    if (theirs >= 0 && theirs != now) { now = theirs; t.Period = (256 - now) * Opl4Converter.TimerBUnit; }
-                    ticks.Add(t);
-                }
-                List<int> o = Other.At(i);
-                if (o.Count > 0) ticks[i].Out.InsertRange(0, o);
+                Opl4Converter.Tick t = new();
+                int theirs = OutTimerAt(i);
+                if (theirs >= 0 && theirs != now) { now = theirs; t.Period = (256 - now) * Opl4Converter.TimerBUnit; }
+                ticks.Add(t);
             }
-            if (loopTick >= 0 && !Other.Exact)
+            if (Compat != null) Converted(used, total);
+            if (Other != null)
+                for (int i = 0; i < total; i++)
+                {
+                    List<int> o = Other.At(i);
+                    if (o.Count > 0) ticks[i].Out.InsertRange(0, o);
+                }
+            if (loopTick >= 0 && Other != null && !Other.Exact)
             {
                 restore.InsertRange(0, Other.Restore(loopTick, total));
                 Warn(-1, -1, "The rows of the other chips do not repeat exactly within the time they were played for (their repeats have different lengths): the stream repeats one pass of them, with the registers put back.");
             }
+            if (loopTick >= 0 && Compat != null && !Compat.Exact)
+                Warn(compatRows[0].row, -1, "The OP3 rows with YM2608 voices do not repeat exactly within the time they were played for (their repeats have different lengths): the stream repeats one pass of them, with the registers put back.");
         }
+
+        // The OP3 rows with YM2608 voices: what the YM2608's driver wrote for them, through the
+        // #opl4 converter (FM only: the chip is set up by the first tick here, and a 4-operator
+        // channel of the converter's is a bit of register 104h beside those of the OPL voices' rows).
+        void Converted(Pass used, int total)
+        {
+            Opl4Converter conv = new() { FmOnly = true };
+            noHelper.CopyTo(conv.NoHelper, 0);
+            List<Opl4Converter.Tick> theirs = new();
+            for (int i = 0; i < total; i++)
+            {
+                Opl4Converter.Tick t = new(); t.In.AddRange(Compat.At(i)); theirs.Add(t);
+            }
+            List<int> back = conv.Run(theirs, loopTick);
+            int mask = 0, theirFour = 0, ownFour = 0, four = -1;
+            for (int c = 0; c < 6; c++) if (conv.Plays(c)) mask |= 1 << c;
+            List<int> Fours(IEnumerable<int> writes, bool their)
+            {
+                List<int> o = new();
+                foreach (int w in writes)
+                {
+                    if (w >> 8 != 0x104) { o.Add(w); continue; }
+                    if (their) theirFour = w & mask; else ownFour = w & 0x3F & ~mask;
+                    int both = theirFour | ownFour;
+                    if (both == four) continue;
+                    four = both; o.Add(0x10400 | both);
+                }
+                return o;
+            }
+            for (int i = 0; i < total; i++)
+            {
+                // In the first tick the chip's setup comes first.
+                List<int> own = ticks[i].Out; int setup = i == 0 ? used.SetupWrites : 0;
+                List<int> all = Fours(own.Take(setup), false);
+                all.AddRange(Fours(theirs[i].Out, true));
+                all.AddRange(Fours(own.Skip(setup), false));
+                ticks[i].Out = all;
+            }
+            back = Fours(back, true);
+            back.AddRange(Fours(restore, false));
+            restore = back;
+            compatNotes = conv.Notes;
+            List<string> said = new();
+            foreach (var (name, row) in compatRows)
+            {
+                int c = name[3] - 'A';
+                if (!conv.Plays(c)) { said.Add(name + " (no notes)"); continue; }
+                said.Add(name + (conv.HasHelper(c) ? $"+{(char)('G' + c)}" : ""));
+                if (conv.LostHelper(c))
+                    Warn(row, -1, $"{name}: its YM2608 voices of algorithm 2, 3 or 5 are played without their second channel (OP3{(char)('G' + c)}'s, which is a row of the song): they sound rougher than with it.");
+            }
+            remarks.Add($"YM2608 voices on {string.Join(" ", said)}: {conv.Notes} notes, {Compat.Writes} YM2608 writes" + (Compat.Loop >= 0 ? $", repeat every {Compat.Period} ticks from {Compat.Loop}" : ", end"));
+        }
+        int compatNotes;
 
         // The song is played twice: once to learn where each row repeats, then for the stream.
         public void Run()
         {
+            Outsides();
             Pass first = new(this, 0);
             first.Play(-1, 0, out _, out _);
             if (tracks.Any(t => t.Rhythm || t.Adpcm))
@@ -993,23 +1201,23 @@ public static class Opl4Mml
                 // With rows of other chips the whole repeats where both have repeated: from the later
                 // of the two starts, every tick that is a period of both.
                 long from = first.Loop, period = first.Period;
-                if (Other != null && Other.Loop >= 0)
+                if (outLoop >= 0)
                 {
-                    from = Math.Max(from, Other.Loop);
-                    long g = period, b = Other.Period; while (b != 0) (g, b) = (b, g % b);
-                    period = period / g * Other.Period;
-                    if (period > MaxTicks) throw new Refused(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and the rows of the other chips every {Other.Period}: they do not meet again within {MaxTicks} ticks.");
+                    from = Math.Max(from, outLoop);
+                    long g = period, b = outPeriod; while (b != 0) (g, b) = (b, g % b);
+                    period = period / g * outPeriod;
+                    if (period > MaxTicks) throw new Refused(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and {OutName} every {outPeriod}: they do not meet again within {MaxTicks} ticks.");
                 }
-                else if (Other != null) from = Math.Max(from, Other.Count);
+                else if (Outside) from = Math.Max(from, outCount);
                 used = new(this, headroom);
                 ticks = used.Play((int)from, period, out loopTick, out restore);
                 if (!used.Settled)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
             }
-            if (Other != null) Merge(used);
+            if (Outside) Merge(used);
             if (used.Stops > 0)
                 Warn(tracks.First(t => t.Rhythm).Row, -1, $"RHTM: {used.Stops} time(s) a ) or ( after vm1 went past a drum's level 0 or 31: the level stops there (on the G part the driver's level wraps around).");
-            notes = used.Notes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
+            notes = used.Notes + compatNotes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
             foreach (Voice v in used.Voices)
             {
                 if (v.Cuts > 0)
@@ -1035,6 +1243,7 @@ public static class Opl4Mml
             public int Notes, High, Low, FmHigh, FmLow; public bool Settled = true;
             public int FirstTimerB = -1, Tempos;
             public int TimerB => timerB;
+            public int SetupWrites;                         // the first tick's writes that set the chip up
             int timerB = DefaultTimerB; bool tempoSet;
             double period;                                   // of this tick, seconds
 
@@ -1156,10 +1365,11 @@ public static class Opl4Mml
                                 for (int c = 0; c < 9; c++) { Fm(bank, 0xB0 + c, 0); Fm(bank, 0xC0 + c, 0x30); }
                             }
                         }
+                        SetupWrites = o.Count;
                     }
                     tempoSet = false;
                     // A tempo the rows of other chips set in this tick is the song's (a t on a row here comes after it).
-                    int theirs = song.Other?.TimerAt(tick) ?? -1;
+                    int theirs = song.OutTimerAt(tick);
                     if (theirs >= 0 && theirs != timerB) { timerB = theirs; tempoSet = true; }
                     // The rows read their commands first: a tempo is that of the whole tick.
                     foreach (Voice v in voices)
@@ -1788,7 +1998,7 @@ public static class Opl4Mml
             Result.Mub = file;
             Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length - (Other?.Adpcm.Length ?? 0)}); "
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
-                + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm)}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
+                + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm) + compatRows.Count}{(compatRows.Count > 0 ? $" ({compatRows.Count} with YM2608 voices)" : "")}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
                 + (Other != null ? "; other chips: " + string.Join(", ", new[] { (8, "YM2608"), (0x10, "MSX-MUSIC"), (4, "PSG"), (0x20, Other.SccPlus ? "SCC+" : "SCC") }.Where(x => (Other.Chips & x.Item1) != 0).Select(x => x.Item2).DefaultIfEmpty("none"))
                     + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" : ", end") + ")" : "")

@@ -1,0 +1,13 @@
+#title with-compat-tempo
+#driver mucomDotNET
+; the tempo is the A row's (t190, and t170 from tick 64): the OP3 row with a YM2608 voice has
+; no t, and the tempo its own driver starts with (MucoMSX's 225, after the 200 mucomDotNET's
+; driver sets first) is not the song's
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t190 @1 v13 o4 l8 c e g e t170 L c e g e
+OP3B @1 v13 o5 L l4 g e c e

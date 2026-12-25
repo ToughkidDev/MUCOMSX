@@ -120,6 +120,15 @@ public sealed class Opl4Converter
 
     public int Headroom { get; private set; }       // FM mixed down by this many 3 dB steps
 
+    // OPL4 MML's rows that play YM2608 voices (Opl4Mml.cs): only the FM part is converted, and the
+    // chip is set up by the song's other rows. NoHelper: the 2-operator channel beside YM2608
+    // channel c (0-5: A B C H I J) is a row of the song's own.
+    public bool FmOnly;
+    public readonly bool[] NoHelper = new bool[6];
+    public bool Plays(int c) => usedFm[c];
+    public bool HasHelper(int c) => hasH[c];
+    public bool LostHelper(int c) => usedFm[c] && needH[c] == 2 && !hasH[c];
+
     // ---- the balance of the chips ------------------------------------------------------------
     // The stream is to sound as the page plays the song, and the page plays a song's chips at
     // the levels of chip-levels.js (ChipLevels): the YM2608's SSG 6 dB under its FM, and the
@@ -233,6 +242,7 @@ public sealed class Opl4Converter
         }
         Psg(7, 0xBF);
         for (int r = 8; r < 11; r++) Psg(r, 0);
+        if (FmOnly) o.Clear();      // the registers hold these values: the song's own first tick wrote them
     }
 
     void Fm(int bank, int reg, int val) { fm[bank << 8 | reg] = val; o.Add(bank << 16 | reg << 8 | val); }
@@ -789,7 +799,7 @@ public sealed class Opl4Converter
         for (int c = 0; c < 6; c++)
         {
             int h = c / 3 * 9 + c % 3 + 6;
-            hasH[c] = usedFm[c] && !taken[h];
+            hasH[c] = usedFm[c] && !taken[h] && !NoHelper[c];
             if (hasH[c]) taken[h] = true; else if (usedFm[c] && needH[c] == 2) LostHelpers++;
         }
         UsesOpll = opllRhythm || usedOpll.Any(x => x);
@@ -985,7 +995,10 @@ public sealed class Opl4Converter
         if (s[0x104] != -1 && s[0x104] != fm[0x104])
         {
             Fm(1, 0x04, s[0x104]);
-            for (int b = 0; b < 2; b++) for (int c = 0; c < 9; c++) fm[b << 8 | 0xC0 + c] = -1;
+            // (FmOnly: the channels of the song's other rows are not this converter's to write.)
+            for (int b = 0; b < 2; b++)
+                for (int c = 0; c < 9; c++)
+                    if (!FmOnly || (usedFm[b * 3 + c % 3] && (c < 6 || hasH[b * 3 + c % 3]))) fm[b << 8 | 0xC0 + c] = -1;
         }
         Dictionary<int, int> want = new();
         for (int r = 0; r < 0x200; r++)

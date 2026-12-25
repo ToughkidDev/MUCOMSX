@@ -1,0 +1,3 @@
+; expect: can be played on OP3A to OP3F only
+#voice opna.dat
+OP3L @9 c

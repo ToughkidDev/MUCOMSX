@@ -1,4 +1,4 @@
-; expect: there is no OPL voice 5
+; expect: and no YM2608 voice 5 either
 @1:{
  5,  0
 15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0

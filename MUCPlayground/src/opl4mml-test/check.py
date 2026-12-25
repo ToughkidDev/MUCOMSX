@@ -8,8 +8,8 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                OPL4TestPlayer/test/msps.py (a reader written from the format description), must be
                those of songs/*.txt. --write makes the .txt files from what the compiler gives:
                read them before keeping them.
-               pitch.muc, fmpitch.muc and adpitch.muc are also played, and the pitch of each of their notes
-               measured in the sound.
+               pitch.muc, fmpitch.muc, adpitch.muc and compat-pitch.muc are also played, and the pitch
+               of each of their notes measured in the sound.
                Every MUB is played by the Z80 player in OPL4TestPlayer's simulator, when that is
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
                chip is busy or loading a wave header. The compiler's estimate of the heaviest
@@ -18,13 +18,20 @@ songs/with-*   have rows of other chips (YM2608, MSX-MUSIC, the MSX's PSG, SCC) 
                without its OPL4 MML rows is played apart, and its driver's writes, filtered here
                as docs/OPL4_STREAM_MUB.TXT says, must be the stream's writes to ports 3 to 7,
                tick by tick, for as long as that log runs (over the stream's repeats).
+songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the parts A B C H I J
+               of a song with #opl4, go through the #opl4 converter: its writes to the rows' OPL
+               channels (and their bits of 104h, and BDh) must be the stream's, tick by tick,
+               over the first pass of both. (A row that has no second channel, because
+               OP3G to OP3L is a row of the song, is left out when the conversion uses one.)
+               And the song without those rows is compiled: its wave writes, its writes to
+               the other FM channels and its bits of 104h must be the stream's too.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
                Node 22+): the MUBs must be the same, byte for byte.
 
-The wav files are made by mkwav.py and the ADPCM bank by mkbank.py, from formulas, into a
-temporary folder with the songs.
+The wav files are made by mkwav.py, the ADPCM bank by mkbank.py and the YM2608 voice file by
+mkvoice.py, from formulas, into a temporary folder with the songs.
 """
 import math, os, re, shutil, struct, subprocess, sys, tempfile, wave, zlib
 
@@ -107,6 +114,117 @@ def others(folder, name, mub):
     return m, sum(1 for i in range(m) if got.get(i, []) != want[i])
 
 
+def fm_channel(p, r):
+    """the OPL channel (bank * 9 + channel) a register of the FM part belongs to, or None"""
+    if 0xA0 <= r <= 0xC8 and (r & 15) < 9: return p * 9 + (r & 15)
+    if 0x20 <= r < 0xA0 or r >= 0xE0:
+        o = r & 0x1F
+        if o % 8 >= 6 or o >= 0x16: return None
+        return p * 9 + o % 8 % 3 + 3 * (o // 8)
+    return None
+
+
+def fm_view(mub, passes, channels, mask, wave=False):
+    """-> ({tick: writes to those FM channels (and the wave part)}, {tick: 104h & mask after it}, {tick: BDh after it}, end tick)"""
+    d, h = msps.read(mub)
+    w, tempo, seen, end, deep = msps.play(d, h, passes=passes)
+    by, four, bd = {}, {}, {}
+    for t, p, r, v in w:
+        if p == 1 and r == 4: four[t] = v & mask
+        elif p == 0 and r == 0xBD: bd[t] = v
+        elif (p <= 1 and fm_channel(p, r) in channels) or (wave and p == 2): by.setdefault(t, []).append((p, r, v))
+    return by, four, bd, end, h
+
+
+def passes_for(mub, ticks):
+    d, h = msps.read(mub)
+    if not h['flags'] & 1: return 1
+    return 2 + max(0, ticks - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
+
+
+def state(changes, upto):
+    """a register by tick, from the ticks it was written in"""
+    out, now = [], 0
+    for t in range(upto):
+        now = changes.get(t, now); out.append(now)
+    return out
+
+
+VOICE = re.compile(r'[ \t]*@[0-9]+:\{')
+def compat(folder, name, mub, out):
+    """-> a note, ok. The rows with YM2608 voices against the #opl4 converter; the other rows against the song without them."""
+    said = re.search(r'YM2608 voices on ([^:]*):', out)
+    if not said: return ', NO rows with YM2608 voices', False
+    rows = {x[:4]: '+' in x for x in said.group(1).split()}             # OP3A -> has its second channel
+    lines = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1').split('\n')
+    twin, own, i, own_rows = ['#opl4'], [], 0, False
+    while i < len(lines):
+        l = lines[i]
+        m = re.match(r'([ \t]*OP3)([A-L]+)([ \t].*)', l)
+        if m:
+            theirs = [c for c in m.group(2) if 'OP3' + c in rows]; others_ = [c for c in m.group(2) if 'OP3' + c not in rows]
+            twin.append(''.join('ABCHIJ'[ord(c) - 65] for c in theirs) + m.group(3) if theirs else '')
+            own.append('OP3' + ''.join(others_) + m.group(3) if others_ else '')
+            own_rows = own_rows or bool(others_)
+        elif VOICE.match(l):
+            j = i; text = l
+            while '}' not in lines[j]: j += 1; text += ' ' + lines[j]
+            opna = len(re.findall(r'-?[0-9]+', text.split('{', 1)[1].split('"')[0])) == 38
+            for k in range(i, j + 1): twin.append(lines[k] if opna else ''); own.append(lines[k])
+            i = j
+        elif re.match(r'#[ \t]*\*', l) or l.startswith('#title') or l.startswith('#voice') or not l.strip() or l[0] in ' \t;':
+            twin.append(l); own.append(l)                                   # macros, comments: both
+        elif l[0] == '#': twin.append(''); own.append(l)                    # #opl4wav, #opl3voice, #pcm
+        else:
+            twin.append(''); own.append(l)                                  # the rows of other kinds
+            own_rows = own_rows or bool(re.match(r'(WAV[A-X]+|RHTM|ADPB)[ \t]', l))
+        i += 1
+    # ---- the #opl4 converter on the rows alone
+    open(os.path.join(folder, name + '.twin.muc'), 'wb').write('\n'.join(l for l in twin if '?PY' not in l).encode('latin1'))
+    tw = os.path.join(folder, name + '.twin.mub')
+    subprocess.run(['dotnet', tool, os.path.join(folder, name + '.twin.muc'), os.path.join(folder, 'twin.out.wav'), '1'],
+                   env=dict(os.environ, OPL4_ONLY='1', OPL4_MUB=tw), capture_output=True, text=True)
+    if not os.path.exists(tw): return ', the rows with YM2608 voices did NOT convert with #opl4', False
+    every = set(range(18))
+    tb, tfour, tbd, tend, _ = fm_view(tw, 1, every, 0x3F)
+    keyed = {fm_channel(p, r) for ws in tb.values() for p, r, v in ws if 0xB0 <= r <= 0xB8 and v & 0x20}
+    channels, mask, skipped = set(), 0, []
+    for row, helper in sorted(rows.items()):
+        c = ord(row[3]) - 65; b, k = divmod(c, 3)
+        if not helper and b * 9 + k + 6 in keyed: skipped.append(row); continue
+        channels |= {b * 9 + k, b * 9 + k + 3} | ({b * 9 + k + 6} if helper else set()); mask |= 1 << c
+    # (the stream's first pass: when it repeats, the converter writes registers back that the conversion going on does not)
+    sb, sfour, sbd, send, _ = fm_view(mub, 1, channels, mask)
+    tb = {t: [x for x in ws if fm_channel(x[0], x[1]) in channels] for t, ws in tb.items()}
+    n = min(tend, send)
+    differ = sum(1 for t in range(n) if sb.get(t, []) != tb.get(t, []))
+    differ += sum(1 for a, b in zip(state(sfour, n), state({t: v & mask for t, v in tfour.items()}, n)) if a != b)
+    if not skipped: differ += sum(1 for a, b in zip(state(sbd, n), state(tbd, n)) if a != b)
+    writes = sum(len(sb.get(t, [])) for t in range(n))
+    ok = differ == 0 and writes > 50 and n > 60
+    note = ', YM2608 voices: %d ticks (%d writes) %s' % (n, writes, 'as #opl4 converts them' if differ == 0 else 'of which %d DIFFER from #opl4' % differ)
+    if skipped: note += ' (%s without its second channel not compared)' % ' '.join(skipped)
+    # ---- the other rows, without them
+    if own_rows:
+        open(os.path.join(folder, name + '.own.muc'), 'wb').write('\n'.join(own).encode('latin1'))
+        text, om = compile_song(folder, name + '.own')
+        if om is None: return note + ', the song without them did NOT compile', False
+        mine = every - {b * 9 + k + j for row in rows for b, k in [divmod(ord(row[3]) - 65, 3)] for j in (0, 3, 6)}
+        for row, helper in rows.items():                                    # a second channel not taken is the song's
+            b, k = divmod(ord(row[3]) - 65, 3)
+            if not helper: mine.add(b * 9 + k + 6)
+        d0, h0 = msps.read(om)
+        if not h0['chips'] & 1: mine = set()                                # (no FM rows: no FM part set up)
+        ob, ofour, _, oend, _ = fm_view(om, passes_for(om, send), mine, 0x3F, wave=True)
+        fb, ffour, _, fend, _ = fm_view(mub, passes_for(mub, send), mine, 0x3F & ~sum(1 << (ord(r[3]) - 65) for r in rows), wave=True)
+        m = min(oend, fend)
+        differ = sum(1 for t in range(m) if ob.get(t, []) != fb.get(t, []))
+        if mine: differ += sum(1 for a, b in zip(state(ofour, m), state(ffour, m)) if a != b)
+        note += ', the other rows: %d ticks %s' % (m, 'as without them' if differ == 0 else 'of which %d DIFFER from the song without them' % differ)
+        ok = ok and differ == 0 and m > 60
+    return note, ok
+
+
 PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 440 Hz)
     'pitch': [60, 64, 69, 72, 76, 81, 81.5, 48],
     # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
@@ -117,6 +235,7 @@ PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 44
 DELTA = [0x49BA, 0x4E1C, 0x52C1, 0x57AD, 0x5CE4, 0x626A, 0x6844, 0x6E77, 0x7509, 0x7BFE, 0x835E, 0x8B2D]
 def adpb(semitone, octave, d=0):
     return 69 + 12 * math.log2(7987200 / 144 * ((DELTA[semitone] + 200 + d) >> (octave - 1)) / 65536 / 32 / 440)
+PITCH['compat-pitch'] = PITCH['fmpitch']     # the same notes on a row with a YM2608 voice (through the #opl4 converter)
 PITCH['adpitch'] = [adpb(0, 1), adpb(9, 1), adpb(0, 2), adpb(9, 2), adpb(0, 3), adpb(0, 1, 1000), adpb(4, 1), adpb(11, 1)]
 
 
@@ -137,6 +256,7 @@ def pitches(path, notes):
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, os.path.join(here, 'mkwav.py'), tmp], check=True)
     subprocess.run([sys.executable, os.path.join(here, 'mkbank.py'), tmp], check=True)
+    subprocess.run([sys.executable, os.path.join(here, 'mkvoice.py'), tmp], check=True)
     for f in os.listdir(os.path.join(here, 'songs')):
         if f.endswith('.voice'): shutil.copy(os.path.join(here, 'songs', f), tmp)
     sim = None
@@ -165,6 +285,9 @@ with tempfile.TemporaryDirectory() as tmp:
             m, differ = others(tmp, name, mub)
             note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)
             ok = ok and differ == 0 and m > 100
+        if 'compat' in name:
+            said, good = compat(tmp, name, mub, out)
+            note += said; ok = ok and good
         if sim:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])
