@@ -10,6 +10,44 @@ const T = (book, c, on) => ({ book, c, on });
 const M88 = (c, on) => T('mucom88', c, on);
 const EXT = (c, on) => T('ext', c, on);
 const MSX = (c, on) => T('msx', c, on);
+const OPL4 = (c, on) => T('opl4', c, on);
+// The rows of OPL4 MML (WAVA–WAVX, OP3A–OP3L, RHTM, ADPB, with their pages) and the entries of the
+// opl4 book for their ? commands. What the book has no entry for is looked up as on the YM2608's
+// FM, rhythm or ADPCM part (the rows take those commands).
+const OPL4_ROW = /^(WAV(?:[A-X][0-9]*)+|OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)([ \t])/;
+const OPL4_CMD = { '?GM': '?GM', '?WT': '?GM', '?TL': 'v', '?VS': 'v', '?PA': 'p', '?HE': '?HE', '?VE': '?VE', '?KE': '?KE', '?PE': '?KE',
+  '?KT': '?KT', '?QF': '?QF', '?QR': '?QF', '?PY': '?PY', '?EC': '?EC', '?ES': '?EC', '?LS': '?LS', '?LV': '?LS', '?LA': '?LS', '?RV': '?LS', '?OW': '?OW' };
+function opl4Target(name, body, col) {
+  const kind = name.startsWith('WAV') ? 'WAV' : name.startsWith('OP3') ? 'OP3' : name.slice(0, 4);
+  if (col <= 0) return OPL4(/\d/.test(name) ? 'OP3A0' : { WAV: 'WAVA', OP3: 'OP3A', RHTM: 'RHTM', ADPB: 'ADPB' }[kind]);
+  // a ? command with its values (?VS4,96  ?ECA,16,21  ?HE-)
+  // and y with an operator's name (yTL,1,20): its letters are not T and L
+  const re = /\?([A-Z]{2})[A-X]?(?:[-+]?\d*(?:,[-+]?\d*)*)|y(?:DM|TL|KA|SL|SE)[-+$0-9A-Fa-f,]*/g;
+  const of = (m) => (m[0][0] === 'y' ? OPL4('y') : OPL4_CMD['?' + m[1]] ? OPL4(OPL4_CMD['?' + m[1]], m[1] === 'OW' ? 'OP3' : 'WAV') : null);
+  let before = null;
+  for (let m; (m = re.exec(body.split(';')[0]));) {
+    if (m.index < col && col <= m.index + m[0].length) return of(m);
+    if (m.index === col) before = m;
+  }
+  const t = pick(tokens(body, kind === 'RHTM' ? 'rhythm' : kind === 'ADPB' ? 'pcm' : 'fm'), col);
+  if (before && (!t || t.book === 'msx')) return of(before);
+  if (!t || t.book === 'msx') return null;
+  if (t.c === 'y' || t.c === 'y0,') return OPL4('y');
+  if (kind === 'WAV') {
+    if (t.c === '@') return OPL4('@', 'WAV');
+    if (t.c === 'v' || t.c === ') (' || t.c === 'V') return OPL4('v', 'WAV');
+    if (t.c === 'p' || t.c === 'p4–6') return OPL4('p', 'WAV');
+    if (t.c === 'D' || t.c === 'M') return OPL4('D', 'WAV');
+  }
+  if (kind === 'OP3' && (t.c === 'v' || t.c === 'vm')) return OPL4('v', 'OP3');
+  if (kind === 'OP3' && t.c === '@a,b') return OPL4('@', 'OP3');
+  if (kind === 'OP3' && t.c === 'H') return OPL4('M', 'OP3');
+  if (kind === 'RHTM' && (t.c === 'G @' || t.c === 'G v')) return OPL4('RHTM');
+  if (kind === 'RHTM' && (t.c === 'p' || t.c === 'G vn')) return OPL4('p$');
+  if (kind === 'ADPB' && (t.c === 'K @' || t.c === 'v')) return OPL4('ADPB');
+  if (kind === 'ADPB' && t.c === 'E') return OPL4('E', 'ADPB');
+  return t;
+}
 // The MucoMSX ? commands the msx book explains.
 const MSX_ENTRIES = BOOKS.msx.sections.flatMap((s) => s.e);
 const MSX_CMDS = new Set(MSX_ENTRIES.map((e) => e.c));
@@ -42,6 +80,7 @@ const TAGS = {
   '#date': M88('#composer'), '#comment': M88('#composer'), '#voice': M88('#voice'), '#pcm': M88('#pcm'),
   '#driver': EXT('#driver'), '#carriercorrection': EXT('#CarrierCorrection'), '#opna1rhythmmute': EXT('#OPNA1RhythmMute'),
   '#ssgextend': EXT('#SSGExtend'), '#pcminvert': EXT('#PCMInvert'), '#sccvoice': EXT('@W'),
+  '#opl4wav': OPL4('#opl4wav'), '#opl3voice': OPL4('#opl3voice'), '#opl4bits': OPL4('#opl4bits'),
 };
 
 // The kind of sound a part line drives.
@@ -168,6 +207,12 @@ export function targetAt(lines, row, col) {
     const tag = /^#\S*/.exec(line)[0].toLowerCase();
     return TAGS[tag] || null;
   }
+  // OPL4 MML: its rows, the tables of the WAV rows (?VE1={…}) and, in a song with such rows, braced voices (@1:{…}).
+  const own = OPL4_ROW.exec(line);
+  if (own) return opl4Target(own[1], line.slice(own[1].length), col - own[1].length);
+  const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*=/.exec(line);
+  if (table) return OPL4(table[1] === 'VE' ? '?VE' : '?KE');
+  if (/^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');
   // MucoMSX global resources (?WD0={…}, ?IU0={…} …) and braced FM voices (@1:{…}).
   const res = /^\?(WD|WS|IU|IT|KT|IM)/.exec(line);
   if (res) return MSX(/^W/.test(res[1]) ? '?' + res[1] : `?${res[1]}=`);

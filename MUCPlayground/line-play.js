@@ -10,7 +10,8 @@
 
 import { readMacro } from './mml-macro.js';
 
-const PART = /^([ \t]*)((?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
+// (The OPL4 MML rows, WAVA–WAVX, OP3A–OP3L, RHTM and ADPB with their pages, are part lines too.)
+const PART = /^([ \t]*)(WAV(?:[A-X][0-9]*)+|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 
 // The part line a row holds: { head (indent and name), name, body }, or null.
 export function partLine(line) {
@@ -26,7 +27,8 @@ export function playsSomething(line) {
 
 // An "L" that is the loop point, not the last letter of a command's name (ML, yTL, ySL …):
 // those follow a capital letter, which no command that could stand before a loop point ends in.
-const loopPointAt = (body, i) => body[i] === 'L' && !/[A-Z]/.test(body[i - 1] || '');
+// Nor the first letter of a ? command (?LS, ?LV, ?LA, ?LD of the WAV rows).
+const loopPointAt = (body, i) => body[i] === 'L' && !/[A-Z?]/.test(body[i - 1] || '');
 // A hexadecimal value ($8a): its digits are not notes.
 const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(i))[0].length : 0);
 

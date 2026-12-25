@@ -28,6 +28,20 @@ public sealed class CompileResult
     public List<CompileMessage> Warnings = new();
     public bool Ok => Mub != null && Errors.Count == 0;
     public string Info = "";            // an OPL4 MML song: what the stream MUB holds
+    // An OPL4 MML song: where its OP3, WAV, RHTM and ADPB rows are in the text at each tick of the
+    // stream (groups of tick, row number, row, column, columns), for MucPlayer.Trace.
+    public int[] Positions;
+    public Opl4Facts Opl4;              // an OPL4 MML song: what the page says about its stream
+}
+
+// What the compiler found out about an OPL4 MML song, for the page to say in its own words.
+public sealed class Opl4Facts
+{
+    public int Bytes, Ticks, LoopTick = -1, Notes;
+    public int Heaviest, HeaviestTick, Over;        // the heaviest tick: % of a tick on a Z80 (an estimate), which tick; ticks over 100%
+    public int FmMix = -1;                          // RHTM or ADPB: the FM part mixed down by this many dB (-1: neither row)
+    public double FmShort;                          // and how many dB the loudest of them is still short of the YM2608's balance
+    public List<(string row, string source, int clocks, double ms, bool firstTempo)> Echoes = new();    // ?EC rows
 }
 
 public static class MucEngine
@@ -370,7 +384,9 @@ public sealed class MucPlayer
     public bool Start(CompileResult compiled, Func<string, Stream> openFile, bool trace = true, bool opl4 = false, byte[] source = null)
     {
         byte[] mub = compiled.Mub;
-        if (!Start(mub, openFile, trace ? compiled.Data : null)) return false;
+        opl4Positions = trace ? compiled.Positions : null;
+        try { if (!Start(mub, openFile, trace ? compiled.Data : null)) return false; }
+        finally { opl4Positions = null; }
         return !opl4 || StartOpl4(mub, openFile, source);
     }
 
@@ -395,12 +411,16 @@ public sealed class MucPlayer
     // How much of a #opl4 song that neither repeats nor ends is converted to be played.
     const int Opl4Seconds = 1800;
 
+    int[] opl4Positions;        // of the stream being started (an OPL4 MML song compiled from its text)
+
     bool UseOpl4(byte[] stream, Opl4Mub.Timeline timeline)
     {
         Opl4Playback p;
-        try { p = Opl4Playback.Open(stream, timeline, out string error); if (p == null) { Fail(error); return false; } }
+        try { p = Opl4Playback.Open(stream, timeline, out string error, opl4Positions); if (p == null) { Fail(error); return false; } }
         catch (Exception e) { Fail(e.Message); return false; }
         opl4 = p;
+        // The rows' places in the text, as the driver's are reported (Track).
+        p.Mark = (key, row, col, length) => { Trace.Add((int)frame); Trace.Add(key); Trace.Add(row); Trace.Add(col); Trace.Add(length); };
         foreach (var ((chip, id, channel), volume) in faders) p.Mixer.SetVolume(chip, id, channel, volume);
         try { ChipLevels.Apply(p.Mds); } catch { }   // chip-levels.js, as for a VGM file
         // The channel view and the oscilloscope show the chips that sound.

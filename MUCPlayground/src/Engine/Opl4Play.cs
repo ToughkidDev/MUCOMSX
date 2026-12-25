@@ -40,11 +40,13 @@ public sealed class Opl4Playback
     public readonly ChannelMixer Mixer = new();
 
     // d: the msPs file. timeline: the song's own times (null: the stream's ticks, as an MSX plays it).
-    public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error)
+    // positions: where the song's rows are in its text at each tick (CompileResult.Positions), or null.
+    public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error, int[] positions = null)
     {
         Opl4Playback p = new();
         List<long> at = new(); List<int> write = new();
         double time = 0, perTick = 0; int lastTick = 0;
+        List<(int tick, double time, double perTick)> tempos = new(); int loopTick = -1;
         long At(int tick)
         {
             if (timeline != null) return tick < timeline.TickAt.Length ? timeline.TickAt[tick] : timeline.End;
@@ -53,9 +55,22 @@ public sealed class Opl4Playback
         }
         long loopTime = -1;
         Opl4Mub.Play(d, (tick, port, reg, val) => { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); },
-            (tick, reg, div) => { At(tick); perTick = (256 - reg) * div * Opl4Mub.TimerUnit * MucEngine.SampleRate; },
-            tick => { p.loopIndex = write.Count; loopTime = At(tick); }, out int ticks, out error);
+            (tick, reg, div) => { At(tick); perTick = (256 - reg) * div * Opl4Mub.TimerUnit * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); },
+            tick => { p.loopIndex = write.Count; loopTime = At(tick); loopTick = tick; }, out int ticks, out error);
         if (error != null) return null;
+        if (positions != null && timeline == null && tempos.Count > 0)
+        {
+            // Each mark at its tick's time, by the tempo in force there.
+            List<long> markAt = new(); int seg = 0;
+            for (int k = 0; k + 4 < positions.Length; k += 5)
+            {
+                int tick = positions[k];
+                while (seg + 1 < tempos.Count && tempos[seg + 1].tick <= tick) seg++;
+                markAt.Add((long)Math.Round(tempos[seg].time + (tick - tempos[seg].tick) * tempos[seg].perTick));
+                if (p.markLoop < 0 && loopTick >= 0 && tick >= loopTick) p.markLoop = markAt.Count - 1;
+            }
+            p.markAt = markAt.ToArray(); p.marks = positions;
+        }
         p.end = timeline != null ? timeline.End : At(ticks);
         p.loopAt = timeline != null ? timeline.LoopAt : loopTime;
         if (p.loopIndex >= 0 && (p.loopAt < 0 || p.end <= p.loopAt)) p.loopIndex = -1;
@@ -139,15 +154,21 @@ public sealed class Opl4Playback
     }
 
     // One sample (or one step of the driver beside it): what is due is written.
+    // The rows' places in the text (Open's positions), reported as their ticks are played.
+    public Action<int, int, int, int> Mark;
+    long[] markAt = new long[0]; int[] marks; int markNext, markLoop = -1;
+
     public void Step()
     {
         if (Ended) return;
         for (int guard = 0; guard < 4; guard++)
         {
             while (next < write.Length && at[next] <= now) Write(write[next++]);
+            while (markNext < markAt.Length && markAt[markNext] <= now) { int k = markNext++ * 5; Mark?.Invoke(marks[k + 1], marks[k + 2], marks[k + 3], marks[k + 4]); }
             if (now < end) break;
             if (loopIndex < 0) { Ended = true; return; }
             now = loopAt; next = loopIndex; Loops++;
+            markNext = markLoop < 0 ? markAt.Length : markLoop;
         }
         now++;
     }

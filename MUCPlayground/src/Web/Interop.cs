@@ -80,9 +80,10 @@ public static partial class Interop
 
     // Whether playing this needs the OPL4's sample ROM set first (SetOpl4Rom): a MUC text with
     // #opl4, or a stream MUB. (Only songs with ROM drum tones read it, known once converted.)
+    // An OPL4 MML song wants it when it has a RHTM row, ?GM or ?WT.
     [JSExport]
     public static bool WantsOpl4Rom(string text, byte[] file)
-        => MucEngine.Opl4Rom == null && (file != null && file.Length > 0 ? Opl4Mub.IsStream(file) : Opl4Mub.HasTag(text ?? ""));
+        => MucEngine.Opl4Rom == null && (file != null && file.Length > 0 ? Opl4Mub.IsStream(file) : Opl4Mub.HasTag(text ?? "") || Opl4Mml.WantsRom(text ?? ""));
 
     // Compiles for errors and warnings only, while typing. Leaves the playing song alone.
     [JSExport]
@@ -107,6 +108,24 @@ public static partial class Interop
             w.WriteNumber("locatedRow", located);
             Messages(w, "errors", r.Errors);
             Messages(w, "warnings", r.Warnings);
+            if (r.Ok && r.Opl4 != null)
+            {
+                // An OPL4 MML song: what its stream is like (the page says it under the messages).
+                Opl4Facts f = r.Opl4;
+                w.WriteStartObject("opl4");
+                w.WriteNumber("bytes", f.Bytes); w.WriteNumber("ticks", f.Ticks); w.WriteNumber("loopTick", f.LoopTick); w.WriteNumber("notes", f.Notes);
+                w.WriteNumber("heaviest", f.Heaviest); w.WriteNumber("heaviestTick", f.HeaviestTick); w.WriteNumber("over", f.Over);
+                w.WriteNumber("fmMix", f.FmMix); w.WriteNumber("fmShort", f.FmShort);
+                w.WriteStartArray("echoes");
+                foreach (var e in f.Echoes)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("row", e.row); w.WriteString("source", e.source); w.WriteNumber("clocks", e.clocks); w.WriteNumber("ms", e.ms); w.WriteBoolean("firstTempo", e.firstTempo);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+            }
         });
     }
 

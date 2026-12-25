@@ -25,7 +25,9 @@
 
 import { readMacro } from './mml-macro.js';
 
-const PART = /^([ \t]*)(PSGS|SCCS|OPLS|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
+// The rows of OPL4 MML (OP3A–OP3L, RHTM, ADPB with their pages; WAVA–WAVX never matches) are not
+// tracks here: the engine reads them with its own compiler (Opl4Mml.cs), not as parts O, P, A …
+const PART = /^([ \t]*)(?!(?:OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)[ \t])(PSGS|SCCS|OPLS|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 const SHARED = { PSGS: 'MSXD', SCCS: 'SCCA', OPLS: 'MSXA' };
 const EXTENDED = /^(?:MSX[A-K]|SCC[A-E])[ \t][^;\n]*(?:\?|@[A-Za-z]|:\d)|^(?:PSGS|SCCS|OPLS)[ \t]/m;
 // The native compiler's channel order.

@@ -240,6 +240,10 @@ const T = {
     bundledSource: 'GitHub could not be reached, so this is the list built into the page; it may be missing the newest files.',
     loadingList: 'Reading the Samples folder…', noMatch: 'No files match.',
     error: 'Error', warning: 'Warning', counts: (e, w) => `${e} error${e === 1 ? '' : 's'} · ${w} warning${w === 1 ? '' : 's'}`,
+    opl4Stream: (f) => `OPL4 stream MUB: ${f.bytes.toLocaleString('en')} bytes · ${f.ticks.toLocaleString('en')} ticks, ${f.loopTick >= 0 ? `repeats from tick ${f.loopTick.toLocaleString('en')}` : 'ends'} · ${f.notes.toLocaleString('en')} notes`,
+    opl4Load: (f) => `Heaviest tick: about ${f.heaviest}% of a tick on an MSX (Z80, 3.58 MHz; an estimate), at tick ${f.heaviestTick.toLocaleString('en')}` + (f.over ? ` · ${f.over} tick(s) over 100%` : ''),
+    opl4Mix: (f) => `FM mix: ${f.fmMix ? '−' + f.fmMix : '0'} dB, chosen so that RHTM and ADPB are as loud against the FM as on a YM2608` + (f.fmShort ? ` (the loudest is still ${f.fmShort} dB short)` : ''),
+    opl4Echo: (e) => `${e.row} echoes ${e.source} ${e.clocks} clocks late (${e.ms} ms${e.firstTempo ? ' at the first tempo' : ''})`,
     where: (r, c, part, located) => `line ${r}${c > 0 ? `, column ${c}` : ''}${part ? ` · part ${part}` : ''}${located ? ' · found by the playground' : ''}`,
     whatLabel: 'What it means:', fixLabel: 'How to fix:', formLabel: 'Correct form:',
     compileFailedN: (n) => `Could not compile: ${n} error${n === 1 ? '' : 's'}. Details are on the right.`,
@@ -443,6 +447,10 @@ const T = {
     bundledSource: 'GitHub에 접속하지 못해 페이지에 들어 있는 목록을 보여 줍니다. 최신 파일이 빠져 있을 수 있습니다.',
     loadingList: 'Samples 폴더를 읽는 중…', noMatch: '맞는 파일이 없습니다.',
     error: '오류', warning: '경고', counts: (e, w) => `오류 ${e} · 경고 ${w}`,
+    opl4Stream: (f) => `OPL4 스트림 MUB: ${f.bytes.toLocaleString('en')}바이트 · ${f.ticks.toLocaleString('en')}틱, ${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}틱부터 반복` : '끝남'} · 음 ${f.notes.toLocaleString('en')}개`,
+    opl4Load: (f) => `가장 무거운 틱: MSX(Z80, 3.58 MHz)에서 한 틱의 약 ${f.heaviest}% (어림값), ${f.heaviestTick.toLocaleString('en')}틱` + (f.over ? ` · 100%를 넘는 틱 ${f.over}개` : ''),
+    opl4Mix: (f) => `FM 믹스: ${f.fmMix ? '−' + f.fmMix : '0'} dB (RHTM과 ADPB가 FM에 대해 YM2608에서만큼 크게 들리도록 컴파일러가 정함)` + (f.fmShort ? ` (가장 큰 소리가 아직 ${f.fmShort} dB 모자람)` : ''),
+    opl4Echo: (e) => `${e.row}는 ${e.source}를 ${e.clocks}클럭 늦게 울림 (${e.ms} ms${e.firstTempo ? ', 첫 템포에서' : ''})`,
     where: (r, c, part, located) => `${r}줄${c > 0 ? ` ${c}칸` : ''}${part ? ` · ${part} 파트` : ''}${located ? ' · 플레이그라운드가 찾은 위치' : ''}`,
     whatLabel: '무슨 뜻:', fixLabel: '고치는 법:', formLabel: '올바른 형태:',
     compileFailedN: (n) => `컴파일하지 못했습니다: 오류 ${n}개. 자세한 내용은 오른쪽에 있습니다.`,
@@ -646,6 +654,10 @@ const T = {
     bundledSource: 'GitHubに接続できないため、ページ内蔵の一覧を表示しています。最新のファイルがない場合があります。',
     loadingList: 'Samplesフォルダーを読み込み中…', noMatch: '該当するファイルがありません。',
     error: 'エラー', warning: '警告', counts: (e, w) => `エラー ${e} · 警告 ${w}`,
+    opl4Stream: (f) => `OPL4ストリームMUB: ${f.bytes.toLocaleString('en')}バイト · ${f.ticks.toLocaleString('en')}ティック、${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}ティックから繰り返し` : '終了'} · 音符${f.notes.toLocaleString('en')}個`,
+    opl4Load: (f) => `最も重いティック: MSX（Z80, 3.58 MHz）で1ティックの約${f.heaviest}%（見積もり）、${f.heaviestTick.toLocaleString('en')}ティック` + (f.over ? ` · 100%を超えるティック${f.over}個` : ''),
+    opl4Mix: (f) => `FMミックス: ${f.fmMix ? '−' + f.fmMix : '0'} dB（RHTMとADPBがFMに対してYM2608と同じ大きさになるようコンパイラが決定）` + (f.fmShort ? `（最大の音がまだ${f.fmShort} dB不足）` : ''),
+    opl4Echo: (e) => `${e.row}は${e.source}を${e.clocks}クロック遅れで鳴らす（${e.ms} ms${e.firstTempo ? '、最初のテンポで' : ''}）`,
     where: (r, c, part, located) => `${r}行${c > 0 ? ` ${c}桁` : ''}${part ? ` · ${part}パート` : ''}${located ? ' · プレイグラウンドが特定' : ''}`,
     whatLabel: '意味:', fixLabel: '直し方:', formLabel: '正しい形:',
     compileFailedN: (n) => `コンパイルできません: エラー${n}件。詳細は右側にあります。`,
@@ -1418,11 +1430,21 @@ function renderMessages(result) {
   };
   result.errors.forEach((m, i) => add(m, 'err', i));
   result.warnings.forEach((m, i) => add(m, 'warn', i));
-  if (!result.errors.length && !result.warnings.length) {
+  if (!result.errors.length && !result.warnings.length && !result.opl4) {
     const li = document.createElement('li');
     li.className = 'ok';
     li.textContent = t('noMessages');
     list.appendChild(li);
+  }
+  // An OPL4 MML song: what the compiler made of it (the stream, the load on an MSX, the FM mix, the echo rows).
+  if (result.opl4 && !result.errors.length) {
+    const f = result.opl4;
+    for (const text of [t('opl4Stream', f), t('opl4Load', f), ...(f.fmMix >= 0 ? [t('opl4Mix', f)] : []), ...f.echoes.map((e) => t('opl4Echo', e))]) {
+      const li = document.createElement('li');
+      li.className = 'ok opl4-fact';
+      li.textContent = text;
+      list.appendChild(li);
+    }
   }
   renderGutter();
 }
@@ -3516,6 +3538,11 @@ const measure = document.createElement('canvas').getContext('2d');
 
 function partInfo(key) {
   const chip = Math.floor(key / 1000), ch = key % 1000, part = Math.floor(ch / 10), page = ch % 10;
+  // The rows of OPL4 MML (Opl4Mml.cs, Track.TraceKey): 7 OP3A–OP3L, 8 WAVA–WAVX, 9 RHTM and ADPB.
+  if (chip >= 7 && chip <= 9) {
+    const name = chip === 7 ? 'OP3' + String.fromCharCode(65 + part) : chip === 8 ? 'WAV' + String.fromCharCode(65 + part) : part ? 'ADPB' : 'RHTM';
+    return { label: name + (page ? page : ''), color: PART_COLORS[(part + chip) % PART_COLORS.length] };
+  }
   const letter = PART_LETTERS[part] || '?';
   // A MUCOMSX song plays its second chip's parts on MSX-MUSIC / PSG and its third's on SCC.
   const prefix = !chip ? '' : traceMsx ? (chip === 1 ? 'MSX' : 'SCC') : `${chip + 1}`;

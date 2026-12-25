@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 9: songs written on the OP3, WAV, RHTM and ADPB rows,
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 10: songs written on the OP3, WAV, RHTM and ADPB rows,
 // with or without rows of other chips (YM2608 A to K, the MSX rows: PSG, SCC, MSX-MUSIC).
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
@@ -91,6 +91,10 @@ namespace MucPlayground;
 //   x \ \=n,m s %n **n [| a | b |] : 'memo' PC   as mucomDotNET's compiler has them
 //   KD S J                  read and not played (a message says so)
 //
+// For the page (stage 10): where each note and rest is in the text and the tick it is read in
+// (Pass.Marks, CompileResult.Positions; the player turns ticks into times), and what the compiler
+// found (Opl4Facts: the stream's size, the heaviest tick, the FM mix, the echo delays).
+//
 // Pages (stage 9): a digit after a row's letter is a page of that row (OP3A0 OP3A1, WAVA01,
 // RHTM1, ADPB01), as mucomDotNET has them: rows that take turns on one channel. The page whose
 // note started last has the channel, with its voice, level and pan; of notes that start in one
@@ -118,6 +122,21 @@ public static class Opl4Mml
     static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex MacroTag = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.CultureInvariant);
+
+    // Whether a song of this compiler may play tones of the OPL4's ROM (a RHTM row, ?GM, ?WT), read
+    // from its text alone: the page fetches the ROM set before it plays such a song.
+    public static bool WantsRom(string text)
+    {
+        if (!IsSong(text)) return false;
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            // (?GM and ?WT anywhere: a macro's line may hold them. A comment with them only costs a fetch.)
+            if (line.Contains("?GM", StringComparison.Ordinal) || line.Contains("?WT", StringComparison.Ordinal)) return true;
+            if (AnyRow.IsMatch(line) && line.TrimStart().StartsWith("RHTM", StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
 
     // A song for this compiler: it has a row or a tag of the document.
     public static bool IsSong(string text)
@@ -207,12 +226,15 @@ public static class Opl4Mml
     sealed class Ev
     {
         public K Kind; public int A, A2; public bool Tie; public int[] He; public int Jump; public int Row, Col;
+        public int Len = 1;                     // a note or rest: how many columns its text takes (the page shows where the song is)
     }
 
     sealed class Track
     {
         public int Channel, Row; public string Name = "";
         public string Part = ""; public int Page;       // OP3A1: page 1 of OP3A (mucomDotNET's pages: several rows on one channel)
+        // The row's number for the page's position marks (MucPlayer.Trace): 7000 OP3, 8000 WAV, 9000 RHTM, 9010 ADPB; + letter * 10 + page.
+        public int TraceKey => (Fm ? 7000 : Rhythm ? 9000 : Adpcm ? 9010 : 8000) + (Rhythm || Adpcm ? 0 : (Name[3] - 'A') * 10) + Page;
         public bool Fm;                         // an OP3 row: Channel is 0-11 (OP3A-OP3L)
         public bool Rhythm, Adpcm;              // RHTM (wave channels 17-22), ADPB (wave channel 23)
         public bool Plain => !Fm && !Rhythm && !Adpcm;      // a WAV row
@@ -1466,6 +1488,8 @@ public static class Opl4Mml
 
         List<Opl4Converter.Tick> ticks; int loopTick = -1; List<int> restore = new();
         int notes, highNotes, lowNotes, fmHigh, fmLow;
+        List<int> marks = new();        // Pass.Marks of the pass the stream is made from
+        readonly Opl4Facts facts = new();
         readonly List<string> remarks = new();
 
         // The rows a driver of their own plays (the rows of other chips, and the OP3 rows with
@@ -1608,6 +1632,7 @@ public static class Opl4Mml
                 need = first.Need;
                 headroom = Math.Max(0, Math.Min(3, (int)Math.Ceiling(need / 3 - 0.01)));
                 if (headroom > 0) { first = new(this, headroom); first.Play(-1, 0, out _, out _); }
+                facts.FmMix = 3 * headroom; facts.FmShort = need > 3 * headroom + 0.05 ? Math.Round(need - 3 * headroom, 1) : 0;
                 remarks.Add($"FM mix {(headroom == 0 ? "0" : "-" + 3 * headroom)} dB for RHTM and ADPB" + (need > 3 * headroom + 0.05 ? $" (the loudest is {need - 3 * headroom:0.0} dB short of the YM2608's balance)" : ""));
             }
             Pass used = first;
@@ -1633,13 +1658,17 @@ public static class Opl4Mml
             if (Outside) Merge(used);
             if (used.Stops > 0)
                 Warn(tracks.First(t => t.Rhythm).Row, -1, $"RHTM: {used.Stops} time(s) a ) or ( after vm1 went past a drum's level 0 or 31: the level stops there (on the G part the driver's level wraps around).");
+            marks = used.Marks;
             notes = used.Notes + compatNotes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
             foreach (Voice v in used.Voices)
             {
                 if (v.Cuts > 0)
                     Warn(v.T.Row, -1, $"{v.T.Name}: {v.Cuts} note(s) had their release cut short, all {v.Tones.Length} channels of ?PY{v.Tones.Length} still sounding when the next note came.");
                 if (v.Source != null)
+                {
+                    facts.Echoes.Add((v.T.Name, v.Source.T.Name, v.Delay, Math.Round(v.Delay * (256 - used.FirstTimerB) * Opl4Converter.TimerBUnit * 1000, 1), used.Tempos > 1));
                     remarks.Add($"{v.T.Name} echoes {v.Source.T.Name} {v.Delay} clocks late = {v.Delay * (256 - used.FirstTimerB) * Opl4Converter.TimerBUnit * 1000:0.0} ms" + (used.Tempos > 1 ? " at the first tempo" : ""));
+                }
             }
         }
 
@@ -1654,6 +1683,8 @@ public static class Opl4Mml
             public int Stops;                               // ) ( after vm1 that went past a drum's 0 or 31
             List<int> o;
             public List<Opl4Converter.Tick> Ticks = new();
+            // Where each row is in the song's text, tick by tick: groups of tick, row number (Track.TraceKey), row, column, columns.
+            public List<int> Marks = new();
             public List<Voice> Voices;
             public int Loop = -1; public long Period;
             public int Notes, High, Low, FmHigh, FmLow; public bool Settled = true;
@@ -2060,6 +2091,7 @@ public static class Opl4Mml
                     }
                     if (v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
                     Ev e = v.T.Events[v.Pc++];
+                    if (e.Kind is K.Note or K.Rest && e.Row > 0 && e.Col > 0) { Marks.Add(tick); Marks.Add(v.T.TraceKey); Marks.Add(e.Row); Marks.Add(e.Col); Marks.Add(e.Len); }
                     if (e.Kind == K.Note && v.P.Many && !v.T.Rhythm)
                     {
                         // A page that keyed on in this tick keeps the channel: the note of a later page is not played.
@@ -2881,6 +2913,13 @@ public static class Opl4Mml
             if (highNotes > 0) Warn(-1, -1, $"{highNotes} note(s) are higher than the OPL4 can play their wav (octave register over 7): they play at the highest pitch it has.");
             if (lowNotes > 0) Warn(-1, -1, $"{lowNotes} note(s) are lower than the OPL4 can play their wav (octave register under -7): they play at the lowest pitch it has.");
             Result.Mub = file;
+            // (The marks of the ticks the stream holds: a repeat goes back to those of its first tick.)
+            List<int> kept = new();
+            for (int k = 0; k + 4 < marks.Count; k += 5) if (marks[k] < ticks.Count) for (int j = 0; j < 5; j++) kept.Add(marks[k + j]);
+            Result.Positions = kept.ToArray();
+            facts.Bytes = file.Length; facts.Ticks = st.TotalTicks; facts.LoopTick = st.LoopTick; facts.Notes = notes;
+            facts.Heaviest = (int)Math.Round(heaviest); facts.HeaviestTick = heaviestTick; facts.Over = over;
+            Result.Opl4 = facts;
             Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length - (Other?.Adpcm.Length ?? 0)}); "
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm) + compatRows.Count}{(compatRows.Count > 0 ? $" ({compatRows.Count} with YM2608 voices)" : "")}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
@@ -3024,6 +3063,13 @@ public static class Opl4Mml
         Ev Add(K kind, int at, int a = 0)
         {
             Ev e = new() { Kind = kind, A = a, Row = at < s.Count ? s[at].Row : -1, Col = at < s.Count ? s[at].Col : -1 };
+            if (kind is K.Note or K.Rest && at < s.Count)
+            {
+                // The note's text: its letter, its accidentals, its length.
+                int end = at + 1;
+                while (end < s.Count && s[end].Row == s[at].Row && s[end].Col == s[at].Col + (end - at) && (s[end].C is '+' or '#' or '-' or '%' or '.' || char.IsAsciiDigit(s[end].C))) end++;
+                e.Len = end - at;
+            }
             t.Events.Add(e);
             return e;
         }
@@ -3529,7 +3575,10 @@ public static class Opl4Mml
                     if (i >= s.Count || s[i].C != '}') throw Bad(i, "{ } is closed after its second note, which takes no length: {c4>g}.");
                     i++;
                     Slide(at, from, to, clocks);
-                    Add(K.Note, at, from).A2 = clocks;
+                    Ev slid = Add(K.Note, at, from);
+                    slid.A2 = clocks;
+                    // The page marks the whole of { } while it plays.
+                    if (s[i - 1].Row == s[at].Row && s[i - 1].Col > s[at].Col) slid.Len = s[i - 1].Col - s[at].Col + 1;
                     Remember(from, clocks);
                     return true;
                 }

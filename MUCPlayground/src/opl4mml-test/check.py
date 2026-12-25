@@ -39,6 +39,9 @@ songs/pair-*   are an ADPB or RHTM row. The row is also played as the K or G par
                the G part hits it, with the same pan.
                (pair-adpb-page, pair-rhtm-page: the pages of the row against the K or G part's;
                ADPB's level is compared sample by sample, each having its own gain.)
+every song     the play positions of its own rows (what the page marks while the song plays, from the
+               first second or five): each is on a note or a rest of a row of its kind or of a macro,
+               covers that token, and they come in time order. Their number is printed at the end.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -65,8 +68,33 @@ def compile_song(folder, name, seconds=1):
     mub = os.path.join(folder, name + '.mub')
     if os.path.exists(mub): os.remove(mub)
     r = subprocess.run(['dotnet', tool, os.path.join(folder, name + '.muc'), os.path.join(folder, name + '.out.wav'), str(seconds)],
-                       env=dict(os.environ, SAVE_MUB=mub), capture_output=True, text=True)
+                       env=dict(os.environ, SAVE_MUB=mub, DUMP=os.path.join(folder, name + '.trace')), capture_output=True, text=True)
     return r.stdout + r.stderr, mub if os.path.exists(mub) else None
+
+
+def marks(folder, name):
+    """The play positions of the song's own rows (what the page shows while it plays): every one is on a
+    note, a rest or a { } slide of a row of its kind (or of a macro), covers that token and comes in time order."""
+    lines = open(os.path.join(folder, name + '.muc'), encoding='latin1').read().replace('\r', '').split('\n')
+    t = [int(x) for x in open(os.path.join(folder, name + '.trace')).readline()[2:].split(',') if x.strip()]
+    kinds = {7: 'OP3', 8: 'WAV', 9: ('RHTM', 'ADPB')}
+    n, bad, last = 0, [], {}
+    for i in range(0, len(t) - 4, 5):
+        frame, key, row, col, length = t[i:i + 5]
+        if key < 7000: continue
+        n += 1
+        line = lines[row - 1] if 0 < row <= len(lines) else ''
+        token, after = line[col - 1:col - 1 + length], line[col - 1 + length:col + length]
+        kind = kinds[key // 1000]
+        if isinstance(kind, tuple): kind = kind[key % 1000 // 10]
+        head = line.lstrip()
+        # (x is the note before it again; { } a slide, marked whole; a macro's lines have no row name)
+        good = ((re.fullmatch(r'[a-grx][+#-]*%?[0-9]*\.*', token) and not re.match(r'[0-9.]', after)
+                 or re.fullmatch(r'\{[^{}]*[a-g][^{}]*[a-g][^{}]*\}', token))
+                and (head.startswith(kind) or not re.match(r'(WAV|OP3|RHTM|ADPB)', head)) and frame >= last.get(key, 0))
+        if not good: bad.append('%d:%d %r key %d' % (row, col, token, key))
+        last[key] = frame
+    return n, bad
 
 
 def writes_text(mub):
@@ -366,6 +394,7 @@ with tempfile.TemporaryDirectory() as tmp:
             import sim
         except Exception as e:
             print('the Z80 simulator is not used:', e)
+    positions = [0]
     for f in sorted(os.listdir(os.path.join(here, 'songs'))):
         if not f.endswith('.muc'): continue
         name = f[:-4]
@@ -378,6 +407,11 @@ with tempfile.TemporaryDirectory() as tmp:
         want = open(want_path).read() if os.path.exists(want_path) else ''
         ok = got == want
         note = ''
+        n, bad = marks(tmp, name)
+        if bad: note += ', play positions: %d of %d are WRONG (%s)' % (len(bad), n, '; '.join(bad[:3])); ok = False
+        elif n == 0 and re.search(r'(?m)^(WAV|OP3|RHTM|ADPB)[A-X0-9]*[ \t][^;\n]*[a-g]', open(os.path.join(tmp, f), encoding='latin1').read()) and 'compat' not in name and not name.startswith('twin-'):
+            note += ', NO play positions'; ok = False
+        else: positions[0] += n
         if name in PITCH:
             cents = pitches(os.path.join(tmp, name + '.out.wav'), PITCH[name])
             note += ', notes within %.1f cents' % cents
@@ -422,5 +456,6 @@ with tempfile.TemporaryDirectory() as tmp:
         ok = any(expect in l for l in said)
         print('ok  ' if ok else 'FAIL', name + ('' if ok else ': wanted "%s", got %s' % (expect, said)))
         if not ok: failed.append(name)
+print('play positions looked at: %d' % positions[0])
 print('failed: ' + ', '.join(failed) if failed else 'all passed')
 sys.exit(1 if failed else 0)
