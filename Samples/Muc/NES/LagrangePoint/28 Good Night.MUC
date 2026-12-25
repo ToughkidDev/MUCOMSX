@@ -1,0 +1,22 @@
+#mucom88 1.7
+#title Good Night
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; MSXA=VRC7-1-user-sustain MSXB=VRC7-2-user-sustain MSXC=VRC7-3-user-sustain
+; MSXH=VRC7-4-user-sustain MSXI=VRC7-5-user-sustain MSXJ=VRC7-6-user-sustain
+; G=tempo
+?IU0={185,1,30,23,168,165,81,2}
+#*1{ ?IU0 v13 MF0 q12 D-6 }
+G t198 r%80 t199 r%18 t198 r%38 t199 r%8 t191 r%9 t192 r%23 t178 r%3 t179 r%13
+G t169 r%46 t170 r%18
+MSXA ?IS1 *1 o6 l%64 d c < b%96& q24 b%32 r%96
+MSXB ?IS1 l%64 r%4 *1 o6 e d q23 c+%124 r%96
+MSXC ?IS1 l%64 r%8 *1 o6 g f q22 e%120 r%96
+MSXH ?IS1 l%64 r%12 ?IU0 v14 MF0 q12 D-6 o6 b a q21 g+%116 r%96
+MSXI ?IS1 l%32 r%16 ?IU0 v12 MF0 q10 D-6 o5 g q5 b%16 r%16 q10 f q5 a%16 r%16
+MSXI q10 e q5 f+%16 q20 g+%64 r%96
+MSXJ ?IS1 *1 o5 l%64 c < a+ a%96& q24 a%32 r%96

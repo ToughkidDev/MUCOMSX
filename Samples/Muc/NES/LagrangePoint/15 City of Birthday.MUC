@@ -1,0 +1,188 @@
+#mucom88 1.7
+#title City of Birthday
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#pcm LAGRANGE.BIN
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; One clock is two NES frames.
+; A=VRC7-1-built-in B=VRC7-2-built-in C=VRC7-3-built-in H=VRC7-4-built-in
+; I=VRC7-5-built-in J=VRC7-6-built-in MSXA=VRC7-1-user MSXB=VRC7-2-user
+; MSXC=VRC7-3-user MSXH=VRC7-4-user MSXI=VRC7-5-user D=drum-noise E=drum-pulse
+; K=DMC G=tempo
+?IU0={35,40,25,3,146,132,80,54}
+?IU1={35,97,30,5,100,145,81,6}
+?IU2={136,129,40,28,240,194,16,35}
+?IU3={33,35,17,3,147,121,102,7}
+?IU4={49,161,15,0,118,112,65,5}
+?IU5={49,161,15,0,118,112,65,4}
+?IU6={33,97,30,6,147,129,18,6}
+?IU7={97,162,19,3,118,98,18,37}
+#*1{ v9 w31 c%1& v6 w4 d%1& v4 c%1& v2 w1 d%1 }
+#*2{ v8 D-24 o4 c%1& v4 D-28 < g+%1& v1 D-46 c+%1 }
+#*3{ v5 w7 c%1& v3 w1 d%1 }
+#*4{ b%1& v1 D487 b%1 }
+#*5{ v3 D487 o8 *4 }
+#*6{ v8 D-24 > c%1& v4 D-28 < g+%1& v1 D-46 c+%1 }
+#*7{ v10 w31 c%1& v8 w9 d%1& v6 w4 c%1& v4 w1 }
+#*8{ f%1& v6 D43 c+%1& v5 < a+%1& v4 D6 }
+#*9{ [ e r%4 ]2 e q3 f%8 e%8 q1 e d r%4 c r%4 d }
+#*10{ e%16 q1 d c d e r%4 < a b > c d e g f+ }
+#*11{ q1 d d r%4 c c d d r%12 c d e c q6 d%16 q1 d e f e }
+#*12{ > c%12 q1 < b r%4 e d r%4 c r%4 < b r%4 a r%4 g r%4 f q21 e%48 r%4 ?IU4 }
+#*13{ q5 g%12 q1 f+ r%4 o4 a > a e q3 f%8 q1 f g q3 a%8 q1 b > c d e r%4 }
+#*14{ b%1 r%7 }
+#*15{ o5 a > a e *13 < a r%4 > c e r%4 q5 f%12 q1 e r%4 d f a q5 *12 }
+#*16{ v8 c%1& v6 d%1& v5 c%2& v4 d%1& v5 c%1& v4 d%1& v5 c%1 }
+#*17{ v9 D-29 > *8 a%1& v2 D-37 g%1 r%3 }
+#*18{ b%1 r%3 }
+#*19{ c+%1& v1 D487 b%1& v1 D487 }
+#*20{ a%12 q1 e r%8 q4 g%12 q1 d r%8 c }
+#*21{ f+%8 g%8 a%8 }
+#*22{ *3 r%2 }
+#*23{ v0 r%96 r%96 }
+#*24{ *2 r%5 *5 r%2 }
+#*25{ < *9 r%4 @102 M35,1,6,3 q12 e%64 @47 MF0 q1 *9 r%32 q3 < g%8 q1 g g+ a v0 }
+#*26{ *20 < b a g q4 f%12 a%12 q3 > c%8 q4 < g%12 b%12 q3 > d%8 ?IU2 *23 r%48 }
+#*27{ r%4 *1 r%4 r r%12 *22 *1 r r%4 r%3 *3 r%1 [ *3 ]2 r%2 r%4 *1 *22 *16 v4 }
+#*28{ r%12 *5 r%2 *2 r%1 r r%4 r%3 *5 r%1 [ v3 *4 ]2 r%2 r%4 *2 r%1 *5 r%2 v4 }
+#*29{ q4 e%12 ?IU1 *20 d e f+ q6 g%16 q1 f+ e f+ q3 g%8 q1 f+ e f+ q6 g%16 q4 }
+#*30{ o6 e%36 q1 *21 q6 b%36 q0 < b > e f+ q1 g%8 a%8 q6 b%36 q0 g q1 a%8 b%8 }
+#*31{ g%8 a%8 b%8 q0 g a b > c q1 d%8 e%8 *21 q0 b e q1 *21 q0 b c q1 d%8 e%8 }
+#*32{ v3 *4 r%2 }
+#*33{ v8 c%1& v6 d%1& v5 c%2& v4 [ d%1& v5 c%1& v4 ]2 d%1& v3 c%1& v2 d%2 }
+#*34{ q2 > c%8 d%8 q1 e q2 e%8 q1 < a q2 a%8 q1 b b > c < e q2 f%8 g%8 c%8 }
+#*35{ q3 > c%8 d%8 q1 e q3 e%8 q1 < a q3 a%8 q1 b b > c < e q3 f%8 g%8 c%8 }
+#*36{ r *18 *14 r%4 *14 r }
+#*37{ e%16 q1 d c d }
+#*38{ *7 d%1& v1 c%1 r%3 }
+#*39{ *1 r%4 }
+#*40{ c%16 q1 < b a b > c r%4 < a b > c d e g f+ q6 c%16 q1 < b a }
+#*41{ @15 < f @4 > f e d c @15 < b a q3 g%8 q1 b @4 > c d f f+ g }
+#*42{ q2 d%10 q3 < b%12 q1 g q9 g%36 ?IU6 v0 [ r%96 ]4 ?IU7 }
+#*43{ b%8 q1 > c r%4 < b b b > c }
+#*44{ r%4 *39 *22 r r *27 c%1& v3 d%1& v2 c%3& v1 d%3 }
+#*45{ q1 [ c r%4 ]2 c q3 d%8 c%8 q1 c < b r%4 a r%4 b }
+#*46{ *30 > c%8 q0 d < e q1 *21 q0 b > c < b a b r%16 }
+#*47{ o7 c r%4 < e r%8 q3 > c%8 q1 < b a g f d c < b }
+#*48{ q6 *10 q6 *37 e r%4 a b > c+ d *29 *26 ?IU3 }
+#*49{ r%4 r }
+#*50{ *2 r%5 }
+#*51{ b b r%4 > c r%4 d r%4 }
+#*52{ MF0 q1 D-6 }
+#*53{ o4 b > e f+ q1 *31 f+%8 q0 g a g f+ e }
+#*54{ r r r%4 *50 r *28 D0 *19 b%6 b%5& v1 }
+#*55{ [ *22 ]2 *39 *22 r *49 *39 [ *22 ]2 }
+#*56{ o6 l%4 *10 q6 *37 e v0 r%32 ?IU0 }
+#*57{ a%12 q1 e r%8 q5 g%12 q1 d r%8 c }
+#*58{ *39 *49 *22 r *39 }
+#*59{ q2 e%10 q3 c%12 q1 < a q9 a%36 }
+#*60{ a g a r%4 @45 > c r%4 @4 < a g }
+#*61{ *50 *49 *5 r%2 r }
+#*62{ H2,0,0 v105 }
+#*63{ *3 r%6 }
+#*64{ *14 r%4 }
+#*65{ r%4 g r%4 }
+#*66{ v3 *4 r%6 }
+#*67{ [ r%96 ]5 r%32 }
+#*68{ o5 l%4 e a b *34 q1 c @103 }
+#*69{ MF0 q1 D-2 }
+#*70{ c @6 > c @3 < d @6 > d }
+#*71{ @45 > }
+#*72{ @45 q1 > }
+#*73{ o6 *43 v0 [ r%96 ]4 @47 }
+#*74{ @62 H2,4,0 }
+#*75{ g%16 f%16 }
+#*76{ @15 < a @4 > }
+#*77{ < g+%1& v1 D-46 c+%1 }
+#*78{ q3 > c%8 *11 r%4 *51 }
+#*79{ d c @15 < g g a b @4 }
+#*80{ H2,0,0 v101 }
+#*81{ r r%4 }
+#*82{ *25 [ r%96 ]3 r%112 }
+#*83{ l%4 r%96 }
+#*84{ v9 D-29 }
+#*85{ b%1 r%11 }
+#*86{ c @4 < }
+#*87{ d e @4 < }
+#*88{ *8 a%1 v2 D-37 g%1 }
+#*89{ q3 < g%8 q1 g g+ a }
+G L [ t136 r%87 t137 r%17 ]17 t136 r%20 t137 r%4
+A vm2 L v0 *83 *74 v105 MF0 q3 D-6 *73 v105 *82 v105 *78 [ @82 *62 *52 *68 v109
+A q4 > *75 ]2 *23 r%64
+B vm2 l%4 r%5 L v0 *83 *74 v97 MF0 q3 D-2 *73 v97 *82 v97 *78 [ @82 H2,0,0 v97
+B *69 *68 v101 q4 > *75 ]2 *23 r%64
+C vm2 L *74 v105 MF0 q7 D-2 o5 l%4 *10 q7 *37 e q3 *43 q7 < *10 q7 *37 e r%4 a
+C b > c+ d q5 e%12 *57 d e f+ q7 g%16 q1 f+ e f+ q3 g%8 q1 f+ e f+ q7 g%16 q5
+C *57 < b a g q5 f%12 a%12 q3 > c%8 q5 < g%12 b%12 q3 > d%8 @83 H2,0,0 v97 q1
+C *9 r%4 @20 M35,1,6,3 q12 e%64 @83 MF0 q1 *9 r%32 *89 *23 r%68 @20 v101 o7 e g a
+C v97 q0 D-6 a+%2 v101 q3 b%10 q4 g%12 q1 e q13 e%36 v97 q0 g+%2 v101 q3 a%10
+C q4 f+%12 q1 d q13 d%36 q3 g%8 q1 a a r%4 g g a a r%12 g a b g q6 a%16 q1 a b
+C > c < b r%4 > f+ f+ *65 a r%4 [ @33 H2,4,0 v93 *52 o6 l%4 e a b *35 q1 c v97
+C q6 > *75 ]2 r%64 @104 *80 q0 *53 r%16
+H vm2 L @66 *62 MT0 MF0 q6 D-2 o5 l%4 *40 b > c *74 q3 g%8 q1 a r%4 g g g a @66
+H H2,0,0 q6 *40 b > c r%4 e g a b q4 > c+%12 r%16 *23 r%48 @47 H2,4,0 v105 *45
+H r%4 @102 q12 > c%64 @47 *45 r%32 q3 d%8 q1 d d+ e r%24 *23 r%88 @3 v110 MT2,0
+H M0,2,1,5 q2 D-6 *70 @3 < e @6 > e @3 < c @6 > c r%32 @67 o4 b @3 > b *70
+H @67 o4 b @3 > b v0 r%96 r%32 [ @82 *80 MT0 *52 o5 l%4 e a b q2 a%8 b%8 q1 > c
+H q2 c%8 q1 < e q2 e%8 q1 g g a c q2 d%8 e%8 < a%8 q1 a v105 q4 o6 d%16 d%16 ]2
+H r%67 @104 v93 q0 D-2 *53 r%13
+I vm2 L *83 r%96 r%64 [ l%4 r%16 @103 *62 MT0 *52 o5 a r%20 g r%84 ]2 r%8 *23
+I r%120 @83 *80 MT0 *69 o6 e r%4 < a r%4 > c e r%4 q5 f%12 q1 e r%4 q3 f%8 q1 e
+I r%20 e d r%4 c r%4 < b r%4 a *65 f @20 q2 c c d *65 d c r%4 c c r%53 @3 H2,4,0
+I v102 MT2,0 M0,2,1,5 q3 c a d b e @6 > c @3 < c a r%32 @67 < b @3 > g c a d b
+I @67 < b @3 q2 > g%3 v0 r%96 r%32 @33 MF0 [ v93 q1 e a b *35 q1 c v101 q6 *75
+I ]2 @39 *62 q8 D-6 a+%32 a%32 g%32 f%32 v109 q1 e q2 *21 q1 b > [ e q2 *21 q1 b
+I ]2 c < b a b r%16
+J vm2 L [ @4 v113 *52 o3 l%4 *60 r%4 *76 c *76 d d+ e g ]8 *41 g+ > [ @4 < a g
+J a *71 c r%8 ]2 @4 < g f e d *41 g+ a *71 g a d d+ e r%4 @4 *89 r%16 d c d r%4
+J q3 f+%8 q1 d c r%8 c *76 c d e g *60 [ q3 a+%8 q1 a r%4 ]2 d c d r%4 f+ r%4 d
+J c r%4 f *79 > c c d *65 d c r%4 g *79 v109 q0 > f%12 *71 e%8 f e d g%8 f e a
+J g%8 f @4 < e%12 *71 d%8 e d c a%8 g f b a g e v113 q2 d%12 @4 < a%12 q1 d%8
+J a+ f a+ a+ r%4 f g a b f @15 q3 < b%8 @4 q1 > d e f e b *71 c *87 e f+ g+ e [
+J a e g a r%4 g g a *71 *86 b a g *71 e @4 q3 < b%8 q1 g q8 f%20 *72 *86 a f q7
+J g%16 q1 g d f g ]2 q7 a+%16 *72 e d *86 a+ q7 a%16 *72 e d *86 b q7 g%16 *72
+J d @4 < b q3 g%8 q7 f%16 q1 f *71 *86 f f e f+ g *71 *87 b e e d g b *71 *87 b
+J d d [ c g *71 *86 g ]2 a g f q3 g+%8 *72 *87 e
+MSXA L ?IU0 v11 MF0 q6 D-6 *56 v11 *48 v10 q1 *15 v12 q1 < a ?IU4 > c ?IU4 d
+MSXA v11 q0 d+%2 v12 *59 v11 q0 > c+%2 v12 *42 v11 MF0 q6 D-6 *46
+MSXB l%4 r%5 L ?IU0 v9 MF0 q6 D-2 *56 v9 *48 v8 q1 *15 v10 q1 < a ?IU4 > c d v9
+MSXB q0 d+%2 v10 *59 v9 q0 > c+%2 v10 *42 v9 MF0 q6 D-2 *46
+MSXC L l%4 [ r%96 ]7 r%80 ?IU3 v8 *69 *15 v0 [ r%96 ]7 r%108
+MSXH L *83 r%96 r%64 ?IU0 r%16 ?IU1 v10 *69 o6 c r%20 < b r%20 q6 > *37 q3 e%8
+MSXH q1 d c d q6 e%16 r%16 q1 c r%20 < b r%20 q4 a%12 > c%12 q3 f%8 q4 < b%12 >
+MSXH d%12 q3 g%8 ?IU2 *23 r%72 ?IU3 v9 q1 f+ r%4 o4 a > a e q3 c%8 q1 c d q3
+MSXH e%8 q1 g a b > c r%4 < e r%4 a > c r%4 q5 d%12 q1 c r%4 d f a q3 > c%8 r%4
+MSXH q1 < b r%4 c < b r%4 a *65 f r%4 e r%4 d q21 c%48 r%4 q1 < a ?IU5 > c d
+MSXH r%32 ?IU4 v0 r%96 ?IU6 v11 q3 D-6 c%8 *11 r%4 v12 *51 v0 *67
+MSXI L l%4 *67 ?IU2 r%8 v12 *52 *47 > [ < a g a > c r%8 ]2 < e d c < b r%8 *47
+MSXI r%96 r%32 ?IU3 v0 [ r%96 ]3 r%32 ?IU6 v8 q3 D-2 c%10 *11 r%2 v11 d d r%4 e
+MSXI r%4 f r%4 v0 *67
+D L [ l%8 r P2 E255,0,0,255,0,255 v5 o4 w7 c%1& v3 w1 d%1 r%2 *22 *58 r r [ *22
+D ]2 *39 *49 *7 d%1 v1 c%1 r%7 *38 *63 ]2 [ [ r *22 r%4 *39 ]2 r [ *1 ]2 r *22
+D r%4 *58 [ *22 ]2 ]2 [ r *63 *39 *22 *81 *22 r%4 *39 *63 ]3 r%4 [ v9 w31 c%1&
+D v6 w4 d%1 ]2 [ *1 ]4 *49 [ *1 ]3 r%4 *38 r%4 [ r *63 *58 *63 ]3 r *63 *39 r%4
+D [ r *1 ]2 r%4 *39 [ r%12 r *3 r%10 *33 *22 *33 c%1& v1 d%3 ]2 r%12 r *63 *22
+D *39 *22 *63 *22 *1 [ *49 ]2 *63 *22 r *7 d%1 v1 c%1 r%3 r%4 *38 r%4 r%12 *44
+D r%4 *44 *55 r *55 [ r%4 [ *3 ]2 r%4 *38 *81 ]2 r r *16 [ *1 ]2 [ *7 d%1 ]3
+D *38 [ *3 ]2 *39
+E L [ l%8 r P1 E255,0,0,255,0,255 *5 r%2 *32 *61 *50 r r *5 r%2 *32 *50 *49 *84
+E > *88 r%7 *17 *5 r%6 ]2 [ r *32 r%4 *50 r *5 r%2 r%4 *50 r [ *6 r%1 ]2 r *5
+E r%2 r%4 *61 *24 *32 ]2 [ r *66 *24 *81 *32 r%4 *50 *5 r%6 ]3 r%4 v8 D-24 o4
+E c%1& v4 D-28 [ < g+%1 v8 > c%1& v4 ]2 [ *77 r%1 v8 D-24 > c%1& v4 D-28 ]3
+E *77 r%5 r [ *6 r%1 ]2 *6 r%5 *17 r%4 D487 o8 [ r *66 *61 *50 *5 r%6 ]3 r *66
+E *50 *49 *6 r%1 r *6 r%5 *6 r%1 r%4 D487 o8 [ r%12 r v3 *4 r%10 v4 D0 *19 b%10
+E *32 v4 D0 *19 b%10 *4 r%2 ]2 r%12 r *66 *32 *24 *66 *32 *2 r%1 [ *49 ]2 *5
+E r%6 *32 r *84 o4 *88 r%3 r%4 *17 r%4 r%12 r%4 *6 r%5 *5 r%2 *54 D487 b%1 r%6
+E r%4 *24 *54 [ D487 b%1 r%2 v3 b%1& v1 ]2 D487 b%1 r%2 *24 r *49 *24 *32 r [
+E *32 ]2 *24 r *49 *24 *32 [ r%4 *5 v3 *4 r%4 *84 o4 *8 a%1& v2 D-37 g%1 r%3
+E *81 ]2 r r v4 o8 *19 b%6 *2 r%1 *6 r%1 [ *84 > *8 a%1 ]3 *17 *5 v3 *4 *50
+K L [ @1 v113 D3269 o1 l%8 *64 r%4 *36 [ *14 ]2 r%4 r%4 *36 r ]2 [ [ *64 *18 r
+K ]2 *64 r%4 *64 *18 *36 r%4 r%4 ]2 [ *14 r *81 *14 *18 r%4 *18 r r ]3 *18 r%2
+K r%2 [ r%4 ]3 r *64 *49 r *18 [ *14 r *36 r ]3 *14 r *36 r%4 *18 [ *85 *14
+K r%12 r%12 r%4 r%12 *18 ]2 *85 *14 [ *81 ]3 r%4 [ *18 *14 ]2 *81 *64 [ *18 ]2
+K r *18 [ *85 *18 *81 [ *14 ]2 *18 r *14 *85 r%4 r%4 *14 *18 b%1 r%2 r%3 r%2
+K r%4 *18 r%4 *49 ]2 [ *64 *49 r%4 *14 *18 *14 *81 r%4 ]2 [ *18 r%2 r%2 *18 r
+K *14 *18 ]2 [ *14 ]2 r [ r%4 ]5 r r%2 r%2 r

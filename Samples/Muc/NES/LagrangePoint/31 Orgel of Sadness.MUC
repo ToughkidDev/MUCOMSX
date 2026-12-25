@@ -1,0 +1,29 @@
+#mucom88 1.7
+#title Orgel of Sadness
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; J=VRC7-6-built-in MSXA=VRC7-1-user-sustain MSXB=VRC7-2-user-sustain
+; MSXC=VRC7-3-user-sustain MSXH=VRC7-4-user-sustain MSXI=VRC7-5-user-sustain
+; G=tempo
+?IU0={0,0,0,0,0,0,15,15}
+?IU1={185,1,22,23,168,181,81,2}
+#*1{ d%18 e%18 f%18 g%18 q18 a%72 q9 a+ > c g c q4 f%18 g%18 a%18 < a%18 g%18 }
+#*2{ d%108 q9 d < f a+ q27 > c%108 q4 g%18 a%18 a+%18 > c%18 d%18 < g%18 q9 > }
+#*3{ q27 > d%108 q9 < f e q4 f%18 g%18 q9 a g > c d q4 < *1 f%18 e%18 c%18 q9 }
+#*4{ l%36 f < a > c q27 *2 f e d e c < g *3 < g > c d q18 > d%72 }
+#*5{ > a g q4 a%18 g%18 q18 f+%72 q27 < a > d f c g a g q9 < a%36 q18 > f+%72 }
+#*6{ q27 d+%108 d%108 c%108 q9 d @88 }
+#*7{ d%108 c%108 @88 q9 < a+ }
+#*8{ o4 l%108 a g f g d+ *5 }
+G L [ t198 r%80 t199 r%18 ]17 t198 r%51 t199 r%11
+J vm2 l%36 r%9 L @58 v113 MF0 q27 D-6 o4 l%36 *7 a g q18 f%72 @58 q9 > c *6 < a
+J d @58 q27 > *7 @58 > f @88 < a+ q4 f%18 @58 > c%18 q9 f e *6 q18 < d%72
+MSXA ?IS1 l%36 r%9 L ?IU1 v14 MF0 q9 D-6 o5 *4
+MSXB ?IS1 l%36 r%42 L ?IU1 v11 MF0 q9 D-2 o5 *4
+MSXC ?IS1 l%36 r%30 L ?IU1 v10 MF0 q9 D-10 o5 *4
+MSXH ?IS1 l%108 r%9 L ?IU1 v12 MF0 q27 D-6 *8
+MSXI ?IS1 l%108 r%28 L ?IU1 v8 MF0 q27 D-10 *8

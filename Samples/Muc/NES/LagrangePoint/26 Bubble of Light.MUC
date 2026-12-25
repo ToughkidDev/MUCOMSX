@@ -1,0 +1,46 @@
+#mucom88 1.7
+#title Bubble of Light
+#composer Akio Dobashi & Noriyuki Takahashi
+#author ToughkidCST
+#comment Lagrange Point
+#voice LAGRANGE.DAT
+#CarrierCorrection Yes
+; Requires MucoMSX v1.6.1 or later and MSX-MUSIC (msPb010A).
+; J=VRC7-6-built-in MSXA=VRC7-1-user-sustain MSXB=VRC7-2-user MSXC=VRC7-3-user
+; MSXH=VRC7-4-user-sustain MSXI=VRC7-5-user G=tempo
+?IU0={1,1,10,8,250,180,48,98}
+#*1{ > f d+ d q15 < g%36 q7 a a+ > c d q15 c%36 }
+#*2{ r%18 g a+ > d < a+ g r%18 a > c < a g f r%18 g a+ > d+ a+ d r%18 }
+#*3{ d d+ d d c < a+ q15 }
+#*4{ < a+ a > c q15 < }
+#*5{ r%18 < a+ > c d c d+ r%18 f d+ d c < a r%18 d a+ > c d < a+ r%18 }
+#*6{ < a *2 < g a+ > e a+ a r%18 < a > c f c < a r%18 f+ > c d+ }
+#*7{ o4 d a a+ > f < a+ r%18 a+ > d f d < a *2 < a > c f > c }
+#*8{ a+ a g q15 }
+#*9{ a+%36 v8 q7 a+ v12 }
+#*10{ a+%36 v6 q7 a+ v10 }
+#*11{ a+%36 v5 q7 a+ v9 }
+#*12{ > f c d+ q15 d%36 }
+#*13{ a%36 v8 q7 a v12 }
+#*14{ a%36 v6 q7 a v10 }
+#*15{ l%18 r%18 ?IU0 v12 MF0 q5 D-6 }
+#*16{ *7 < f *5 a > c f c *6 c < f+ }
+#*17{ d a a+ > f < a+ a a+ a g f a }
+#*18{ a%36 v5 q7 a v9 }
+#*19{ l%18 [ r%96 ]4 }
+#*20{ d+ d q15 c%36 }
+G L [ t198 r%80 t199 r%18 ]17 t198 r%51 t199 r%11
+J vm2 @121 v113 MF0 D-6 o3 l%108 [ g%96& q13 g%120 ]2 L @121 v113 MF0 q6 D-6 o3
+J l%108 g f d+ f c d d+ f a+ f d+ f d+ e f f+
+MSXA ?IS1 ?IU0 *19 r%48 L ?IU0 v12 MF0 q7 D-6 o7 l%18 *3 *9 *1 v8 q7 c v12 *4
+MSXA *9 *8 *13 *12 v8 q7 d d v12 *20 v8 c%36 c%36 v12 q7 *3 *13 *1 v8 q7 c v12
+MSXA *4 [ *9 *8 ]2 a%36 v8 a%36 a%36 v12 *13 > c < a+ a
+MSXB *19 r%60 L ?IU0 v10 MF0 q7 D-2 o7 l%18 *3 *10 *1 v6 q7 c v10 *4 *10 *8 *14
+MSXB *12 v6 q7 d d v10 *20 v6 c%36 c%36 v10 q7 *3 *14 *1 v6 q7 c v10 *4 [ *10
+MSXB *8 ]2 a%36 v6 a%36 a%36 v10 *14 > c < a+ a
+MSXC *19 r%72 L ?IU0 v9 MF0 q7 D-10 o7 l%18 *3 *11 *1 v5 q7 c v9 *4 *11 *8 *18
+MSXC *12 v5 q7 d d v9 *20 v5 c%36 c%36 v9 q7 *3 *18 *1 v5 q7 c v9 *4 [ *11 *8
+MSXC ]2 a%36 v5 a%36 a%36 v9 *18 > c < a+ a
+MSXH ?IS1 [ *15 o4 *17 ]2 L *15 *16
+MSXI l%18 r%13 ?IU0 v11 q5 MF0 D-2 o4 [ r%18 *17 ]2 L l%18 r%18 ?IU0 v11 MF0 q5
+MSXI D-2 *16
