@@ -1,0 +1,37 @@
+#mucom88 1.7
+#title Epilogue
+#author ToughkidCST
+#comment XZR II (PC-8801, Telenet Music Box)
+#voice XZR2.DAT
+#CarrierCorrection Yes
+
+#*1{q1 <b2. v106 q2 g4}
+#*2{f+8 g8 a8 d8 e8 f+8 c8 d8}
+#*3{>d+8 D38 q2 >c+4 D67 q1 <b8 D63 a+8 D67 b8 D57 g+8 D63 a+8 D48 f8 D38}
+#*4{q2 c+4 D48 q1 o3f8 D57 g+8 D38 >c+8 D43 <d+8}
+#*5{D48 q3 f2 D38 c+2 v104}
+#*6{D63 q1 <a+2. v102 D51 q2 f+4}
+#*7{f8 D51 f+8 D57 g+8 D38 c+8 D43 d+8 D48 f8 D67 <b8 D38}
+#*8{>e8 q2 >d4 q1 c8 <b8 >c8}
+#*9{*10 >d8 <e8 >e8 *8}
+#*10{<a8 b8 f+8 q2 d4 q1 o3f+8 a8}
+#*11{>d+8 >d+8 D38 q2 >c+4 D67 q1 <b8 D63 a+8}
+A t217 C192 L r1 r1 r1 r1 r%238 vm2 @16 v105 p3 MF0 D0 q0 o5d96 v106 q1 e2. q3
+A f+2 d2 v107 q1 e2. q0 c96 >d%46 *1 v105 q1 f+1 v106 q3 d2 v105 f+2 q0 e1&
+A e%217 r%23 v106 d96 q1 e%142 q3 f+2 d2 v107 q0 d64 e%141 q2 >d4 *1 v107 q1
+A f+1 v108 a1 q0 a96 b1& b%189 r192 @32 v110 q1 *2 @33 v108 *2 v106 *2 @34 v104
+A *2
+B C192 r16 L vm2 @34 v104 p3 MF0 D43 q1 o5d+8 <d+8 *3 *4 >d+8 *3 c+%25& v102
+B c+8 c+8 v99 c+8 @35 v96 q2 c+%25 q3 c+%26 @34 v88 q4 c+%27 @33 v80 q5 c+%28
+B q4 c+%29 q0 c+%80 r%58 @16 v99 c+96 v102 D43 q1 d+2. *5 D43 q1 d+2. D67 q0
+B <b96 D38 o6c+%46 *6 v99 D48 q1 f1 v102 D38 q3 c+2 v99 D48 f2 v96 D43 d+1&
+B d+1& v104 q23 d+4 v102 D38 q0 c+96 D43 q1 d+%142 *5 q0 c+64 D43 d+%141 D38 q2
+B >c+4 *6 D48 q1 f1 v104 D57 g+1 q0 g+96 D63 a+%190& q17 a+%198 @33 v108 D48 q1
+B *7 >c+8 @34 v104 D48 *7 >c+8 v99 D48 *7 >c+8 v88 D48 *7 q2 >c+32
+C C192 L vm2 @32 v110 p3 MF0 D0 q1 o5e8 <e8 *8 *9 <a8 b8 f+8 q0 d1& d%119 r192
+C @33 q1 o3e8 [ >e8 *8 *10 >d8 <e8 ]7 >e8 *8 *10 q49 >d4. @34 v99 q1 >f+8 g8 a8
+C d8 e8 f+8 c8 d8 v88 *2 @33 v80 *2 f+8 g8 a8 d8 e8 f+8
+H C192 L [ r1 ]5 vm2 @34 v99 p3 M2,3,1,6 D0 q1 o3e8 >e8 *8 v104 [ *9 ]7 *10 q0
+H >d%23 r1 r1 r1 r%193
+I C192 r8 L [ r1 ]5 vm2 @34 v88 p3 M2,3,1,6 D43 q1 o3d+8 *11 v99 D43 o3d+8 [
+I >d+8 *3 *4 ]7 *11 D67 q0 b%23 r1 r1 r1 r%217

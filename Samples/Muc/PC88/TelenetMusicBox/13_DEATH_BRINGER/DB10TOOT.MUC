@@ -1,0 +1,35 @@
+#mucom88 1.7
+#title Toothache
+#author ToughkidCST
+#comment Death Bringer (PC-8801, Telenet Music Box)
+#voice DEATHBRI.DAT
+#CarrierCorrection Yes
+
+#*1{C192 vm2 @18 v110 *2 D0 q2}
+#*2{p3 M2,4,1,6}
+#*3{g4 f+4 d4 a+4 a4 g4 >d+4 d4 c+4 a+4 q1 a%240}
+#*4{vm2 @3 v110 *2 D0 q1}
+#*5{g8 a+8 a8 d+8 g8 f+8 d8 f8 e8 <a+8 >d8 q3 c+2}
+#*6{q1 a8 d+8 q2 g4 <g+4 q3 >d+4. q1 d8 q3 <g2}
+#*7{*8 @18 *9 D63 q2}
+#*8{C192 r32 vm2}
+#*9{v108 p2 M2,4,1,6}
+#*10{D47 *11 D53 q1 g+%240}
+#*11{>f+4 D45 f4 D35 c+4 D56 a4 D53 g+4 D47 f+4 D37 >d4 D35 c+4 D33 c4 D56 a4}
+#*12{f+8 D56 *13 D33 q3 c2}
+#*13{a8 D53 g+8 D37 d8 D47 f+8 D45 f8 D35 c+8 D42 e8 D40 d+8 D56 <a8 D35 >c+8}
+#*14{D35 c+12 D47 <f+12}
+#*15{D53 q1 g+8 D37 d8 D47 q2 f+4 D50 <g4 D37 q3 >d4. D35 q1 c+8 D47 q3 <f+2}
+A t226 *1 o3c4 *3 L *4 o5g8 [ *5 q1 g8 ]3 *5 @7 v109 <d+1& q0 e1& e1& e1& e%191
+A r192
+B *1 o2c4 *3 L *4 o4d+12 [ d12 <g12 >d+12 ]31 d12 <g12 @7 v109 q3 >g4. a4. q1
+B >d+4. q3 d4. g+2 q2 a4 a+4 >d+4 d4 q3 g2 q0 f+1& f+%95 r192
+C C192 vm2 @1 v107 *2 D0 q0 o6a1& a1& a1& a%191 r192 L vm2 @16 v111 *2 D0 q2
+C o5a+4 [ *6 q2 >a+4 ]3 *6 @2 v110 MF0 q1 <c1 c1 c1 q0 c1& c%191 r192
+H *8 @1 v105 *2 D53 q0 o6g+1& g+1& g+1& g+%191 r192 L vm2 @16 v110 *2 D56 q2
+H o5a4 [ *15 D56 q2 >a4 ]3 *15 @2 v108 MF0 D63 q1 o2b1 b1 b1 q0 b1& b%191 r192
+I *7 o2b4 *10 L vm2 @3 *9 D47 q1 o5f+8 [ *12 D47 q1 f+8 ]3 *12 @7 v107 D37 <d1&
+I D40 q0 d+1& d+1& d+1& d+%191 r192
+J *7 o1b4 *10 L vm2 @3 *9 D37 q1 o4d12 [ *14 D37 >d12 ]31 *14 @7 v107 q3 >f+4.
+J D53 g+4. D37 q1 >d4. D35 q3 c+4. D50 g2 D53 q2 g+4 D56 a4 D37 >d4 D35 c+4 D47
+J q3 f+2 D45 q0 f1& f%95 r192

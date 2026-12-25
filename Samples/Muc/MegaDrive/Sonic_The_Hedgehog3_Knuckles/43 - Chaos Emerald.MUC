@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title Chaos Emerald
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v13 D19 MF0 o6g D11 f D-11 e}
+#*2{r96 E162,96,32,200,6,255 v7}
+#*3{E192,66,13,176,0,255 v11}
+#*4{E184,255,0,255,0,255 v6}
+
+A C96 l16 vm2 @179 v119 D2 MF0 p3 o5e g D0 >c D2 e8 D0 c8 g%42
+
+B C96 l16 vm2 @179 v119 D0 MF0 p3 o5c D2 e g D0 >c8 <a8 >d%42
+
+C C96 l16 vm2 @180 v120 D4 MF0 p3 o5e g D2 >c D4 e8 D2 c8 g%42
+
+D C96 l16 @0 r%47 P1 E255,255,18,168,0,255 *1 d E255,255,10,200,0,255 v11 g96
+D v10 g96 v9 g96 v8 g32 E255,255,21,152,0,255 v11 f E255,255,10,200,0,255 e96
+D v10 e96 v9 e96 v8 e32 E255,255,42,152,0,255 v11 d E255,255,26,128,0,255 v9 g
+D f e E255,255,12,184,0,255 d96 v8 d96 v7 d96 v6 d32 E255,255,32,0,0,255 v7 g32
+D r32 E255,255,66,0,0,255 f32 r32 E255,255,32,0,0,255 e32 r32 d24 r48
+
+E C96 l16 @0 r%45 P1 E204,54,11,184,0,255 *1 E204,36,18,184,0,255 d *3 g
+E E228,7,48,192,0,255 v10 f *3 e E210,23,16,192,0,255 v10 d
+E E180,54,25,160,0,255 v9 g f e d *4 g%5 *2 f *4 e%5 *2 d
+
+G C96 l16 t183 r%143
+
+H C96 l16 vm2 @181 v105 D2 MF0 p3 o5e8 e g r g r D0 >c%42
+
+I C96 l16 vm2 @181 v105 D0 MF0 p3 o6c8 c D2 e r e r g%42

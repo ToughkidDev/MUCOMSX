@@ -1,0 +1,16 @@
+#mucom88 1.7
+#title Route 333
+#author ToughkidCST
+#comment American Truck (PC-8801, Telenet Music Box)
+#voice ATRUCK.DAT
+#CarrierCorrection Yes
+
+#*1{g4. q1 f+%120}
+#*2{q1 d+%120 q3 d4. q1 c%120 q3 e4. q1 d+%120 d8 e8 d8 c%120}
+A t213 C192 L vm2 @6 v107 p1 M2,3,1,6 D0 q3 o6g4. f+%120 f4. q1 e%120 q3 *1 f8
+A g8 f8 q4 e%120 q3 *1 q3 f4. e%120 *1 f8 g8 f8 e%120
+B C192 L vm2 @6 v106 p2 M2,3,1,6 D0 q3 o6e4. *2 q3 e4. *2
+C C192 L vm2 @3 v110 p3 MF0 D0 q21 o4c4. q15 c4 v111 q19 c4. v110 q22 c4. q17
+C c4 q20 g4. q24 c4. q14 c4 q26 c4. q1 c8 v109 <a8 b8 q7 >c4 q11 <c4. q25 >c4.
+C v110 q17 c4 q11 c4. v111 q24 c4. v110 q15 c4 q18 g4. q27 c4. v109 q12 c4 v110
+C q16 c4. q1 c8 v108 <a8 v109 b8 q7 >c4 v110 q11 <c4.

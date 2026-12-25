@@ -1,0 +1,72 @@
+#mucom88 1.7
+#title All Clear (Sonic 3)
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#pcm SONIC3KA.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{v12 o4c96 v10 c24 r96}
+#*2{E255,255,36,160,0,255 v14 o4c%5 r96}
+#*3{@1 D20830 o1b r8. @2 D20964}
+#*4{E255,255,96,0,0,255 v12 o4c96 v10 c32 r48}
+#*5{o4c%5 r96 E255,255,48,0,0,255}
+#*6{E255,255,42,216,48,255 o4c24 r48}
+#*7{E255,255,42,216,48,255 v14 o4c24 r48 E255,255,36,160,0,255}
+#*8{M18,2,12,3 o5b48& M0,1,69,255 b96& M15,2,12,3 b32 r}
+#*9{E255,255,48,0,0,255 *1}
+#*10{r MF0 o6c8 c+ r d+8. r d r d+8. r}
+#*11{*8 MF0 o6c8 c+ r c+8 d+8 r8 d+ r}
+#*12{o3g+%5 r96 g+%5}
+#*13{r1 P1 E222,17,5,176,0,255 v14}
+#*14{o6f+8 r8 f+8 r8 f+8 f8 f+ r}
+#*15{o5b24& M0,1,69,255}
+#*16{D0 MF0 p3}
+#*17{M18,2,12,3 o6g24& M0,1,56,255}
+#*18{@2 D20964 o1b b8 b8 b}
+#*19{o5d+ g}
+
+A C96 l16 vm2 @217 v87 *16 o5d+ <a+ v90 *19 v93 *19 v96 a+ g v99 a+ >c+ v102
+A <a+ >c+ v105 d+ c+ v108 d+ g v111 *11 M18,2,12,3 *15 b96& M13,2,12,3 b%13 *10
+A v113 *14 v115 *17 v116 g96& M13,2,12,3 g%22& v117 g%23& v118 g%23& v119 g%23
+
+B C96 l16 vm2 @217 v76 *16 o4a+ g v79 a+ >c+ v82 <a+ >c+ v85 d+ c+ v88 *19 v91
+B *19 v94 a+ g v97 a+ >c+ r32 v100 <g+ r g+8 a+ r a+8 >c8 r8 c r M19,2,12,3
+B <g24& M0,1,56,255 g96& M14,2,12,3 g%13 r MF0 g+8 a+ r >c8. r <b r >c8. r v102
+B c+8 r8 c+8 r8 c+8 c8 <a+ r v104 M19,2,12,3 *15 v105 b96& M14,2,12,3
+B b%22& v106 b%23& v107 b%23& v108 b%23
+
+C C96 l16 vm2 @218 v82 *16 o4a+8 v85 a+8 v88 a+8 v91 >d+8 v94 d+8 v97 d+8 v100
+C a+8 v103 a+8 @219 v122 *12 r96 g+%5 r%7 [ g+%5 r%7 g+%5 r96 ]2 [ g+%5 r%7 ]3
+C d+%5 r96 d+%5 r96 d+%5 r%7 [ d+%5 r%7 d+%5 r96 ]2 d+%5 r%7 d+%5 r%7 f%5 r%7
+C f+%5 r96 f+%5 r96 f+%5 r%7 [ f+%5 r%7 f+%5 r96 ]2 f+%5 r%7 f+%5 r%7 a+%5 r%7
+C *12 r96 g+%5 r%7 g+%5 r%7 *12 r >g+ r96 <g+%5 r%7 >g+%10 r12 <g+%97
+
+D C96 l16 @0 *13 D-12 MF0 o5g+1 a+1 D-14 >c+1 d+%97
+
+E C96 l16 @0 *13 D-7 MF0 o5d+1 D10 f+1 D-2 a+1 >c%97
+
+F C96 l16 @0 r1 P2 w1 E255,255,48,0,0,255 D0 MF0 [ *1 *4 *2 *5 *1 *1 *7 *5 *1
+F *1 *2 *6 *9 *1 *2 c%5 r96 *4 *9 *2 *5 ]2 *1 *4 *2 *5 [ *1 ]2 *7 *5 [ *1 ]2 *2
+F *6 E255,255,48,0,0,255 [ *1 ]2 *2 c%5 r96 *4 *9 E255,255,36,160,0,255 v14 [
+F c%5 r96 ]3 *6 E255,255,36,160,0,255 c%5 r96 c%5 r48
+
+G C96 l16 t194 r%93 t195 r%78 t194 r%184 t195 r%78 t194 r%138
+
+H C96 l16 vm2 r @218 v87 *16 o4g8 v90 >c+8 v93 c+8 v96 c+8 v99 g8 v102 g8 v105
+H g8 v108 >c+ r32 v103 [ g+ f+ d+ f+ ]8 [ a+ g+ f g+ ]4 [ g+ f+ d+ f+ ]3 g+ f+
+H d+ f+%7
+
+I C96 l16 vm2 r%13 @217 v79 *16 o5d+ <a+ v82 *19 v85 *19 v88 a+ g v91 a+ >c+
+I v94 <a+ >c+ v97 d+ c+ v100 d+ g v103 *11 M18,1,7,5 *15 b96& M13,1,7,5 b%13
+I *10 v105 *14 v107 *17 v108 g96& M13,2,12,3 g%22& v109 g%23& v110 g%23& v111
+I g4
+
+K C96 l16 p3 @16 v62 D15232 o1b%33 r%21 *18 b *3 b%15 r16. *3 b%14 r%10 @1
+K D20830 b%5 r%19 @2 D20964 b%14 r%10 *3 b%14 r24 b *3 b%14 r%10 *3 b%15 r16.
+K *3 b%14 r24 b @1 D20830 b%5 r96 *18 @16 D15232 b

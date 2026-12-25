@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title SERENADE 1
+#author ToughkidCST
+#comment XZR II (PC-8801, Telenet Music Box)
+#voice XZR2.DAT
+#CarrierCorrection Yes
+
+#*1{a1& a%95 r192}
+#*2{C192 r2. vm2 @8 v107}
+#*3{q50 a2 q37 b4 q50 b2 q37 >c4 q99 c%240 q37 <e4 q50 e2 q37 f4 q50 f2 q37}
+#*4{g4 q2 g4 f4& g4& q50 f2 q37 a4}
+#*5{g4 q2 g4 f4& g4& q0 f4}
+#*6{D0 q1 o6a8 >c8 d8 e8 g8 q2 [ f+24 g24 ]3 q1 f+8 d8 <a8 q0 f+%23 r1 r%121}
+#*7{q1 >e8 c8 <a8 f8 e8 q2 [ f+24 g24 ]3}
+#*8{r1 r1 r%241 r2. @6 v107 MF0 q37}
+#*9{*10 *11 q50 d2 q37 f4 *10 *11 q0 d4}
+#*10{q50 f2 q37 g4 q50 g2 q37 a4 q99 a%240 q37 c4 q50 c2 q37 d4 q50 d2 q37 e4}
+#*11{q2 e4 d4 e4}
+#*12{C192 P1 E255,255,0,255,0,255}
+#*13{d8 q0 e1& e1& e%94 r96 q2 d4}
+#*14{q0 <b1& b1& b%94 r96}
+#*15{q0 <b1& b1& b%191 r192 q3 >e2 q2 d4 q3 e2 q2 f4 q0 d1& d%95 r192 q3 d2}
+#*16{q0 c1& c%95 r192 q3 c2}
+#*17{D0 b8 D9 >c8 D0 *13 D9 c4 D0}
+A t229 C192 L r2 vm2 @6 v110 p3 MF0 D0 q1 o2f2. >f2. <f2. q2 o4f4 e4 c4 q1
+A o2a2. >a2. >a2. o2a2. f2. >f2. <f2. q2 >f4 e4 c4 q1 <a2. >a2. a2. <a2. q0 f1&
+A f%95 r192 f+1& f+%95 r192 g+1& g+%95 r192 *1 a+1& a+%95 r192 b1& b%95 r192
+A >e2.& q2 <e4 b4 >e4 q0 <e1& e%95 r%49
+B *2 p1 M2,5,1,6 D0 q37 o5a4 *3 *4 *3 *5 L r1 r%120 vm2 @23 v111 p1 M2,5,1,6 *6
+B *7 q3 e2 q0 <a1& a1& a%191 *8 a4 *3 *4 *3 *5
+C *2 p2 M2,5,1,6 D0 q37 o5f4 *9 L r1 r%130 vm2 @23 v110 p2 M2,5,1,6 *6 *7 e%86&
+C v111 q0 <f1& f%95 r192 f+1& f+%95 *8 f4 *9
+E *12 L v12 M89,5,1,2 D0 q1 o4a8 b8 >c8 *13 c4 *14 q1 a8 b8 >c8 *13 c4 *15 q2
+E c4 q3 d2 q2 e4 *16 q2 <a+4 q3 >c2 q2 d4 q1 <a2. g2. q0 *1 q2 g+4 a4 b4 b4 q0
+E >c%46 r%98
+F *12 r%10 L v10 M89,5,1,2 D6 q1 o4a8 *17 *14 D6 q1 a8 *17 *15 D9 q2 c4 D0 q3
+F d2 q2 e4 D9 *16 D7 q2 <a+4 D9 q3 >c2 D0 q2 d4 D6 q1 <a2. D4 g2. D6 q0 *1 D5
+F q2 g+4 D6 a4 D0 b4 b4 D9 q0 >c%46 r%98

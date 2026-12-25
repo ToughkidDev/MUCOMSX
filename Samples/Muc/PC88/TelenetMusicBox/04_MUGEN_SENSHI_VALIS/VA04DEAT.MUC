@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Death's whisper
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+#*1{D38 >c+48 D43 d+48 D45 e48 D43 d+48 D38 c+48}
+#*2{<a32 >e32 <a32}
+#*3{q1 c+8 a+8 q3 a4. q1 e8 g1 q2}
+#*4{q1 e8 <g+8 q2 >d4 q1 c+8 <f8 b1}
+A t164 C192 L vm2 @4 v109 p2 M2,1,1,6 D57 q0 o4g+48 [ *1 D57 <g+48 ]95 *1
+B C192 L vm2 @4 v109 p1 M2,1,1,6 D0 q0 o6d32 [ *2 >f32 *2 >d32 ]47 *2 >f32 *2
+C C192 L vm2 @4 v110 p3 M2,1,1,6 D0 q2 o3d4 [ *3 d4 ]2 *3 o7f4 [ *4 q2 >f4 ]2
+C *4

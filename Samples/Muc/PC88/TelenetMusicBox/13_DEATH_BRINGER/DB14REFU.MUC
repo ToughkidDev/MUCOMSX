@@ -1,0 +1,20 @@
+#mucom88 1.7
+#title Refuse
+#author ToughkidCST
+#comment Death Bringer (PC-8801, Telenet Music Box)
+#voice DEATHBRI.DAT
+#CarrierCorrection Yes
+
+#*1{D0 q1 o5a8 b8 >c8 <b8 >c8 q2 <b4 q1 g8 b8 a4 f8 a8 q2 g4 q1 e8 g8 f4 d8}
+#*2{f8 q2 e4 g+4 q0 a1& a%215 r192}
+#*3{r4 vm2 @12}
+#*4{M2,3,1,6 D0 q3 o6c2 <b2 a2 g2 f2 g+2 @14}
+#*5{q1 >d2. q2 <b4 q1 >c+1}
+#*6{M2,3,1,6 D0 q3 o5a2 g2 f2 e2 d2 e2 @14}
+#*7{q1 <e2. q2 e4 q1 <a1}
+A t213 C192 L vm2 @4 v109 p3 M2,3,1,6 *1 *2
+B C192 L *3 v111 p3 *4 v110 *5
+C C192 L *3 v111 p3 *6 v110 *7
+H C192 r32 L vm2 @4 v108 p2 M2,3,1,6 *1 *2
+I C192 r16 L *3 v109 p2 *4 v106 *5
+J C192 r16 L *3 v109 p1 *6 v106 *7

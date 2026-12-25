@@ -1,0 +1,19 @@
+#mucom88 1.7
+#title Shikabane wo Koete
+#author ToughkidCST
+#comment Saziri (PC-8801, Telenet Music Box)
+#voice SAZIRI.DAT
+#CarrierCorrection Yes
+
+#*1{p3 M2,2,1,6 D0 q1}
+#*2{b8 q2 >c4 q1 <b8 a8 q2 g+4 q1 f+8 g+8 a1}
+#*3{b8 q2 >c4 q1 <b8 a8 q0 [ g+64 a64 ]5 q1 g+16. f+8 g+8 e1}
+#*4{g+8 a8 g+16 a16 e8 >c8 <b8 a16 b16 e8 >d8 c+1}
+#*5{C192 P1 E255,255,0,255,0,255}
+#*6{M43,2,1,2 D0 q1}
+A t199 C192 L vm2 @23 v108 *1 o5a8 *2
+B C192 L vm2 @24 v107 *1 o5a8 *3
+C C192 L vm2 @24 v107 *1 o4e8 *4
+D *5 r64 L v11 *6 o3e8 *4
+E *5 r%11 L v12 *6 o4a8 *2
+F *5 r64 L v11 *6 o4a8 *3

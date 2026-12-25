@@ -1,0 +1,13 @@
+#mucom88 1.7
+#title The soldier is born
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @7 v108 p3 M2,3,1,6 D0 q13}
+#*2{q0 d16 q3 c4. q1 c8 d8 d+8 q13 f8. q0 g16 q3 f4. q1 f8 g8 g+8}
+A t213 C192 L *1 o5d+8. q0 f16 q3 d+4. q1 d+8 f8 g8 q13 g+8. q0 a+16 q3 g+4. q1
+A g+8 a+8 >c8 q13 d8. q0 d+16 q3 d4. q1 d8 d+8 f8 g1
+B C192 L *1 o5g8. q0 g+16 q3 g4. q1 g8 g+8 a+8 q13 >c8. *2 c1
+C C192 L *1 o4c8. *2 q13 a+8. q0 >c16 q3 <a+4. q1 a+8 >c8 d8 d+1

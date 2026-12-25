@@ -1,0 +1,16 @@
+#mucom88 1.7
+#title Sadness... REIKO
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @10 v106 p3 M1,2,1,6 D0}
+#*2{<b16 >c16 <b8 >e8 <a8 g16 a16 g8 >c8 <f8 e16 f16 e8 a8}
+#*3{d8 c16 d16 q2 <b4 q1 o6c8}
+#*4{g4 f4 e4 d4 c4 f4 e4 a4 g4 f4 e4 d4 c4}
+A t188 C192 L *1 q1 o6c8 *2 *3 *2 d8 >d8 q2 <b4 @11 v110 q1 >c8 *2 *3 *2 q2 a4
+A g+4 q0 a%189 r%99
+B C192 L *1 q2 o4a4 *4 f4 e4 @11 v108 a4 *4 q3 >d%168 q1 <b8 q0 >c+%93 r%99
+C C192 L r1 r1 r1 r1 vm2 @11 v108 p3 M1,2,1,6 D0 q2 o5e4 e4 e4 d4 c4 <b4 a4 g+4
+C >e4 e4 e4 d4 c4 <b4 q3 e2 q0 <a%191 r%97

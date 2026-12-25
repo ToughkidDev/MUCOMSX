@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Homerun
+#author ToughkidCST
+#comment Pro Yakyuu Fan (PC-8801, Telenet Music Box)
+#voice PROYAKYU.DAT
+#CarrierCorrection Yes
+
+#*1{p3 M2,2,1,6 D0 q1 o5g24 a24 b24 >c8 <g8 >c8}
+#*2{d8 q9 e12 q1 e24 q2 e4 q1 e24 f24 g24 a8 g8 f8 e8 q9 d12 q1 d24 q2 d4 q1}
+#*3{<a24 b24 >c+24 d8 <a8 >d8 e8 q9 f12 q1 f24 q2 f4 q1 f24 g24 a24}
+#*4{b8 a8 g8 b8 q3 >c4.}
+A t199 C192 L vm2 @7 v110 *1 *2 *3 *4
+B C192 r48 L vm2 @7 v108 *1 *2 *3 *4
+C C192 L vm2 @7 v110 p3 M2,2,1,6 D0 q1 o4g24 a24 b24 >c8 <g8 >c8 *2 *3 g8 f8 e8
+C d8 q3 c4.

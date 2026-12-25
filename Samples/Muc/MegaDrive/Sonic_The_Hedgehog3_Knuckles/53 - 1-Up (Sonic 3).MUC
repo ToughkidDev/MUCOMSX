@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title 1-Up (Sonic 3)
+#composer Sega Sound Team and others
+#author ToughkidCST
+#comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
+#driver mucomDotNET
+#voice SONIC3K.DAT
+#pcm SONIC3KB.BIN
+#CarrierCorrection Yes
+; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
+; G = tempo only (t follows the driver tempo)
+
+; macros (#*n{...} is pasted where *n stands)
+#*1{o6g24 r48 g24 r48 g12 r24 g12 r24 M18,2,12,3 g4}
+#*2{D0 MF0 p3 o5b16 r16 b8 >c16 r16 c8}
+#*3{MF0 o7g& M0,1,-45,255 g& MF0}
+#*4{MF0 o7g& M0,1,-38,255 g& MF0}
+#*5{MF0 o7g& M0,1,38,255 g& MF0}
+#*6{MF0 o7g& M0,1,45,255 g& MF0}
+#*7{P1 E222,36,4,176,0,255 v14}
+#*8{v7 o4c48 r24 c48 r24 v0 c}
+
+A C96 l96 vm2 @131 v119 *2 M18,2,12,3 d16& M0,1,42,255 d& M11,2,12,3
+A d32& M0,1,45,255 d& M7,2,12,3 d32& M0,1,45,255 d& M3,2,12,3 d32& M0,1,49,255
+A d& MF0 d%17 d8 g16 r16 *1 r48
+
+B C96 l96 vm2 r48 @125 v102 D4 MF0 p3 o5g16 r16 g8 a16 r16 a8 b8. r16 a8. r16
+B g16 r16 g24 r48 g24 r48 g12 r24 g12 r24 M19,2,12,3 g4 r48
+
+C C96 l96 vm2 @129 v114 D0 MF0 p3 o3g24 r12 >g24 r48 g24 r48 <a24 r12 >a24 r48
+C a24 r48 <b24 r12 >b24 r48 b24 r48 <a24 r12 >a24 r48 a24 [ r48 <g%10 r48 d%10
+C ]2 r48 g4
+
+D C96 l96 @0 *7 D-13 MF0 o5g2 E222,17,5,176,0,255 a2 D6 b2.
+
+E C96 l96 @0 *7 D8 MF0 o6d2 E222,17,5,176,0,255 f+2 g2.
+
+F C96 l96 @0 P2 w1 E255,255,36,160,0,255 v14 D0 MF0 o4c%5 r c%5 r
+F E255,255,0,255,0,255 v0 [ c r%5 ]4 [ *8 r%5 c r%5 ]4 *8 r%23
+
+G C96 l96 t197 r%174
+
+H C96 l96 vm2 @125 v100 D0 MF0 p3 [ o7g16 f16 d16 f16 ]3 a16 g16 D2 e16 g16
+H g48& M0,1,54,255 g& MF0 g& M0,1,59,255 g& MF0 g& M0,1,61,255 g& MF0
+H g& M0,1,66,255 g& MF0 g& M0,1,68,255 g& *5 g& M0,1,38,255 g& MF0
+H g& M0,1,42,255 g& *6 g& M0,1,45,255 g& MF0 g& M0,1,49,255 g& MF0
+H g& M0,1,52,255 g& MF0 g& M0,1,-52,255 g& MF0 g& M0,1,-49,255 g& *3
+H g& M0,1,-45,255 g& MF0 g& M0,1,-42,255 g& *4 g& M0,1,-38,255 g& MF0
+H g& M0,1,-68,255 g& MF0 g& M0,1,-66,255 g& MF0 g& M0,1,-61,255 g& MF0
+H g& M0,1,-59,255 g& MF0 g& M0,1,-55,255 g& MF0 g%23 r48
+
+I C96 l96 vm2 r24 @131 v109 *2 M19,1,6,6 d16& M0,1,42,255 d& M12,1,6,6
+I d32& M0,1,45,255 d& M8,1,6,6 d32& M0,1,45,255 d& M4,1,6,6 d32& M0,1,49,255
+I d& M0,1,6,6 d%17 MF0 d8 g16 r16 *1 r48
+
+K C96 l96 p3 r1 @8 v62 [ D15650 o1b8 D1312 b8 ]2 D15650 b%34 r%14

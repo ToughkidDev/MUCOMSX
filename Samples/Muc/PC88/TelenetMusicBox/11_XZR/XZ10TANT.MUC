@@ -1,0 +1,20 @@
+#mucom88 1.7
+#title Tanturi Veena
+#author ToughkidCST
+#comment XZR (PC-8801, Telenet Music Box)
+#voice XZR.DAT
+#CarrierCorrection Yes
+
+#*1{p3 M2,4,1,6 D0 q1 o3e8 f8 *2 *3 *5 q0}
+#*2{*3 *4 *3 *5 q3 e2 q1 e8 f8 *3 *4}
+#*3{g+8 a8 q3 b4. q1 a8 g+8 a8 f2. e8 f8 g+8 b8 q3 >d4. q1 c8 <b8 >c16 <b16}
+#*4{q3 a2 q1 >c8 d8 q3 e4. q1 <a8 >g8 f+8 q2 f4 q1 e8 f8}
+#*5{q3 a4. q1 >e8 f8 e8 g+8 f8}
+#*6{a4 q17 e4 q22 [ [ a4 e4 a4 q17 e4 q22 ]8 a4 e4 a4 ]2 q17 e4 q22 a4 e4 a4}
+#*7{C192 P1 E255,255,0,255,0,255}
+A t223 C192 L vm2 @18 v104 *1 e%93 r%51
+B C192 L vm2 @7 v106 p3 M2,4,1,6 D0 q22 o4a4 e4 *6 q17 e4
+C C192 r16 L vm2 @18 v106 *1 e%81 r%63
+E *7 L v12 M73,4,1,2 D0 q22 o3a4 e4 *6 q17 e4
+F *7 L v12 M73,4,1,2 D0 q1 o4e8 f8 *2 g+8 a8 q3 b4. q1 a8 g+8 a8 f2. e8 f8 g+8
+F b8 q3 d4. q1 c8 <b8 >c16 <b16 *5 q0 e%93 r%51

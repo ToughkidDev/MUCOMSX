@@ -1,0 +1,23 @@
+#mucom88 1.7
+#title Cygnet
+#author ToughkidCST
+#comment Shinra Bansho (PC-8801, Telenet Music Box)
+#voice SHINRA.DAT
+#CarrierCorrection Yes
+
+#*1{C192 r1 r1 r1}
+#*2{C192 P1 E255,255,0,255,0,255}
+#*3{M57,3,1,2 D0 q1 o5a8}
+#*4{>d16 <g8 >d8 <a8 >d8}
+#*5{<g16 a8 >d8}
+#*6{*3 [ *7 <a8 ]17 *7}
+#*7{>d16 <g8 >d8 <a8 >d8 <g16 a8 >d8}
+A t213 *1 L [ r1 ]8 vm2 @11 v110 p3 M2,3,1,6 D0 q1 o6d1 <b1 g1 a1 >d1 <b1 >d2
+A c4 <b4 q0 a1& a1& a%191 r192
+B *1 L vm2 @9 v110 p3 MF0 D0 q1 o4g1 [ e1 c1 d1 g1 ]3 e1 c1 q0 d1& d1& d%191
+B r192
+C *1 L r1 r1 r1 r1 vm2 @1 v109 p3 MF0 D0 q1 o5b1 [ g1 e1 f+1 b1 ]2 g1 g1 q0
+C f+1& f+1& f+%191 r192
+D *2 r%30 v9 *3 *7 <a8 *7 v10 <a8 *4 v11 *5 L v11 *6
+E *2 v9 *3 *4 v10 *5 <a8 >d16 <g8 v11 >d8 <a8 >d8 *5 v12 <a8 *4 v13 *5 L v13 *6
+F *2 r%15 v9 *3 *7 <a8 >d16 <g8 v10 >d8 <a8 >d8 *5 v11 <a8 *4 v12 *5 L v12 *6

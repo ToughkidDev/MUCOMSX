@@ -1,0 +1,18 @@
+#mucom88 1.7
+#title Return to fusus
+#author ToughkidCST
+#comment XZR (PC-8801, Telenet Music Box)
+#voice XZR.DAT
+#CarrierCorrection Yes
+
+#*1{p3 MF0 D0 q1}
+#*2{q12 c8 q1 c16 >c8. <a+16 >c16 q47 <g%108 q9 a6 q5 g%40 q1 a16 g16}
+#*3{>c16 q0 <g%82 r%98 q1 a16 g16}
+#*4{C192 P1 E255,255,0,255,0,255}
+#*5{v10 M84,4,1,2 D0 q1 o6c16 [ *6 >c16 ]3 *6}
+#*6{<a+16 a16 g16 a+16 [ a16 g16 f16 ]2 g16 f16 d+16 f16 d16}
+A t227 C192 L vm2 @3 v109 *1 o4c16 [ c16 ]63
+B C192 L vm2 @14 v108 *1 o3c16 *2 q2 e4. q1 c16 *2 q23 e4.
+C C192 L r%132 vm2 @14 v105 *1 o3a+16 *3 q0 e%23 r%133 q1 a+16 *3 e8
+E *4 L *5
+F *4 L *5

@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title OVER OBSTACLES
+#author ToughkidCST
+#comment Androgynus (PC-8801, Telenet Music Box)
+#voice ANDROGY.DAT
+#CarrierCorrection Yes
+
+#*1{*2 o6b32 *3 o3f32 *4}
+#*2{p3 M2,2,1,6 D0 q0}
+#*3{[ g32 e32 c32 >e32 c32 <a32 f32 b32 ]3 g32 e32 c32 >e32 c32 <a32 f32}
+#*4{a32 >c32 e32 f32 a32 >c32 e32 f32 a32 >c32 e32 f32 a32 >c32}
+#*5{a64 >c64 e64 <e64}
+#*6{*5 f64 a64 >c64}
+#*7{*8 *5 f64}
+#*8{e64 <e64 f64}
+#*9{e64 f64 *5 f64 a64}
+A t199 C192 L vm2 @3 v111 *1 e64 [ f64 *5 ]3 v110 f64 *6 v108 *7 v104 *6 e64
+B C192 r48 L vm2 @3 v110 *2 o5b32 *3 o2f32 *4 v111 *9 v110 >c64 *8 *5 v108 f64
+B *6 v106 *7 v99 *6 e64
+C C192 r%10 L vm2 @3 v108 *1 v109 *9 v108 >c64 *8 *5 v106 f64 *6 v104 *7 v88 *6
+C e64

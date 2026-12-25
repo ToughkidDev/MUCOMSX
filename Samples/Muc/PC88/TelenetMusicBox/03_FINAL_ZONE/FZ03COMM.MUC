@@ -1,0 +1,22 @@
+#mucom88 1.7
+#title Commision of wolf
+#author ToughkidCST
+#comment Final Zone (PC-8801, Telenet Music Box)
+#voice FINALZON.DAT
+#CarrierCorrection Yes
+
+#*1{[ r1 ]7 r2 vm2 @1 v109 p3 M2,3,1,6 D0 q0}
+#*2{e1& e%93 r64 d+1& d+%93 r64 d1& d%93 r64 q2 f1 f4 >c4 <e1 e4 b4 d+1 d+4}
+#*3{g+1& g+%93 r64 g1& g%93 r64 f+1& f+%93 r64 q2 a1 a4 a4 g+1 g+4 g+4 g1 g4}
+#*4{d4 q11 d8 d8 q2 d4}
+#*5{q23 d4 q7 d12 d12 d12 q23 d4}
+A t216 C192 L *1 o5f1& f%93 r64 *2 a+4 q0 d1& d1& d1 >f1& f%93 r64 *2 a+4 q0
+A d1& d1& d1& d1& d1& d1& d1& d%175 r%195
+B C192 L *1 o5a1& a%93 r64 *3 g4 q0 f+1& f+1& f+1 >a1& a%93 r64 *3 g4 q0 f+1&
+B f+1& f+1& f+1& f+1& f+1& f+1& f+%178 r1
+C C192 L r1 r2 vm2 @4 v88 p3 MF0 D0 q23 o3d4 q7 d12 d12 d12 v96 q23 d4 *4 v99
+C *5 v102 *4 v105 *5 v106 *4 v107 *5 *4 v108 *5 v109 *4 v110 [ *5 *4 ]18 *5 d4
+C q12 d%26 d%26 q3 d%54 q29 d%60 q9 d%20 d%20 d%20 q29 d%60 d%60 q14 d%30 d%30
+C q1 d%252
+G C192 v58,31,31,30,28,31,31 p34 p35 L [ [ @8 c4 ]5 @4 c4 y16,191 ]24 [ @8 c4
+G ]4 @8 c%52 @8 c%54 [ @8 c%60 ]6 r1

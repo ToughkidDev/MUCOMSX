@@ -1,0 +1,66 @@
+#mucom88 1.7
+#title Love & tears
+#author ToughkidCST
+#comment Albatross (PC-8801, Telenet Music Box)
+#voice ALBATROS.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @10 v110}
+#*2{q1 [ f+8 ]4 d8 d8 q2 d4 q1 <b8 >c+8 q0}
+#*3{q2 g4 q1 f+8 q2 e4 q1 d8 c+8 d8 q3 e4. q1 <a8 b8 q2 >e4}
+#*4{q1 >d2. q2 f+4 q1 <a1 q0}
+#*5{q23 f+4. q11 f+8 q2 f+4}
+#*6{q23 g4. q11 g8 q2 g4}
+#*7{q23 b4. q11 b8 q2 b4}
+#*8{g4 q23 a4. q11 a8 q2 a4 >e4 q23 <d4. q11 d8 q2 d4 d4 q23 d4. q11 d8}
+#*9{q23 f+4. q3 f+%120 q23}
+#*10{y16,191 [ *11 @2 c4 ]3 *11 @2}
+#*11{@1 c4. @1 c8 @1 c4}
+#*12{@16 c16 p52 @16 c16 p20 @16 c8 @1}
+#*13{c8 @4 c8 y16,191 [ @1 c4. @1 c4. @2 c4 ]3 @1 c4. @1}
+#*14{w10 m3158 D1466}
+#*15{w1 m2800 D1690 M1,2,-32,255}
+#*16{b16 D1512 M1,2,-42,255 b16 w0 m2700 D1392 M1,2,-95,255 b%26& MF0 b%10}
+#*17{*15 *16 r%180 *14}
+A t223 C192 L *1 p2 MF0 D0 q0 o4a%5 >d32. q3 f+%108 q0 <a32 >d24 q1 f+%40 g%37
+A q6 a%28 q1 a2. q0 f+%29 e%23 q1 d%98 d%30 q2 <b%34 q3 >d%50 q7 <a%170 q1 a%34
+A >d%29 q2 e%101 q0 c+32 q1 f+%150 q7 f+%55 q3 e32 q1 a+%49 f+%31 e%69 q2 f+%29
+A e%139 q0 e48 q1 f+%52 e%29 q0 d1& d%99 r96 <b16 q1 >c+%17 q3 d%80 q1 d%26
+A d%26 f+%44 e%101 e%27 f+%28 g%55 q0 c+%5 f+%5 q1 a%82 f+8. e%34 d+%105 q0
+A f+24 b1& b1& b%114 r%159 d96 e%7 q1 f+%34 f+8. f+%27 q0 d%5 e96 q1 f+%33 d%37
+A d8. d%74 q0 e16 q1 f+6 q2 f+%41 q1 f+%26 q0 d64 e32 q1 f+8. d8. d%47 q0 d%99
+A <b%54 q5 >c+%102 q0 d1& d1& d1& d1& d%159 r1 r%227 <a32 >d32 q3 f+2 f+6 g6 a6
+A a%120 q1 f+8 e8 q3 d%120 q1 <b8 q2 >d4 q3 <a2 q1 a8 >d8 q2 e4 q1 f+%168 f+8
+A q2 a+4. q1 f+8 q2 e4 f+4 q3 e%118 q0 e32 q3 f+%44 q1 e8 q3 d2. q1 <b8 >c+8 q3
+A d2 q1 d8 d8 q2 f+4 q3 e2 q1 e8 f+8 q2 g4 q3 a2 q1 f+8 e8 q2 d+4 q3 b%141 q0
+A e32 q2 f+%21 q1 f+8 f+8 f+8 d8 d8 q2 d4 *2 d1& d%216 q1 f+1 *3 q7 d%204 q0
+A d32 g32 q3 b4. a4. q2 g4 q3 a4. d4. q2 f+4 q3 e4. <b4. q1 >f+8 q3 e%204 q0
+A e32 q1 f+%198 *3 d4. q1 c+8 q0 <b%44 >d48 e32 q1 f+16. f+8 f+8 f+8 d8 d8 q3
+A d%42 q0 e32 *2 d1& d%215 r192 a1& a%191 r192
+B C192 L r%42 *1 p1 MF0 D0 q1 o3a%30 q28 >d%200 q0 c+%28 q27 f+%187 q2 d%25 q30
+B g%191 q0 <a%35 q3 >d%40 q30 f+%240 q1 f+%26 c+%28 q2 a%125 q1 >f+%52 c+%31
+B c+%69 q32 <a+%85 q0 f+%28 b1& b%85 r192 q1 b%68 q0 >c+%115 r%30 <d%27 q25
+B g%172 q1 e8 a%25 >c+%27 d%28 q0 e%65 q1 f+%82 c+8. c+%34 <b%113 >d+%41 <d+%43
+B f+%30 d+%23 f+%20 b%17 q0 f+%15 b%14 >d+%13 <b16 >d+16 f+%11 d+%11 f+%11 b%10
+B f+%10 b%10 >d+16 q1 <b%14 >d+12 f+%86 q0 f+%10 b1& b%134 r192 o4b1& b%105
+B r192 q1 a%123 q0 >a1& a%77 r8. <a8. d8. f+6 a%30 >d%33 f+%42 q1 a8. >d%37 q42
+B f+%108 q1 a%11 q0 >d%139 r1 r1 r1 r1 q1 o4a1 >c+2. q2 <a4 q1 >g2. q2 a4 q1
+B f+%168 a1 q3 >c+2 q2 d4 q3 e4. q0 <b1 q1 >f+1 q3 <b4. q1 b8 b8 q2 >d4 q3 c+2
+B q1 c+8 d8 q2 e4 q3 f+2 q1 c+8 c+8 q2 c+4 q9 d+%147 q2 <b%69 *4 f+1& f+%191
+B r192 q1 d2. q2 <b4 a+4 q1 >c+8 q2 g4 q3 a+4. q1 a1 f+1 q3 g4. f+4. q2 e4 q3
+B f+4. <b4. q2 >d4 q3 g+4. a4. q1 b8 q3 a2 >c+%120 q1 <d1 q2 e4 q1 d8 q2 c+4 q1
+B <b8 a+8 b8 q3 >c+4. q1 f+8 a8 q2 >c+4 q9 <b%147 q2 b%69 *4 [ f+1& f+%191 r192
+B ]2
+C C192 L r%7 *1 p3 MF0 D0 q1 o3d%238 f+%216 g%213 q0 d1& d%123 r192 q1 f+%194
+C q0 o5c+16 q1 o3a+%207 q0 b1& b2. r96 q1 b%67 a%116 g%204 a%191 q0 f+1& f+%74
+C r192 b1& b1& b1& b1 r192 g1& g%104 r192 a1& a%200 r192 d1& d1& d1& d1& d2. r1
+C r%239 q23 d4. q11 d8 q2 d4 a4 *5 f+4 *6 >d4 q23 <d4. q11 d8 q2 d4 q1 e8 f8 *5
+C f+4 *5 a+4 *7 b4 q23 <b4. q11 b8 q2 b4 >f+4 *6 q1 g8 g+8 q23 a4. q11 a8 q2 a4
+C >c+4 q23 <f+4. q11 f+8 q2 f+4 a4 *7 a4 *6 *8 q3 d4. q1 f16 f+16 [ q23 g4. q3
+C g%120 ]2 *9 b4. q3 b4. q2 a4 q23 g4. q3 g%120 *9 e4. q3 e%120 q23 a4. q3
+C a%120 [ *6 g4 ]2 *5 f+4 *7 b4 *6 *8 q2 d4 d4 q0 d1& d%191 r192
+D C192 P3 S0 L [ r1 ]28 r%156 *14 q0 MF0 o1b%43 [ r%149 b%43 ]13 r%149 *15 *16
+D r%84 *17 [ b%43 r%149 ]6 b%43 r%101 *17 [ b%43 r%149 ]7 b%43 r1 r%197
+G C192 v58,28,31,30,28,31,31 p34 p35 p36 L p36 r16 [ r1 ]26 [ @8 c2 ]3 @8 c4 @4
+G c4 [ *10 c8 @4 c8 ]3 y16,191 [ *11 @2 c4 ]2 *11 *12 c4. @1 c8 p36 *12 *13 c4.
+G @2 *13 c8 p36 *12 [ c8 @4 c8 *10 ]2 c8 @4 c8 r1 r1

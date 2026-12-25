@@ -1,0 +1,13 @@
+#mucom88 1.7
+#title Enter LOGRESS
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @8 v107 p3 M1,2,1,6}
+A t190 C192 L *1 D4 q1 o4a16 [ g+16 a16 ]15 g+16 D2 >c+1
+B C192 L *1 D0 q1 o4c16 [ c16 ]31 a+1
+C C192 L vm2 @9 v108 p3 M1,2,1,6 D0 q3 o3c2 d2 d+2 f+2 q1 g1
+D C192 P3 S0 L w10 m3158 D1466 q0 MF0 o1b%21 [ r%75 b%21 ]3 r1 r%75
+G C192 v58,28,31,30,31,31,31 p18 L [ @2 [ c16 @1 ]7 c16 ]4 @4 c1
