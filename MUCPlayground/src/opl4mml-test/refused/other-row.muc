@@ -1,4 +1,0 @@
-; expect: cannot have rows of other chips yet
-#opl4wav 1, Tone, tone16.wav, 100
-A t200 c
-WAVA @1 c

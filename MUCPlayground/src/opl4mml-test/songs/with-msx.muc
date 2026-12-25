@@ -1,0 +1,15 @@
+#title with-msx
+#opl3voice fm.voice
+#opl4wav 1, Tone, tone16.wav, 80
+; rows of the MSX's PSG and MSX-MUSIC with OP3 and WAV rows
+; (the compiler of the MSX rows wants a YM2608 voice in the song for MSX-MUSIC's @1; the OP3 row's @2 is fm.voice's)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+MSXD @0 v12 t180 o5 L l8 cdefgab>c<
+MSXA @1 v15 o5 L l8 cdef r2
+OP3A @2 v13 o5 L l4 c e g e
+WAVA @1 v12 o4 L l8 c e g e c e g e

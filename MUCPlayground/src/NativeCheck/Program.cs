@@ -53,6 +53,8 @@ if (!mubFile)
     if (r.Info != "") Console.WriteLine("  " + r.Info);
 }
 if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.WriteAllBytes(mubPath, r.Mub);
+// TICK_DUMP=file: what the song's driver writes in each tick (as OPL4 MML takes the rows of other chips).
+if (Environment.GetEnvironmentVariable("TICK_DUMP") is string tickPath) { File.WriteAllText(tickPath, Opl4Mml.DumpOther(r.Mub, Open)); return 0; }
 // OPL4_ROM=file: the OPL4's sample ROM; OPL4_PLAY=1: the song is played as its #opl4 stream sounds;
 // OPL4_PLAY_MUTE=bits: stream ports left out (1 FM, 4 wave, 8 PSG, 128 SCC); OPL4_PLAY_LEVEL=a,b,c: the level offsets of its OPL4, PSG and SCC (0.5 dB units).
 if (Environment.GetEnvironmentVariable("OPL4_ROM") is string romPath) MucEngine.Opl4Rom = File.ReadAllBytes(romPath);

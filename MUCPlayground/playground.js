@@ -231,6 +231,7 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `Saved ${zipName}: ${mub} without the PCM bank, and ${file}. Keep the two files in the same folder.`,
     exported: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`, exportFailed: 'Could not export: ',
     exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Play, and this MUB opened here, sound as it does.`,
+    exportedOpl4Other: (name, n, chips) => `Saved ${name} (${n.toLocaleString()} bytes): a stream MUB (msPs 0102) for the OPL4 together with ${chips}, the chips of the song's other rows. Play, and this MUB opened here, sound as it does.`,
     opl4Ram: (kb) => ` Its samples take ${kb.toLocaleString()} KB of the OPL4's RAM.`, opl4RamBig: (kb) => ` ⚠ Its samples take ${kb.toLocaleString()} KB of the OPL4's RAM, more than 640 KB: a MoonSound with 640 KB or less cannot play it.`,
     followPart: (p) => `Part ${p} and what it plays now. Click: while playing, the text follows this part; click again to follow every part`, hintSuggest: 'suggestions', fontSize: 'Text', fontSizeTip: 'Editor text size',
     uiSize: 'Menus', uiSizeTip: 'Size of the menus, buttons and panels (100–200%; a narrow window allows less)',
@@ -433,6 +434,7 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName} 저장: PCM 뱅크를 뺀 ${mub}와 ${file}. 두 파일을 같은 폴더에 두세요.`,
     exported: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`, exportFailed: '내보내지 못했습니다: ',
     exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
+    exportedOpl4Other: (name, n, chips) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4와, 곡의 다른 줄이 쓰는 ${chips}용 스트림 MUB(msPs 0102)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
     opl4Ram: (kb) => ` 샘플이 OPL4 RAM을 ${kb.toLocaleString()} KB 씁니다.`, opl4RamBig: (kb) => ` ⚠ 샘플이 OPL4 RAM을 ${kb.toLocaleString()} KB 써서 640 KB를 넘습니다: RAM이 640 KB 이하인 MoonSound에서는 재생할 수 없습니다.`,
     followPart: (p) => `${p} 파트와 지금 연주하는 내용. 클릭하면 재생 중 텍스트가 이 파트를 따라가고, 다시 클릭하면 모든 파트를 따라갑니다`, hintSuggest: '명령 제안', fontSize: '글자', fontSizeTip: '에디터 글자 크기',
     uiSize: '메뉴', uiSizeTip: '메뉴, 버튼, 패널의 크기 (100–200%, 좁은 창에서는 덜 커짐)',
@@ -635,6 +637,7 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName}を保存: PCMバンクを除いた${mub}と${file}。2つのファイルを同じフォルダに置いてください。`,
     exported: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`, exportFailed: '書き出せませんでした: ',
     exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
+    exportedOpl4Other: (name, n, chips) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4と、曲の他の行が使う${chips}用のストリームMUB（msPs 0102）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
     opl4Ram: (kb) => ` サンプルはOPL4のRAMを${kb.toLocaleString()} KB使います。`, opl4RamBig: (kb) => ` ⚠ サンプルがOPL4のRAMを${kb.toLocaleString()} KB使い、640 KBを超えます：RAMが640 KB以下のMoonSoundでは再生できません。`,
     followPart: (p) => `${p}パートと今演奏している内容。クリックすると再生中テキストがこのパートを追い、もう一度クリックで全パートを追います`, hintSuggest: 'コマンド候補', fontSize: '文字', fontSizeTip: 'エディタの文字サイズ',
     uiSize: 'メニュー', uiSizeTip: 'メニュー・ボタン・パネルの大きさ（100–200%、狭いウィンドウでは控えめ）',
@@ -2396,7 +2399,9 @@ async function saveMub(name, bytes) {
     // the samples' size (header 24h) is the OPL4 RAM the song needs (docs/OPL4_STREAM_MUB.TXT 4)
     const kb = Math.ceil(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0x24, true) / 1024);
     download(name, bytes, 'application/octet-stream');
-    setStatus(t('exportedOpl4', name, bytes.length) + (kb > 640 ? t('opl4RamBig', kb) : kb ? t('opl4Ram', kb) : ''), kb > 640);
+    // 0102: an OPL4 MML song with rows of the YM2608 or MSX-MUSIC (header 09h, bits 3 and 4)
+    const other = bytes[6] === 0x30 && bytes[7] === 0x32 ? [bytes[9] & 8 && 'YM2608 (OPNA)', bytes[9] & 0x10 && 'MSX-MUSIC', bytes[9] & 4 && 'PSG', bytes[9] & 0x20 && 'SCC'].filter(Boolean).join(', ') : '';
+    setStatus((other ? t('exportedOpl4Other', name, bytes.length, other) : t('exportedOpl4', name, bytes.length)) + (kb > 640 ? t('opl4RamBig', kb) : kb ? t('opl4Ram', kb) : ''), kb > 640);
     return;
   }
   const tag = attachedTagFile('pcm', 'MUCOMPCM.BIN');

@@ -1,0 +1,9 @@
+#title with-macro
+#opl4wav 1, Tone, tone16.wav, 80
+; macros of both sides: *2 (with ?PY, a command of the WAV rows) is left out of what the
+; compiler of the MSX rows reads, *1 and *3 are read by both
+# *1{ l8 c e g e }
+# *2{ ?PY2 l8 c e g e }
+# *3{ *1 *1 }
+MSXD @0 v12 t180 o5 L *3
+WAVA @1 v12 o4 L *2 *1

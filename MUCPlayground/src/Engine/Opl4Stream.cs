@@ -103,6 +103,8 @@ public static class Opl4Mub
         public List<int> Restore = new();
         public byte[] Tags, Samples;
         public int Flags, Chips, WaveCount, Headroom;       // header 08h (bits 2-4), 09h, 35h, 36h
+        public byte[] Adpcm;                                // the YM2608's ADPCM RAM (header 38h, 3Ch)
+        public bool Extended;                               // 0102: ports 4-6 or the ADPCM block
     }
 
     internal struct Stats { public int Stream, Segments, TotalTicks, Frames, Different, References, Deepest, MaxWrites, FirstTick, LoopTick; }
@@ -243,11 +245,11 @@ public static class Opl4Mub
         byte[] stream = s.ToArray();
         if (stream.Length > 255 * SegmentSize) { error = "The song is too long for the stream format."; return null; }
 
-        byte[] tags = parts.Tags ?? Array.Empty<byte>(), samples = parts.Samples ?? Array.Empty<byte>();
-        byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length];
+        byte[] tags = parts.Tags ?? Array.Empty<byte>(), samples = parts.Samples ?? Array.Empty<byte>(), adpcm = parts.Adpcm ?? Array.Empty<byte>();
+        byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length + adpcm.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
-        Encoding.ASCII.GetBytes("msPs0101").CopyTo(file, 0);
+        Encoding.ASCII.GetBytes(parts.Extended ? "msPs0102" : "msPs0101").CopyTo(file, 0);
         file[0x08] = (byte)((loopUnit >= 0 ? 1 : 0) | (samples.Length > 0 ? 2 : 0) | parts.Flags);
         file[0x09] = (byte)parts.Chips;
         file[0x0A] = (byte)firstReg; file[0x0B] = (byte)firstDiv;
@@ -259,7 +261,8 @@ public static class Opl4Mub
         int at = HeaderSize;
         U32(0x28, tags.Length > 0 ? at : 0); U32(0x2C, tags.Length); tags.CopyTo(file, at); at += tags.Length;
         U32(0x18, at); U32(0x1C, stream.Length); stream.CopyTo(file, at); at += stream.Length;
-        U32(0x20, samples.Length > 0 ? at : 0); U32(0x24, samples.Length); samples.CopyTo(file, at);
+        U32(0x20, samples.Length > 0 ? at : 0); U32(0x24, samples.Length); samples.CopyTo(file, at); at += samples.Length;
+        if (adpcm.Length > 0) { U32(0x38, at); U32(0x3C, adpcm.Length); adpcm.CopyTo(file, at); }
         U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count));
         file[0x34] = (byte)deepest; file[0x35] = (byte)parts.WaveCount; file[0x36] = (byte)parts.Headroom;
 
@@ -424,7 +427,7 @@ public static class Opl4Mub
     public static int Play(byte[] d, Action<int, int, int, int> write, Action<int, int, int> tempo, Action<int> atLoop, out int ticks, out string error)
     {
         error = null; ticks = 0;
-        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) is not ("0100" or "0101")) { error = "Not an msPs 0100 or 0101 file."; return -1; }
+        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) is not ("0100" or "0101" or "0102")) { error = "Not an msPs 0100, 0101 or 0102 file."; return -1; }
         int stream = BitConverter.ToInt32(d, 0x18), size = BitConverter.ToInt32(d, 0x1C);
         bool loops = (d[0x08] & 1) != 0;
         int loopPos = d[0x14] * SegmentSize + BitConverter.ToUInt16(d, 0x16), loopTick = -1;
@@ -501,6 +504,14 @@ public static class Opl4Mub
             body.Write(BitConverter.GetBytes(sampleSize + 8)); body.Write(BitConverter.GetBytes(0x200000)); body.Write(BitConverter.GetBytes(0));
             body.Write(d, sampleAt, sampleSize);
         }
+        int adpcmAt = BitConverter.ToInt32(d, 0x38), adpcmSize = BitConverter.ToInt32(d, 0x3C);
+        if (IsStream(d) && d[7] >= '2' && adpcmAt > 0 && adpcmSize > 0 && adpcmAt + adpcmSize <= d.Length)
+        {
+            // the YM2608's ADPCM RAM (0102), as a VGM data block of its DELTA-T memory
+            body.Write(new byte[] { 0x67, 0x66, 0x81 });
+            body.Write(BitConverter.GetBytes(adpcmSize + 8)); body.Write(BitConverter.GetBytes(0x40000)); body.Write(BitConverter.GetBytes(0));
+            body.Write(d, adpcmAt, adpcmSize);
+        }
         double now = 0, perTick = 0; long written = 0, loopSample = -1, loopOffset = -1; int lastTick = 0;
         void WaitTo(int tick)
         {
@@ -513,6 +524,8 @@ public static class Opl4Mub
             WaitTo(tick);
             if (port <= 2) body.Write(new[] { (byte)0xD0, (byte)port, (byte)reg, (byte)val });
             else if (port == 3) body.Write(new[] { (byte)0xA0, (byte)reg, (byte)val });
+            else if (port == Opl4Other.PortOpna0 || port == Opl4Other.PortOpna1) body.Write(new[] { (byte)(0x56 + port - Opl4Other.PortOpna0), (byte)reg, (byte)val });
+            else if (port == Opl4Other.PortOpll) body.Write(new[] { (byte)0x51, (byte)reg, (byte)val });
             else if (port == 7)
             {
                 // back to the VGM's ports: SCC+ waveform, frequency, volume, enable, deformation
@@ -542,6 +555,8 @@ public static class Opl4Mub
         U32(0x34, headerSize - 0x34);
         U32(0x60, 33868800);
         if ((d[0x09] & 4) != 0) U32(0x74, VgmWriter.PsgClock);
+        if ((d[0x09] & 8) != 0) U32(0x48, MucEngine.OpnaClock);
+        if ((d[0x09] & 0x10) != 0) U32(0x10, VgmWriter.OplClock);
         if ((d[0x09] & 0x20) != 0) U32(0x9C, VgmWriter.SccClock | ((d[0x08] & 8) != 0 ? 0x8000_0000u : 0));
         b.CopyTo(file, headerSize);
         int g = headerSize + b.Length;

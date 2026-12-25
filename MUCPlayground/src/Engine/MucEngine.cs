@@ -410,7 +410,7 @@ public sealed class MucPlayer
         ChipList = p.ChipList;
         visChips.Clear();
         scope = new ChannelScope();
-        try { if (p.Ay != null) scope.AddAy8910(p.Ay); if (p.Scc != null) scope.AddScc(p.Scc); } catch { }
+        try { if (p.Opna != null) scope.AddOpna(p.Opna, 0, p.OpnaAlgo, ""); if (p.Opll != null) scope.AddOpll(p.Opll); if (p.Ay != null) scope.AddAy8910(p.Ay); if (p.Scc != null) scope.AddScc(p.Scc); } catch { }
         if (driver == null && native == null) { Title = p.Title; Composer = p.Composer; }
         return true;
     }
@@ -685,7 +685,7 @@ public sealed class MucPlayer
         }
         try
         {
-            speedDue += vgm != null ? 1 : Speed;
+            speedDue += vgm != null || tape != null ? 1 : Speed;
             while (speedDue >= 1)
             {
                 speedDue -= 1;
@@ -699,7 +699,7 @@ public sealed class MucPlayer
                 packedTicks = packed.Ticks;
                 Trace.Add((int)frame); Trace.Add(-1); Trace.Add((int)Math.Min(int.MaxValue, packedTicks - 1)); Trace.Add(0); Trace.Add(0);
             }
-            if (ScopeOn && vgm == null) scope?.Capture(frame);
+            if (ScopeOn && vgm == null && tape == null) scope?.Capture(frame);
             // The terminal key-offs belong to the sample that ended the sequence.
             // NativeMucomSession also emits its mute writes before advancing the output clock.
             if (Status < 1) { opl4?.Silence(); Silence(); Stopped = true; }
@@ -825,6 +825,7 @@ public sealed class MucPlayer
         mds.WriteYM2608((byte)chip, (byte)port, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Opna, chip, port, address, value));
         Mixer.After(ChannelMixer.Chip.Opna, chip, port, address);
         vgm?.Write(frame, chip == 0 ? 0x56 + port : 0xa6 + port, address, value);
+        if (tape != null) { if (chip == 0) Tape(port, address, value); else tapeOther = true; }
         if (port == 0 || address != 0x08) Log(chip == 0 ? 0x56 + port : 0xa6 + port, 0, address, value);
     }
 
@@ -833,6 +834,7 @@ public sealed class MucPlayer
         mds.WriteYM2610((byte)chip, (byte)port, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Opnb, chip, port, address, value));
         Mixer.After(ChannelMixer.Chip.Opnb, chip, port, address);
         vgm?.Write(frame, chip == 0 ? 0x58 + port : 0xa8 + port, address, value);
+        if (tape != null) tapeOther = true;
         Log(chip == 0 ? 0x58 + port : 0xa8 + port, 0, address, value);
     }
 
@@ -841,6 +843,7 @@ public sealed class MucPlayer
         mds.WriteYM2151(0, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Opm, 0, 0, address, value));
         Mixer.After(ChannelMixer.Chip.Opm, 0, 0, address);
         vgm?.Write(frame, 0x54, address, value);
+        if (tape != null) tapeOther = true;
         Log(0x54, 0, address, value);
     }
 
@@ -849,6 +852,7 @@ public sealed class MucPlayer
         mds.WriteYM2413emu(0, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Opll, 0, 0, address, value));
         Mixer.After(ChannelMixer.Chip.Opll, 0, 0, address);
         vgm?.Write(frame, 0x51, address, value);
+        Tape(2, address, value);
         Log(0x51, 0, address, value);
     }
 
@@ -856,6 +860,7 @@ public sealed class MucPlayer
     {
         mds.WriteAY8910(0, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Psg, 0, 0, address, value));
         vgm?.Write(frame, 0xa0, address, value);
+        Tape(3, address, value);
         Log(0xa0, 0, address, value);
     }
 
@@ -864,12 +869,13 @@ public sealed class MucPlayer
         mds.WriteK051649(0, port * 2, (byte)address);
         mds.WriteK051649(0, port * 2 + 1, (byte)Mixer.Adjust(ChannelMixer.Chip.Scc, 0, port, address, value));
         vgm?.WriteScc(frame, port, address, value);
+        if (port < 6) Tape(4 + port, address, value);
         Log(0xd2, port, address, value);
     }
 
     void Log(int command, int port, int address, int value)
     {
-        if (vgm != null || opl4 != null) return;        // (#opl4: the log is the stream's chips')
+        if (vgm != null || opl4 != null || tape != null) return;        // (#opl4: the log is the stream's chips')
         ChipLog.Add((int)frame);
         ChipLog.Add(command << 24 | (port & 0xff) << 16 | (address & 0xff) << 8 | (value & 0xff));
     }
@@ -902,6 +908,67 @@ public sealed class MucPlayer
         }
         error = p.Error;
         return p.vgm.Finish(p.frame, p.Title, p.Composer);
+    }
+
+    // ---- OPL4 MML: a song's rows of other chips, as what each of the driver's ticks writes -------
+    // (Opl4Other.cs). Sources as Opl4Converter.Tick.In: 0, 1 the YM2608's ports, 2 the YM2413,
+    // 3 the MSX PSG, 4-9 the SCC (VGM ports 0-5).
+    List<int> tape; bool tapeOther;
+    void Tape(int source, int address, int value) => tape?.Add(source << 16 | (address & 255) << 8 | (value & 255));
+
+    internal sealed class TickLog
+    {
+        public List<List<int>> Ticks = new();
+        public List<long> At = new();               // the sample each tick was played at
+        public int PassStart = -1, PassEnd = -1;    // the ticks in which the engine's loop count came to 1 and to 2
+        public bool Ended;                          // every part ended
+        public bool Other;                          // a second YM2608, a YM2610 or a YM2151 was written to
+        public bool Opna, Packed, SccPlus;          // YM2608 parts; MucoMSX's packed score alone gives the ticks
+        public bool Opll, Psg, Scc;                 // the song has rows for MSX-MUSIC, the MSX PSG, an SCC
+    }
+
+    // Runs the driver without synthesizing audio. A tick is a sample in which the driver wrote
+    // (it resets its timer in every tick) or MucoMSX's packed score counted one. A song that
+    // repeats is run for two more of the engine's passes and extraSeconds past its first.
+    internal static TickLog RecordTicks(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error)
+    {
+        MucPlayer p = new() { tape = new() };
+        if (!p.Start(mub, openFile, null)) { error = p.Error; return null; }
+        TickLog log = new() { Other = p.ChipList.Contains("YM2610") || p.ChipList.Contains("YM2151") || p.ChipList.Contains("YM2608:1"), Opna = p.msx == null || p.msx.UsesOpna,
+            Opll = p.msx?.UsesOpll == true, Psg = p.msx?.UsesPsg == true, Scc = p.msx?.UsesScc == true, SccPlus = p.msx?.UsesSccPlus == true, Packed = p.packed != null && p.msx?.HasOpnaSequence != true };
+        long limit = (long)maxSeconds * MucEngine.SampleRate, stopAt = limit, lastTick = -100, loopFrame = -1, counted = p.packed?.Ticks ?? 0, seqAtEnd = -1;
+        List<int> cur = null;
+        while (!p.Stopped && p.frame < stopAt)
+        {
+            long f = p.frame;
+            p.OneFrame();
+            bool ticked = p.tape.Count > 0;
+            if (p.packed != null && p.packed.Ticks != counted) { counted = p.packed.Ticks; ticked = true; }
+            if (ticked)
+            {
+                if (cur == null || f - lastTick > 2) { cur = new(); log.Ticks.Add(cur); log.At.Add(f); lastTick = f; }
+                cur.AddRange(p.tape); p.tape.Clear();
+            }
+            int loop = p.LoopCount;
+            // MucoMSX's packed parts ended without repeating and the YM2608 parts go on: the engine's
+            // count is the smaller of the two and stays 0, so the YM2608 parts' own count is taken.
+            if (p.packed != null && loop == 0 && p.packed.Ended && p.packed.LoopCounter == 0 && p.msx?.HasOpnaSequence == true && p.native.Sequencer.GetStatus() > 0)
+            {
+                long own = p.native.Sequencer.GetNowLoopCounter();
+                if (seqAtEnd < 0) seqAtEnd = own;
+                loop = (int)(own - seqAtEnd);
+            }
+            if (loop >= 1 && log.PassStart < 0) { log.PassStart = log.Ticks.Count - 1; loopFrame = f; }
+            if (loop >= 2 && log.PassEnd < 0)
+            {
+                log.PassEnd = log.Ticks.Count - 1;
+                stopAt = Math.Min(limit, f + Math.Max(2 * (f - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
+            }
+        }
+        log.Ended = p.Stopped && p.Error == "";
+        error = p.Error == "" ? null : p.Error;
+        if (!p.Stopped) p.Stop();
+        return error == null ? log : null;
     }
 
     void Silence()

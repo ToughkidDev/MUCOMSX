@@ -14,6 +14,10 @@ songs/*.muc    are compiled; the register writes of each stream MUB, read back w
                built (OPL4TestPlayer/test/run.sh): its writes must be the reader's, none while the
                chip is busy or loading a wave header. The compiler's estimate of the heaviest
                tick is compared with the tick the simulator found heaviest.
+songs/with-*   have rows of other chips (YM2608, MSX-MUSIC, the MSX's PSG, SCC) too. The song
+               without its OPL4 MML rows is played apart, and its driver's writes, filtered here
+               as docs/OPL4_STREAM_MUB.TXT says, must be the stream's writes to ports 3 to 7,
+               tick by tick, for as long as that log runs (over the stream's repeats).
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -22,7 +26,7 @@ refused/*.muc  must give a message that holds the text after "; expect:" on thei
 The wav files are made by mkwav.py and the ADPCM bank by mkbank.py, from formulas, into a
 temporary folder with the songs.
 """
-import math, os, re, shutil, struct, subprocess, sys, tempfile, wave
+import math, os, re, shutil, struct, subprocess, sys, tempfile, wave, zlib
 
 here = os.path.dirname(os.path.abspath(__file__))
 player = os.path.normpath(os.path.join(here, '..', '..', '..', 'OPL4TestPlayer', 'test'))
@@ -48,11 +52,59 @@ def writes_text(mub):
     w, tempo, seen, end, deep = msps.play(d, h)
     lines = ['ticks %d, repeats from %s, tempo %s' % (end, seen, ' '.join('%d:%d/%d' % x for x in tempo)),
              'waves %d, sample block %d bytes' % (h['waves'], h['sample_size'])]
+    if h['adpcm_size']: lines.append('YM2608 ADPCM block %d bytes, CRC %08X' % (h['adpcm_size'], zlib.crc32(d[h['adpcm']:h['adpcm'] + h['adpcm_size']])))
     last = None
     for t, p, r, v in w:
         if t != last: lines.append('%5d:' % t); last = t
         lines[-1] += ' %s%02X=%02X' % ('?fw'[p] if p in (1, 2) else '%d:' % p, r, v)
     return '\n'.join(lines) + '\n'
+
+
+def others(folder, name, mub):
+    """-> (ticks compared, ticks that differ) of the stream's ports 3 to 7 against the other rows' own driver."""
+    text = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1')
+    rest = '\n'.join('' if re.match(r'[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[ \t]|#[ \t]*(opl4wav|opl3voice)|# \*2\{', l) else l for l in text.split('\n'))
+    open(os.path.join(folder, name + '.rest.muc'), 'wb').write(rest.encode('latin1'))
+    dump = os.path.join(folder, name + '.rest.txt')
+    subprocess.run(['dotnet', tool, os.path.join(folder, name + '.rest.muc'), os.path.join(folder, 'rest.out.wav')],
+                   env=dict(os.environ, TICK_DUMP=dump), capture_output=True, text=True)
+    log = [[int(x, 16) for x in line.split(' (+')[0].split()[2:]] for line in open(dump) if not line.startswith('#')]
+    d, h = msps.read(mub)
+    chips = h['chips']; mode = sch = None; loading = False; want = []
+    for tick in log:
+        o = []
+        for w in tick:
+            src, reg, val = w >> 16, (w >> 8) & 255, w & 255
+            if (src <= 1 and not chips & 8) or (src == 2 and not chips & 0x10) or (src == 3 and not chips & 4) or (src >= 4 and not chips & 0x20): continue
+            if src == 1 and reg == 0:                       # the ADPCM's memory write, from 60h to the next control write
+                if val & 0x60 == 0x60: loading = True; continue
+                loading = False
+            if src == 1 and loading: continue
+            if src == 0:
+                if reg in (0x24, 0x25, 0x26): continue      # the timers stay the player's
+                if reg == 0x27:                             # only the mode of channel 3, when it changes
+                    if val & 0xC0 == mode: continue
+                    mode = val & 0xC0; val = mode | 0x30
+                if reg == 0x29:                             # only bit 7, when it changes
+                    if val & 0x80 == sch: continue
+                    sch = val & 0x80; val = sch
+            if src <= 1: port = 4 + src
+            elif src == 2: port = 6
+            elif src == 3: port = 3
+            else:                                           # the SCC's parts, as the stream's port 7 numbers them
+                part = src - 4; port = 7
+                if (part in (0, 4) and reg > 0x9F) or (part == 1 and reg > 9) or (part == 2 and reg > 4) or part > 5: continue
+                reg = reg if part in (0, 4) else 0xA0 + reg if part == 1 else 0xAA + reg if part == 2 else 0xAF if part == 3 else 0xC0
+            o.append((port, reg, val))
+        want.append(o)
+    n = len(want) - 2                                       # (the log's last ticks may be cut short)
+    passes = 1 if not h['flags'] & 1 else 3 + max(0, n - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
+    w, tempo, seen, end, deep = msps.play(d, h, passes=passes)
+    got = {}
+    for t, p, r, v in w:
+        if 3 <= p <= 7: got.setdefault(t, []).append((p, r, v))
+    m = min(n, end)
+    return m, sum(1 for i in range(m) if got.get(i, []) != want[i])
 
 
 PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 440 Hz)
@@ -109,10 +161,15 @@ with tempfile.TemporaryDirectory() as tmp:
             cents = pitches(os.path.join(tmp, name + '.out.wav'), PITCH[name])
             note += ', notes within %.1f cents' % cents
             ok = ok and cents < (2 if name == 'pitch' else 3)
+        if name.startswith('with-'):
+            m, differ = others(tmp, name, mub)
+            note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)
+            ok = ok and differ == 0 and m > 100
         if sim:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])
             ok = ok and r['ok'] and r['viol'] == 0 and r['ldviol'] == 0
+            if r['opviol'] or r['olviol']: note += ', YM2608 writes too early %d, YM2413 %d' % (r['opviol'], r['olviol']); ok = False
             said = re.search(r'heaviest tick about (\d+)% of a tick', out)
             if said and r['ticks']:
                 est, real = int(said.group(1)), max(100 * x[0] / x[1] for x in r['ticks'])     # of the tick's length

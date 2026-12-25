@@ -1,4 +1,5 @@
-"""Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) in a Z80 emulator with MSX timing.
+"""Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) or an OPL4 MML song's (0102, with
+writes for a YM2608 and MSX-MUSIC) in a Z80 emulator with MSX timing.
 
   python sim.py SONG.mub [--noldwait]
 
@@ -12,11 +13,16 @@ What it models (SPEC.TXT, section 8):
     the value in FM 02h at each overflow (openMSX EmuTimer): an interval runs with the value
     written before it began
   - the mapper (port FDh puts a stream segment in page 1) and the SCC in page 2
+  - msPs 0102: the YM2608's write waits (17 of its 7.9872 MHz master clocks from register to
+    data, 83 from data to the next register, 576 after the rhythm key, port 0's register 10h)
+    and the YM2413's (12 and 84 of its 3.58 MHz clocks). The Makoto's I/O address (14h-17h
+    here) is a placeholder
 
 What it checks:
   - every write the player makes equals what msps.py (the reference reader) reads from the
     stream, in order and in the same tick (two passes for a song that repeats)
   - no OPL4 write while the OPL4 is busy, and (with the LD wait) no wave write during LD
+  - no YM2608 or YM2413 write before the chip's wait is over
   - the timer writes (F4h's T, F6h's value at the interrupt before the next tick), and the tick
     times against what F4h means (worst tick and worst drift, ms)
 
@@ -33,6 +39,10 @@ CLK = lambda n: n * Z / OPL                     # OPL4 master clocks -> Z80 T-st
 FM_BUSY, WAVE_BUSY, MEM_BUSY, LOAD = CLK(56), CLK(88), CLK(28), CLK(10000)
 STEP_US = 2736 / OPL * 1e6                      # one OPL4 timer-1 step (80.78 us)
 PFX = {0xCB, 0xED, 0xDD, 0xFD}                  # opcodes with a second M1 cycle
+PHI = 7987200.0                                 # YM2608 master clock (Hz)
+A2D, D2A, RHY = 17 * Z / PHI, 83 * Z / PHI, 576 * Z / PHI    # YM2608 waits in T-states
+LA2D, LD2A = 12, 84                             # YM2413 waits (its clock is the Z80's)
+OPNA0, OPNA1, OPLLP = 0x14, 0x16, 0x7C          # (the Makoto's address: a placeholder, as in player.asm)
 BUILD = os.path.join(HERE, 'build')
 
 
@@ -67,7 +77,8 @@ def run(path, ldwait=True, verify=True):
     m.sp = 0xF000
 
     st = dict(now=0.0, pre=0.0, ft0=0, busy=0.0, ld=0.0, latch=[0, 0, 0, 0], writes=[], tick=0,
-              viol=0, ldviol=0, reads=0, maps=0, T=h['timer'])
+              viol=0, ldviol=0, reads=0, maps=0, T=h['timer'],
+              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, opviol=0, olviol=0, olatch={})
 
     def now():                                  # the time of an I/O or memory access in the current instruction
         return st['pre'] + (m.frame_tick - st['ft0']) % 100000
@@ -96,6 +107,21 @@ def run(path, ldwait=True, verify=True):
         elif p == 0xA0: st['latch'][3] = v
         elif p == 0xA1: st['writes'].append((st['tick'], 3, st['latch'][3], v))
         elif p == 0xFD: m.set_memory_block(0x4000, segs[v - base]); st['maps'] += 1
+        elif p in (OPNA0, OPNA1):
+            if t < st['opfree']: st['opviol'] += 1
+            st['olatch'][p] = v; st['opaddr'] = t
+        elif p in (OPNA0 + 1, OPNA1 + 1):
+            if t < st['opaddr'] + A2D: st['opviol'] += 1
+            r = st['olatch'].get(p - 1, 0); n = 4 if p == OPNA0 + 1 else 5
+            st['opfree'] = t + (RHY if n == 4 and r == 0x10 else D2A)
+            st['writes'].append((st['tick'], n, r, v))
+        elif p == OPLLP:
+            if t < st['olfree']: st['olviol'] += 1
+            st['olatch'][p] = v; st['oladdr'] = t
+        elif p == OPLLP + 1:
+            if t < st['oladdr'] + LA2D: st['olviol'] += 1
+            st['olfree'] = t + LD2A
+            st['writes'].append((st['tick'], 6, st['olatch'].get(p - 1, 0), v))
 
     def inp(port):
         p = port & 0xFF; t = now()
@@ -144,8 +170,8 @@ def run(path, ldwait=True, verify=True):
         wi = len(st['writes'])
         per = (clock - begin) / D
         # (T-states, tick length, interrupt period, T, D, FM writes, wave writes, PSG writes, SCC writes, wave numbers,
-        #  mapper writes)
-        ticks.append((spent, clock - begin, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn, maps))
+        #  mapper writes, YM2608 writes, MSX-MUSIC writes)
+        ticks.append((spent, clock - begin, per, Tnow, D, cnt[0] + cnt[1], cnt[2], cnt[3], cnt[7], wn, maps, cnt[4] + cnt[5], cnt[6]))
         if mem[SYM['ended']]: break
         st['tick'] += 1
 
@@ -180,7 +206,7 @@ def run(path, ldwait=True, verify=True):
         ms = 1000 / Z
         worst = max((abs((at[k] - at[k - 1]) - (ideal[k] - ideal[k - 1])) * ms for k in range(1, len(at))), default=0)
         drift = max((abs(at[k] - ideal[k]) * ms for k in range(len(at))), default=0)
-    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], reads=st['reads'], ok=ok, worst=worst, drift=drift,
+    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], opviol=st['opviol'], olviol=st['olviol'], reads=st['reads'], ok=ok, worst=worst, drift=drift,
                 nwrites=len(st['writes']), maps=st['maps'], flags=h['flags'], T=h['timer'], D=h['div'])
 
 
@@ -189,10 +215,10 @@ if __name__ == '__main__':
     t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv)
     ts = r['ticks']
     print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],
-          '| wave writes during LD', r['ldviol'], '| status reads', r['reads'])
+          '| wave writes during LD', r['ldviol'], '| YM2608 writes too early', r['opviol'], '| YM2413 writes too early', r['olviol'], '| status reads', r['reads'])
     print('tick 0: %d T (%.2f ms) | tick times against F4h: worst tick %.3f ms, worst drift %.3f ms' % (r['first'], r['first'] / Z * 1000, r['worst'], r['drift']))
     if ts:
         w = max(ts, key=lambda x: x[0] / x[2])
-        print('ticks %d | worst tick %d T of a %d T interrupt period = %.1f%% (FM %d, wave %d, PSG %d, SCC %d writes, %d wave numbers)'
-              % (len(ts), w[0], w[2], 100 * w[0] / w[2], w[5], w[6], w[7], w[8], w[9]))
+        print('ticks %d | worst tick %d T of a %d T interrupt period = %.1f%% (FM %d, wave %d, PSG %d, SCC %d, YM2608 %d, MSX-MUSIC %d writes, %d wave numbers)'
+              % (len(ts), w[0], w[2], 100 * w[0] / w[2], w[5], w[6], w[7], w[8], w[11], w[12], w[9]))
         print('CPU over the song: %.2f%% | %.1f s' % (100 * sum(x[0] for x in ts) / sum(x[1] for x in ts), time.time() - t))

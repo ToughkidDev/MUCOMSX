@@ -1,11 +1,15 @@
 ; =============================================================================
 ; OPL4 test player: the core of a Z80 player for #opl4 stream MUBs (msPs 0101; 0100 too)
+; and for the stream MUBs of OPL4 MML songs, with their rows of other chips (msPs 0102:
+; write groups for the YM2608, ports 4 and 5, and MSX-MUSIC, port 6)
 ;
 ; This is the routine the timing test ran (test/sim.py). It is not a whole MSX
 ; program: it plays a stream that is already in memory, one call per OPL4
 ; timer-1 interrupt. Loading the file, finding the MoonSound and the SCC,
 ; putting the samples into the OPL4's RAM, hooking the interrupt and stopping
-; are the host program's work (SPEC.TXT, section 7).
+; are the host program's work (SPEC.TXT, section 7). So is loading a 0102 file's ADPCM block
+; into the YM2608's RAM and stopping the YM2608's timers (SPEC.TXT, section 7.10).
+; OPNA0/OPNA1 below are placeholders: the Makoto's I/O address is to be checked.
 ;
 ; Format: docs/OPL4_STREAM_MUB.TXT. Assembler: Pasmo 0.5.3
 ;   pasmo --bin player.asm player.bin player.sym
@@ -40,6 +44,9 @@ OPLFM0  equ 0C4h                ; OPL4 FM bank 0: C4h register (and status when 
 OPLFM1  equ 0C6h                ; OPL4 FM bank 1: C6h register, C7h data
 OPLWAV  equ 7Eh                 ; OPL4 wave: 7Eh register, 7Fh data
 PSGP    equ 0A0h                ; PSG: A0h register, A1h data
+OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (the Makoto's I/O address: to be checked)
+OPNA1   equ 16h                 ; YM2608 port 1: register, data at +1 (the same)
+OPLLP   equ 7Ch                 ; MSX-MUSIC: 7Ch register, 7Dh data
 MAPPER1 equ 0FDh                ; memory mapper, page 1 (4000h-7FFFh)
 
         org 0C000h
@@ -80,11 +87,11 @@ psgl:   dec c
         jr nz,psgl
         jp next
         ds slots+64-$
-        halt                    ; port 4 (reserved)
+        jp popna0               ; port 4: YM2608 port 0 (msPs 0102)
         ds slots+80-$
-        halt                    ; port 5 (reserved)
+        jp popna1               ; port 5: YM2608 port 1 (msPs 0102)
         ds slots+96-$
-        halt                    ; port 6 (reserved)
+        jp popll                ; port 6: MSX-MUSIC (msPs 0102)
         ds slots+112-$
 sccslot:
         jp pscc                 ; port 7: SCC. The host makes it JP psccp for an SCC+ (header flag bit 3)
@@ -235,6 +242,55 @@ ps1:    ld e,a
         inc hl
         ld (de),a
         djnz psc1
+        jp next
+
+;  YM2608 (msPs 0102): 17 of its master clocks (7.9872 MHz; 2.1 us, 8 T) from register to
+;  data, 83 (10.4 us, 38 T) from data to the next register, and 576 (72 us, 259 T) after
+;  the rhythm key (port 0's register 10h) before the next register, on either port.
+;  Register -> data here: CP, LD A,(HL), INC HL = 23 T before the OUT; data -> next
+;  register: JR, DEC B, DEC B, JR, LD A,(HL), INC HL = 46 T (M1 waits counted). After
+;  the rhythm key the loop at prhy adds 12 x 18 T. The simulator checks every write.
+popna0: ld a,(hl)
+        inc hl
+        out (OPNA0),a
+        cp 10h                  ; (Z stays to the JR: LD, INC HL and OUT change no flag)
+        ld a,(hl)
+        inc hl
+        out (OPNA0+1),a
+        jr z,prhy
+pop0n:  dec b
+        dec b
+        jr nz,popna0
+        jp next
+prhy:   ld a,12
+prhy1:  dec a
+        jr nz,prhy1
+        jr pop0n
+popna1: ld a,(hl)
+        inc hl
+        out (OPNA1),a
+        ld a,(hl)
+        inc hl
+        out (OPNA1+1),a
+        dec b
+        dec b
+        jr nz,popna1
+        jp next
+;  YM2413: 12 of its clocks (3.58 MHz, the Z80's) from register to data, 84 from data to
+;  the next register: the two EX (SP),HL and two NOP pad the loop to 88 T.
+popll:  ld a,(hl)
+        inc hl
+        out (OPLLP),a
+        ld a,(hl)
+        inc hl
+        out (OPLLP+1),a
+        ex (sp),hl
+        ex (sp),hl
+        nop
+        nop
+        dec b
+        dec b
+        jr nz,popll
         jp next
 
 pbad:   halt                    ; a reserved port or command: the stream is broken

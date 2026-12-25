@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace MucPlayground;
 
-// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 4: songs written on the OP3, WAV, RHTM and ADPB rows.
+// OPL4 MML (docs/OPL4_MML.TXT), stages 1 to 5: songs written on the OP3, WAV, RHTM and ADPB rows,
+// with or without rows of other chips (YM2608 A to K, the MSX rows: PSG, SCC, MSX-MUSIC).
 //
 //   OP3A-OP3L   the OPL4's FM part: OP3A-OP3F are channels of 4 operators (0:0+0:3, 0:1+0:4, 0:2+0:5,
 //               1:0+1:3, 1:1+1:4, 1:2+1:5), OP3G-OP3L of 2 (0:6-0:8, 1:6-1:8)
@@ -50,7 +51,16 @@ namespace MucPlayground;
 // part is mixed down by 3 dB steps until the loudest bass drum, snare, rim shot or ADPCM note is
 // as loud against it as on a YM2608 (9 dB at most), and the WAV rows come down with it.
 //
-// What the rest of the document describes (other rows, YM2608 voices on OP3 rows, ?LS ?LV ?LA ?RV
+// Rows of other chips (stage 5) are not compiled here: the song without the rows, tags and tables
+// above goes to the compiler it would go to alone (MucEngine.Compile: mucomDotNET's, MucoMSX's),
+// its driver is played, and what it writes is taken tick by tick (Opl4Other.cs) and put into the
+// same stream, before the writes of the rows here: the YM2608 on ports 4 and 5, MSX-MUSIC on 6,
+// the PSG on 3, the SCC on 7, the YM2608's ADPCM memory as a block of the file (msPs 0102). The
+// tempo is one: a t or T on either side sets it (on one tick, the row here wins). The stream
+// repeats when both sides are back where they were: from the later of the two starts, every least
+// common multiple of the two lengths. A second YM2608, a YM2610 or a YM2151 is refused.
+//
+// What the rest of the document describes (YM2608 voices on OP3 rows, ?LS ?LV ?LA ?RV
 // ?WT ?GM, M, { }, H, R, S, E, y, J, pages, ROM tones, .fui files) is refused with a message that
 // names it.
 //
@@ -174,6 +184,9 @@ public static class Opl4Mml
     // ?VE's 0-255 (255: the note's own level) as total level steps of 0.375 dB.
     static readonly int[] VeTl = Enumerable.Range(0, 256).Select(x => x == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(x / 255.0) / 0.375))).ToArray();
 
+    // For looking at what a song's driver writes in each tick (the rows of other chips, Opl4Other.cs).
+    public static string DumpOther(byte[] mub, Func<string, Stream> openFile) => Opl4Other.Dump(mub, openFile);
+
     public static void Compile(byte[] source, Func<string, Stream> openFile, CompileResult result)
     {
         try
@@ -202,6 +215,8 @@ public static class Opl4Mml
         // ADPB: the #pcm bank (MUCOM88's: 32 entries of 32 bytes, then the ADPCM), its samples as RAM waves.
         byte[] bank; readonly Dictionary<int, int> bankWave = new();
         int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
+        // The song's rows of other chips (the YM2608's A-K, the MSX rows): what their driver writes in each tick.
+        public Opl4Other Other;
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
@@ -219,6 +234,10 @@ public static class Opl4Mml
             List<(int row, string text)> tags = new(), voiceFiles = new();
             (int row, string text) pcm = (-1, null);
             Dictionary<int, Patch> own = new();
+            // Rows that are this compiler's alone are taken out of what the song's own compiler gets
+            // (the rows of other chips, with the tags, macros and YM2608 voices both read).
+            bool[] mine = new bool[lines.Length]; int otherRow = -1; Refused stray = null;
+            List<(int number, int from, int to)> macroRows = new();
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i]; int row = i + 1;
@@ -245,24 +264,36 @@ public static class Opl4Mml
                             if (closed) break;
                         }
                         if (!closed) throw new Refused(row, 1, $"Macro *{number} has no closing brace.");
-                        macros[number] = body;
+                        macros[number] = body; macroRows.Add((number, row - 1, i));
                         continue;
                     }
                     if (PcmTag.IsMatch(line)) pcm = (row, MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(4))).Split(';')[0].Trim());
                     Match tag = OwnTag.Match(line);
                     if (tag.Success)
+                    {
+                        mine[i] = true;
                         (tag.Groups[1].Value.ToLowerInvariant() == "opl3voice" ? voiceFiles : tags)
                             .Add((row, MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(tag.Length)))));
+                    }
                     continue;
                 }
                 if (line[0] == '?')
                 {
                     // ?VEn={ ... } and the like: to the closing brace, on this row or a later one.
                     Match def = TableTag.Match(line);
-                    if (!def.Success) throw new Refused(row, 1, "A row that starts with ? defines a table: ?VEn={...}, ?KEn={...}, ?PEn={...} or ?KTn={...}.");
+                    if (!def.Success || def.Groups[1].Value is not ("VE" or "KE" or "PE" or "KT"))
+                    {
+                        // a definition of the MSX rows (?WD, ?PT ...): theirs, if the song has such rows
+                        stray ??= !def.Success ? new Refused(row, 1, "A row that starts with ? defines a table: ?VEn={...}, ?KEn={...}, ?PEn={...} or ?KTn={...}.")
+                            : new Refused(row, 1, def.Groups[1].Value is "WD" or "PT" or "ME" or "AE" or "NE"
+                                ? $"?{def.Groups[1].Value} tables are those of the MSX rows, and the song has no rows of other chips."
+                                : $"?{def.Groups[1].Value} is not a table of the WAV rows (they have ?VE, ?KE, ?PE and ?KT).");
+                        continue;
+                    }
                     List<Ch> body = new(); int at = def.Length; bool closed = false;
                     for (; i < lines.Length && !closed; i++, at = 0)
                     {
+                        mine[i] = true;
                         string l = Uncommented(lines[i]);
                         for (; at < l.Length; at++)
                         {
@@ -277,7 +308,13 @@ public static class Opl4Mml
                     continue;
                 }
                 int voiceEnd = VoiceAt(lines, i, own, row, null);
-                if (voiceEnd >= 0) { i = voiceEnd; continue; }
+                if (voiceEnd >= 0)
+                {
+                    // an OPL voice is this compiler's; a YM2608 voice (38 values) stays for the rows of the YM2608
+                    Match head = VoiceHead.Match(line);
+                    if (!own[int.Parse(head.Groups[1].Value)].Opna) for (int k = i; k <= voiceEnd; k++) mine[k] = true;
+                    i = voiceEnd; continue;
+                }
                 Match m = WavRow.Match(line);
                 if (!m.Success) m = Op3Row.Match(line);
                 if (!m.Success) m = OneRow.Match(line);
@@ -287,6 +324,7 @@ public static class Opl4Mml
                     if (m.Groups[3].Length > 0)
                         throw new Refused(row, m.Groups[1].Length + m.Groups[2].Length + 1, $"Pages (a digit after the row name) are not supported on {kind} rows yet.");
                     string text = Uncommented(line);
+                    mine[i] = true;
                     foreach (string name in m.Groups[2].Length == 0 ? new[] { kind } : m.Groups[2].Value.Select(letter => kind + letter))
                     {
                         if (!rows.TryGetValue(name, out List<Ch> list)) { rows[name] = list = new List<Ch>(); firstRow[name] = row; }
@@ -297,10 +335,14 @@ public static class Opl4Mml
                 }
                 if (Regex.IsMatch(line, @"^[ \t]*(RHTM|ADPB)[A-Za-z]"))
                     throw new Refused(row, 1, $"{line.TrimStart().Substring(0, 4)} is one row: it takes no letters after its name.");
+                Match near = Regex.Match(line, @"^(OP3|WAV)[A-Za-z]+[0-9]*[ \t]");
+                if (near.Success)
+                    throw new Refused(row, 1, near.Groups[1].Value == "OP3" ? "The OP3 rows are OP3A to OP3L (capital letters)." : "The WAV rows are WAVA to WAVX (capital letters).");
                 string trimmed = line.TrimStart(' ', '\t');
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') continue;
-throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have rows of other chips yet: this version compiles songs written on those rows only.");
+                if (otherRow < 0) otherRow = row;       // a row of another chip
             }
+            if (otherRow < 0 && stray != null) throw stray;
             foreach (var (row, text) in voiceFiles) ReadVoiceFile(row, text);
             foreach (var (number, p) in own) patches[number] = p;       // the song's own voices come before the file's
             foreach (var (row, text) in tags) ReadInstrument(row, text);
@@ -316,6 +358,47 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
             }
             if (tracks.Count == 0) throw new Refused(1, 1, "The song has no OP3, WAV, RHTM or ADPB rows.");
             Channels();
+            if (otherRow >= 0) ReadOther(lines, mine, otherRow, macroRows);
+        }
+
+        // ---- the rows of other chips ---------------------------------------------------------------
+        // They are compiled as a song of their own (the rows of this compiler blank, so that every
+        // row keeps its number) and played by its driver; Opl4Other keeps what each tick writes.
+        void ReadOther(string[] lines, bool[] mine, int otherRow, List<(int number, int from, int to)> macroRows)
+        {
+            // A macro that only the rows here use stays out too (a ? in a macro makes MucoMSX compile
+            // the MSX rows as a packed score): those kept are the ones the other rows, or a macro
+            // kept already, call by number.
+            bool[] macro = new bool[lines.Length];
+            foreach (var (_, from, to) in macroRows) for (int k = from; k <= to && k < lines.Length; k++) macro[k] = true;
+            StringBuilder calls = new();
+            for (int i = 0; i < lines.Length; i++) if (!mine[i] && !macro[i]) calls.Append(lines[i]).Append('\n');
+            HashSet<int> kept = new();
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (var (number, from, to) in macroRows)
+                {
+                    if (kept.Contains(number) || !Regex.IsMatch(calls.ToString(), @"\*[ \t]*" + number + "(?![0-9])")) continue;
+                    kept.Add(number); more = true;
+                    for (int k = from; k <= to && k < lines.Length; k++) calls.Append(lines[k]).Append('\n');
+                }
+            }
+            foreach (var (number, from, to) in macroRows)
+                if (!kept.Contains(number)) for (int k = from; k <= to && k < lines.Length; k++) mine[k] = true;
+            StringBuilder rest = new();
+            for (int i = 0; i < lines.Length; i++) rest.Append(mine[i] ? "" : lines[i]).Append('\n');
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(rest.ToString()), Open);
+            Result.Warnings.AddRange(r.Warnings);
+            if (!r.Ok)
+            {
+                Result.Errors.AddRange(r.Errors);
+                if (r.Errors.Count == 0) throw new Refused(otherRow, 1, "The rows of the other chips could not be compiled.");
+                return;
+            }
+            if (Opl4Mub.IsStream(r.Mub)) throw new Refused(otherRow, 1, "The rows of the other chips could not be compiled apart from the OP3, WAV, RHTM and ADPB rows.");
+            Other = Opl4Other.Build(r.Mub, Open, out string error);
+            if (Other == null) throw new Refused(otherRow, 1, error ?? "The rows of the other chips could not be played.");
         }
 
         // ---- ADPB: the #pcm bank ---------------------------------------------------------------
@@ -474,10 +557,6 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
         // ---- ?VE ?KE ?PE ?KT definitions -----------------------------------------------------------
         void Define(int row, string kind, string digits, List<Ch> body)
         {
-            if (kind is not ("VE" or "KE" or "PE" or "KT"))
-                throw new Refused(row, 1, kind is "WD" or "PT" or "ME" or "AE" or "NE"
-                    ? $"?{kind} tables are those of the MSX rows: a song with WAV rows cannot have rows of other chips yet."
-                    : $"?{kind} is not a table of the WAV rows (they have ?VE, ?KE, ?PE and ?KT).");
             int top = kind == "KT" ? 15 : 255;
             if (digits.Length == 0 || digits.Length > 3 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}.");
             int number = int.Parse(digits);
@@ -854,6 +933,44 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
         int notes, highNotes, lowNotes, fmHigh, fmLow;
         readonly List<string> remarks = new();
 
+        // The writes of the rows of other chips go into the ticks, before this compiler's rows'.
+        void Merge(Pass used)
+        {
+            int total = Math.Max(ticks.Count, Other.Count);
+            if (loopTick < 0 && Other.Loop >= 0)
+            {
+                // Only the rows of other chips repeat: from where the rows here have ended. Their tempo
+                // is not set again when they repeat, so the repeat starts where it starts as it ends.
+                loopTick = Math.Max(Other.Loop, ticks.Count);
+                int Entering(int tick)
+                {
+                    int timer = -1;
+                    for (int i = tick - 1; i >= ticks.Count && timer < 0; i--) timer = Other.TimerAt(i);
+                    return timer >= 0 ? timer : used.TimerB;
+                }
+                if (Entering(loopTick) != Entering(loopTick + Other.Period)) loopTick += Other.Period;
+                total = loopTick + Other.Period;
+            }
+            int now = used.TimerB;
+            for (int i = 0; i < total; i++)
+            {
+                if (i >= ticks.Count)
+                {
+                    Opl4Converter.Tick t = new();
+                    int theirs = Other.TimerAt(i);
+                    if (theirs >= 0 && theirs != now) { now = theirs; t.Period = (256 - now) * Opl4Converter.TimerBUnit; }
+                    ticks.Add(t);
+                }
+                List<int> o = Other.At(i);
+                if (o.Count > 0) ticks[i].Out.InsertRange(0, o);
+            }
+            if (loopTick >= 0 && !Other.Exact)
+            {
+                restore.InsertRange(0, Other.Restore(loopTick, total));
+                Warn(-1, -1, "The rows of the other chips do not repeat exactly within the time they were played for (their repeats have different lengths): the stream repeats one pass of them, with the registers put back.");
+            }
+        }
+
         // The song is played twice: once to learn where each row repeats, then for the stream.
         public void Run()
         {
@@ -873,11 +990,23 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
             if (first.Loop < 0) ticks = first.Ticks;
             else
             {
+                // With rows of other chips the whole repeats where both have repeated: from the later
+                // of the two starts, every tick that is a period of both.
+                long from = first.Loop, period = first.Period;
+                if (Other != null && Other.Loop >= 0)
+                {
+                    from = Math.Max(from, Other.Loop);
+                    long g = period, b = Other.Period; while (b != 0) (g, b) = (b, g % b);
+                    period = period / g * Other.Period;
+                    if (period > MaxTicks) throw new Refused(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and the rows of the other chips every {Other.Period}: they do not meet again within {MaxTicks} ticks.");
+                }
+                else if (Other != null) from = Math.Max(from, Other.Count);
                 used = new(this, headroom);
-                ticks = used.Play(first.Loop, first.Period, out loopTick, out restore);
+                ticks = used.Play((int)from, period, out loopTick, out restore);
                 if (!used.Settled)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
             }
+            if (Other != null) Merge(used);
             if (used.Stops > 0)
                 Warn(tracks.First(t => t.Rhythm).Row, -1, $"RHTM: {used.Stops} time(s) a ) or ( after vm1 went past a drum's level 0 or 31: the level stops there (on the G part the driver's level wraps around).");
             notes = used.Notes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
@@ -905,6 +1034,7 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
             public int Loop = -1; public long Period;
             public int Notes, High, Low, FmHigh, FmLow; public bool Settled = true;
             public int FirstTimerB = -1, Tempos;
+            public int TimerB => timerB;
             int timerB = DefaultTimerB; bool tempoSet;
             double period;                                   // of this tick, seconds
 
@@ -1028,6 +1158,9 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
                         }
                     }
                     tempoSet = false;
+                    // A tempo the rows of other chips set in this tick is the song's (a t on a row here comes after it).
+                    int theirs = song.Other?.TimerAt(tick) ?? -1;
+                    if (theirs >= 0 && theirs != timerB) { timerB = theirs; tempoSet = true; }
                     // The rows read their commands first: a tempo is that of the whole tick.
                     foreach (Voice v in voices)
                         if (v.Source == null) Step(v, tick);
@@ -1640,8 +1773,9 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
             {
                 Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore,
                 Tags = tagText, Samples = samples, Headroom = headroom,
-                Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0), WaveCount = waves.Count,
-                Flags = tracks.Any(t => t.Rhythm) ? 4 : 0,
+                Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0) | (Other?.Chips ?? 0), WaveCount = waves.Count,
+                Flags = (tracks.Any(t => t.Rhythm) ? 4 : 0) | (Other != null && Other.SccPlus && (Other.Chips & 0x20) != 0 ? 8 : 0),
+                Adpcm = Other?.Adpcm, Extended = Other != null && ((Other.Chips & 0x18) != 0 || Other.Adpcm.Length > 0),
             }, out Opl4Mub.Stats st, out string error);
             if (file == null) throw new Refused(-1, -1, error ?? "The stream could not be written.");
             Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers, out int itsFm);
@@ -1652,10 +1786,12 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
             if (highNotes > 0) Warn(-1, -1, $"{highNotes} note(s) are higher than the OPL4 can play their wav (octave register over 7): they play at the highest pitch it has.");
             if (lowNotes > 0) Warn(-1, -1, $"{lowNotes} note(s) are lower than the OPL4 can play their wav (octave register under -7): they play at the lowest pitch it has.");
             Result.Mub = file;
-            Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length}); "
+            Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length - (Other?.Adpcm.Length ?? 0)}); "
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm)}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
+                + (Other != null ? "; other chips: " + string.Join(", ", new[] { (8, "YM2608"), (0x10, "MSX-MUSIC"), (4, "PSG"), (0x20, Other.SccPlus ? "SCC+" : "SCC") }.Where(x => (Other.Chips & x.Item1) != 0).Select(x => x.Item2).DefaultIfEmpty("none"))
+                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" : ", end") + ")" : "")
                 + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
                 + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
                 + string.Concat(remarks.Select(r => "; " + r));
@@ -1666,6 +1802,9 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
         // to one port 160 and 135 a write for the wave part, 114 and 59 for the FM part, the wait
         // after a wave number 1,013, a tempo 211, and one reference to a unit played before 614
         // (a tick with writes mostly has one).
+        // A write to the YM2608 or MSX-MUSIC, with the waits those chips need (player.asm: popna0,
+        // popna1, popll, and the wait after the rhythm key, port 0's register 10h).
+        const int OtherGroup = 117, Opna0Cost = 93, Opna1Cost = 77, OpllCost = 127, RhythmWait = 237;   // test/cost.py
         void Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers, out int itsFm)
         {
             over = 0; heaviest = 0; heaviestTick = 0; itsWrites = itsNumbers = itsFm = 0;
@@ -1685,6 +1824,15 @@ throw new Refused(row, 1, "A song with OP3, WAV, RHTM or ADPB rows cannot have r
                         cost += 160 + n * 135; writes += n;
                         for (int x = 0; x < n; x++) { int reg = t.Out[i + x] >> 8 & 255; if (reg >= 0x08 && reg <= 0x1F) numbers++; }
                     }
+                    else if (port == Opl4Other.PortOpna0)
+                    {
+                        cost += OtherGroup + n * Opna0Cost;
+                        for (int x = 0; x < n; x++) if ((t.Out[i + x] >> 8 & 255) == 0x10) cost += RhythmWait;
+                    }
+                    else if (port == Opl4Other.PortOpna1) cost += OtherGroup + n * Opna1Cost;
+                    else if (port == Opl4Other.PortOpll) cost += OtherGroup + n * OpllCost;
+                    else if (port == Opl4Converter.PortScc) cost += 127 + n * 86;
+                    else if (port == Opl4Converter.PortPsg) cost += 114 + n * 59;
                     else { cost += 114 + n * 59; fmWrites += n; }
                     i += n;
                 }

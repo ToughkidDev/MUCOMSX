@@ -1,0 +1,4 @@
+; expect: Not found voice data file
+#opl4wav 1, Tone, tone16.wav, 100
+A t200 @1 c
+WAVA @1 c

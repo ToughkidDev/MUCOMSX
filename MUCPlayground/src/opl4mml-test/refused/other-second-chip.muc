@@ -1,0 +1,10 @@
+; expect: cannot have rows for a second YM2608
+#opl4wav 1, Tone, tone16.wav, 100
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+L @1 v10 o4 c d e
+WAVA @1 c

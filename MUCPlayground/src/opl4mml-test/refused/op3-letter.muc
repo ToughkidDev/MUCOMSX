@@ -1,4 +1,4 @@
-; expect: cannot have rows of other chips yet
+; expect: The OP3 rows are OP3A to OP3L
 @1:{
  5,  0
 15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0

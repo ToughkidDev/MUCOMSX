@@ -1,0 +1,266 @@
+using System.Text;
+
+namespace MucPlayground;
+
+// OPL4 MML (docs/OPL4_MML.TXT, sections 1 and 8): a song's rows that are not OPL4 MML rows. The
+// YM2608's A-K and the MSX rows (PSG, SCC, MSX-MUSIC) are compiled and played as in a song
+// without OP3, WAV, RHTM and ADPB rows, and what their driver writes in each tick goes into the
+// stream as it is, to the chips it was written for: ports 4 and 5 (the YM2608's two ports), 6
+// (MSX-MUSIC), 3 (the PSG) and 7 (the SCC). Opl4Mml.cs puts those writes beside its own rows'.
+//
+// What is not copied: the YM2608's timers (the stream's tick is the OPL4's timer; a tempo the
+// rows set becomes the stream's), its interrupt enables, and the bytes the driver loads into the
+// ADPCM RAM, which go to a block of their own that a player loads before the first tick.
+internal sealed class Opl4Other
+{
+    public const int PortOpna0 = 4, PortOpna1 = 5, PortOpll = 6;
+    public const int MaxSeconds = 1200, ExtraSeconds = 30;
+
+    public List<List<int>> Ticks = new();       // port << 16 | register << 8 | value
+    public int[] Timer;                         // by tick: the timer-B value the rows set in it, -1: none
+    public int Loop = -1, Period;               // ticks from Loop on come again every Period ticks; -1: the rows end
+    public bool Exact = true;                   // false: the engine's pass is repeated, the registers put back
+    public byte[] Adpcm = Array.Empty<byte>();  // the YM2608's ADPCM RAM from address 0
+    public int Chips;                           // header 09h: 4 PSG, 8 YM2608, 10h MSX-MUSIC, 20h SCC
+    public bool SccPlus;
+    public int Writes;
+    public int Count => Ticks.Count;
+
+    static readonly List<int> None = new();
+    int Index(int tick) => tick < Ticks.Count ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
+    public List<int> At(int tick) => Index(tick) is int i && i >= 0 ? Ticks[i] : None;
+    public int TimerAt(int tick) => Index(tick) is int i && i >= 0 ? Timer[i] : -1;
+
+    static bool Same(List<List<int>> t, long[] hs, int a, int b)
+    {
+        if (hs[a] != hs[b] || t[a].Count != t[b].Count) return false;
+        List<int> x = t[a], y = t[b];
+        for (int i = 0; i < x.Count; i++) if (x[i] != y[i]) return false;
+        return true;
+    }
+
+    public static Opl4Other Build(byte[] mub, Func<string, Stream> open, out string error)
+    {
+        MucPlayer.TickLog log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error);
+        if (log == null) return null;
+        if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
+        List<List<int>> raw = log.Ticks; int n = raw.Count;
+        if (n == 0) { error = "The rows of the other chips write nothing."; return null; }
+        Opl4Other o = new() { SccPlus = log.SccPlus };
+
+        // ---- where the rows repeat ---------------------------------------------------------------
+        // The engine's pass follows one part's repeat; parts whose repeats have other lengths come
+        // round later. So the repeat is taken from the log itself: the shortest period with which
+        // its last stretch (everything after the engine's second pass began, two periods at least)
+        // repeats, from the earliest tick that repetition reaches back to.
+        int count = n;
+        if (!log.Ended && n > 3)
+        {
+            long[] hs = new long[n];
+            for (int i = 0; i < n; i++) { long x = 17; foreach (int w in raw[i]) x = x * 1000003 + w; hs[i] = x * 31 + raw[i].Count; }
+            int e = n - 2;
+            int minLen = log.PassEnd >= 0 ? e - log.PassEnd + 1 : (e + 1) / 2;
+            for (int pp = 1; pp <= (e + 1) / 2; pp++)
+            {
+                if (!Same(raw, hs, e, e - pp)) continue;
+                int k = e; while (k - pp >= 0 && Same(raw, hs, k, k - pp)) k--;
+                int s0 = Math.Max(1, k + 1 - pp);
+                if (e - s0 + 1 < Math.Max(2 * pp, minLen)) continue;
+                o.Loop = s0; o.Period = pp; count = s0 + pp;
+                break;
+            }
+            if (o.Loop < 0 && log.PassStart >= 1 && log.PassEnd > log.PassStart)
+            {
+                o.Loop = log.PassStart; o.Period = log.PassEnd - log.PassStart; o.Exact = false; count = log.PassEnd;
+            }
+            if (o.Loop < 0)
+            {
+                error = $"The rows of the other chips neither end nor repeat as a whole within {MaxSeconds} s.";
+                return null;
+            }
+        }
+
+        // ---- the writes --------------------------------------------------------------------------
+        // A chip the rows do not sound (no key on MSX-MUSIC, no volume over 0 on the PSG or the SCC)
+        // gets only what silences it: its writes are left out, and the file does not ask for it.
+        bool opll = false, psg = false, scc = false;
+        for (int i = 0; i < count; i++)
+            foreach (int w in raw[i])
+            {
+                int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (src == 2) opll |= (reg >= 0x20 && reg <= 0x28 && (val & 0x10) != 0) || (reg == 0x0E && (val & 0x1F) != 0);
+                else if (src == 3) psg |= reg >= 8 && reg <= 10 && (val & 0x1F) != 0;
+                else if (src == 6) scc |= reg <= 4 && (val & 0x0F) != 0;
+            }
+        opll &= log.Opll; psg &= log.Psg; scc &= log.Scc;
+        o.Timer = new int[count];
+        int[] areg = new int[16]; bool inMem = false; int adAt = 0, adEnd = 0, adTop = 0;
+        Dictionary<int, byte> adRam = new();
+        int Unit() => (areg[1] & 3) == 0 ? 4 : 32;
+        int mode = -1, sch = -1;
+        int[] perTimer = new int[256];
+        for (int b = 0; b < 256; b++) perTimer[b] = mucomDotNET.Driver.MsxRawTimer.TickSamples(b);
+        int lastTimer = -1;
+        for (int i = 0; i < count; i++)
+        {
+            List<int> to = new(); o.Ticks.Add(to); o.Timer[i] = -1;
+            if (log.Packed && i + 1 < n)
+            {
+                // MucoMSX's packed score alone: no timer write is seen, the ticks' distance says the tempo.
+                long d = log.At[i + 1] - log.At[i]; int best = -1;
+                for (int b = 0; b < 256; b++) if (best < 0 || Math.Abs(perTimer[b] - d) < Math.Abs(perTimer[best] - d)) best = b;
+                if (best != lastTimer) { o.Timer[i] = best; lastTimer = best; }
+            }
+            foreach (int w in raw[i])
+            {
+                int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (src <= 1 && !log.Opna)
+                {
+                    // An MSX song's sequencer keeps its time with the YM2608's timer B; the song has no YM2608 part.
+                    if (src == 0 && reg == 0x26) o.Timer[i] = val;
+                    continue;
+                }
+                if ((src == 2 && !opll) || (src == 3 && !psg) || (src >= 4 && !scc)) continue;
+                if (src == 1 && reg == 0)
+                {
+                    if ((val & 0x60) == 0x60)
+                    {
+                        // memory write: the bytes that follow (08h) go to the ADPCM RAM from the start address
+                        if (!inMem) adAt = (areg[3] << 8 | areg[2]) * Unit();
+                        inMem = true; continue;
+                    }
+                    inMem = false;
+                }
+                if (src == 1 && inMem)
+                {
+                    if (reg == 8) { adRam[adAt & 0x3FFFF] = (byte)val; adAt++; adTop = Math.Max(adTop, adAt); }
+                    else if (reg == 2 || reg == 3) { areg[reg] = val; adAt = (areg[3] << 8 | areg[2]) * Unit(); }
+                    else if (reg < 16) areg[reg] = val;
+                    continue;
+                }
+                if (src == 1 && reg < 16) areg[reg] = val;
+                if (src == 1 && reg == 0 && (val & 0x80) != 0 && (val & 0x01) == 0)
+                    adEnd = Math.Max(adEnd, ((areg[5] << 8 | areg[4]) + 1) * Unit());     // a sample starts: it reads to its stop address
+                if (src == 0)
+                {
+                    if (reg == 0x26) { o.Timer[i] = val; continue; }
+                    if (reg == 0x24 || reg == 0x25) continue;
+                    if (reg == 0x27)
+                    {
+                        // FM3's mode (bits 6, 7) stays; both timers stopped, their flags cleared, no interrupt
+                        int m = val & 0xC0;
+                        if (m == mode) continue;
+                        mode = m; val = m | 0x30;
+                    }
+                    else if (reg == 0x29)
+                    {
+                        // six FM channels (bit 7) stays; no interrupt
+                        int s = val & 0x80;
+                        if (s == sch) continue;
+                        sch = s; val = s;
+                    }
+                }
+                int port, sreg = reg;
+                if (src <= 1) port = PortOpna0 + src; else if (src == 2) port = PortOpll; else if (src == 3) port = Opl4Converter.PortPsg;
+                else
+                {
+                    // the SCC: waveform, frequency, volume, enable, deformation, SCC+ waveform (docs/OPL4_STREAM_MUB.TXT 3.2)
+                    int vp = src - 4; port = Opl4Converter.PortScc;
+                    sreg = vp switch { 0 or 4 => reg, 1 => 0xA0 + reg, 2 => 0xAA + reg, 3 => 0xAF, _ => 0xC0 };
+                    if (sreg > 0xC0 || (vp == 1 && reg > 9) || (vp == 2 && reg > 4) || ((vp == 0 || vp == 4) && reg > 0x9F)) continue;
+                }
+                to.Add(port << 16 | sreg << 8 | val); o.Writes++;
+                o.Chips |= port == Opl4Converter.PortPsg ? 4 : port == PortOpll ? 0x10 : port == Opl4Converter.PortScc ? 0x20 : 8;
+            }
+        }
+        if (adEnd > 0 && adTop > 0)
+        {
+            // From address 0 to the end of the bytes loaded, and of every sample the song starts
+            // (a stop address is the last unit read), bytes that were not loaded 00h.
+            int size = Math.Min(0x40000, (Math.Max(adTop, adEnd) + 3) & ~3);
+            o.Adpcm = new byte[size];
+            foreach (var (at, b) in adRam) if (at < size) o.Adpcm[at] = b;
+        }
+        return o;
+    }
+
+    // The registers as they were when the tick `loop` began, written when the stream comes back to
+    // it after `count` ticks (a repeat that is the engine's pass, not the rows' own period). Not
+    // the registers a write to which starts or stops a sound.
+    public List<int> Restore(int loop, int count)
+    {
+        List<int> back = new();
+        if (Exact || loop < 0) return back;
+        Dictionary<int, int> at = null, now = new(), fAt = null, fNow = new();
+        int[] latch = { -1, -1 }; int latch3 = -1;
+        for (int i = 0; i < count; i++)
+        {
+            if (i == loop) { at = new(now); fAt = new(fNow); }
+            foreach (int w in At(i))
+            {
+                int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == PortOpna0 || port == PortOpna1)
+                {
+                    int p = port - PortOpna0;
+                    if (reg >= 0xA4 && reg <= 0xA6) { latch[p] = val; continue; }
+                    if (p == 0 && reg >= 0xAC && reg <= 0xAE) { latch3 = val; continue; }
+                    if (reg >= 0xA0 && reg <= 0xA2) { if (latch[p] >= 0) fNow[p << 2 | (reg - 0xA0)] = latch[p] << 8 | val; continue; }
+                    if (p == 0 && reg >= 0xA8 && reg <= 0xAA) { if (latch3 >= 0) fNow[8 | (reg - 0xA8)] = latch3 << 8 | val; continue; }
+                }
+                bool key = (port == PortOpna0 && (reg == 0x28 || reg == 0x10 || reg == 0x0D)) || (port == PortOpna1 && (reg == 0 || reg == 8 || reg == 0x10))
+                    || (port == PortOpll && ((reg >= 0x20 && reg <= 0x28) || reg == 0x0E)) || (port == Opl4Converter.PortPsg && reg == 13)
+                    || (port == Opl4Converter.PortScc && reg == 0xAF);
+                if (!key) now[port << 8 | reg] = val;
+            }
+        }
+        if (at == null) return back;
+        foreach (var (k, v) in at.OrderBy(x => x.Key))
+            if (now[k] != v) back.Add(k >> 8 << 16 | (k & 255) << 8 | v);
+        foreach (var (ch, v) in fAt.OrderBy(x => x.Key))
+        {
+            if (fNow[ch] == v) continue;
+            int port = ch < 8 ? PortOpna0 + (ch >> 2) : PortOpna0, lo = ch < 8 ? 0xA0 + (ch & 3) : 0xA8 + (ch - 8);
+            back.Add(port << 16 | (lo + 4) << 8 | v >> 8); back.Add(port << 16 | lo << 8 | (v & 255));
+        }
+        return back;
+    }
+
+    // The writes that load an ADPCM block (header 38h, 3Ch) into the YM2608's RAM from address 0,
+    // as MUCOM88's driver loads its bank (1-bit RAM, 4 bytes an address unit): what a player does
+    // before the first tick. Port 1's (register, value) pairs, in the driver's order.
+    public static IEnumerable<(int reg, int val)> AdpcmLoad(byte[] d, int at, int size)
+    {
+        yield return (0x00, 0x20); yield return (0x00, 0x21); yield return (0x00, 0x00);      // reset
+        yield return (0x10, 0x00); yield return (0x10, 0x80);                                  // flags
+        yield return (0x00, 0x61); yield return (0x00, 0x68);                                  // memory write
+        yield return (0x01, 0x00);                                                              // 1-bit RAM
+        yield return (0x02, 0x00); yield return (0x03, 0x00);                                  // start address 0
+        yield return (0x04, 0xFF); yield return (0x05, 0xFF);                                  // stop address
+        yield return (0x0C, 0xFF); yield return (0x0D, 0xFF);                                  // limit address
+        for (int i = 0; i < size; i++) yield return (0x08, d[at + i]);
+        yield return (0x00, 0x00); yield return (0x10, 0x80);
+    }
+
+    // For looking at what the driver wrote: one line a tick (tick, sample, writes).
+    public static string Dump(byte[] mub, Func<string, Stream> open)
+    {
+        MucPlayer.TickLog log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out string error);
+        if (log == null) return "error: " + error;
+        StringBuilder b = new();
+        b.Append($"# ticks {log.Ticks.Count} pass {log.PassStart}..{log.PassEnd} ended {log.Ended} other {log.Other} opna {log.Opna} opll {log.Opll} psg {log.Psg} scc {log.Scc} packed {log.Packed}\n");
+        for (int i = 0; i < log.Ticks.Count; i++)
+        {
+            List<int> t = log.Ticks[i];
+            b.Append(i).Append(' ').Append(log.At[i]);
+            int mem = 0;
+            foreach (int w in t)
+            {
+                if (w >> 8 == 0x108) { mem++; continue; }
+                b.Append(' ').Append(w.ToString("X5"));
+            }
+            if (mem > 0) b.Append($" (+{mem} ADPCM bytes)");
+            b.Append('\n');
+        }
+        return b.ToString();
+    }
+}

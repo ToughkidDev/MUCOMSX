@@ -1,14 +1,16 @@
-"""msPs 0100/0101 (and 0200, the #mucomsx stream) reader, written from the format description (not from the C# code)."""
+"""msPs 0100/0101/0102 (and 0200, the #mucomsx stream) reader, written from the format description (not from the C# code).
+0102 (an OPL4 MML song with rows of other chips): ports 4, 5 (YM2608), 6 (MSX-MUSIC) and the YM2608's ADPCM block."""
 import struct
 SEG = 16384
 def read(path):
     d = open(path, 'rb').read()
-    assert d[:8] in (b'msPs0100', b'msPs0101', b'msPs0200'), d[:8]
+    assert d[:8] in (b'msPs0100', b'msPs0101', b'msPs0102', b'msPs0200'), d[:8]
     h = dict(flags=d[8], chips=d[9], timer=d[10], div=d[11])
     h['ticks'], h['loop_tick'] = struct.unpack_from('<II', d, 0x0C)
     h['loop_seg'], h['segs'], h['loop_addr'] = struct.unpack_from('<BBH', d, 0x14)
     (h['stream'], h['stream_size'], h['samples'], h['sample_size'], h['tags'], h['tag_size']) = struct.unpack_from('<6I', d, 0x18)
     h['max_writes'], h['first_writes'] = struct.unpack_from('<HH', d, 0x30); h['depth'], h['waves'], h['mix'] = d[0x34], d[0x35], d[0x36]
+    h['adpcm'], h['adpcm_size'] = struct.unpack_from('<II', d, 0x38) if d[:8] == b'msPs0102' else (0, 0)
     return d, h
 def play(d, h, passes=1, nexts=None):
     """-> writes [(tick, port, reg, val)], tempo [(tick, timer, div)], loop tick seen, end tick, deepest stack.

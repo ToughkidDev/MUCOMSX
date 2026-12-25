@@ -1,0 +1,12 @@
+#title with-tempo
+#opl4wav 1, Tone, tone16.wav, 80
+; tempo from both sides (the WAV row's t150 on tick 0 wins over the A row's t200 there), and
+; repeats of different lengths: 64 ticks and 96, together 192
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 L l8 c e g e t180 c e g e
+WAVA t150 @1 v12 o4 L l8 c e g e c e g e r2

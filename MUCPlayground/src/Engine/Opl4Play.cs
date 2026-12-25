@@ -10,6 +10,9 @@ public sealed class Opl4Playback
     public MDSound.MDSound Mds { get; private set; }
     public string Chips { get; private set; } = "";
     public MDSound.ay8910 Ay; public MDSound.K051649 Scc;   // for the oscilloscope
+    // An OPL4 MML song with rows of other chips (0102): the YM2608 and the MSX-MUSIC they play on.
+    public MDSound.ym2608 Opna; public MDSound.emu2413 Opll;
+    public readonly int[] OpnaAlgo = new int[6];
     public string ChipList { get; private set; } = "";      // "type:id:clock;..." for the channel view
     public string Title = "", Composer = "";
     public bool RomTones { get; private set; }               // plays drum tones of the OPL4's ROM
@@ -27,6 +30,7 @@ public sealed class Opl4Playback
     bool plus;
     readonly int[][] fm = { new int[256], new int[256] };
     readonly int[] wave = new int[256];
+    readonly bool[] keyed = new bool[8]; readonly int[] opllReg = new int[64];
 
     // The chips play at the emulators' own levels, as the VGM engine plays the song's VGM
     // (rendered both ways, the samples are the same). For measuring: offsets of the OPL4, the
@@ -59,7 +63,7 @@ public sealed class Opl4Playback
         p.plus = (d[0x08] & 8) != 0; p.RomTones = (d[0x08] & 4) != 0;
         Opl4Mub.Tags(d, out p.Title, out p.Composer);
 
-        bool psg = (d[0x09] & 4) != 0, scc = (d[0x09] & 0x20) != 0;
+        bool psg = (d[0x09] & 4) != 0, scc = (d[0x09] & 0x20) != 0, opna = (d[0x09] & 8) != 0, opll = (d[0x09] & 0x10) != 0;
         List<MDSound.MDSound.Chip> chips = new(); List<string> names = new(), list = new();
         MDSound.ymf278b opl4 = new();
         byte[] rom = MucEngine.Opl4Rom;
@@ -94,14 +98,42 @@ public sealed class Opl4Playback
             });
             names.Add(p.plus ? "SCC+" : "SCC"); list.Add($"K051649:0:{VgmWriter.SccClock}");
         }
+        if (opna)
+        {
+            MDSound.ym2608 ym = new(); p.Opna = ym;
+            chips.Add(new()
+            {
+                type = MDSound.MDSound.enmInstrumentType.YM2608, ID = 0, Instrument = ym,
+                Update = ym.Update, Start = ym.Start, Stop = ym.Stop, Reset = ym.Reset,
+                SamplingRate = 55467, Volume = 0, Clock = MucEngine.OpnaClock,
+                Option = new object[] { (Func<string, Stream>)MucEngine.OpenRhythm },
+            });
+            names.Add("YM2608"); list.Add($"YM2608:0:{MucEngine.OpnaClock}");
+        }
+        if (opll)
+        {
+            MDSound.emu2413 ym = new(); p.Opll = ym;
+            chips.Add(new()
+            {
+                type = MDSound.MDSound.enmInstrumentType.YM2413emu, ID = 0, Instrument = ym,
+                Update = ym.Update, Start = ym.Start, Stop = ym.Stop, Reset = ym.Reset,
+                SamplingRate = MucEngine.SampleRate, Volume = 0, Clock = 3_579_545,
+            });
+            names.Add("YM2413 (MSX-MUSIC)"); list.Add($"YM2413:0:{VgmWriter.OplClock}");
+        }
         p.Mds = new MDSound.MDSound(MucEngine.SampleRate, 2048, null);
         p.Mds.Init(MucEngine.SampleRate, 2048, chips.ToArray());
+        int adpcmAt = BitConverter.ToInt32(d, 0x38), adpcmSize = BitConverter.ToInt32(d, 0x3C);
+        if (opna && adpcmAt > 0 && adpcmSize > 0 && adpcmAt + adpcmSize <= d.Length)
+            foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize)) p.Mds.WriteYM2608(0, 1, (byte)reg, (byte)val);
         int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
         if (sampleAt > 0 && sampleSize > 0 && sampleAt + sampleSize <= d.Length)
             p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)sampleSize, d, (uint)sampleAt);
         p.Chips = string.Join(" + ", names); p.ChipList = string.Join(";", list);
         p.Mixer.Sink(ChannelMixer.Chip.Opl4, (id, port, a, v) => p.Mds.WriteYMF278B(0, (byte)port, (byte)a, (byte)v));
         p.Mixer.Sink(ChannelMixer.Chip.Psg, (id, port, a, v) => p.Mds.WriteAY8910(0, (byte)a, (byte)v));
+        p.Mixer.Sink(ChannelMixer.Chip.Opna, (id, port, a, v) => p.Mds.WriteYM2608(0, (byte)port, (byte)a, (byte)v));
+        p.Mixer.Sink(ChannelMixer.Chip.Opll, (id, port, a, v) => p.Mds.WriteYM2413emu(0, (byte)a, (byte)v));
         p.Mixer.Sink(ChannelMixer.Chip.Scc, (id, port, a, v) => { p.Mds.WriteK051649(0, port * 2, (byte)a); p.Mds.WriteK051649(0, port * 2 + 1, (byte)v); });
         return p;
     }
@@ -132,6 +164,24 @@ public sealed class Opl4Playback
             Log?.Invoke(0xD0, port, reg, val);
         }
         else if (port == 3) { Mds.WriteAY8910(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Psg, 0, 0, reg, val)); Log?.Invoke(0xA0, 0, reg, val); }
+        else if (port == Opl4Other.PortOpna0 || port == Opl4Other.PortOpna1)
+        {
+            if (Opna == null) return;
+            int op = port - Opl4Other.PortOpna0;
+            if (reg >= 0xB0 && reg <= 0xB2) OpnaAlgo[op * 3 + reg - 0xB0] = val & 7;
+            if (op == 0 && reg == 0x28) keyed[val & 7] = (val & 0xF0) != 0;
+            Mds.WriteYM2608(0, (byte)op, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opna, 0, op, reg, val));
+            Mixer.After(ChannelMixer.Chip.Opna, 0, op, reg);
+            Log?.Invoke(0x56 + op, 0, reg, val);
+        }
+        else if (port == Opl4Other.PortOpll)
+        {
+            if (Opll == null) return;
+            opllReg[reg & 63] = val;
+            Mds.WriteYM2413emu(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opll, 0, 0, reg, val));
+            Mixer.After(ChannelMixer.Chip.Opll, 0, 0, reg);
+            Log?.Invoke(0x51, 0, reg, val);
+        }
         else if (port == 7)
         {
             Opl4Mub.SccPort(reg, plus, out int vport, out int addr);
@@ -152,6 +202,19 @@ public sealed class Opl4Playback
             for (int c = 0; c < 24; c++) Write(2 << 16 | (0x68 + c) << 8 | (wave[0x68 + c] & 0x7F) | 0x40);
             for (int c = 0; c < 3; c++) Write(3 << 16 | (8 + c) << 8);
             Write(7 << 16 | 0xAF << 8);
+            if (Opna != null)
+            {
+                // the YM2608 as the song's own player leaves it: keys off, rhythm and ADPCM stopped, SSG silent
+                int a = Opl4Other.PortOpna0 << 16, b = Opl4Other.PortOpna1 << 16;
+                for (int ch = 0; ch < 6; ch++) Write(a | 0x28 << 8 | (ch < 3 ? ch : ch + 1));
+                Write(b | 0x00 << 8 | 0x01); Write(a | 0x10 << 8 | 0xBF);
+                for (int c = 0; c < 3; c++) Write(a | (8 + c) << 8);
+            }
+            if (Opll != null)
+            {
+                Write(Opl4Other.PortOpll << 16 | 0x0E << 8 | (opllReg[0x0E] & 0x20));
+                for (int c = 0; c < 9; c++) Write(Opl4Other.PortOpll << 16 | (0x20 + c) << 8 | (opllReg[0x20 + c] & 0x0F));
+            }
         }
         catch { }
     }

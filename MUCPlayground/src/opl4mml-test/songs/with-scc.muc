@@ -1,0 +1,7 @@
+#title with-scc
+#opl4wav 1, Tone, tone16.wav, 80
+; rows of MucoMSX's packed score (SCC+, PSG) with a WAV row: the file needs no YM2608 or MSX-MUSIC
+?WD0={0,25,49,71,90,106,117,125,127,125,117,106,90,71,49,25,0,-25,-49,-71,-90,-106,-117,-125,-127,-125,-117,-106,-90,-71,-49,-25}
+SCCA ?XU1 ?XT1 @0 v12 o5 L [c%2 e%2 g%2 >c%2< g%2 e%2]2 !
+MSXD ?XU1 ?XT1 ?EP0,$81,$38 v10 o4 L [r%3 c%1 r%2]4 !
+WAVA @1 v12 o4 L l8 c e g e c e g e

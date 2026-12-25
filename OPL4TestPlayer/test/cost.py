@@ -40,6 +40,15 @@ for name, port, reg in (('FM bank 0', 0, 0xA0), ('FM bank 1', 1, 0xA0), ('wave (
     per = (sixteen - one) / 15
     rows.append(('write group header, %s (then %.0f a pair)' % (name, per), one - per))
     rows.append(('  one pair of %s' % name, per))
+# msPs 0102: the YM2608 (ports 4, 5) and MSX-MUSIC (port 6), with the waits those chips need
+for name, port, reg in (('YM2608 port 0', 4, 0x30), ('YM2608 port 1', 5, 0x30), ('MSX-MUSIC', 6, 0x10)):
+    one = measure(group(port, [reg]) + bytes([0xE0]) + END)['first'] - base
+    sixteen = measure(group(port, [reg] * 16) + bytes([0xE0]) + END)['first'] - base
+    per = (sixteen - one) / 15
+    rows.append(('write group header, %s (then %.0f a pair)' % (name, per), one - per))
+    rows.append(('  one pair of %s' % name, per))
+rhythm = measure(group(4, [0x10, 0x30]) + bytes([0xE0]) + END)['first'] - measure(group(4, [0x30, 0x30]) + bytes([0xE0]) + END)['first']
+rows.append(('  the wait after the YM2608 rhythm key (port 0, 10h)', rhythm))
 scc_plus = measure(group(7, [0x10] * 16) + bytes([0xE0]) + END, flags=8)['first'] - base
 scc_plus1 = measure(group(7, [0x10]) + bytes([0xE0]) + END, flags=8)['first'] - base
 rows.append(('  one pair of SCC+ (B800h)', (scc_plus - scc_plus1) / 15))
