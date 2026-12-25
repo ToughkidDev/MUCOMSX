@@ -44,6 +44,11 @@ const C = {
 
 // The sound chip a part plays, shown under its name.
 function chipOf(name) {
+  // the rows of OPL4 MML
+  if (name.startsWith('OP3')) return 'OPL3';
+  if (name.startsWith('WAV')) return 'OPL4';
+  if (name.startsWith('RHTM')) return 'RHY';
+  if (name.startsWith('ADPB')) return 'ADPCM';
   if (name.startsWith('SCC')) return 'SCC';
   const msx = /^MSX([A-K])/.exec(name);
   if (msx) return msx[1] === 'G' ? 'DRUM' : 'DEF'.includes(msx[1]) ? 'PSG' : 'OPLL';
@@ -194,9 +199,12 @@ export class Tracker {
     // Where each event is written (row:col, 1-based column like the trace) -> [track, index].
     this.bySource = new Map();
     this.tracks.forEach((tr, k) => tr.events.forEach((ev, i) => {
-      const key = `${ev.src.row}:${ev.src.col + 1}`;
-      if (!this.bySource.has(key)) this.bySource.set(key, []);
-      this.bySource.get(key).push([k, i]);
+      // (a slide { } of an OPL4 MML row is reported at its brace)
+      for (const col of ev.src.brace === undefined ? [ev.src.col] : [ev.src.col, ev.src.brace]) {
+        const key = `${ev.src.row}:${col + 1}`;
+        if (!this.bySource.has(key)) this.bySource.set(key, []);
+        this.bySource.get(key).push([k, i]);
+      }
     }));
     this.cursor.track = Math.min(this.cursor.track, Math.max(0, this.tracks.length - 1));
     this.layout();

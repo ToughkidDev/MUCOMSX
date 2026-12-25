@@ -363,7 +363,8 @@ public sealed class MucPlayer
 
     public bool Stopped { get; private set; }
     // A MUCOMSX song (msPb): its second chip's parts are MSXA.., the third's SCCA..
-    public bool Msx => msx != null;
+    public bool Msx => msx != null || opl4Msx;
+    bool opl4Msx;               // an OPL4 MML song with rows of the MSX's chips (their places have the keys 1000 and 2000)
     public string Error { get; private set; } = "";
     // Not an error (MucoMSX's MUBPLAY): a MUB without embedded PCM whose #pcm file is not
     // there plays without its ADPCM part.
@@ -419,6 +420,8 @@ public sealed class MucPlayer
         try { p = Opl4Playback.Open(stream, timeline, out string error, opl4Positions); if (p == null) { Fail(error); return false; } }
         catch (Exception e) { Fail(e.Message); return false; }
         opl4 = p;
+        opl4Msx = false;
+        for (int k = 1; opl4Positions != null && k < opl4Positions.Length; k += 5) if (opl4Positions[k] is >= 1000 and < 3000 or -1) { opl4Msx = true; break; }
         // The rows' places in the text, as the driver's are reported (Track).
         p.Mark = (key, row, col, length) => { Trace.Add((int)frame); Trace.Add(key); Trace.Add(row); Trace.Add(col); Trace.Add(length); };
         foreach (var ((chip, id, channel), volume) in faders) p.Mixer.SetVolume(chip, id, channel, volume);
@@ -945,15 +948,19 @@ public sealed class MucPlayer
         public bool Other;                          // a second YM2608, a YM2610 or a YM2151 was written to
         public bool Opna, Packed, SccPlus;          // YM2608 parts; MucoMSX's packed score alone gives the ticks
         public bool Opll, Psg, Scc;                 // the song has rows for MSX-MUSIC, the MSX PSG, an SCC
+        public List<int> Marks = new();             // traced: tick, key, row, column, columns of each place in the text (Trace;
+                                                    // key -1 with MucoMSX's packed score: its own tick as the row)
     }
 
     // Runs the driver without synthesizing audio. A tick is a sample in which the driver wrote
     // (it resets its timer in every tick) or MucoMSX's packed score counted one. A song that
     // repeats is run for two more of the engine's passes and extraSeconds past its first.
-    internal static TickLog RecordTicks(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error)
+    // traced: the compiler's data of the same bytes (CompileResult.Data), for the places in the text.
+    internal static TickLog RecordTicks(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, MmlDatum[] traced = null)
     {
         MucPlayer p = new() { tape = new() };
-        if (!p.Start(mub, openFile, null)) { error = p.Error; return null; }
+        if (!p.Start(mub, openFile, traced)) { error = p.Error; return null; }
+        int traceAt = 0;
         TickLog log = new() { Other = p.ChipList.Contains("YM2610") || p.ChipList.Contains("YM2151") || p.ChipList.Contains("YM2608:1"), Opna = p.msx == null || p.msx.UsesOpna,
             Opll = p.msx?.UsesOpll == true, Psg = p.msx?.UsesPsg == true, Scc = p.msx?.UsesScc == true, SccPlus = p.msx?.UsesSccPlus == true, Packed = p.packed != null && p.msx?.HasOpnaSequence != true };
         long limit = (long)maxSeconds * MucEngine.SampleRate, stopAt = limit, lastTick = -100, loopFrame = -1, counted = p.packed?.Ticks ?? 0, seqAtEnd = -1;
@@ -968,6 +975,12 @@ public sealed class MucPlayer
             {
                 if (cur == null || f - lastTick > 2) { cur = new(); log.Ticks.Add(cur); log.At.Add(f); lastTick = f; }
                 cur.AddRange(p.tape); p.tape.Clear();
+            }
+            // What the driver reported in this frame belongs to the tick being played.
+            for (; traceAt + 4 < p.Trace.Count; traceAt += 5)
+            {
+                log.Marks.Add(Math.Max(0, log.Ticks.Count - 1));
+                for (int k = 1; k < 5; k++) log.Marks.Add(p.Trace[traceAt + k]);
             }
             int loop = p.LoopCount;
             // MucoMSX's packed parts ended without repeating and the YM2608 parts go on: the engine's

@@ -59,7 +59,7 @@ const tracks = timeline(song);
 assert.equal(tracks.length, 12);
 for (const t of tracks) {
   assert.equal(t.end, 12672, t.name);
-  assert.equal(t.loopTick, 0, t.name);
+  assert.equal(t.loopTick, null, t.name);      // the song plays once (its rows have no L)
 }
 // Compare with the unambiguous MUCOM88 spelling, independent of header layout.
 const explicit = song.replace(/\{([a-g][+-]?)([<>]*[a-g][+-]?)\}(%\d+|\d+\.?)/g, '{$1$3$2}');
@@ -70,7 +70,7 @@ assert.deepEqual(actual, exportSong(song.replaceAll('\r', '')));
 assert.equal(actual.length, 35215);
 assert.equal(new DataView(actual.buffer, actual.byteOffset).getUint16(12, true), 20);
 assert.equal(createHash('sha256').update(actual).digest('hex'),
-  'ccc83ba699fd481d097e3bfad3a632850691a953d172dce48997e9bca43fc6be');
+  '1d1487a09458a503d183f184f0441dd9c48c64efee19bfa045cef11271fbe1be');
 
 // Shorten the wait for the second loop. MT is still enabled when the
 // portamento begins. All 37 pitch steps, including the last, must reach A0.

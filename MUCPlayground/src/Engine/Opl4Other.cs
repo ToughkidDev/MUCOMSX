@@ -1,3 +1,4 @@
+using musicDriverInterface;
 using System.Text;
 
 namespace MucPlayground;
@@ -26,6 +27,11 @@ internal sealed class Opl4Other
     public bool SccPlus;
     public int Writes;
     public int Count => Ticks.Count;
+    // Where the rows are in the text, by tick: key, row, column, columns (MucPlayer.Trace's), when
+    // the compiler's data was given (key -1: the tick of MucoMSX's packed score, for the page to find its places).
+    public Dictionary<int, List<int>> Marks = new();
+    // Those of stream tick `tick` (a repeat goes back to the ticks it repeats).
+    public List<int> MarksAt(int tick) => Index(tick) is int i && i >= 0 && Marks.TryGetValue(i, out List<int> m) ? m : None;
 
     static readonly List<int> None = new();
     int Index(int tick) => tick < Ticks.Count ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
@@ -43,9 +49,9 @@ internal sealed class Opl4Other
     // The OP3 rows that play YM2608 voices, compiled as the FM parts of a song of their own: what
     // their driver writes to the YM2608's FM part in each tick (Ticks: source << 16 | register << 8
     // | value, as the #opl4 converter reads them), for Opl4Mml.cs to convert.
-    public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error)
+    public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null)
     {
-        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error);
+        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced);
         if (o == null) return null;
         o.Timer = new int[count];
         for (int i = 0; i < count; i++)
@@ -66,24 +72,29 @@ internal sealed class Opl4Other
         return o;
     }
 
-    public static Opl4Other Build(byte[] mub, Func<string, Stream> open, out string error)
+    public static Opl4Other Build(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null)
     {
-        Opl4Other o = Start(mub, open, "rows of the other chips", out MucPlayer.TickLog log, out int count, out error);
+        Opl4Other o = Start(mub, open, "rows of the other chips", out MucPlayer.TickLog log, out int count, out error, traced);
         if (o == null) return null;
         List<List<int>> raw = log.Ticks; int n = raw.Count;
         return o.Filter(log, raw, n, count);
     }
 
     // The rows' driver played, and where what it writes repeats.
-    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error)
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null)
     {
         count = 0;
-        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error);
+        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error, traced);
         if (log == null) return null;
         if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
         List<List<int>> raw = log.Ticks; int n = raw.Count;
         if (n == 0) { error = $"The {what} write nothing."; return null; }
         Opl4Other o = new() { SccPlus = log.SccPlus };
+        for (int k = 0; k + 4 < log.Marks.Count; k += 5)
+        {
+            if (!o.Marks.TryGetValue(log.Marks[k], out List<int> at)) o.Marks[log.Marks[k]] = at = new();
+            for (int j = 1; j < 5; j++) at.Add(log.Marks[k + j]);
+        }
 
         // ---- where the rows repeat ---------------------------------------------------------------
         // The engine's pass follows one part's repeat; parts whose repeats have other lengths come

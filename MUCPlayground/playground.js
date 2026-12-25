@@ -4291,6 +4291,9 @@ $('keysToggle').addEventListener('click', () => setKeys(!keysOpen));
 
 // The parts a part name plays (as silence-check.js reads them): 'A', 'MSXD', 'SCCB' …
 function partTokens(name) {
+  // (an OPL4 MML row is one part, whatever its page: OP3A, WAVC, RHTM, ADPB)
+  const own = /^(OP3[A-L]|WAV[A-X]|RHTM|ADPB)[0-9]?$/.exec(name);
+  if (own) return [own[1]];
   if (name.startsWith('SCC')) return [...name.slice(3).replace(/[0-9]/g, '')].map((l) => 'SCC' + l);
   if (name.startsWith('MSX')) return [...name.slice(3).replace(/[0-9]/g, '')].map((l) => 'MSX' + l);
   return [...name.replace(/[0-9]/g, '')];
@@ -4338,6 +4341,14 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
     const q = partLine(lines[r - 1]);
     if (!q || !partTokens(q.name).includes(token)) continue;
     for (const m of q.body.split(';')[0].matchAll(/@(\d+)/g)) id = +m[1];
+  }
+  // The OPL4 MML rows: the keys have no OPL voice or wave of their own, so an OP3 row sounds with
+  // the YM2608 voice it picks (or the default one), a WAV or ADPB row as a sine, RHTM as noise.
+  if (token === 'RHTM') return { inst: { kind: 'noise' }, label: `${token} · ${t('keysNoise')}` };
+  if (token === 'ADPB' || token.startsWith('WAV')) return { inst: { kind: 'sine' }, label: `${token} · ${t('keysSine')}` };
+  if (token.startsWith('OP3')) {
+    const voice = id !== null ? voices.get(id) : null;
+    return voice ? { inst: { kind: 'fm', voice }, label: `${token} · FM @${id}` } : { inst: { kind: 'fm', voice: INIT_VOICE }, label: `${token} · ${t('keysDefault')}` };
   }
   const letter = token.startsWith('SCC') || token.startsWith('MSX') ? token[3] : token;
   if (token.startsWith('SCC')) {
@@ -4392,6 +4403,9 @@ function keyNote(on, midi) {
 const TRACK_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUV';
 // A part's colour in the tracker and the oscilloscope (A, MSXD, SCCB, 2A on a second chip …).
 function partColor(name) {
+  // the rows of OPL4 MML: the colours of their play positions (partInfo)
+  const own = /^(OP3|WAV)([A-X])|^(RHTM|ADPB)/.exec(name);
+  if (own) return PART_COLORS[own[3] ? (own[3] === 'ADPB' ? 10 : 9) % PART_COLORS.length : (own[2].charCodeAt(0) - 65 + (own[1] === 'OP3' ? 7 : 8)) % PART_COLORS.length];
   name = name.replace(/^\d/, '');
   const prefix = name.startsWith('SCC') ? 2 : name.startsWith('MSX') ? 1 : 0;
   return PART_COLORS[(TRACK_LETTERS.indexOf(name[prefix ? 3 : 0]) + prefix * 4) % PART_COLORS.length];
@@ -4619,6 +4633,11 @@ let keysSong = null;   // { tracks, bySrc: name -> Map('row:col' -> event indice
 const chanKeys = new ChannelKeys($('chanKeys'), { t });
 const PERC_CHIPS = ['RHY', 'DRUM'];
 function keyChip(name) {
+  // the rows of OPL4 MML
+  if (name.startsWith('OP3')) return 'OPL3';
+  if (name.startsWith('WAV')) return 'OPL4';
+  if (name.startsWith('RHTM')) return 'RHY';
+  if (name.startsWith('ADPB')) return 'ADPCM';
   if (name.startsWith('SCC')) return 'SCC';
   const msx = /^MSX([A-K])/.exec(name);
   if (msx) return msx[1] === 'G' ? 'DRUM' : 'DEF'.includes(msx[1]) ? 'PSG' : 'OPLL';
@@ -4682,7 +4701,10 @@ function startKeysSong() {
   let lo = Infinity, hi = -Infinity;
   const parts = tracks.map((tr) => {
     const map = new Map();
-    tr.events.forEach((ev, i) => { const k = `${ev.src.row}:${ev.src.col + 1}`; if (!map.has(k)) map.set(k, []); map.get(k).push(i); });
+    tr.events.forEach((ev, i) => {
+      // (a slide { } of an OPL4 MML row is reported at its brace)
+      for (const col of ev.src.brace === undefined ? [ev.src.col] : [ev.src.col, ev.src.brace]) { const k = `${ev.src.row}:${col + 1}`; if (!map.has(k)) map.set(k, []); map.get(k).push(i); }
+    });
     bySrc.set(tr.name, map);
     const chip = keyChip(tr.name);
     const perc = PERC_CHIPS.includes(chip) || tr.events.some((ev) => ev.fx !== undefined);

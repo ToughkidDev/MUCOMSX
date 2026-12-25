@@ -1,0 +1,8 @@
+#title a slide inside a macro
+#opl4wav 1, Tone, tone16.wav, 100
+; The brace that closes a macro is its own: a { } slide inside it is the macro's text (as
+; the macros of the other parts, MUCPlayground/mml-macro.js). Over two rows too.
+#*1{ c {c g} e }
+#*2{ {g4 c}
+ r {e2 g} }
+WAVA t200 @1 o4 l8 *1 *2 c

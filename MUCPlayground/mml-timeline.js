@@ -26,7 +26,12 @@
 import { readMacro } from './mml-macro.js';
 
 // The rows of OPL4 MML (OP3A–OP3L, RHTM, ADPB with their pages; WAVA–WAVX never matches) are not
-// tracks here: the engine reads them with its own compiler (Opl4Mml.cs), not as parts O, P, A …
+// parts O, P, A …: the engine reads them with its own compiler (Opl4Mml.cs). They are tracks of
+// their own names here (OP3A, OP3A1 for page 1, WAVC, RHTM, ADPB), read as MUCOM88 rows with
+// their ? commands skipped (?VS4,96  ?ECA,16,21  ?VE-).
+const OPL4_PART = /^([ \t]*)(WAV(?:[A-X][0-9]*)+|OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)(?=[ \t])/;
+const OPL4_NAME = /^(WAV|OP3|RHTM|ADPB)(.*)$/;
+const OPL4_KINDS = ['OP3', 'WAV', 'RHTM', 'ADPB'];
 const PART = /^([ \t]*)(?!(?:OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)[ \t])(PSGS|SCCS|OPLS|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 const SHARED = { PSGS: 'MSXD', SCCS: 'SCCA', OPLS: 'MSXA' };
 const EXTENDED = /^(?:MSX[A-K]|SCC[A-E])[ \t][^;\n]*(?:\?|@[A-Za-z]|:\d)|^(?:PSGS|SCCS|OPLS)[ \t]/m;
@@ -37,14 +42,30 @@ const MSX_ALIAS = { u: 'XU', p: 'FC', r: 'FR', j: 'FJ', b: 'FB', D: 'ID', P: 'FD
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const ROUTE = '\u0001';   // where a channel's own code starts (msxTracks)
 const ORDER = 'ABCDEFGHIJKLMNOPQRSTUV';
+const ORDER_OPL4 = 'ABCDEFGHIJKLMNOPQRSTUVWX';
 
 // The tracks one part name writes to: 'A', 'A1' (page 1), 'MSXD', 'SCCB' …
 export function partTracks(name) {
+  const own = OPL4_NAME.exec(name);
+  if (own) {
+    // a letter with the digits after it: a track for each page (no digit: page 0)
+    const out = [];
+    const pages = (base, digits) => { for (const d of digits || '0') { const t = d === '0' ? base : base + d; if (!out.includes(t)) out.push(t); } };
+    if (own[1].length === 4) pages(own[1], own[2]);
+    else for (const m of own[2].matchAll(/([A-X])([0-9]*)/g)) pages(own[1] + m[1], m[2]);
+    return out;
+  }
   const prefix = name.startsWith('SCC') ? 'SCC' : name.startsWith('MSX') ? 'MSX' : '';
   return (name.slice(prefix.length).match(/[A-V][0-9]?/g) || []).map((p) => prefix + p);
 }
 
 function trackOrder(name) {
+  const own = OPL4_NAME.exec(name);
+  if (own) {
+    // after the other chips' rows: OP3A–OP3L, WAVA–WAVX, RHTM, ADPB
+    const kind = OPL4_KINDS.indexOf(own[1]), letter = own[1].length === 4 ? 0 : ORDER_OPL4.indexOf(own[2][0]);
+    return 3000 + kind * 1000 + letter * 10 + (+own[2].replace(/^[A-X]/, '') || 0);
+  }
   const prefix = name.startsWith('SCC') ? 2 : name.startsWith('MSX') ? 1 : 0;
   const rest = name.slice(prefix ? 3 : 0);
   return prefix * 1000 + ORDER.indexOf(rest[0]) * 10 + (+rest.slice(1) || 0);
@@ -54,14 +75,20 @@ function trackOrder(name) {
 // The text of a track is a list of characters with where they came from. Macro calls
 // (*n) are replaced by the macro's text, as the compiler does, so a / or ] inside a macro
 // belongs to the repeat around the call.
-function streamOf(segments, macros = new Map(), depth = 0) {
+// A row of OPL4 MML (seg.own): **n is added to the numbers of the macros called after it, and a
+// macro may run over several lines (macros holds its lines).
+function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }) {
   const s = [];
   for (const seg of segments) {
     const text = seg.text;
     for (let i = 0; i < text.length; i++) {
+      const set = seg.own && text[i] === '*' && /^\*\*(-?\d+)/.exec(text.slice(i));
+      if (set) { shift.n = +set[1]; i += set[0].length - 1; continue; }
       const m = text[i] === '*' && /^\*(\d+)/.exec(text.slice(i));
-      if (m && macros.has(m[1])) {
-        if (depth < 8) s.push(...streamOf([macros.get(m[1])], macros, depth + 1).slice(0, -1));
+      const id = m && (seg.own ? String(+m[1] + shift.n) : m[1]);
+      if (m && macros.has(id)) {
+        const body = macros.get(id);
+        if (depth < 8) s.push(...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift).slice(0, -1));
         i += m[0].length - 1;
         continue;
       }
@@ -74,7 +101,8 @@ function streamOf(segments, macros = new Map(), depth = 0) {
 
 // msx: read MucoMSX commands; lex (extended songs): the channel's octave and default
 // length as the compiler fixes them where they are written.
-function parse(s, msx = false, lex = null) {
+// own: a row of OPL4 MML (its ? commands are skipped with their values).
+function parse(s, msx = false, lex = null, own = false) {
   let i = 0;
   const peek = (k = 0) => (s[i + k] ? s[i + k].ch : '');
   const num = () => {
@@ -161,6 +189,32 @@ function parse(s, msx = false, lex = null) {
       }
       continue;
     }
+    if (own && c === '?') {
+      // ?XX, the row's letter of ?EC, then numbers, signs and commas
+      i++;
+      for (let k = 0; k < 2 && /[A-Z]/.test(peek()); k++) i++;
+      if (/[A-X]/.test(peek()) && /[\d,]/.test(peek(1))) i++;
+      while (/[-+\d,]/.test(peek())) i++;
+      continue;
+    }
+    // (two-letter commands of the rows whose second letter is a command here: ML MC, POL, EXON …)
+    if (own && ((c === 'M' && /[FWCLDT]/.test(peek(1))) || (c === 'R' && /[Fm]/.test(peek(1))) || (c === 'K' && peek(1) === 'D'))) {
+      i += 2;
+      while (/[-+\d,]/.test(peek())) i++;
+      continue;
+    }
+    if (own && c === 'P' && peek(1) === 'O') {
+      i += 2;
+      if (/[SRL]/.test(peek())) i++;
+      while (/[-+\d,]/.test(peek())) i++;
+      continue;
+    }
+    if (own && c === 'E' && peek(1) === 'X') {
+      i += 2;
+      if (peek() === 'O' && /[NF]/.test(peek(1))) i += 2;
+      while (/[-+\d,]/.test(peek())) i++;
+      continue;
+    }
     if (msx && c === ':' && /\d/.test(peek(1))) { i++; top().push({ t: 'label', id: num() }); continue; }
     if (msx && c === '}') { i++; continue; }
     if (c === ROUTE) { i++; top().push({ t: 'route' }); continue; }
@@ -196,7 +250,8 @@ function parse(s, msx = false, lex = null) {
           lastPitch = (semi + 12) % 12;
           const letterLen = i - st;
           const len = length();
-          const node = { t: 'note', semi, len, ties: [], porta: true, src: { at: s[st], letterLen, len: i - st } };
+          // (brace: where the { is; the OPL4 MML compiler's play position of the slide is there)
+          const node = { t: 'note', semi, len, ties: [], porta: true, src: { at: s[st], letterLen, len: i - st, brace: s[start] } };
           if (!first) { first = node; inner.push(node); }
         } else if (k === '>' || k === '<') { inner.push({ t: k === '>' ? 'up' : 'down', inPorta: !!first }); i++; }
         else if (k === 'o') { i++; inner.push({ t: 'o', v: num(), inPorta: !!first }); }
@@ -250,11 +305,21 @@ function parse(s, msx = false, lex = null) {
       if (peek() === '=') { i++; top().push({ t: 'echoSet', v: num() }); while (/[\d,]/.test(peek())) i++; }
       else top().push({ t: 'echo', src: { at, letterLen: 1, len: 1 } });
     }
+    else if (own && (c === ' ' || c === '\t')) i++;   // (a blank takes no numbers with it: c %7 c)
+    else if (own && c === "'") {
+      // 'a memo': not MML
+      i++;
+      while (i < s.length && peek() !== "'" && s[i].row === s[start].row) i++;
+      i++;
+    }
     else {
       // A named OPNA register such as yTL,2,14 contains no loop marker.
       i++;
       if (c === 'y' && /[A-Z]/.test(peek()) && /[A-Z]/.test(peek(1)) && peek(2) === ',') i += 2;
-      while (/[-+\d,.$%]/.test(peek())) i++;
+      while ((own ? /[-+\d,.$]/ : /[-+\d,.$%]/).test(peek())) {
+        // (a hex number's letters are not notes: p$4c, y$4a,$1f; %n after a command is the length in clocks)
+        if (own && peek() === '$') { i++; while (/[0-9A-Fa-f]/.test(peek())) i++; } else i++;
+      }
     }
   }
   return nodes;
@@ -383,7 +448,9 @@ function finish(events) {
   for (const ev of events) {
     const at = ev.src.at;
     // alone: false when the line is written by several parts (AB c d e): editing it changes them all.
+    const brace = ev.src.brace;
     ev.src = { row: at.row, col: at.col, len: ev.src.len, letterLen: ev.src.letterLen, macro: !!at.macro, alone: at.alone !== false };
+    if (brace && brace.row === at.row) ev.src.brace = brace.col;
     const key = `${at.row}:${at.col}`;
     seen.set(key, (seen.get(key) || 0) + 1);
   }
@@ -500,6 +567,33 @@ function msxTracks(rows, macros) {
   return tracks;
 }
 
+// [| a | b |] on a row of several names: the text the pos-th of them plays, the rest of the
+// row blanked so that every character stays in its column (Opl4Mml.cs, Chosen).
+function chosen(text, pos) {
+  const out = new Array(text.length).fill(' ');
+  let on = false;
+  for (let c = 0; c < text.length; c++) {
+    if (!on && text[c] === '[' && text[c + 1] === '|') {
+      c += 2; on = true;
+      for (let left = pos; left > 0 && on;) {
+        if (c >= text.length) { on = false; break; }
+        if (text[c++] !== '|') continue;
+        if (c < text.length && text[c] === ']') { c++; on = false; } else left--;
+      }
+      c--;
+      continue;
+    }
+    if (on && text[c] === '|') {
+      const end = text.indexOf('|]', c);
+      c = end < 0 ? text.length : end + 1;
+      on = false;
+      continue;
+    }
+    out[c] = text[c];
+  }
+  return out.join('');
+}
+
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
 // porta, rep, shared, src: { row, col, len, letterLen, macro } }], end, loopTick, clock }]
 export function timeline(text) {
@@ -509,11 +603,32 @@ export function timeline(text) {
     const m = readMacro(line);
     if (m) macros.set(m.id, { text: m.text, row: k + 1, col: m.col, macro: true });
   });
+  // A song with rows of OPL4 MML: its compiler reads a macro to its closing brace, over lines.
+  const ownSong = lines.some((line) => OPL4_PART.test(line));
+  if (ownSong) {
+    for (let k = 0; k < lines.length; k++) {
+      const head = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(lines[k]);
+      if (!head) continue;
+      const segs = [];
+      let depth = 1, at = head[0].length, closed = false;
+      for (; k < lines.length && !closed; k++, at = 0) {
+        const l = lines[k].split(';')[0];
+        let end = at;
+        for (; end < l.length; end++) {
+          if (l[end] === '{') depth++;
+          if (l[end] === '}' && --depth === 0) { closed = true; break; }
+        }
+        segs.push({ text: l.slice(at, end), row: k + 1, col: at, macro: true, own: true });
+        if (closed) break;
+      }
+      if (closed) macros.set(String(+head[1]), segs);
+    }
+  }
   const extended = EXTENDED.test(text);
   const segments = new Map();
   const msxRows = [];
   lines.forEach((line, k) => {
-    const m = PART.exec(line);
+    const m = PART.exec(line) || OPL4_PART.exec(line);
     if (!m) return;
     let body = line.slice(m[0].length);
     const semicolon = body.indexOf(';');
@@ -528,7 +643,9 @@ export function timeline(text) {
     for (const track of tracksHere) {
       if (!segments.has(track) && !(extended && /^(MSX|SCC)/.test(track))) segments.set(track, []);
       // alone: the line writes only to this track, so notes can be added at its end.
-      const seg = { text: body, row: k + 1, col: m[0].length, alone: tracksHere.length === 1, end: m[0].length + body.trimEnd().length };
+      const own = OPL4_NAME.test(track);
+      // (a row of OPL4 MML with [| a | b |]: each of its tracks has its own of the texts)
+      const seg = { text: own && body.includes('[|') ? chosen(body, tracksHere.indexOf(track)) : body, row: k + 1, col: m[0].length, alone: tracksHere.length === 1, end: m[0].length + body.trimEnd().length, own };
       if (extended && /^(MSX|SCC)/.test(track)) msxRows.push({ ch: track, seg });
       else segments.get(track).push(seg);
     }
@@ -537,8 +654,10 @@ export function timeline(text) {
   const dotnet = /^#driver[ \t]+mucomDotNET/im.test(text) || [...segments.keys()].some((n) => /^(MSX|SCC)/.test(n)) || /^#SSGExtend[ \t]+On/im.test(text);
   const tracks = extended ? msxTracks(msxRows, macros) : [];
   for (const [name, segs] of segments) {
-    const nodes = parse(streamOf(segs, macros));
-    const st = { dotnet, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
+    const own = OPL4_NAME.test(name);
+    const nodes = parse(streamOf(segs, macros), false, null, own);
+    // (the OPL4 MML compiler counts lengths as mucomDotNET's: a rest takes every dot)
+    const st = { dotnet: dotnet || own, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
     const events = [];
     run(nodes, st, events, false);
     finish(events);

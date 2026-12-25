@@ -375,6 +375,7 @@ public static class Opl4Mml
         {
             // One character a byte, so columns are the editor's for ASCII text; names are read as Shift-JIS.
             string[] lines = Encoding.Latin1.GetString(source).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            sourceLines = lines;
             Dictionary<string, List<Ch>> rows = new(); Dictionary<string, int> firstRow = new();
             List<(int row, string text)> tags = new(), voiceFiles = new();
             (int row, string text) pcm = (-1, null);
@@ -398,13 +399,15 @@ public static class Opl4Mml
                     {
                         // #*n{ ... }: to its closing brace, on this row or a later one.
                         int number = int.Parse(macro.Groups[1].Value);
-                        List<Ch> body = new(); int at = macro.Length; bool closed = false;
+                        // (A slide { } inside it is the macro's text: the brace that closes the macro is its own.)
+                        List<Ch> body = new(); int at = macro.Length, depth = 1; bool closed = false;
                         for (; i < lines.Length && !closed; i++, at = 0)
                         {
                             string l = Uncommented(lines[i]);
                             for (; at < l.Length; at++)
                             {
-                                if (l[at] == '}') { closed = true; break; }
+                                if (l[at] == '{') depth++;
+                                if (l[at] == '}' && --depth == 0) { closed = true; break; }
                                 body.Add(new Ch { C = l[at], Row = i + 1, Col = at + 1 });
                             }
                             body.Add(new Ch { C = ' ', Row = i + 1, Col = at + 1 });
@@ -693,7 +696,8 @@ public static class Opl4Mml
             }
             int row = compatRows.Min(x => x.row);
             CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open);
-            Result.Warnings.AddRange(r.Warnings);
+            // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
+            foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
                 Result.Errors.AddRange(r.Errors);
@@ -701,7 +705,7 @@ public static class Opl4Mml
                 return;
             }
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled apart from the other rows.");
-            Compat = Opl4Other.BuildFm(r.Mub, Open, out string error);
+            Compat = Opl4Other.BuildFm(r.Mub, Open, out string error, r.Data);
             if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
         }
 
@@ -712,8 +716,9 @@ public static class Opl4Mml
         {
             string[] take = new string[lines.Length];
             for (int i = 0; i < lines.Length; i++) take[i] = mine[i] ? null : lines[i];
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open);
-            Result.Warnings.AddRange(r.Warnings);
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open, traceMsx: true);
+            // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
+            foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
                 Result.Errors.AddRange(r.Errors);
@@ -721,7 +726,7 @@ public static class Opl4Mml
                 return;
             }
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(otherRow, 1, "The rows of the other chips could not be compiled apart from the OP3, WAV, RHTM and ADPB rows.");
-            Other = Opl4Other.Build(r.Mub, Open, out string error);
+            Other = Opl4Other.Build(r.Mub, Open, out string error, r.Data);
             if (Other == null) throw new Refused(otherRow, 1, error ?? "The rows of the other chips could not be played.");
         }
 
@@ -938,6 +943,7 @@ public static class Opl4Mml
                 }
         }
 
+        string[] sourceLines;           // the song's text (Read), for the places the other compilers report
         (HashSet<int> Wav, HashSet<int> Msx)? ktUse;
         // The ?KT numbers the song's WAV rows (and #opl4wav lines) take, and those the rows of other
         // chips take. (A macro's ?KT is counted for neither.)
@@ -3076,8 +3082,38 @@ public static class Opl4Mml
             if (lowNotes > 0) Warn(-1, -1, $"{lowNotes} note(s) are lower than the OPL4 can play their wav (octave register under -7): they play at the lowest pitch it has.");
             Result.Mub = file;
             // (The marks of the ticks the stream holds: a repeat goes back to those of its first tick.)
-            List<int> kept = new();
-            for (int k = 0; k + 4 < marks.Count; k += 5) if (marks[k] < ticks.Count) for (int j = 0; j < 5; j++) kept.Add(marks[k + j]);
+            // With them, tick by tick, where the rows of the other chips and the OP3 rows with YM2608
+            // voices are, as their driver reported it: the other chips' with their own keys (A is 0,
+            // MSXD 1030 ...), a YM2608 voice's row with its OP3 row's (the FM parts A B C H I J are
+            // OP3A to OP3F). A packed MucoMSX score reports its own ticks (key -1; the page finds the places).
+            List<int> kept = new(); int own = 0;
+            for (int tick = 0; tick < ticks.Count; tick++)
+            {
+                if (Other != null)
+                {
+                    List<int> m = Other.MarksAt(tick);
+                    for (int k = 0; k + 3 < m.Count; k += 4) { kept.Add(tick); for (int j = 0; j < 4; j++) kept.Add(m[k + j]); }
+                }
+                if (Compat != null)
+                {
+                    List<int> m = Compat.MarksAt(tick);
+                    for (int k = 0; k + 3 < m.Count; k += 4)
+                    {
+                        // (chip 0, part * 10 + page: the FM parts' letters back to the OP3 rows')
+                        int part = m[k] / 10, row3 = part switch { 0 => 0, 1 => 1, 2 => 2, 7 => 3, 8 => 4, 9 => 5, _ => -1 };
+                        if (m[k] < 0 || m[k] >= 1000 || row3 < 0) continue;
+                        // (The driver reports its commands too; as on the rows with OPL voices, the
+                        // places kept are the notes, the rests and the slides.)
+                        int r = m[k + 1], c = m[k + 2];
+                        if (sourceLines == null || r < 1 || r > sourceLines.Length || c < 1 || c > sourceLines[r - 1].Length || "cdefgabrx{\\".IndexOf(sourceLines[r - 1][c - 1]) < 0) continue;
+                        // (without the blanks the driver counts after a rest)
+                        int len = Math.Min(m[k + 3], sourceLines[r - 1].Length - c + 1);
+                        while (len > 1 && sourceLines[r - 1][c - 1 + len - 1] is ' ' or '\t') len--;
+                        kept.Add(tick); kept.Add(7000 + row3 * 10 + m[k] % 10); kept.Add(r); kept.Add(c); kept.Add(Math.Max(1, len));
+                    }
+                }
+                for (; own + 4 < marks.Count && marks[own] <= tick; own += 5) if (marks[own] == tick) for (int j = 0; j < 5; j++) kept.Add(marks[own + j]);
+            }
             Result.Positions = kept.ToArray();
             facts.Bytes = file.Length; facts.Ticks = st.TotalTicks; facts.LoopTick = st.LoopTick; facts.Notes = notes;
             facts.Heaviest = (int)Math.Round(heaviest); facts.HeaviestTick = heaviestTick; facts.Over = over;

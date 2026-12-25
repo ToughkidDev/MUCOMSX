@@ -53,6 +53,16 @@ if (!mubFile)
     if (r.Info != "") Console.WriteLine("  " + r.Info);
 }
 if (Environment.GetEnvironmentVariable("SAVE_MUB") is string mubPath) File.WriteAllBytes(mubPath, r.Mub);
+// POSITIONS=file: where an OPL4 MML song's rows are in its text (tick, key, row, column, length a line).
+if (Environment.GetEnvironmentVariable("POSITIONS") is string posPath && r.Positions != null)
+{
+    var text = new System.Text.StringBuilder();
+    // (first the OP3 rows that play YM2608 voices: their places are their driver's)
+    var compat = System.Text.RegularExpressions.Regex.Match(r.Info ?? "", @"YM2608 voices on ([^:]*):");
+    text.AppendLine("compat" + string.Concat(System.Text.RegularExpressions.Regex.Matches(compat.Groups[1].Value, @"OP3[A-L]").Select(m => " " + m.Value)));
+    for (int k = 0; k + 4 < r.Positions.Length; k += 5) text.AppendLine(string.Join(' ', r.Positions.Skip(k).Take(5)));
+    File.WriteAllText(posPath, text.ToString());
+}
 // TICK_DUMP=file: what the song's driver writes in each tick (as OPL4 MML takes the rows of other chips).
 if (Environment.GetEnvironmentVariable("TICK_DUMP") is string tickPath) { File.WriteAllText(tickPath, Opl4Mml.DumpOther(r.Mub, Open)); return 0; }
 // OPL4_ROM=file: the OPL4's sample ROM; OPL4_PLAY=1: the song is played as its #opl4 stream sounds;

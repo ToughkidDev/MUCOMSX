@@ -65,12 +65,16 @@ write = '--write' in sys.argv
 failed = []
 
 
+# Songs the tracker view's reading (mml-timeline.js) is known not to follow, and why.
+TIMELINE_NOT = {}
+
+
 def compile_song(folder, name, seconds=1):
     """-> (the tool's lines, the MUB's path or None)"""
     mub = os.path.join(folder, name + '.mub')
     if os.path.exists(mub): os.remove(mub)
     r = subprocess.run(['dotnet', tool, os.path.join(folder, name + '.muc'), os.path.join(folder, name + '.out.wav'), str(seconds)],
-                       env=dict(os.environ, SAVE_MUB=mub, DUMP=os.path.join(folder, name + '.trace')), capture_output=True, text=True)
+                       env=dict(os.environ, SAVE_MUB=mub, DUMP=os.path.join(folder, name + '.trace'), POSITIONS=os.path.join(folder, name + '.pos')), capture_output=True, text=True)
     return r.stdout + r.stderr, mub if os.path.exists(mub) else None
 
 
@@ -486,6 +490,17 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run(['node', os.path.join(here, 'worker.mjs'), tmp] + names, capture_output=True, text=True)
         print((r.stdout + r.stderr).strip() if r.returncode == 0 else 'FAIL the page\'s worker:\n' + r.stdout + r.stderr)
         if r.returncode != 0: failed.append('worker')
+    # The tracker view's reading of the songs (mml-timeline.js) against the compiler's positions.
+    names = sorted(f[:-4] for f in os.listdir(os.path.join(here, 'songs')) if f.endswith('.muc'))
+    r = subprocess.run(['node', os.path.join(here, 'timeline.mjs'), tmp] + names, capture_output=True, text=True)
+    read = others = 0
+    for line in (r.stdout + r.stderr).strip().split('\n'):
+        word = line.split(' ')
+        if len(word) > 3 and word[1] == 'ok': read += int(word[2]); others += int(word[3]); continue
+        if len(word) > 1 and word[1] == 'none': continue
+        if len(word) > 1 and word[0] in TIMELINE_NOT: print('     the tracker view does not follow %s (%s)' % (word[0], TIMELINE_NOT[word[0]])); continue
+        print('FAIL the tracker view\'s reading: ' + line); failed.append('timeline:' + word[0])
+    print('the tracker view\'s reading: %d positions at the same tick and place (and %d positions of rows their own driver plays, not compared tick by tick)' % (read, others))
     for f in sorted(os.listdir(os.path.join(here, 'refused'))):
         if not f.endswith('.muc'): continue
         name = f[:-4]

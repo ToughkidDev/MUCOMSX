@@ -34,7 +34,7 @@ async function run(message, expect) {
 }
 await run({ type: 'boot', language: 'en' }, 'ready');
 await send({ type: 'audioPort', port });
-for (const f of readdirSync(dir).filter(f => /\.(wav|voice|BIN|dat|fui)$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
+for (const f of readdirSync(dir).filter(f => /\.(wav|voice|BIN|MDA|dat|fui)$/.test(f) && !/\.out\.wav$/.test(f))) await send({ type: 'setFile', name: f, data: readFileSync(dir + '/' + f) });
 let same = 0;
 for (const name of names) {
   const text = readFileSync(`${dir}/${name}.muc`, 'latin1');
