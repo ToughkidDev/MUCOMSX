@@ -1,0 +1,19 @@
+#mucom88 1.7
+#title SIGN
+#author ToughkidCST
+#comment XZR II (PC-8801, Telenet Music Box)
+#voice XZR2.DAT
+#CarrierCorrection Yes
+
+#*1{M1,4,1,6 D0 q1}
+#*2{[ a8 >d8 <g8 ]2 a8}
+#*3{C192 P1 E255,255,0,255,0,255}
+#*4{r1 r1 r1 r1}
+#*5{M67,4,1,2 *6}
+#*6{D0 q12 o6d8 c8 <b8 >c8 q0 <a%93 r%195 q12 >d8 c8 <b8 >c8 q0 <a%93 r%195}
+A t220 C192 L vm2 @8 v105 p3 *1 o5g8 [ *2 g8 ]7 *2
+B C192 L vm2 @8 v104 p2 *1 o4f1 [ d+1 f1 ]3 d+1
+C C192 L vm2 @8 v104 p1 *1 o3f1 [ d+1 f1 ]3 d+1
+D *3 r8. L *4 v10 *5
+E *3 L *4 v13 *5
+F *3 r24 L *4 v12 *5

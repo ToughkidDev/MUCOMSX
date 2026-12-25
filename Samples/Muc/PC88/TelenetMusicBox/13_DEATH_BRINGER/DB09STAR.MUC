@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title Starless
+#author ToughkidCST
+#comment Death Bringer (PC-8801, Telenet Music Box)
+#voice DEATHBRI.DAT
+#CarrierCorrection Yes
+
+#*1{q0 a+1& a+%73 r%23}
+#*2{@5 v108 q2}
+#*3{@6 v110 q0}
+#*4{g+8 >d+8 <g+8 >d+8 f8}
+#*5{D63 a+8 D48 >f8 D63 <a+8 D48 >f8}
+#*6{D51 f+8 D40 <d8 D60 a8}
+#*7{D54 g8 D40 >d8 D54 <g8 D40 >d8 D45 e8}
+#*8{D60 o4a8 D45 >e8 D67 b8 D45 e8 D67 b8 D38}
+A t230 C192 L vm2 @15 v110 p3 M2,5,1,6 D0 q3 o6d2 q2 c4 q3 <b2 q2 a4 q0 b1&
+A b%73 r%23 q3 >d2 q2 c4 q3 <a+2 q2 g4 *1 q3 >c+2 q2 c4 q0 <g%109 r%35 q3 >c2
+A q2 <a+4 q1 g2. q3 a+2 q2 g+4 q3 f2 q2 d4 q1 c2. q2 d4 e4 f+4
+B C192 L vm2 @6 v110 p3 MF0 D0 q0 o3e4 *2 >f+4 g4 *3 <e4 *2 >e4 <b4 *3 e4 *2
+B >g4 a4 *3 <e4 *2 >f+4 d4 *3 <d+4 *2 >d+4 f4 *3 <d+4 *2 >d+4 <a+4 *3 d+4 *2
+B >f4 g4 *3 <d+4 q2 f4 d+4 q0 c+4 *2 >c+4 c+4 *3 <c+4 *2 >d+4 c+4 *3 <c4 *2 >c4
+B c4 *3 <c4 *2 >c+4 c4 *3 o2a+4 *2 >a+4 a+4 *3 <a+4 *2 >a+4 f4 *3 c4 *2 >c4 c4
+B *3 <d4 *2 >d4 d4
+C C192 r8 L vm2 @15 v105 p1 M2,5,1,6 D38 q3 o6c+2 D67 q2 <b4 D63 q3 a+2 D57 q2
+C g+4 D63 *1 D38 q3 >c+2 D67 q2 <b4 D60 q3 a2 D51 q2 f+4 D60 q0 a1& a%73 r%23
+C D36 q3 >c2 D67 q2 <b4 D51 q0 f+%109 r%35 D67 q3 b2 D60 q2 a4 D51 q1 f+2. D60
+C q3 a2 D54 q2 g4 D45 q3 e2 D38 q2 c+4 D67 q1 <b2. D38 q2 >c+4 D43 d+4 D48 f4
+I C192 L vm2 @11 v107 p2 M2,5,1,6 D0 q1 o5e8 [ b8 >f+8 <b8 >f+8 g8 <e8 ]3 b8
+I >f+8 <b8 >f+8 [ g8 <d+8 a+8 >f8 <a+8 >f8 ]3 g8 <d+8 a+8 >g8 f8 d+8 <a+8 c+8
+I *4 <c+8 *4 [ <c8 g8 >d8 <g8 >d8 e8 ]2 [ o4a+8 >f8 >c8 <f8 >c8 d8 ]2 c8 >d8 c8
+I <g8 e8 f8 q2 f+4 g4 a4
+J C192 r8 L vm2 @11 v104 p1 M2,5,1,6 D43 q1 o5d+8 [ *5 D51 f+8 D43 <d+8 ]3 *5 [
+J *6 D45 >e8 D60 <a8 D45 >e8 ]3 *6 D51 >f+8 D45 e8 D40 d8 D60 <a8 D36 c8 *7 D36
+J <c8 *7 [ D67 o4b8 D51 >f+8 D38 >c+8 D51 <f+8 D38 >c+8 D43 d+8 ]2 *8 >c+8 *8
+J q33 >c+%56 D67 q1 <b8 D38 o7c+8 D67 <b8 D51 f+8 D43 q0 d+12 D48 q2 f4 D51 f+4
+J D57 g+4

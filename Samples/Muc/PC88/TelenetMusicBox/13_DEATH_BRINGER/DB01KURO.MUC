@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title Kuroi Yokan
+#author ToughkidCST
+#comment Death Bringer (PC-8801, Telenet Music Box)
+#voice DEATHBRI.DAT
+#CarrierCorrection Yes
+
+#*1{q1 d+%15 d%15 a+%15 a%15 f+%15 f%15 >d+%15}
+#*2{vm2 @1 v99 p2 M2,3,1,6}
+#*3{q4 <c%60 *1 q0 d%56 r1}
+#*4{o4b%60 D37 q1 >d%15 D35 c+%15 D56 a%15 D53 g+%15 D45 f%15 D42 e%15 D37}
+#*5{>d%15 D35 q0 c+%56 r1}
+A t217 C192 L vm2 @1 v96 p3 M2,3,1,6 D0 q1 o6a+%240 v104 c+%240 v107 a+%240
+A v110 c+%240 @2 v111 MF0 o3c%120 [ c%120 ]3 @3 v110 M2,3,1,6 q4 o5c%60 *1 q4
+A d%60 q10 >d%45 v108 d%45 v110 q14 d%25 d%25 q6 d%17 d%17 d%17 q4 d%13 d%13 q3
+A d%10 d%7 d%7 d%7 q1 [ d48 ]4 v109 d48 d48 d48 v108 [ d48 ]4 v106 d48 d48 d48
+A q13 d12
+B C192 L r%60 *2 D0 q61 o6a%240 v105 g%240 v108 a%240 v110 q0 g1& g1& g1& g%84
+B r32 @3 v106 *3 r%126
+C C192 L r%120 vm2 @1 v102 p1 M2,3,1,6 D0 q0 o6d%119 r%121 v106 f+%119 r%121
+C v109 d%119 r%121 v110 f+1& f+1& f+%212 r12 @3 v99 *3 r%120
+H C192 r32 L r%120 *2 D35 q0 o6c+%119 r%121 v105 D45 f%119 r%121 v108 D35
+H c+%119 r%121 v109 D45 f1& f1& f%212 r12 @3 v96 D63 q4 *4 *5 r%120
+I C192 r32 L vm2 @1 v88 p3 M2,3,1,6 D56 q1 o6a%240 v102 D33 c%240 v106 D56
+I a%240 v109 D33 c%240 @2 v111 MF0 D63 o2b%120 [ b%120 ]3 @3 v109 M2,3,1,6 q4
+I *4 >d%15 D35 q4 c+%60 q10 >c+%45 v107 c+%45 v109 q14 c+%25 c+%25 q6 [ c+%17
+I ]3 q4 c+%13 c+%13 q3 c+%10 c+%7 c+%7 c+%7 q1 [ c+48 ]4 v108 c+48 c+48 c+48
+I v107 [ c+48 ]4 v105 c+48 c+48 c+48 q13 c+12
+J C192 r32 L r%60 vm2 @1 v96 p1 M2,3,1,6 D53 q61 o6g+%240 v104 D47 f+%240 v107
+J D53 g+%240 v109 D47 q0 f+1& f+1& f+1& f+%84 r32 @3 v105 D63 q4 *4 *5 r%126

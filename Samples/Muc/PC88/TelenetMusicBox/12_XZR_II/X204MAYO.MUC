@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title Mayonaka no Merry-go-round
+#author ToughkidCST
+#comment XZR II (PC-8801, Telenet Music Box)
+#voice XZR2.DAT
+#CarrierCorrection Yes
+
+#*1{@22 v111}
+#*2{q7 g12 q2 g4 q7 g12 f+12 f12 q1 e6 *3 d+12 q3 e2}
+#*3{<g12 q3 a2 q1 >f6 [ q5 e12 q1 f6 ]2 q7 a12 q2 a4 q7 a12 g+12 g12 q1 f6}
+#*4{f6 e12 q3 e2}
+#*5{<b12 g+12 >e12 <b12 g+12}
+#*6{q0 >e48 f48 e48 f48 e48 f48 q3 e4. q1 e12}
+#*7{[ c+12 <a12 >e12 ]2 c+12 <a12 >g12 f12 e12 d12 e12 d12 c12 <b12}
+#*8{q5 <c12 q7 >c12 c12}
+#*9{q5 d+12 q21 e6 q5 *10 q5 d+12 q1 e%80 <a12 [ f6 e12 ]3 f6 d12}
+#*10{d+12 e48& f48& e48& f48& e48& f48& q1 e%56 <g+12 q21 >e6 q5 d+12 q21 e6}
+#*11{q7 >g12 g12 q1 <g12}
+#*12{g6 <g12 q3 >c2 q2 e4 <e4 q1 >e%80 g+12 q2 a4 <a4 q1 >a%80 d12 q2 <g4 g4}
+#*13{C192 P1 E255,255,0,255,0,255}
+#*14{>c12 e12 *4 q1 <g+12 b12 >d12 *4 q1 <a12 >c+12}
+#*15{e12 g6 f12 e6 f12 e6 d12}
+#*16{e12 a+12 a12 g12 f12 e12 d12}
+#*17{D9 >c12 D0 e12 *4 D5 q1 <g+12 D0 b12 >d12 *4 D6 q1 <a12 D3 >c+12 D0}
+#*18{c12 @8 c12 @8}
+A t206 C192 L vm2 *1 p3 M1,3,1,6 D0 q1 o6e6 [ q5 d+12 q1 e6 ]2 *2 [ q1 e6 q5
+A d+12 ]2 q1 e6 *2 q1 <g+12 a12 b12 >d6 c12 q3 c2 q1 <b12 >c12 d12 *4 q1 d+12
+A e12 f+12 a6 g12 f+6 g12 f+6 f12 q7 [ e12 ]4 q3 e24 e24 q1 e12 q3 d2 @3 v109
+A p2 q1 <e12 c12 <g12 >e12 c12 <g12 q3 >e2 q1 e12 *5 *6 *7 a12 g12 a12 b12 >c12
+A d12 d+12 [ >e12 c12 <g12 ]2 *6 *5 *6 *7 q17 a6 *1 p3 [ q5 g12 q21 g6 ]3 q5
+A g12 e12
+B C192 L vm2 *1 p2 M1,3,1,6 D0 q1 o5c6 [ q5 <b12 q1 >c6 ]2 q7 e12 q2 e4 q7 e12
+B d+12 d12 q1 c6 <e12 q3 f2 [ q1 d6 q5 c+12 ]2 q1 d6 q7 f12 q2 f4 q7 f12 f12
+B e12 q1 d6 <b12 q3 >c2 [ *8 ]6 [ q5 <f12 q7 >f12 f12 ]2 [ q5 <d12 q7 >d12 d12
+B ]4 q5 o2b12 q7 >b12 b12 q5 <b12 q7 >b12 b12 q5 c12 q7 >c12 c12 *8 q1 e1 g1
+B f+12 e12 d+12 q2 <b4 >c4 <a4 q7 >d12 d12 d12 d12 q3 d24 d24 q1 d12 <g%80 @23
+B p1 q5 o6g12 q21 >e6 *9 @6 v108 MF0 o2g12 [ *11 ]3 q7 >g12 g12 @23 v111
+B M1,3,1,6 q21 o7e6 *9 @22 p3 o3g12 *11 q7 >g12 q23 g6 p2 q5 >d12 [ q21 d6 q5
+B d12 ]3 g12
+C C192 L vm2 @6 v108 p3 MF0 D0 q1 o3c%176 <g12 q3 >c2 q1 <f%80 f12 >d%176 <b12
+C q11 >g%104 @23 v111 p1 M1,3,1,6 q1 o5g24 >c24 e24 g24 >e24 f48& g48& f48&
+C g48& e12 f12 q2 <e4 d+4 e4 d+4 >g24 g24 q5 f+12 f12 q1 e6 <g12 q3 a2 q2 f4 e4
+C f4 g4 <f4 b4 q3 >c2 @22 o4b2 a2 b2 q0 >c%93 r1 r%195 @6 v108 p3 MF0 q2 o3c4
+C q1 *12 q1 o4g12 f12 d12 <b12 g12 d12 q2 c4 q1 *12 *1 p1 M1,3,1,6 q37 o4g4 g4
+C g4 g4
+E *13 L [ r1 ]12 v11 M48,3,1,2 D0 q1 o4g12 *14 *15 c6 c12 c6 c12 q3 d2 q1 <g12
+E *14 *16 c12 <b12 a12 g6 f+12 g6 f+12 q0 g%93 r%99
+F *13 r24 L [ r1 ]12 v9 M48,3,1,2 D4 q1 o4g12 *17 *15 D9 c6 c12 c6 c12 D0 q3 d2
+F D4 q1 <g12 *17 *16 D9 c12 D0 <b12 D6 a12 [ D4 g6 D3 f+12 ]2 D4 q0 g%93 r%99
+G C192 v58,31,31,31,28,31,19 p35 L r1 r1 r1 r2 @8 c24 @8 c24 @8 c12 @8 c24 @8
+G c24 @8 [ *18 c12 @32 ]17 c12 @32 c%80 @8 [ c2 @32 c12 @32 c%80 @8 ]2 c2 [ @8
+G c12 ]4 @32 c24 @32 c24 @32 c12 @32 c2 [ @32 *18 c12 ]29 @32 *18 c%112 r2
