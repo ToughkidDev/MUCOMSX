@@ -1,0 +1,3 @@
+; expect: is cut short
+#pcm CUT.MDA
+ADPB @1 v200 o1 c

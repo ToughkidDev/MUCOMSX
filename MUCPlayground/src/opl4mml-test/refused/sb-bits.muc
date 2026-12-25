@@ -1,0 +1,3 @@
+; expect: ?SB takes 8, 12 or 16
+#opl4wav 1, Tone, tone16.wav, 100 {?SB10}
+WAVA @1 c

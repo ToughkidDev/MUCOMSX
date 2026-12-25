@@ -42,6 +42,8 @@ songs/pair-*   are an ADPB or RHTM row. The row is also played as the K or G par
 every song     the play positions of its own rows (what the page marks while the song plays, from the
                first second or five): each is on a note or a rest of a row of its kind or of a macro,
                covers that token, and they come in time order. Their number is printed at the end.
+songs/same-*   have OP3A with the commands looked at (?VE, ?KE, ?QF, ?VS) and OP3B written to sound
+               the same without them: pitch within 3 cents, key and level the same on every tick.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
@@ -270,6 +272,8 @@ def compat(folder, name, mub, out):
 
 PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 440 Hz)
     'pitch': [60, 64, 69, 72, 76, 81, 81.5, 48],
+    # the same tone stored in 16, 12 and 8 bits (?SB)
+    'wavbits': [60, 64, 69, 60, 64, 69, 72, 48],
     # a Furnace instrument's 12-bit sample of o6c, mapped two octaves down, and from o5c a fifth more
     'fuipitch': [60, 64, 69, 65, 69, 74, 74.5, 48],
     # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
@@ -306,6 +310,28 @@ def twin(name, mub):
 
 OTHER_VOICE = '@9:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass"}\nOP3L @9 r1\n'
 PAN = {0: 3, 9: 2, 7: 1, 8: 0}        # the wave part's pan as the YM2608's two bits (left, right)
+
+
+def same(mub):
+    """OP3A against OP3B, which is written to sound the same without the commands looked at ->
+    (what to say, ok). Pitch within 3 cents while both keys are on, the key on the same ticks, the
+    level of the operator that is heard (43h, 44h) the same while a key is on."""
+    w, end = by_tick(mub)
+    reg, n, worst, keys, levels = {}, 0, 0.0, 0, 0
+    for t in range(end + 1):
+        for p, r, v in w.get(t, []):
+            if p == 0: reg[r] = v
+        row = []
+        for c in (0, 1):
+            f = reg.get(0xA0 + c, 0) | (reg.get(0xB0 + c, 0) & 3) << 8
+            row.append((f * 2.0 ** (reg.get(0xB0 + c, 0) >> 2 & 7), reg.get(0xB0 + c, 0) >> 5 & 1, reg.get(0x43 + c, 63) & 63))
+        (fa, ka, la), (fb, kb, lb) = row
+        n += 1
+        if ka != kb: keys += 1
+        if ka and kb and fa and fb: worst = max(worst, abs(1200 * math.log2(fa / fb)))
+        if (ka or kb) and la != lb: levels += 1
+    good = keys == 0 and levels == 0 and worst < 3 and n > 100
+    return ', OP3A as OP3B on %d ticks: pitch within %.1f cents, key differs on %d, level on %d' % (n, worst, keys, levels), good
 
 
 def pair(folder, name, mub):
@@ -429,6 +455,20 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith('pair-'):
             said, good = pair(tmp, name, mub)
             note += said; ok = ok and good
+        if name.startswith('same-'):
+            said, good = same(mub)
+            note += said; ok = ok and good
+        if name == 'pair-adpb-mda':
+            # The same song with the bank in MUCOM88's format: the same stream.
+            text = open(os.path.join(tmp, f)).read().replace('TEST.MDA', 'TEST.BIN')
+            open(os.path.join(tmp, name + '-bin.muc'), 'w').write(text)
+            out2, twin_mub = compile_song(tmp, name + '-bin')
+            def sound(path):       # the writes and the samples (the tags hold the bank's name)
+                d, h = msps.read(path)
+                return writes_text(path), d[h['samples']:h['samples'] + h['sample_size']]
+            alike = twin_mub is not None and sound(twin_mub) == sound(mub)
+            note += ', writes and samples are those of the MUCOM88 bank' if alike else ', writes or samples DIFFER from those of the MUCOM88 bank'
+            ok = ok and alike
         if sim:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])

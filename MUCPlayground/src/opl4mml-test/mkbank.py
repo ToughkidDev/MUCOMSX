@@ -15,6 +15,18 @@ def encode(samples):
         nibs.append(n)
     if len(nibs) & 1: nibs.append(0)
     return bytes(nibs[i] << 4 | nibs[i + 1] for i in range(0, len(nibs), 2))
+def mda(path, entries, kind=b'mda '):
+    """The same samples in mucomDotNET's own bank format: the kind, the number of samples less one, then
+    for each its name, a zero, a byte and six more (two unused here, the start and the end in units of
+    4 bytes); the ADPCM follows."""
+    table, body = bytearray(), bytearray()
+    entries = [e for e in entries if e is not None]
+    for name, samples in entries:
+        data = encode([round(v * 30000) for v in samples])
+        data += bytes(-len(data) % 4)
+        table += name.encode() + bytes(2) + struct.pack('<HHH', 0, len(body) // 4, len(body) // 4 + len(data) // 4)
+        body += data + bytes(8)
+    open(path, 'wb').write(kind + struct.pack('<H', len(entries) - 1) + table + body)
 def bank(path, entries):
     head, body = bytearray(0x400), bytearray()
     for i, e in enumerate(entries):
@@ -28,7 +40,7 @@ def bank(path, entries):
     open(path, 'wb').write(head + body)
 out = sys.argv[1]
 random.seed(7)
-bank(out + '/TEST.BIN', [
+ENTRIES = [
     # 1: a tone that dies away, 32 samples a cycle
     ('TONE', [math.exp(-i / 1800) * 0.8 * math.sin(2 * math.pi * i / 32) for i in range(4000)]),
     # 2: a noise burst
@@ -38,6 +50,11 @@ bank(out + '/TEST.BIN', [
     ('STEADY', [min(1, i / 64) * 0.7 * math.sin(2 * math.pi * i / 32) for i in range(16000)]),
     # 5 (@4): a quiet one (stored louder, its level taken back)
     ('QUIET', [0.05 * math.sin(2 * math.pi * i / 16) for i in range(800)]),
-])
+]
+bank(out + '/TEST.BIN', ENTRIES)
+random.seed(7)
+mda(out + '/TEST.MDA', ENTRIES)
+mda(out + '/OPNB.MDB', ENTRIES[:1], b'mdbb')
+open(out + '/CUT.MDA', 'wb').write(b'mda ' + struct.pack('<H', 3) + b'TONE' + bytes(4))
 # For the refusals: a file too short to be a bank.
 open(out + '/SHORT.BIN', 'wb').write(bytes(100))

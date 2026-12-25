@@ -23,7 +23,10 @@ function opl4Target(name, body, col) {
   // a ? command with its values (?VS4,96  ?ECA,16,21  ?HE-)
   // and y with an operator's name (yTL,1,20): its letters are not T and L
   const re = /\?([A-Z]{2})[A-X]?(?:[-+]?\d*(?:,[-+]?\d*)*)|y(?:DM|TL|KA|SL|SE)[-+$0-9A-Fa-f,]*/g;
-  const of = (m) => (m[0][0] === 'y' ? OPL4('y') : OPL4_CMD['?' + m[1]] ? OPL4(OPL4_CMD['?' + m[1]], m[1] === 'OW' ? 'OP3' : 'WAV') : null);
+  // (an OP3 row's ?VE ?KE ?VS ?QF ?QR have one entry of their own)
+  const fmOwn = kind === 'OP3' ? { VE: 1, KE: 1, VS: 1, QF: 1, QR: 1 } : {};
+  const of = (m) => (m[0][0] === 'y' ? OPL4('y') : fmOwn[m[1]] ? OPL4('?VE', 'OP3')
+    : OPL4_CMD['?' + m[1]] ? OPL4(OPL4_CMD['?' + m[1]], m[1] === 'OW' ? 'OP3' : 'WAV') : null);
   let before = null;
   for (let m; (m = re.exec(body.split(';')[0]));) {
     if (m.index < col && col <= m.index + m[0].length) return of(m);

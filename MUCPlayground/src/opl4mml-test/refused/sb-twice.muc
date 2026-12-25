@@ -1,0 +1,3 @@
+; expect: ?SB is written once
+#opl4wav 1, Tone, tone16.wav, 100 {?SB12 ?SB8}
+WAVA @1 c

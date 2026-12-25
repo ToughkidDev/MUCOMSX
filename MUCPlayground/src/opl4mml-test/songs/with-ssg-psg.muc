@@ -1,0 +1,9 @@
+#title with-ssg-psg
+#opl4wav 1, Tone, tone16.wav, 100
+; SSG rows and rows of the MSX's PSG in one song: the SSG rows stay on the YM2608 (port 4 of the
+; stream), the MSX rows are the PSG's (port 3). Neither takes the other's channels.
+WAVA t200 @1 v15 o4 L l4 c e g c
+D @0 v12 o4 L l4 c e g c
+E @0 v12 o3 L l4 g g g g
+MSXD @0 v12 o5 L l4 e g b e
+MSXE @0 v10 o6 L l8 e g b e e g b e

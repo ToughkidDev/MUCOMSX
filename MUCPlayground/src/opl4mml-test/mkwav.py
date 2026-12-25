@@ -33,3 +33,5 @@ def plain(path, channels, rate, n):
 plain(out + '/stereo.wav', 2, 22050, 100)
 plain(out + '/long.wav', 1, 22050, 65535)
 plain(out + '/slow.wav', 1, 8000, 100)
+# A looped tone of an odd length (for ?SB12's remark): 511 samples, the loop its last 63.
+wav(out + '/odd16.wav', 16744, 16, tone[:511], unity=60, loop=(448, 510))

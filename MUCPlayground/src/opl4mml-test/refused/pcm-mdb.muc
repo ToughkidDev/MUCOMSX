@@ -1,0 +1,3 @@
+; expect: is a bank for the YM2610
+#pcm OPNB.MDB
+ADPB @1 v200 o1 c

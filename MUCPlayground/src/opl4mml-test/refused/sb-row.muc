@@ -1,0 +1,3 @@
+; expect: ?SB is not a command of the WAV rows
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?SB12 c

@@ -1,0 +1,5 @@
+; expect: ?KT0 is taken by WAV rows and by rows of the MSX
+#opl4wav 1, Tone, tone16.wav, 100
+?KT0={50,50,50,50,50,50,50,50,50,50,50,50}
+WAVA t200 @1 v15 o4 l4 ?KT0 c
+MSXD @0 v12 o4 l4 ?KT0 c

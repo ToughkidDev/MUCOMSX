@@ -1,0 +1,8 @@
+#title with-kt
+#opl4wav 1, Tone, tone16.wav, 100
+; ?KT is a name of the MSX rows too. A table is of the rows that take it: ?KT0 is the PSG row's
+; (periods), ?KT1 the WAV row's (cents: every note 50 cents up).
+?KT0={500,450,400,350,300,250,200,150,100,90,80,70}
+?KT1={50,50,50,50,50,50,50,50,50,50,50,50}
+WAVA t200 @1 v15 o4 L l4 ?KT1 c e g c
+MSXD @0 v12 o4 L l4 ?KT0 c d e f

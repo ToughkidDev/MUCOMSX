@@ -1,0 +1,3 @@
+; expect: ?SB12: 'pluck8.wav' has 8 bits
+#opl4wav 1, P, pluck8.wav, 100 {?SB12}
+WAVA @1 c

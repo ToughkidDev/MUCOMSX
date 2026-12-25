@@ -1,0 +1,9 @@
+#title echo-pan
+; ?EC's pan: WAVB plays WAVA 4 clocks late, 8 steps down and 3 steps of ?PA to the right; WAVC plays
+; it turned over left to right; WAVD turned over and 2 to the left. A pan that is off (p0) stays off,
+; and the ends are not passed.
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 @1 v15 o4 l%8 ?PA-5 c ?PA0 d ?PA6 e p0 f p3 ?PA-7 ?PA7,16 g g r
+WAVB ?ECA,4,8,3
+WAVC ?ECA,4,8,0,1
+WAVD ?ECA,6,16,-2,1

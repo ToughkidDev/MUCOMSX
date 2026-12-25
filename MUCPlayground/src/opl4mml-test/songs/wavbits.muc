@@ -1,0 +1,8 @@
+#title wavbits
+; ?SB in the {commands}: the bits the wav is stored in. The same 16-bit tone as it is, in 12 bits and
+; in 8 bits: three waves (1,024 + 768 + 512 bytes of samples). check.py measures the eight notes.
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Tone12, tone16.wav, 100 {?SB12}
+#opl4wav 3, Tone8, tone16.wav, 100 {?PA2 ?SB8}
+#opl4wav 4, Again12, tone16.wav, 80 { ?SB12 }
+WAVA t200 v15 o4 l4 @1 c e a @2 c e a @3 >c @4 <<c

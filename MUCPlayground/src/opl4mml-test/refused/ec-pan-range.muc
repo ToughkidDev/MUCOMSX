@@ -1,0 +1,4 @@
+; expect: ?EC's pan
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c
+WAVB ?ECA,4,8,20

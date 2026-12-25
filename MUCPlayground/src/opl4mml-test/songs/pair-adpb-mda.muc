@@ -1,0 +1,6 @@
+#title pair-adpb-mda
+#driver mucomdotnet
+#pcm TEST.MDA
+; ADPB with a bank in mucomDotNET's own format ("mda "): the samples of TEST.BIN. check.py plays the
+; row as the K part too, and compiles the song with TEST.BIN: the two streams must be the same.
+ADPB t200 v200 o1 l8 @1 c4 e4 @2 c4 @3 c2 g4 @4 v245 c4 @1 v180 >c4< r4

@@ -1,0 +1,11 @@
+#title fm-tables
+; An OP3 row's tables and slide, clock by clock: ?KE2 comes up a semitone in 4 clocks; ?VE2 falls to
+; 128 in 4 clocks and, from the note's end, to 0 in 4 more with the key still on (it goes off on the
+; fifth); ?VS4,16 goes from v15 to v4 in 16 clocks, the note under it starting at what it has reached;
+; ( counts from v4; with vm2 a slide between v127 and v100.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@3:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,8,0,1,0,0,1,0,0,"Bass, 6 dB down" }
+?VE2={255, 128%4 / 0%4}
+?KE2={-100, 0%4}
+?VE3={L 255%2, 100%2}
+OP3A t200 @1 v12 o4 l%8 ?KE2 c r @1 ?VE2 c r q4 c c q0 r @1 v15 c ?VS4,16 c c c ( c r @1 ?VE3 c%16 r @1 vm2 v127 c ?VS100,8 c c r ?QF2 ?VE2 c c r

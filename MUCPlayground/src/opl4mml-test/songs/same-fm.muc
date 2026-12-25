@@ -1,0 +1,10 @@
+#title same-fm
+; ?VE, ?KE, ?QF and ?VS on an OP3 row. check.py compares OP3A with OP3B, which plays the same sound
+; written without them: a voice 8 steps down for ?VE1 (128 of 255 is 6 dB), the notes a semitone up
+; for ?KE1, q for ?QF, v4 for where ?VS4 ends. The commands end at @, as on a WAV row.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@3:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,8,0,1,0,0,1,0,0,"Bass, 6 dB down" }
+?VE1={128}
+?KE1={100}
+OP3A t200 @1 v12 o4 l%8 ?VE1 c d r @1 ?KE1 c d r @1 ?QF3 c d r ?QR c d r ?QF3 c%2 d%2 r%4 ?QR v15 ?VS4 c d r ?VE1 c & d r ?VE- ?KE1 c ?KE- c
+OP3B @3 v12 o4 l%8 c d r @1 c+ d+ r q5 c d r q0 c d r c%2 d%2 r%4 v4 c d r @3 c & d r @1 c+ c
