@@ -1,0 +1,12 @@
+#mucom88 1.7
+#title Over the Rainbow
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+A t170 C192 L vm2 @7 v107 p3 M2,1,1,6 D0 q1 o5a%60 >e8 c16 q3 d%40 q7 <b%30 q9
+A a%20 g6 q3 a4.
+B C192 L vm2 @7 v105 p3 M2,1,1,6 D0 q3 o5c2 q29 <b%122 q3 >c4.
+C C192 L vm2 @3 v106 p3 MF0 D0 q5 o3a16 [ a16 ]7 g16 q7 g%14 g%14 g%14 q9 g12
+C g12 q11 g16. g16. q3 e4.

@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Gauguin no Kutsu
+#author ToughkidCST
+#comment Digital Devil Story: Megami Tensei (PC-8801, Telenet Music Box)
+#voice MEGATEN.DAT
+#CarrierCorrection Yes
+
+#*1{*2 q1 o5a8}
+#*2{M2,2,1,6 D0}
+#*3{*2 q3 o6f4. *4 *5 *4 *6 *7 e8 *8 e8 *7 d+8 *8 <a8}
+#*4{e4. q1 d8. e16 d8 q2 <a4 q1 a8 a+8 >c8 d8}
+#*5{e8 f8 g8 q3 a%120 q1 <a8 q3 >f4.}
+#*6{c+8 <a8 >e8 q3 d%120 q1 d8}
+#*7{a8 >c8 <a+8 q2 g4 q1 c8 g8 a+8 a8 q2 f4 q1 <a8 >f8 a8 g8}
+#*8{g8 f8 d8 f8 e8 c+8 d8}
+#*9{vm2 @5 v107}
+#*10{*2 q3 o5d4. c4. q1 <a+8. *11 *12 *11 a8 e8 g8 q3 *13 e8 *14 *15}
+#*11{>c16 <a+8 q2 f4 q1 f8 g8 a8 a+8}
+#*12{>c8 d8 e8 q3 f%120 q1 <f8 q3 d4. c4. q1 a+8.}
+#*13{f%120 q1 f8 >f8 a8 g8 q2 e4 q1 <a8 >c8 e8 d8 q2 <a+4 q1 f8 d8 f8 e8 c+8}
+#*14{d8 <a+8 >d8 c+8 <a8 b8 >c+8 >f8 a8 g8 q2 e4 q1 <a8 e8 c+8 e8 q2 a4 q1 d8}
+#*15{>d8 f8 d+8 c8 d+8 d8 <a+8 >d8 c8 <a8 b8 f8}
+A t199 C192 vm2 @3 v110 p2 *1 L vm2 @3 v110 p2 *3
+B C192 r%26 *9 p3 *1 L *9 p3 *3
+C C192 r8 L vm2 @1 v107 p3 *2 q3 o3d4. c4. <a+4. f4. g4. >c4. <a+4. >c4. d4.
+C c4. <a+4. f4. g4. a4. >d4. d4. <a+4. >c4. <f4. a+4. d+4. e4. f4. a4. a+4.
+C >c4. c+4. d4. d+4. c4. <a+4. a4.
+D C192 P3 S0 r8 L r4. w10 m3158 D1466 q0 MF0 o1b%25 [ r%119 b%25 ]15 r%47
+G C192 v58,28,31,31,28,31,31 p35 r8 L [ @1 c8 @8 c8 @8 c8 @2 c8 @8 c8 @8 c16 @1
+G c16 ]16
+H C192 r32 vm2 @9 v105 p1 *1 L vm2 @9 v105 p1 *3
+I C192 vm2 @9 v110 p1 *2 q1 o4f8 L vm2 @9 v110 p1 *10
+J C192 r%26 *9 p2 *2 q1 o4f8 L *9 p2 *10

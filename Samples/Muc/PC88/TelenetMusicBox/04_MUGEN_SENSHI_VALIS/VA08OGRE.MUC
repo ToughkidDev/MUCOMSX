@@ -1,0 +1,27 @@
+#mucom88 1.7
+#title Ogre battle
+#author ToughkidCST
+#comment Mugen Senshi Valis (PC-8801, Telenet Music Box)
+#voice VALIS.DAT
+#CarrierCorrection Yes
+
+#*1{q29 c8. [ q5 c16 q17 c8 ]4}
+#*2{q5 f16 q29 f8. [ q5 f16 q17 f8 ]4}
+#*3{[ q5 c16 *1 ]2 q5}
+#*4{[ *5 ]3 q1 <g8.}
+#*5{c16 c16 c16 q2 c4 q5 c16}
+#*6{a+8 b8 q5 >c16}
+#*7{c16 c16 c16 q14 c%60}
+#*8{f+16 f16 d+16 c16 <a+16 b16}
+#*9{q13 g8. f+8. f8. d+8.}
+#*10{<b8. a+8. g+8. q5 a+16 q29 b8.}
+A t226 C192 L vm2 @3 v108 p2 MF0 D0 q5 o3c16 *1 q5 c16 *1 [ *2 ]2 *3 g16 q29
+A g8. [ q5 g16 q17 g8 ]4 *2 *3 c16 [ *4 q3 *6 ]3 [ *5 ]2 *7 q5 g16 *8
+B C192 L r8 vm2 @3 v108 p1 MF0 D0 q13 o3g8. f+8. f8. d+8. q25 f4 *9 q25 f4 q13
+B >c8. <b8. a+8. g+8. q25 a+4 q13 >c8. *10 [ *9 q25 f4 ]2 q13 >d8. c+8. c8.
+B <a+8. q25 >c4 q13 c8. *10 *9 q25 f4 *9 q1 f8 q5 >c16 *4 [ *6 *4 q3 ]2 *6 [ *5
+B ]2 *7 q1 g16 q5 *8
+D C192 P3 S0 L r4 w10 m3158 D1466 q0 MF0 o1b%47 [ r%49 b8 b16 b%47 r%13 b%47
+D ]17 r%49 b8 b16 b16
+G C192 v58,28,31,31,31,31,31 L [ [ @1 c16 ]4 @2 c4 [ @1 c16 ]4 @2 c8 @2 c16 @2
+G c16 ]18

@@ -1,0 +1,28 @@
+#mucom88 1.7
+#title STOP DANCING MACABLE
+#author ToughkidCST
+#comment Androgynus (PC-8801, Telenet Music Box)
+#voice ANDROGY.DAT
+#CarrierCorrection Yes
+
+#*1{vm2 @6 v111 p3 M2,2,1,6 D0 q0}
+#*2{a32 q1 a+16 a+16}
+#*3{>d32 d+32 q1 f16 f16 f16 q0 d+32 d32 q1 c16 q0 c32 d32 q1 d+16 d+16 d+16}
+#*4{q0 d32 c32 q1 <a+16 q0 a+32}
+#*5{>c32 q1 d16 d16 d16 q0 c32 <a+32}
+#*6{[ q6 d+16 q18 d+8 ]2}
+#*7{o3g32 *2 q0 g32 *2 *8 *5 *9 *2 a+16 q0 a32 g32 q1}
+#*8{q0 >a+32 [ >c32 q1 d16 d16 q0 <a+32 ]2}
+#*9{q1 a16 q0 a32 a+32 q1 >c16 c16 c16 q0 <a+32 a32 q1 g16 q0 g32}
+#*10{q6 >c16 q18 c8 q6 c16 q18 c8}
+#*11{@8 c32 @8 c32 @8 c16 @8}
+#*12{@8 c16 @2 c32 @2 c32 @2}
+A t199 C192 L *1 o5g32 [ *2 q0 g32 ]3 *2 q0 *3 *4 *5 q13 a%84 [ q0 g32 *2 ]4 q0
+A *3 *4 *5 q1 a16 g8 q5 a+16 q1 a8 >c16 <g8 q5 a+16 q3 a%108 q6 >d16 q18 d8 q6
+A d16 q18 d8 *6 [ q6 d16 q18 d8 ]2 *6
+B C192 L *1 *7 f+8 d16 f+8 >d8 q0 *7 f+16 a+8 d16 f+8 a16 d+8 q5 g16 q3 f+%108
+B [ q6 a+16 q18 a+8 ]2 *10 q6 <a+16 q18 a+8 q6 a+16 q18 a+8 *10
+D C192 P3 S0 L r1 r%216 w10 m3158 D1466 q0 MF0 o1b32 b32 b%25 r1 r1 r%155 b32
+D b32 b%25 r1 r%83
+G C192 v58,31,31,31,28,31,31 p35 L [ @8 c16 @8 c8 ]4 [ *11 c16 ]7 *12 [ c16 *11
+G ]15 c16 *12 c16 [ @8 c16 @8 c8 ]8

@@ -1,0 +1,23 @@
+#mucom88 1.7
+#title FIND AGS PHILOSOPHY
+#author ToughkidCST
+#comment Androgynus (PC-8801, Telenet Music Box)
+#voice ANDROGY.DAT
+#CarrierCorrection Yes
+
+#*1{q2 g+4 >c4 <b4 q0 >e%191 r%145}
+#*2{p3 M2,2,1,6 D0 q3 o6a32 [ b32 >c32 d32 c32 <b32 a32 ]31 b32 >c32 d32 c32}
+#*3{*4 [ c16 @1 ]5 c16}
+#*4{@1 c16 @1 c16 @2}
+#*5{@16 c16 p52 @16 c16}
+#*6{w1 m2800 D1690 M1,1,-27,255 b16 D1512 M1,1,-36,255 b16}
+A t199 C192 L vm2 @2 v110 p3 M2,2,1,6 D0 q3 o3a2 *1 q3 <a2 *1 v111 q1 o2a2. q0
+A g+2. f2. e1& e1& e1& e%143 r192
+B C192 L vm2 @7 v110 *2 <b32 @1 q6 <a16 [ b16 a16 ]47 b16
+C C192 r96 L vm2 @7 v108 *2 q5 <b24 @1 v105 q6 <a16 [ b16 a16 ]46 b16 q16 a%22
+D C192 P3 S0 L [ r1 ]6 r2 w10 m3158 D1466 q0 MF0 o1b%25 [ r%167 b%25 ]2 r%95
+D b%25 r%47 b%25 r%11 b%25 r%11 b%25 r%95 b%25 r%95 b%25 r%47 [ *6 w0 m2700
+D D1392 M1,1,-82,255 b16 ]2 *6
+G C192 v58,28,31,31,28,31,31 p35 p36 L p36 [ [ @8 c32 ]40 @2 c32 @2 [ c32 @8 ]6
+G c32 ]4 [ [ @1 c16 ]8 @2 [ c16 @1 ]7 c16 ]3 *3 @2 c16 *4 [ c16 *4 [ c16 @1 ]7
+G ]2 c16 *3 [ *5 p20 @16 c16 p36 ]2 *5

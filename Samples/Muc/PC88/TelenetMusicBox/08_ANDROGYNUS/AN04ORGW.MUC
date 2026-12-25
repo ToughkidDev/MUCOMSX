@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title ORG WAITING
+#author ToughkidCST
+#comment Androgynus (PC-8801, Telenet Music Box)
+#voice ANDROGY.DAT
+#CarrierCorrection Yes
+
+#*1{a24 q3 g%112 q1 d24 g24}
+#*2{q1 e8 e12 q15 f+8 q1 f+8 f+12 q15 g8 q1 g8 g12 q3 a3}
+#*3{*4 [ *5 *6 q17 <g8 ]2 *5 *6 q15 <e8 *2 q15 e8 *2}
+#*4{vm2 @5 v110 p3 MF0 D0 q17 o3g8}
+#*5{q1 g24 b24 q9 >d12 f12 a12 g12 q1 a24 g24 d24 q17 <g8 q1 g24 b24 q9 >d12}
+#*6{f12 a12 q33 g%40}
+A t199 C192 L r%232 vm2 @2 v110 p3 M2,2,1,6 D0 q1 o6b24 *1 q105 f%112 q1 b24 *1
+A q0 f%7 r%129 q15 <e8 *2 q15 e8 *2
+B C192 L *3
+C C192 r48 L *3
+D C192 P3 S0 L r6 w10 m3158 D1466 q0 MF0 o1b%25 [ r%39 b24 b%25 r%31 b%25 ]5
+D r%39 b24 b8 [ [ b8 b8 b12 ]3 b%25 r%7 [ b24 ]4 ]2
+G C192 v58,28,31,31,31,31,31 L [ [ @1 c24 ]4 @2 c6 [ @1 c24 ]4 @2 c24 @2 c8 ]6
+G [ [ @2 c8 @2 c8 @2 c12 ]3 @2 c6 [ @2 c24 ]4 ]2

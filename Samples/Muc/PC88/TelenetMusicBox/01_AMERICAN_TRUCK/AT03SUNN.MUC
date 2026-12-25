@@ -1,0 +1,38 @@
+#mucom88 1.7
+#title Sunny
+#author ToughkidCST
+#comment American Truck (PC-8801, Telenet Music Box)
+#voice ATRUCK.DAT
+#CarrierCorrection Yes
+
+#*1{D0 q0 o5e%127 r%29 q2 <g16 >c16 d16}
+#*2{q5 f8 g8 q2 e16 c16 q0 c%127 r%41 q14 *3 q2 c16 d16}
+#*3{c2 q8 d4. q2 c16 d16 q11 f4 e4 q5 c+8 q8 <a4. q5 >f8 q2 e16 q0 d%82 r%50}
+#*4{q0 e%127 *5 c8 d8}
+#*5{r%17 q5}
+#*6{q2 e16 d16 q8 e4. q11 e4}
+#*7{g8 f8 e8 f8 q8 e4. q5 d8 q8 c4. q2 c16 f16 q14 a2 q5 a8 g8 f8 e8 q14 d2}
+#*8{r%17 q11}
+#*9{q0 g%127 *5 e8 f8}
+#*10{q2 g16 f16 q8 g4. q11 g4 q5 a8 a+8 q2}
+#*11{a16 f16 q0 f%127 r%41 q14 f2 q8 f4. q2 f16 f16 q11 a4 g4 e4 c+4 q5 a8 q2}
+#*12{g16 q0 f%82 r%50 q2 e16 f16}
+#*13{c8 d8 q8 c4. q5 <b8 q8 c4. q2 a16 >c16}
+#*14{d8 c8 <g8 a8 >c8 <b8 >c8}
+#*15{>c8 e8 g8 q14 *16 e8 q11 a4 g4 q5 <f8 g+8 >c8 e8}
+#*16{>c2 q5 o3g8 b8 >e8 g8 q14 b2 q5 <a+8 >c+8 e8 g8 q11 a+4 g4 q5 <f8 a8 >c8}
+#*17{g+2 q5 <g8 >c8 e8 g8 <a8 >c+8 e8 g8 <f8 a8 >c8 f8 a8 f8 c8 <a8}
+#*18{g8 >e8 c8 o2b8 >g8 >e8 <b8 <a8}
+#*19{>e8 >e8 <a8 <g8 >e8 >c8 <g8 c8 f8 >c8 <a8 c8 e8 >c8 <g8 d8 g8 >d8 <b8 g8}
+A t211 C192 vm2 @7 v109 p3 MF0 *1 L *1 e16 d16 q38 e%120 *2 q8 f4. q5 e8 q14 d2
+A v110 [ *4 ]2 *6 *2 q20 f%84 q2 e16 q0 d%127 r%17 q14 >g2 q5 *7 g2 g2 q5 *7
+A q38 g%120 q0 <e%127 *5 c8 d8 *4 *6 *2 q14 g+2 a+2 q20 >c1 <c1
+B C192 vm2 @3 v110 p3 MF0 D0 q20 o4c1 L D0 q0 o3b%127 *8 b4 q20 a+1 q0 a%127 *5
+B a8 q2 f16 g16 q0 g+%127 *8 a+4 q14 g2 q11 a4 g4 q0 f%127 *8 f4 q20 >f1 @7
+B v110 MF0 q0 >g%127 *5 e8 f8 *9 *10 *11 *12 q20 g+%84 q2 g16 q0 f%127 r%17 q14
+B >e2 q5 e8 d8 *13 q14 f2 q5 f8 e8 *14 d8 f8 e8 [ e8 d8 ]3 *13 q5 [ f8 e8 ]3
+B *14 <b8 a8 q29 g4 [ *9 ]2 *10 *11 *12 q14 c2 d2 q20 e1 e1
+C C192 vm2 @8 v109 p3 MF0 D0 q0 o5g%127 *8 g4 L D0 q0 o6c%127 *8 <g4 e4 g4 a+4
+C >c+4 q14 e2 f2 g2 q11 c4 d4 a4 g4 e4 c+4 q0 a%127 *8 d4 q14 g+2 f2 @7 v110
+C MF0 q5 o3g8 *15 q77 *17 f8 g+8 >c8 f8 g+8 f8 c8 q8 <g+4. q5 c8 *18 *19 b8 >c8
+C d8 <c8 *18 *19 b8 >c8 q29 d4 q5 <g8 *15 q14 *17 q14 o5d+2 f2 q20 g1 g1
