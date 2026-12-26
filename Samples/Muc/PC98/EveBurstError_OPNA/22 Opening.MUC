@@ -1,0 +1,66 @@
+#mucom88 1.7
+#title Opening
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_22
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#pcm EV86_22.BIN
+#*1{>c c}
+#*2{[ r2 ]5 r%30}
+#*3{v94 M25,1,5,7}
+#*4{<a v94 >d v109 <g v94 a v109 *1 v94 <a v109 f g v94}
+#*5{f v105 >d v90 <g v105 a v90 >d v105 <g v90 a v105 *1 v90 <a v105 f v90}
+#*6{v102 >d v87 c v102 <a v87 >d v102 <g v87 a v102 *1 v87 <a v102 f g v87}
+#*7{v98 >d v83 <g v98 a v83 >d v98 <g v83 a v98 *1 v83 <a v98 f v83 >c v98}
+#*8{<a v79 >d v94 <g v79 a v94 *1 v79 <a v94 f g v79 f}
+#*9{v90 >d v75 <g v90 a v75 >d v90 <g v75 a v90 *1 v75 <a v90 f v75 >c v90}
+#*10{<a v72 >d v87 <g v72 a v87 *1 v72 <a v87 f g v72 f}
+#*11{*2 [ r2 ]3 r%66 @84 v117 D0 M25,1,6,7 q2}
+#*12{@2 v41 b v12 b v87 b v12 b32 b32}
+
+A C192 l16 vm2 t219 *2 [ r2 ]4 r%66 @72 y$5C,11 v117 D0 q2 o2c2& q2 c2 r4 @82
+A d2& d2& d2& d4& d2& d2& d2& d2& d4& d2& d2& d2& q2 d2
+B C192 l16 vm2 *2 r%42 @2 v111 D0 q0 o7c8 @4 v104 c v92 c v111 c v92 c32 c32 c
+B c v111 c v92 c v104 c v92 c @2 v111 c8 @4 v107 c v96 c v115 c v96 c32 c32
+B v115 c24 v96 c24 c24 v115 c v96 c @2 v115 c @4 v96 c @2 v115 c8 @4 v111 c
+B v100 c v119 c v100 c32 c32 c @2 v119 c @4 v100 c c v111 c @27 v119
+B M1,2,-139,255 o1a o4g+ g+ o1a o4g+ g+ o1a o4g+ g+ g+ g+32 g+32 g+ g+ g+ g+ r4
+B @82 v117 D5 MF0 o2d2& d2& d2& d4& d2& d2& d2& d2& d4& d2& q2 d2& d2& q2 d2
+C0 C192 l16 vm2 EXON EX12 @64 v91 q4 D0 o6d r <a v76 >d v91 <g v76 a v91 *1 v76
+C0 <a v91 f g v76 f v95 >d v80 <g v95 a v80 >d v95 <g v80 a v95 *1 v80 <a v95 f
+C0 v80 >c v95 <a v99 >d v84 c v99 <a v84 >d v99 <g v84 a v99 *1 v84 <a v99 f g
+C0 v84 f v103 >d v88 <g v103 a v88 >d v103 <g v88 a v103 *1 v88 <a v103 f v88
+C0 >c v103 <a v106 >d v91 c v106 <a v91 >d v106 <g v91 a v106 *1 v91 <a v106 f
+C0 g v91 f v110 >d v95 <g v110 a v95 >d v110 <g v95 a v110 *1 v95 <a v110 f v95
+C0 >c v110 <a v114 >d v99 c v114 <a v99 >d v114 <g v99 a v114 *1 v99 <a v114 f
+C0 g v99 f v118 >d v103 <g v118 a v103 >d v118 <g v103 a v118 *1 v103 <a v118 f
+C0 v103 >c v118 <a r4 v109 >d r *4 *5 >c v105 <a *6 f *7 <a v94 >d r *8 *9 <a
+C0 v87 >d v72 c v87 *10 v83 >d v68 <g v83 a v68 >d v83 <g v68 a v83 *1 v68 <a
+C0 v83 f v68 >c v83 <a
+C1 C192 l16 vm2 r8 EX34 @64 v87 q4 D5 o6d r *10 *9 <a v94 >d v79 c v94 *8 *7 <a
+C1 *6 *5 >c v105 <a v109 >d v94 c v109 *4 f v113 >d v98 <g v113 a v98 >d v113
+C1 <g v98 a v113 *1 v98 <a v113 f r4 r8 v104 >d r <a v89 >d v104 <g v89 a v104
+C1 *1 v89 <a v104 f g v89 f v100 >d v85 <g v100 a v85 >d v100 <g v85 a v100 *1
+C1 v85 <a v100 f v85 >c v100 <a v96 >d v81 c v96 <a v81 >d v96 <g v81 a v96 *1
+C1 v81 <a v96 f g v81 f v92 >d v77 <g v92 a v77 >d v92 <g v77 a v92 *1 v77 <a
+C1 v92 f v77 >c v92 <a v89 >d r <a v74 >d v89 <g v74 a v89 *1 v74 <a v89 f g
+C1 v74 f v85 >d v70 <g v85 a v70 >d v85 <g v70 a v85 *1 v70 <a v85 f v70 >c v85
+C1 <a v81 >d v66 c v81 <a v66 >d v81 <g v66 a v81 *1 v66 <a v81 f g v66 f v77
+C1 >d v62 <g v77 a v62 >d v77 <g v62 a v77 *1 v62 <a v77 f
+H C192 l16 vm2 *2 r%66 @83 v96 D0 q4 o5a v81 g v96 e v81 a v96 d v81 e v96 g g
+H v81 e v96 c d v81 c v107 a v92 d v107 e v92 a v107 d v92 e v107 g g v92 e
+H v107 c v92 g v107 e v115 a v100 g v115 e v100 a v115 d v100 e v115 g g v100 e
+H v115 c d v100 c v119 a v104 d v119 e v104 a v119 d v104 e v119 g g v104 e
+H v119 c v104 g v119 e r4 *3 e2& e2& e2& e4& e2& e2& e2& e2& e4& e2& e2& e2& q4
+H e2
+I C192 l16 vm2 *11 o5c2& c2& q2 c2 r4 @83 *3 c2& c2& c2& c4& c2& c2& c2& c2&
+I c4& c2& q4 c2& c2& q4 c2
+J C192 l16 vm2 *11 o4e2& e2& q2 e2 r4 @83 *3 d2& d2& d2& d4& d2& d2& d2& d2&
+J d4& d2& q4 d2& d2& q4 d2
+K C192 l16 [ r2 ]5 r4. @3 v35 o1b8 *12 b b v87 b v12 b v41 b v12 b @13 v81 b8
+K *12 v87 b24 v12 b24 b24 v87 b v12 b @12 v109 b @9 v12 b @3 v35 b8 @10 v115 b
+K @8 v15 b @11 v41 b @2 v12 b32 b32 b @3 v35 b @2 v12 b b v41 b @1 v164 b @14
+K v140 b @15 v150 b @6 v172 b @16 v147 b @17 v135 b @7 v161 b @18 v126 b @19
+K v124 b @4 v122 b b32 b32 @20 v132 b @21 v153 b @22 b @23 v137 b%14 r%46 @5
+K v47 b2& b2& b2& b2& b2& b2& b2& b2& b2& b2& b2& q0 b2

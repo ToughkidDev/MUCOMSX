@@ -1,0 +1,45 @@
+#mucom88 1.7
+#title Premonition of Death
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_24
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{r1 r1}
+#*2{D6 *10 x& D0 *8 x& D9 x& D6 x& D3 x& D0 x& D1 x& D4}
+#*3{*1 r%63}
+#*4{x& D14 x& D16 x& D6 x& D-3 x& D-13 x& D-18 x& D-8}
+#*5{D0 >d%13& D5 *4 x& D2 x& D11 *12}
+#*6{D0 b%13& D5 *4 x& D2 x& D11 x48 *19 D5 *4 x48}
+#*7{v104 a12 v89 a12 v119 >d12 v104 d12 v89 d12 v74 d12 v62 [ d12 ]5}
+#*8{x& D3 x& D5 x& D8 x& D11 x& D8 x& D4 x48& D-1 x& D2 x& D5 x& D7 x& D10}
+#*9{*11 x& D0 *8 x& D9 x48}
+#*10{x& D9 x& D10 x& D7 x& D4 x& D1}
+#*11{*2 x& [ *2 x& ]6 D6 *10}
+#*12{x48 D0 c%13& [ *17 x& ]2 D5 >c& D14 *13}
+#*13{x& D16 x& D6 x& D66 <b& D56 x& D51 x& D61}
+#*14{x48 v91 *5 x48 v84 *5 x48 v80 *5 x48 v76 *5 x48 *3 r%33}
+#*15{v99 *6 v91 *6 v84 *6 v80 *6 v76 *6}
+#*16{*1 @91 v104 D0 M25,1,10,4}
+#*17{D5 x& D14 *13 *18 x& D13 x& D3 x& D63 <b& D53 x& D55 x& D64}
+#*18{x& D2 >c& D11 x& D19 x& D10 x& D64 <b48& D50 x& D58 x& D67 x& D8 >c& D18}
+#*19{D0 a%13& [ D5 *4 x& D2 *20 x& D3 x& D-6 x& D-16 x& D-14 x& D-5 x& ]2}
+#*20{x& D11 x& D19 x& D10 x& D-5 x48& D-19 x& D-11 x& D-2 x& D8 x& D18 x& D13}
+
+A C96 l1 vm2 t195 L @89 y$78,6 y$7C,6 y$58,2 y$5C,2 v104 D0 o4d& d& d& d& d& d&
+A q2 d& q2 d d& d& d& <a& a+& a+& >c& q2 c <b& b& b& b& b& b& b& q2 b b& b& b&
+A f+& g& g& a& q2 a
+B C96 l96 vm2 L [ *3 ]3 *1 r32 @21 v119 D0 M1,1,-114,255 q0 o1a12 [ *7 v119
+B <a12 ]3 *7 [ *3 ]4 r1 r4. [ v119 <a12 *7 ]4 *1
+C0 C96 l96 vm2 EXON L EX12 @90 v102 D5 o5a1& x1& x1& x1& x%13& [ *2 x& ]7 *11
+C0 x& D0 *8 x& q1 D9 x48 D5 g1& x1& x1& x1& x%13& [ *2 x& ]7 *9 D5 f+1& x1& x1&
+C0 x1& x%13& [ *2 x& ]7 *9 D5 e1& x1& x1& x1& x%13& [ *2 x& ]7 *9
+C1 C96 l96 vm2 L *3 r%33 EX34 @23 v99 D0 o7d%13& D5 *4 x& D2 x& q1 D11 *12 *14
+C1 v99 *5 *14 *15 *3 r%33 *15
+H C96 l96 vm2 L *16 o5e1& e1& e1& e1& q2 e1& q2 e1 *1 e1& e1& e1& e1& e1& q2 e1
+H [ *1 c+1& c+1& c+1& c+1& c+1& q2 c+1 ]2
+I C96 l96 vm2 L *1 @91 v104 D5 M25,1,10,4 o5e1& e1& e1& e1& q1 e1& q1 e1 *1 e1&
+I e1& e1& e1& e1& q1 e1 [ *1 c+1& c+1& c+1& c+1& c+1& q1 c+1 ]2
+J C96 l96 vm2 L *16 o5c1& c1& c1& c1& q1 c1& q1 c1 *1 c1& c1& M25,1,10,4 <a+1&
+J a+1& a+1& q1 a+1 *1 a1& a1& a1& a1& a1& q1 a1 *1 a1& a1& M25,1,10,4 g1& g1&
+J g1& q1 g1

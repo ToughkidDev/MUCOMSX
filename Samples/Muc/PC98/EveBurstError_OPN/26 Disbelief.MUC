@@ -1,0 +1,43 @@
+#mucom88 1.7
+#title Disbelief
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_26
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{v10 a+%70& v9 *3}
+#*2{c+%66& v8 c+6& v7 c+%66& v6 c+6& v4 c+%34& v3 c+3& v2 c+%20}
+#*3{a+%66& v8 a+6& v7 a+%66& v6 a+6& v4 a+%34& v3 a+3& v2 a+%20}
+#*4{v8 a+%102& v7 a+%66& v6 a+%66& v4 a+6& v3 a+%66& v2 a+%52}
+#*5{*6 v8 f4 f%102& v7 *12 f%66& v2 f%60 r8 v8}
+#*6{f%66& v6 f%66& v4 f6& v3 f%66& v2 f%28 r8}
+#*7{g+%102& v7 g+%66& v6 g+%66& v4 g+6& v3 g+%66& v2 g+%28 r8}
+#*8{*9 v9 e4 M25,1,7,6 *10 g%38 *13 e3& v3 e%70 r4 v9}
+#*9{e%34& v7 e%66& v6 e6& v4 e%66& v3 e8. r4}
+#*10{g%102& v8 g%34& v7 g%66& v6}
+#*11{*10 g6& v4 g%66& v3 g8. r4}
+#*12{f%66& v6 f4 v8 f r8 f%102& v7 *6 v6 f%46& v7 f8& v6 f%66& v4 f%98& v3}
+#*13{v9 M25,1,9,6 e4 r4 e%102& v8 *9 v7 e%42& v8 e%28& v7 e%66& v6 e%66& v4}
+
+A C192 l2 vm2 t213 L @62 y$78,5 y$7C,5 y$58,2 y$5C,2 v99 D0 o3a+& a+& a+& a+&
+A a+& a+& a+& a+& a+& a+& a+& a+& q4 a+& a+& a+& q4 a+ a+& a+& a+& a+& a+& a+&
+A a+& a+& a+& a+& a+& a+& a+& a+& a+& q4 a+ >c+& c+& c+& c+& c+& c+& c+& c+&
+A c+& c+& c+& c+& c+& c+& c+& q4 c+
+B C192 l2 vm2 L @62 y$79,5 y$7D,5 y$59,2 y$5D,2 v96 D0 o4f& f& f& f& f& f& f&
+B f& f& f& f& f& q4 f& f& f& q4 f f& f& f& f& f& f& f& f& f& f& f& f& f& f& f&
+B q4 f e& e& e& e& e& e& e& e& e& e& e& e& e& e& e& q4 e
+C C192 l2 vm2 L @63 v99 D10 o3a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+&
+C q2 a+& a+& a+& q2 a+ a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+& a+&
+C a+& q2 a+ >c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& c+& q2 c+
+D C192 l2 L E227,2,1,216,0,215 v10 P1 D-2 M25,1,6,6 q2 o3a+%70& v9 *3 *1 *1 *4
+D [ *1 ]3 *4 v10 M25,1,9,6 >c+%70& v9 *2 v10 c+%70& v9 *2 v10 c+%70& v9 *2 v8
+D c+%102& v7 c+%66& v6 c+%66& v4 c+6& v3 c+%66& v2 c+%52
+E C192 l2 L r8 E227,2,1,216,0,215 v8 P1 D-3 M25,1,9,6 q2 o4f%102& v7 *5 f%102&
+E v7 *5 D-4 M25,1,7,6 *7 v8 g+4 g+%102& v7 g+%66& v6 g+4 v8 g+ r8 *7 v6 g+%46&
+E v7 g+8& v6 g+%66& v4 g+%98& v3 g+%66& v2 g+%60
+F C192 l2 L r4 E227,2,1,216,0,215 v9 P1 D-3 M25,1,9,6 q2 o4e%102& v8 *8 e%102&
+F v8 *8 M25,1,7,6 *11 v9 g4 a+%102& v8 a+%34& v7 a+%66& v6 a+%38 v9 g4 r4 *11
+F v7 g%42& v8 g%28& v7 g%66& v6 g%66& v4 g3& v3 g%70
+H C192 l2 vm2 L @64 v96 D10 o4f& f& f& f& f& f& f& f& f& f& f& f& q2 f& f& f&
+H q2 f f& f& f& f& f& f& f& f& f& f& f& f& f& f& f& q2 f e& e& e& e& e& e& e&
+H e& e& e& e& e& e& e& e& q2 e

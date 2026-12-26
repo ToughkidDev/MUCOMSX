@@ -1,0 +1,47 @@
+#mucom88 1.7
+#title Bridge XI (Fanfare)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_62
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{D6 x& D19 x& D16}
+#*2{x& D-19 x& D-6}
+#*3{x& D22 x& D10}
+#*4{x& D3 *5 *6 *3 *7}
+#*5{x& D-10 x& D-22 x& D-13}
+#*6{x& D0 x& D13}
+#*7{x& D-3 x& D-16}
+#*8{x& D3 x& D59 <b& D47 x& D56}
+#*9{*12 *18 *1 *19 *20 *1 *4 x& q1 D-19 x48}
+#*10{x& D19 x& v108 D16 x& D3}
+#*11{q1 o3c1& c2& q1 c1 q3 c v113 c v117 c q1 <a1& q1 a1}
+#*12{x48& v113 *13 D-16 *2 x& D6 x& v105 D19 x& D16 x& D3 *5 *15 *16}
+#*13{x48& v112 x48& v111 x48& v110 x48& v109 D6 *14 D13 *3 x& D-3 x& v104}
+#*14{*10 x& v107 D-10 x& D-22 x& v106 D-13 x& D0 x& v105}
+#*15{*6 x& v106 D22 x& D10 *7 x& v107 D-19 x& D-6 x& D6}
+#*16{*10 x& D-10 x& D-22 x& v109 D-13 *17 x& D19 x& D16}
+#*17{*6 x& D22 x& v110 D10 *7 x& D-19 x& v111 D-6 x& D6}
+#*18{x& v112 D3 *5 x& v113 D0 x& D13 *3 x& v114 D-3 x& D-16 *2 x& v115}
+#*19{x& D3 x& v116 D-10 x& D-22 x& D-13 x& D0 x& v117 D13 *3 x& D-3 x& v118}
+#*20{D-16 *2 x& D6 x& v119 D19 x& D16 *4 *2 x& [ *1 *4 *2 x& ]5}
+
+A C96 l24 vm2 t188 r1 r2 @179 v109 D0 q3 o3a+12 a+12 a+12 q1 a+2. q3 >a+12 v113
+A a+12 v117 a+12 v113 b48& v112 b48& v111 b48& v110 b48& v109 b48& v108 b48&
+A v107 b48& v106 b48& v105 b48& b48& v104 b48& v103 b48& v102 b& v103 b& v104
+A b& v105 b& b& v106 b& v107 b& v108 b& v109 b& v110 b& v111 b& v112 b& v113 b&
+A v114 b& v115 b& v116 b& v117 b& v118 b& v119 q1 b1
+B C96 l24 vm2 r1 r2. @179 v109 D0 q1 o4d12 d12 d12 f2 q3 f12 v113 f12 v117 f12
+B v113 g48& v112 g48& v111 g48& v110 g48& v109 g48& v108 g48& v107 g48& v106
+B g48& v105 g48& g48& v104 g48& v103 g48& v102 g& v103 g& v104 g& v105 g& g&
+B v106 g& v107 g& v108 g& v109 g& v110 g& v111 g& v112 g& v113 g& v114 g& v115
+B g& v116 g& v117 g& v118 g& v119 q1 g1
+C0 C96 l96 vm2 EXON EX12 @180 v111 D0 o5c8& [ *1 *8 x& D0 >c& D13 *3 x& D66 <b&
+C0 D53 x& D50 x& D63 x& ]5 D6 >c& D19 x& D16 *8 x& q1 D0 >c48 q3 f12 f12 f12
+C0 f8& [ *1 *4 *2 x& ]7 D6 x& q1 D19 x48 q3 D0 f12 v115 f12 v119 f12 v115 g48&
+C0 v114 *9
+C1 C96 l96 vm2 r2 EX34 @180 v111 q3 D0 o5d12 d12 d12 d8& [ *1 *4 *2 x& ]10 *1
+C1 x& D3 x& q1 D-10 x48 q3 D0 d12 v115 d12 v119 d12 v115 d48& v114 *9
+H C96 l12 vm2 @78 v109 D0 *11
+I C96 l12 vm2 @78 v109 D5 *11
+J C96 l12 vm2 @181 v111 D0 M25,1,12,4 q0 o4c1& c2& q0 c1 q3 c c c q1 <a1& q1 a1

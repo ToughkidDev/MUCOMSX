@@ -1,0 +1,71 @@
+#mucom88 1.7
+#title Hacking
+#composer Ryu Takami
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_44
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#pcm EV86_44.BIN
+#*1{@1 v164 b}
+#*2{a q1 a q5 a}
+#*3{v60 b v12 b}
+#*4{f8 r f r8}
+#*5{MF0 o7c @126 v117}
+#*6{v92 *27 v104 d v92 e}
+#*7{v104 <a v92}
+#*8{f+4. d4. e4 f4. e%60& q1 e1}
+#*9{*31 v89 d v77 e}
+#*10{v89 <a v77}
+#*11{@4 v35 b8 @3}
+#*12{*34 *38 *18 *13}
+#*13{@3 v41 b *1 b @3 v12 b *1 *18 *11}
+#*14{*15 o2a *15 o4g8 @128 MF0 o7c8 @127 c}
+#*15{@127 v102 *5 MF1}
+#*16{a a q1 g q5 a *2 q1 a+}
+#*17{@6 v122 b96 b%11}
+#*18{@3 v12 b @2 v122 b8}
+#*19{o2a1& a1& q1 a1& q1 a1 a1& a1& a1& q1 a1}
+#*20{*21 @128 v117 c8 @127 c}
+#*21{v102 c v113 c v102 c v117 c v102 c}
+#*22{g%11 o2a o4g96 g%11 d8}
+#*23{*14 v102 c @126 v117 MF1 o2a *15 o4g8 @127 v113 *5 MF1}
+#*24{a *14 @126 MF1 o4g o2a}
+#*25{q5 o5a [ *2 ]2 a q1 a+ q5 a *2 a q1 g}
+#*26{r1 r1 r%63 r1 r%33 @152}
+#*27{<a v104 >a v92 e *7 >a v104 d v92 <a v104 >g v92 d v104 e v92 g}
+#*28{*7 >d v104 e v92 *27 v104 g v92 e}
+#*29{<g1 f+4. d4. e4 f4. e2& q1 e1 e1 e1 e1 e%108 e%84 e1 d1}
+#*30{d4. <b4. >c4 d4. c+%60& q1 c+1}
+#*31{v77 <a v89 >a v77 e *10 >a v89 d v77 <a v89 >g v77 d v89 e v77 g}
+#*32{*10 >d v89 e *31 v89 g v77 e}
+#*33{@11 v61 b @15 v64 b @12 v25 b *37 v12 b *11}
+#*34{v60 b *17 *1 *17 @5 v128 b8}
+#*35{v161 b @12 v25 b @10 v124 b8 *11 *36 @3 v12 b *17}
+#*36{*3 *1 *18 *13 v60 b @2 v122 b *1}
+#*37{@17 v45 b @13 [ v12 b *11 [ *3 v41 b v12 b ]3 v60 b ]3}
+#*38{@7 v165 b @11 v61 b @8 *35 *13 *39 @8 *35 *13 *3 *1}
+#*39{*36 @5 v128 b @6 v122 b @5 v128 b @19 v131 b @9 v165 b @7 b @11 v61 b}
+
+A C96 l16 vm2 t170 L @150 v119 D0 *19 [ @125 v117 a [ q5 a q1 a8 ]4 q5 g a& q1
+A g a [ q5 a q1 a8 ]3 q5 a q1 a b >c {f16g}& g ]12 <f [ r *4 *4 {f16f+}& f+8 r
+A [ f+8 r f+ r8 ]2 {e16f}& f8 ]2 r *4 *4 {f16f+}& f+8 r [ f+8 r f+ r8 ]2
+A {f+16g}& g8 r g8 r g r8 g8 r g r8 {a16a+}& a+8 r [ a+8 r a+ r8 ]2 g8
+B C96 l16 vm2 L [ @127 v117 D0 MF0 q0 o7c *20 *21 v113 c v102 c ]7 v117 c *20
+B @126 o4g96 M1,1,-172,255 *22 [ [ o2a *23 o2a *24 @127 v102 *5 o4g96 MF1 g%11
+B @127 v113 *5 MF1 o2a a *23 o2a / *24 o4d g d <a <a ]2 a *14 @126 o4g96 MF1
+B *22 ]4
+C0 C96 l16 vm2 EXON L [ EX12 @151 v114 D0 *25 [ q5 a a q1 a ]2 q5 a *16 q5 a q1
+C0 g ]20
+C1 C96 l16 vm2 L r16. [ EX34 @151 v95 D5 *25 q5 a / [ *2 ]2 *16 q5 a q1 g ]20 [
+C1 *2 ]2 *16 q2 a32
+H C96 l16 vm2 L *26 v104 D0 MF0 q1 o4a r >e *6 [ *28 / *7 >g v104 e *6 ]2 [
+H @153 v109 M13,1,16,3 <g1 *8 / g1 *8 @152 v104 a r >e *6 [ *28 / *7 >g v104 e
+H *6 ]4 ]2 *29 d%108
+I C96 l16 vm2 L @150 v119 D5 MF0 *19 [ @153 v109 D0 M13,1,16,3 o4d1 *30 / d1
+I *30 @152 [ r1 r1 r%63 ]3 r32 ]2 d1 d4. <b4. >c4 d4. c+2& q1 c+1 c1 c+1 c1
+I c+%108 c%84 c+1 <b1 a+%108
+J C96 l16 vm2 L r6 *26 v89 D5 MF0 q1 o4a r >e *9 [ *32 / *10 >g v89 e *9 ]2 [
+J @153 v98 M13,1,16,3 <g1 *8 / g1 *8 @152 v89 a r >e *9 [ *32 / *10 >g v89 e *9
+J ]4 ]2 *29 d%92
+K C96 l16 L @16 v70 o1b *33 *3 v41 b v12 b *3 @18 v38 b @14 v27 b @16 v70 b *33
+K *12 *12 *12 *12 *34

@@ -1,0 +1,72 @@
+#mucom88 1.7
+#title Speculation III
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_14
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{[ r2 ]3 r4}
+#*2{[ r2 ]5 r%30 r2 r%66}
+#*3{[ r2 ]5 r8}
+#*4{f+ e32.& D17 x96& D40 x96& D19 x96& D-4 x96& D-27 x96& D-12 x%5}
+#*5{q4 o5b2& b2& b4& q4 *14 *1}
+#*6{a *15 a v81 b v96 f+ v81 a v96 a b v81 f+ v96 a v81 b v96}
+#*7{b v85 f+ v100 a v85 b v100 f+}
+#*8{*9 v89 a v104 a *9 e8}
+#*9{b v89 f+ v104 a v89 b v104 f+}
+#*10{b v96 f+ v111 a v96 b v111}
+#*11{*12 f+ v100 a v115 a *12}
+#*12{b v100 f+ v115 a v100 b v115}
+#*13{M25,1,8,6 *16 >c4.& q2 c2 *1}
+#*14{b2 *1 a2& a2& a4& q4 a2 *1 b2& b2& b4& q4 b2 *1 >c2& c2& c4& q4 c2}
+#*15{v74 b v89 f+ v74 a v89 a b v74 f+ v89 a v74 b v89 f+ e8 v96 b v81 f+ v96}
+#*16{q2 o2b4.& q2 b2 *3 a4.& q2 a2 *3 b4.& q2 b2 *3}
+
+A C192 l48 vm2 *2 L @51 v109 D0 *5
+B C192 l48 vm2 *2 L @51 v109 D5 *5
+C0 C192 l16 vm2 EXON r16. EX12 @49 v81 q4 D0 o5b r a v66 b v81 f+ v66 a v81 a b
+C0 v66 f+ v81 a v66 b v81 f+ e8 v89 b v74 f+ v89 *6 f+ e8 v100 *7 v85 a v100 a
+C0 *7 e8 L [ v104 [ *8 ]4 ]4
+C1 C192 l16 vm2 EX34 @49 v89 D5 q4 o5b r *6 *4 v104 D5 *8 v111 *10 f+ v96 a
+C1 v111 a *10 *4 L [ v115 [ D5 *11 f+ e8 *11 *4 ]2 ]4
+G C192 l8 L [ t216 r t215 r ]56
+H C192 l48 vm2 *2 L r2 r4. @56 v117 D0 *13
+I C192 l48 vm2 *2 L r2 r4. @56 v117 D5 *13
+J C192 l48 vm2 *2 L *3 @56 v94 D0 o5b96& D0 a96& D20 >d+& D22 g& D39 <d96& D11
+J g+& D2 a96& D32 g+& D33 >d+96& D12 <f+& D44 >f+& D6 <g96& D13 >f& D53 <g+96&
+J D13 e& D34 a+96& D28 >d+& D13 <d+& D12 d+96& D41 >e& D1 g+96& D29 d& D26 d&
+J D52 g+96& D5 g& D23 <a+96& D12 >f+& D41 g96& D8 a& D17 e& D15 <b96& D15 a&
+J D35 >d+96& D26 f+& D35 c+96& D48 <f& D51 a+& D17 d+96& D43 e& D26 f96& D2 >e&
+J D30 e& D1 a96& D22 <e& D19 >g96& D31 <f& D24 d+96& D45 >f+& D42 <a& D39 >d96&
+J D17 <a& D45 f96& D42 >d+& D59 <b& D1 >f+96& D15 g+& D11 <g96& D12 e& D21
+J g+96& D36 >g& D46 <a+& D8 >d+96& D31 f+& D37 g96& D21 f& D11 c96& D13 <g+&
+J D33 >e& D11 d96& D27 <d+& D39 >d96& D13 <g& D61 a+& D51 b96& D40 >f+& D46
+J <f+96& D23 >e& D2 <g96& D32 >f& D20 <b& D41 >f+96& D38 <b& D16 a+96& D8 >g&
+J D13 <g& D7 >d+96& D0 e& D1 <f96& D36 a& D13 d96& D14 >c& D45 <e& D27 >d+96&
+J D14 g& D16 g+96& D3 d+& D17 c+96& D58 <b& D32 >e& D0 c96& D7 c& D41 <g+96&
+J D31 >g+& D4 c+& D22 <c+96& D23 >c& D53 <a+96& D17 >c+& D47 <g+96& D15 >c& D16
+J <g& D48 a96& D0 d+& D35 >c+96& D2 <g& D40 >f96& D67 <b& D10 d+& D11 a96& D16
+J >c+& D39 <g96& D48 f& D12 >c& D6 d96& D10 d+& D24 <g+96& D14 >f& D29 d+96&
+J D41 <f& D11 >f& D16 g+96& D20 c+& D39 <f+96& D39 >f+& D2 a& D39 <f96& D14 g&
+J D6 >g96& D36 f+& D35 <f+96& D32 >d+& D44 <e& D57 a+96& D2 >c& D31 <c+96& D4
+J >a& D46 f96& D7 a& D6 c+& D27 d+96& D12 f& D21 <g+96& D4 >g+& D16 c+& D15
+J <g+96& D22 a& D55 a96& D9 d& D9 a96& D58 q2 >g+ [ r2 ]5 r%30 [ r2 ]3 r%42 D0
+J <b96& D37 >g+& D37 <d96& D40 >d& D56 <b96& D35 f& D17 f& D15 g+96& D54 a& D11
+J >c+96& D6 g& D37 e& D31 d96& D19 <f& D13 c+96& D61 a& D11 >c+96& D36 f& D28
+J <g+& D40 >e96& D61 <b& D23 a+96& D32 >d+& D4 <f+& D46 >f96& D26 <d& D10
+J >g+96& D37 <f& D26 >d+96& D36 <b& D1 >f+& D2 <f96& D43 b& D17 >f+96& D25 <f&
+J D42 b96& D23 >c+& D33 g& D0 f+96& D5 f& D21 <g96& D32 >d& D64 <b& D53 g96&
+J D35 >f& D13 <d+96& D7 f+& D4 >c96& D33 <b& D33 d& D17 >c96& D14 <c+& D28
+J >e96& D50 <b& D59 a+96& D10 d& D25 >f& D54 <a+96& D19 >e& D3 <e96& D40 >g+&
+J D39 f& D6 <f96& D29 >d& D15 c96& D30 <a+& D52 b96& D38 e& D19 >g+& D4 <a96&
+J D39 >d+& D50 g+96& D11 <a& D53 a+& D61 a+96& D0 >c+& D37 <f96& D6 >e& D32
+J d96& D27 <a+& D13 >d+& D31 <d96& D13 d+& D53 >g+96& D48 <f& D18 a96& D19 b&
+J D8 >c+& D2 <d96& D29 >d& D30 f96& D9 f& D47 <a+& D19 >f+96& D22 e& D5 g+96&
+J D50 f+& D13 f+96& D13 <f& D7 b& D23 b96& D25 >c& D51 f+96& D1 g+& D7 e& D21
+J <d96& D33 >d& D6 d96& D5 f+& D28 <e96& D17 a& D32 d+& D3 e96& D30 >f& D0
+J f+96& D31 d+& D26 g96& D51 g+& D19 f& D8 g+96& D8 <b& D4 >c+96& D0 <e& D47 f&
+J D34 f+96& D17 >c+& D21 c96& D19 g+& D43 <a96& D29 >g+& D13 <d& D9 >c+96& D31
+J <g+& D60 b96& D17 g& D28 >c+96& D27 <g+& D45 g+& D41 d+96& D11 a+& D29 >d+96&
+J D35 <g& D39 g+& D54 a+96& D5 >f& D45 <g96& D43 >f& D42 <f96& D25 >f+& D11
+J <g+& D6 g+96& D28 c+& D29 f+96& D37 g& D24 >d& D2 <a96& D44 f+& D41 e96& D33
+J >d32 *1

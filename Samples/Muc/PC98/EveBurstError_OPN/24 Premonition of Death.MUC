@@ -1,0 +1,45 @@
+#mucom88 1.7
+#title Premonition of Death
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_24
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{r1 r1 *4}
+#*2{r%102 E101,2,0,255,0,255}
+#*3{r1 r1 r%63}
+#*4{E101,2,0,255,0,1 v9}
+#*5{r%101 E101,2,0,255,0,255}
+#*6{c+%83& v10 c+%33& v9 c+%68& v8 c+& c+%59& v7 c+%33& v6 c+%67& v5 c+%33}
+#*7{v104 a v89 a v119 >d v104 d v89 d v74 d v62 d d d d d}
+#*8{e%33& v6 e%67& v5 e%33}
+#*9{*2 r1 r%57 r1 r%33 *4}
+#*10{M13,1,20,4 o5e%83& v10 e%33& v9 e%68& v8}
+#*11{r%33 *4 e%83& v10 e%33& v9 e%68& v8 e& e%59& v7 *8}
+#*12{a%83& v10 a%33& v9 a%68& v8}
+#*13{c2. v91 d4 c2. v84 d4 c2. v80 d4 c2. v76 d4 c2. *3 r%33 v99}
+#*14{a2. v91 b4 a2. v84 b4 a2. v80 b4 a2. v76 b4 a2.}
+
+A C96 l12 vm2 t195 L @59 y$78,6 y$7C,6 y$58,2 y$5C,2 v110 D0 o4d1& d%90&
+A (1 d12& (1 d12& (1 d12& (1 d12& (1 d12& (1 d12& d%54& d1&
+A d1& d1& q2 d1& q2 d1 d1& d1& d1& <a1& a+1& a+1& >c1& q2 c1 <b1& b1& b1& b1&
+A b1& b1& b1& q2 b1 b1& b1& b1& f+1& g1& g1& a1& q2 a1
+B C96 l12 vm2 L [ *3 ]3 r1 r1 r32 @3 v119 D0 M1,1,-114,255 q0 o1a [ *7 v119 <a
+B ]3 *7 [ *3 ]4 r1 r4. [ v119 <a *7 ]4 r1 r1
+C C96 l12 vm2 L @60 v108 D5 MF0 o5a1& a%90&
+C (1 a12& (1 a12& (1 a12& (1 a12& (1 a12& (1 a12& a%54& a1&
+C M13,1,3,4 a1& a1& q1 a1& q1
+C a1 MF0 g1& g1& g1& g1& M13,1,3,4 g1& g1& g1& q1 g1 MF0 f+1& f+1& f+1& f+1&
+C M13,1,3,4 f+1& f+1& f+1& q1 f+1 MF0 e1& e1& e1& e1& M13,1,3,4 e1& e1& e1& q1
+C e1
+D C96 l12 L *1 P1 D-8 *10 e& q2 e%59& v7 *8 *5 r1 r%58 r1 *11 *5 r%91 *1 *6 *5
+D r1 r%58 r1 r%33 *4 *6 *5 r%91
+E C96 l12 L *1 P1 D7 *10 e& q1 e%59& v7 *8 *2 r1 r%57 r1 *11 *2 r%90 *1 *6 *9
+E *6 *2 r%90
+F C96 l12 L *1 P1 D-8 M13,1,20,4 o5c%83& v10 c%33& v9 c%68& v8 c& q1 c%59& v7
+F c%33& v6 c%67& v5 c%33 *9 c%83& v10 c%33& v9 c%68& v8 c& M0,1,-14,4 <a+%59&
+F v7 a+%33& v6 a+%67& v5 a+%33 *2 r%90 *1 M13,1,14,4 *12 a& a%59& v7 a%33& v6
+F a%67& v5 a%33 *9 *12 a& D-3 M0,1,-14,4 g%59& v7 g%33& v6 g%67& v5 g%33 *2
+F r%90
+H C96 l12 vm2 L *3 r%33 @28 v99 D0 M13,1,10,4 q1 o7d4 *13 d4 *13 <b4 *14 *3
+H r%33 v99 b4 *14

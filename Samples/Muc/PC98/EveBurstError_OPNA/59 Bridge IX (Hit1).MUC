@@ -1,0 +1,16 @@
+#mucom88 1.7
+#title Bridge IX (Hit1)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_59
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{x& D19 x& D16 *2 x& D-19}
+#*2{x& D3 x& D-10 x& D-22 x& D-13 x& D0 x& D13 x& D22 x& D10 x& D-3 x& D-16}
+
+A C96 l8 vm2 t188 @176 v102 D0 M17,1,12,4 q2 o5c2.
+B C96 l8 vm2 r @176 v96 D0 M17,1,12,4 q2 o5f+%60
+C0 C96 l96 vm2 EXON r4 EX12 @176 v102 D0 o5c+6& D6 *1 x& D-6 x& D6 *1 x& q2 D-6
+C0 x32
+C1 C96 l96 vm2 r4. EX34 @176 v109 D0 o5g6& D6 *1 x& D-6 x& D6 x& D19 x& q2 D16
+C1 x32

@@ -1,0 +1,19 @@
+#mucom88 1.7
+#title Daily Opening
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_29
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{@104 v104 D0}
+
+A C192 l2 vm2 t213 @103 v111 D0 o4d& d& d& d& q4 <b& b& b& q4 b
+B C192 l4 vm2 @41 v84 D0 q4 o5e v88 >d v91 <e v95 >e v99 <e v103 >d v106 <e >e
+B <f+ >d+ v103 <f+ v99 >d+ v95 <f+ v91 >d+ v88 <f+ v84 >d+
+C0 C192 l4 vm2 EXON r12 EX12 @41 v79 D0 q4 o5b v83 g v87 b v90 b v94 b v98 b
+C0 v102 b b >c+ <b v98 >c+ v94 c+ v90 c+ v87 <b v83 >c+ v79 c+6
+C1 C192 l4 vm2 r6 EX34 @41 v81 D0 q4 o5a v85 f+ v89 a v92 f+ v96 a v100 f+ v104
+C1 a f+ g+ e v100 g+ v96 g+ v92 g+ v89 e v85 g+ v81 g+12
+H C192 l2 vm2 *1 o5c& c& M49,1,4,6 c& c& M49,1,4,6 q2 c+& c+& c+& q2 c+
+I C192 l2 vm2 *1 o4g& g& M49,1,4,6 g& g& M49,1,4,6 q2 a& a& a& q2 a
+J C192 l2 vm2 *1 o4e& e& M49,1,4,6 e& e& D0 M49,1,4,6 q2 e& e& e& q2 e

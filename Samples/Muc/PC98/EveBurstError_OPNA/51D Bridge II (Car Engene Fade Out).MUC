@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Bridge II (Car Engene Fade Out)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_51D
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{*5 *5}
+#*2{*6 *6}
+#*3{*4 *4 *4}
+#*4{>f+& D60 <a& D32}
+#*5{<b& D10 >g+& D18}
+#*6{>g& D39 <a+& D21}
+
+B C96 l96 vm2 t190 @166 v117 D0 o1f& D10 c+& D39 a+& D34 d+& D9 >c& D48 <f& D37
+B >d& D50 <g& D8 >f& D38 <a& D27 a+& D5 >g+& D64 <b& D55 >g+& D62 <b& D53 >g+&
+B D60 <b& D51 >g+& D58 <b& D49 >g+& D56 <b& D47 >g+& D54 <b& D45 >g+& D52 <b&
+B D43 >g+& D50 <b& D41 >g+& D48 <b& D39 >g+& D46 <b& D37 >g+& D44 <b& D35 >g+&
+B D42 <b& D33 >g+& D40 <b& D31 >g+& D38 <b& D29 >g+& D36 <b& D27 >g+& D26 g+&
+B D33 <b& D24 >g+& D31 <b& D22 >g+& D29 <b& D20 >g+& D27 <b& D18 >g+& D25 <b&
+B D16 >g+& D23 <b& D14 >g+& D21 <b& D12 >g+& D19 [ *5 ]8 <b48& D10 >g+& D18 *1
+B *1 *1 *1 *1 *1 *1 <b& D10 >g+48& D18 <b& D10 >g+& D17 <b& D8 >g+& D15 <b& D6
+B >g+& D13 <b& D4 >g+& D11 <b& D2 >g+& D9 <b& D0 >g+& D7 <b& D53 >g& D5 <b& D51
+B >g& D3 <b& D49 >g& D1 <b& D47 >g& D64 <a+& D45 >g& D62 <a+& D43 >g& D60 <a+&
+B D41 >g& D58 <a+& D39 >g& D56 <a+& D37 >g& D54 <a+& D53 a+& D34 >g& D51 <a+&
+B D32 >g& D49 <a+& D30 >g& D47 <a+& D28 >g& D45 <a+& D26 >g& D43 <a+& D24 >g&
+B D41 <a+& D22 [ *6 ]9 >g48& D39 <a+& D21 *2 *2 *2 *2 *2 *2 *2 >g& D39 <a+48&
+B D21 >g& D39 <a+& D20 >g& D37 <a+& D18 >g& D35 <a+& D16 >g& D33 <a+& D14 >g&
+B D31 <a+& D12 >g& D29 <a+& D10 >g& D27 <a+& D8 >g& D25 <a+& D6 >g& D23 <a+& D4
+B >g& D21 <a+& D2 >g& D19 <a+& D0 >g& D17 <a+& D50 >f+& D15 <a+& D48 >f+& D13
+B <a+& D46 >f+& D11 <a+& D44 >f+& D43 f+& D8 <a+& D41 >f+& D6 <a+& D39 >f+& D4
+B <a+& D37 >f+& D2 <a+& D35 >f+& D0 <a+& D33 [ *4 ]10 >f+& D60 <a48& D32 *3 *3
+B *3 *3 *3 >f+48& D60 q0 <a

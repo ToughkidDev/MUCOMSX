@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Bridge III (Shocking1)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_52
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{@168 v119}
+
+A C96 l1 vm2 t188 *1 D0 q2 o1b& q2 b
+B C96 l1 vm2 *1 D0 q2 o1a+& q2 a+
+C C96 l1 vm2 *1 D0 q2 o1a& q2 a
+H C96 l1 vm2 *1 D1 q2 o1b& q2 b
+I C96 l1 vm2 *1 D1 q2 o1a+& q2 a+
+J C96 l1 vm2 *1 D1 q2 o1a& q2 a

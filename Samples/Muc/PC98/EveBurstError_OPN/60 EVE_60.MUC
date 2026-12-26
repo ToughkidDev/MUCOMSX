@@ -1,0 +1,26 @@
+#mucom88 1.7
+#title EVE_60
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_60
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{E26,3,0,255,0,238 v15 P1}
+#*2{M25,1,10,4 q0}
+#*3{o5g+& v80 *5 *6 g+& g+& v106 *8 *9 g+2 v109 e1& e1& e1& q2 e1}
+#*4{E255,255,153,232,0,68 M25,1,14,4}
+#*5{g+& v81 g+& v82 g+& v83 g+& v84 g+& v85 g+& v86 g+& v87 g+& v88 g+& v89}
+#*6{g+& v90 g+& g+& v91 *7 g+& v101 g+& v102 g+& v103 g+& v104 g+& v105}
+#*7{g+& v92 g+& v93 g+& v94 g+& v95 g+& v96 g+& v97 g+& v98 g+& v99 g+& v100}
+#*8{g+& v107 g+& v108 g+& v109 g+& v110 g+& v111 g+& v112 g+& v113 g+& v114}
+#*9{g+& v115 g+& v116 g+& v117 g+& v118 g+& v119 g+& g+& g+& g+& g+& g+& q2}
+
+A C96 l96 vm2 t188 r1 @129 v114 D0 o2f+1& f+1& q1 f+1& q1 f+1
+B C96 l96 vm2 @129 v79 D5 *3
+C C96 l96 vm2 @129 v79 D0 *3
+D C96 l96 *1 D-4 *2 o4g+1 E255,255,153,232,0,68 g+%31& v14 g+%30& v13 g+%30&
+D v12 g+%30& v11 g+%31& v10 g+%30& v8 g+%10& g+%50& v7 g+%30& v6 g+%30& v5
+D g+%30& v4 g+%30& v3 g+%22
+E C96 l96 *1 D-3 *2 o4g1 *4 e%31& v14 e%30& v13 e%30& v12 e%30& v11 e%31& v10
+E e%30& v8 e%10& e%50& v7 e%30& v6 e%30& v5 e%30& v4 e%30& v3 e%22
+F C96 l96 *1 D-3 *2 o4f+1 *4 c%31& v14 c%30& v13 c%30& v12 c%30& v11 c%31& v10
+F c%30& v8 c%10& c%50& v7 c%30& v6 c%30& v5 c%30& v4 c%30& v3 c%22

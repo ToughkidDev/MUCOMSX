@@ -1,0 +1,11 @@
+#mucom88 1.7
+#title EVE_51B
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_51B
+#voice EVE.DAT
+#CarrierCorrection Yes
+
+B C96 l96 vm2 t190 @115 v117 D0 o1g& D48 g& D30 e& D7 >c+& D29 <f+& D21 >d+&
+B D16 <g+& D25 >f& D51 <a& D18 >g& D10 g+& D53 <a+& D5 >g& D55 <a& D46 >f& D54
+B <g+& D32 >e& D49 <g& D17 >d+& D43 <f+& D0 >d& D34 <f& D18 >c& D22 <e& D29 b&
+B D8 d+& D36 a+& D30 c+& D40 a& D-28 c+& D41 g+& D-86 c+& D38 g& D-144 q0 c+

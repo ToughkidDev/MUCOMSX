@@ -1,0 +1,23 @@
+#mucom88 1.7
+#title Daily Opening
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_29
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{E105,1,0,255,0,214 v8 P1}
+
+A C192 l4 vm2 t213 @70 v111 D0 o4d2& d2& d2& d2& q4 <b2& b2& b2& q4 b2
+B C192 l4 vm2 @71 v84 D0 q4 o5e v88 >d v91 <e v95 >e v99 <e v103 >d v106 <e >e
+B <f+ >d+ v103 <f+ v99 >d+ v95 <f+ v91 >d+ v88 <f+ v84 >d+
+C C192 l4 vm2 r12 @36 v79 D0 q4 o5b v83 g v87 b v90 b v94 b v98 b v102 b b >c+
+C <b v98 >c+ v94 c+ v90 c+ v87 <b v83 >c+ v79 c+6
+D C192 l4 *1 D-8 M25,1,13,6 o5c%82& c2& v9 c%44& v10 c8.& v9 c4.& v8 c%54&
+D M0,1,13,6 q2 c+12& v7 c+8.& v6 c+4.& v5 c+8.& v4 c+%70& v3 c+4.& v2 c+8.& v1
+D c+%46
+E C192 l4 *1 D-3 M25,1,7,6 o4g%82& g2& v9 g%44& v10 g8.& v9 g4.& v8 g%54&
+E M0,1,7,6 q2 a12& v7 a8.& v6 a4.& v5 a8.& v4 a%70& v3 a4.& v2 a8.& v1 a%46
+F C192 l4 *1 D-3 M25,1,9,6 o4e%82& e2& v9 e%44& v10 e8.& v9 e4.& v8 e%54& q2
+F e12& v7 e8.& v6 e4.& v5 e8.& v4 e%70& v3 e4.& v2 e8.& v1 e%46
+H C192 l4 vm2 r6 @37 v81 D0 q4 o5a v85 f+ v89 a v92 f+ v96 a v100 f+ v104 a f+
+H g+ e v100 g+ v96 g+ v92 g+ v89 e v85 g+ v81 g+12

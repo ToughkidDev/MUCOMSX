@@ -1,0 +1,32 @@
+#mucom88 1.7
+#title EVE_62
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_62
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{q1 <a1& q1 a1}
+#*2{*6 g48& v105 g48& g48& v104}
+#*3{g& v105 g& g& v106 *7 g& v116 g& v117 g& v118 g& v119}
+#*4{E255,255,153,232,0,238 v12 P1}
+#*5{q1 o3c1& c2& q1 c1 q3 c12 v13 c12 v14 c12}
+#*6{g48& v112 g48& v111 g48& v110 g48& v109 g48& v108 g48& v107 g48& v106}
+#*7{g& v107 g& v108 g& v109 g& v110 g& v111 g& v112 g& v113 g& v114 g& v115}
+
+A C96 l24 vm2 t188 r1 r2 @131 v109 D0 q3 o3a+12 a+12 a+12 q1 a+2. q3 >a+12 v113
+A a+12 v117 a+12 v113 b48& v112 b48& v111 b48& v110 b48& v109 b48& v108 b48&
+A v107 b48& v106 b48& v105 b48& b48& v104 b48& v103 b48& v102 b& v103 b& v104
+A b& v105 b& b& v106 b& v107 b& v108 b& v109 b& v110 b& v111 b& v112 b& v113 b&
+A v114 b& v115 b& v116 b& v117 b& v118 b& v119 q1 b1
+B C96 l24 vm2 r1 r2. @131 v109 D0 q1 o4d12 d12 d12 f2 q3 f12 v113 f12 v117 f12
+B v113 *2 g48& v103 g48& v102 g& v103 g& v104 *3 q1 g1
+C C96 l24 vm2 @132 v111 D0 M13,1,12,4 q1 o5c1 q3 f12 f12 f12 q1 f%120 q3 f12
+C v115 f12 v119 f12 v115 g48& v114 g48& v113 *2 *3 g& g& q1 g1
+D C96 l24 *4 D-2 *5 *1
+E C96 l24 *4 D13 *5 D9 *1
+F C96 l24 E255,255,153,232,0,238 v11 P1 D-1 M25,1,12,4 q0 o2c1& c2& q0 c1 q3
+F c12 v12 c12 c12 D0 M25,1,7,4 *1
+H C96 l24 vm2 r2 @133 v111 D0 q3 o5d12 d12 d12 M13,1,12,4 q1 d2.& q1 d1 q3 d12
+H v115 d12 v119 d12 v115 d48& v114 d48& v113 d48& v112 d48& v111 d48& v110 d48&
+H v109 d48& v108 d48& v107 d48& v106 d48& v105 d48& d48& v104 d& v105 d& d&
+H v106 d& v107 d& v108 d& v109 d& v110 d& v111 d& v112 d& v113 d& v114 d& v115
+H d& v116 d& v117 d& v118 d& v119 d& d& q1 d1

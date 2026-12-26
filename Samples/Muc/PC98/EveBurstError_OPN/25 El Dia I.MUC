@@ -1,0 +1,20 @@
+#mucom88 1.7
+#title El Dia I
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_25
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{f+4& q4 f+}
+#*2{f+ *1 >g+4& q4 g+ e& q4 e c+& c+& c+& c+& c+& q4 c+ v96 <g+ v104}
+#*3{r4 c+4& q4 c+ *1 d+& d+4& q4 d+ <a& a& a& a& q4 a r48 v91 b%92}
+#*4{e r e4& q2 e c+4& q2 c+ <b& b& q2 b b& b& b& q2 b r24 v94 >e%88}
+
+A C192 l2 vm2 t218 L @61 v104 D0 q4 o4f+& f+& f+& q4 *2 f+& f+& f+& q4 *2 f+&
+A f+& f+4& q4 f+ *1 g+ f+& f+& q4 f+ f+ g+& g+& g+4& q4 g+ g+4 a& a& q4 a >g+&
+A g+& g+& g+& q4 g+
+B C192 l2 vm2 L r4 @61 v99 D0 q4 o5c+& c+& c+4& q4 c+ *3 r4 v99 >c+& c+& c+4&
+B q4 c+ *3 r48 v99 a& a& a%92& q4 a a4& q4 a a& a& a& a4& q4 a r48 b& b& b&
+B b%92& q4 b b& b& b& b& b& b& q4 b
+C C192 l2 vm2 L r @61 v102 D0 q2 o5e& e& q2 *4 r v102 e& e& q2 *4 r24 v102 d&
+C d& d& d%40& q2 d <b& q2 b d& d& d4& q2 d r24 >e& e& e%88& e& e& q2 e e& e& e&
+C e& e& q2 e

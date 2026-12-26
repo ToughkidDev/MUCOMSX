@@ -1,0 +1,11 @@
+#mucom88 1.7
+#title EVE_50
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_50
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{@113 v109 D0 q2}
+
+A C96 l2 vm2 t188 *1 o5c+2. <d+2. a+2. f2.& q2 f1
+B C96 l2 vm2 r4 *1 o5c& q2 c1 <g+2. d+& q2 d+1
+C C96 l2 vm2 r *1 o4g+2. f+2. f+2. c+%120

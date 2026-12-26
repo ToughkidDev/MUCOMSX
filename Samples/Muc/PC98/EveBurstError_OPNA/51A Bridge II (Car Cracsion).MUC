@@ -1,0 +1,9 @@
+#mucom88 1.7
+#title Bridge II (Car Cracsion)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_51A
+#voice EVE86.DAT
+#CarrierCorrection Yes
+
+A C96 l16 vm2 t188 @163 v119 D0 q2 o4g+ r g+ r
