@@ -868,6 +868,42 @@
   ]
  },
  {
+  "name": "TimeTrax/50HZ",
+  "dir": "../Samples/Muc/MegaDrive/TimeTrax/50HZ/",
+  "songs": [
+   "01 - Title Screen Credits.MUC",
+   "02 - Mission Briefing.MUC",
+   "03 - Stages 1 3 8.MUC",
+   "04 - Stages 2 5 7.MUC",
+   "05 - Stages 4 6.MUC",
+   "06 - Game Over.MUC"
+  ]
+ },
+ {
+  "name": "TimeTrax/55HZ",
+  "dir": "../Samples/Muc/MegaDrive/TimeTrax/55HZ/",
+  "songs": [
+   "01 - Title Screen Credits.MUC",
+   "02 - Mission Briefing.MUC",
+   "03 - Stages 1 3 8.MUC",
+   "04 - Stages 2 5 7.MUC",
+   "05 - Stages 4 6.MUC",
+   "06 - Game Over.MUC"
+  ]
+ },
+ {
+  "name": "TimeTrax/60HZ",
+  "dir": "../Samples/Muc/MegaDrive/TimeTrax/60HZ/",
+  "songs": [
+   "01 - Title Screen Credits.MUC",
+   "02 - Mission Briefing.MUC",
+   "03 - Stages 1 3 8.MUC",
+   "04 - Stages 2 5 7.MUC",
+   "05 - Stages 4 6.MUC",
+   "06 - Game Over.MUC"
+  ]
+ },
+ {
   "name": "VirtuaFighter_32X",
   "dir": "../Samples/Muc/MegaDrive/VirtuaFighter_32X/",
   "songs": [
@@ -1695,6 +1731,251 @@
   ]
  },
  {
+  "name": "TelenetMusicBox/00_OPENING",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/00_OPENING/",
+  "songs": [
+   "OP01OPEN.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/01_AMERICAN_TRUCK",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/01_AMERICAN_TRUCK/",
+  "songs": [
+   "AT01THEA.MUC",
+   "AT02ROUT.MUC",
+   "AT03SUNN.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/02_ALBATROSS",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/02_ALBATROSS/",
+  "songs": [
+   "AB01RISI.MUC",
+   "AB02LOVE.MUC",
+   "AB03TWIL.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/03_FINAL_ZONE",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/03_FINAL_ZONE/",
+  "songs": [
+   "FZ01FINA.MUC",
+   "FZ02ZONE.MUC",
+   "FZ03COMM.MUC",
+   "FZ04DEAT.MUC",
+   "FZ05MANA.MUC",
+   "FZ06DAYD.MUC",
+   "FZ07LEGE.MUC",
+   "FZ08FLYA.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/04_MUGEN_SENSHI_VALIS",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/04_MUGEN_SENSHI_VALIS/",
+  "songs": [
+   "VA01THEF.MUC",
+   "VA02FLAS.MUC",
+   "VA03LONE.MUC",
+   "VA04DEAT.MUC",
+   "VA05THEW.MUC",
+   "VA06DARK.MUC",
+   "VA07CELL.MUC",
+   "VA08OGRE.MUC",
+   "VA09DEAT.MUC",
+   "VA10OVER.MUC",
+   "VA11THES.MUC",
+   "VA12ENTE.MUC",
+   "VA13SADN.MUC",
+   "VA14REQU.MUC",
+   "VA15MISS.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/05_MEGAMI_TENSEI",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/05_MEGAMI_TENSEI/",
+  "songs": [
+   "MT01MAJO.MUC",
+   "MT02MAGN.MUC",
+   "MT03IZAN.MUC",
+   "MT04SISI.MUC",
+   "MT05OVER.MUC",
+   "MT06GAUG.MUC",
+   "MT07ASTA.MUC",
+   "MT08YUMI.MUC",
+   "MT09OMIN.MUC",
+   "MT10KOLN.MUC",
+   "MT11ROMA.MUC",
+   "MT12BRIG.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/06_LUXSOR",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/06_LUXSOR/",
+  "songs": [
+   "LX01NIGH.MUC",
+   "LX02MIST.MUC",
+   "LX03EAGL.MUC",
+   "LX04SHIN.MUC",
+   "LX05STRE.MUC",
+   "LX06WISH.MUC",
+   "LX07BURN.MUC",
+   "LX08BLEE.MUC",
+   "LX09SPEC.MUC",
+   "LX10DDDA.MUC",
+   "LX11OVER.MUC",
+   "LX12SWEE.MUC",
+   "LX13REMI.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/07_SHINRA_BANSHO",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/07_SHINRA_BANSHO/",
+  "songs": [
+   "SB01THEU.MUC",
+   "SB02KYUU.MUC",
+   "SB03GRAN.MUC",
+   "SB04ODIN.MUC",
+   "SB05BATT.MUC",
+   "SB06GREA.MUC",
+   "SB07BLAC.MUC",
+   "SB08MEZA.MUC",
+   "SB09SADF.MUC",
+   "SB10FROM.MUC",
+   "SB11CYGN.MUC",
+   "SB12SUPE.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/08_ANDROGYNUS",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/08_ANDROGYNUS/",
+  "songs": [
+   "AN01THEM.MUC",
+   "AN02INTH.MUC",
+   "AN03STOP.MUC",
+   "AN04ORGW.MUC",
+   "AN05PASS.MUC",
+   "AN06FAUV.MUC",
+   "AN07FIND.MUC",
+   "AN08ATLA.MUC",
+   "AN09SYST.MUC",
+   "AN10OVER.MUC",
+   "AN11THEU.MUC",
+   "AN12OBST.MUC",
+   "AN13OVER.MUC",
+   "AN14DASB.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/09_PRO_YAKYUU_FAN",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/09_PRO_YAKYUU_FAN/",
+  "songs": [
+   "PY01PROY.MUC",
+   "PY02SWEE.MUC",
+   "PY03PASS.MUC",
+   "PY04DREA.MUC",
+   "PY05NAMI.MUC",
+   "PY06YABU.MUC",
+   "PY07KATT.MUC",
+   "PY08HOME.MUC",
+   "PY09HAPP.MUC",
+   "PY10HAPP.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/10_SAZIRI",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/10_SAZIRI/",
+  "songs": [
+   "SZ01TUNI.MUC",
+   "SZ02SYNC.MUC",
+   "SZ03KIMI.MUC",
+   "SZ04SUTT.MUC",
+   "SZ05GOEM.MUC",
+   "SZ06SHIK.MUC",
+   "SZ07SOUZ.MUC",
+   "SZ08TENN.MUC",
+   "SZ09TENS.MUC",
+   "SZ10TATE.MUC",
+   "SZ11SHIN.MUC",
+   "SZ12BREE.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/11_XZR",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/11_XZR/",
+  "songs": [
+   "XZ01APRO.MUC",
+   "XZ02RAGA.MUC",
+   "XZ03GOSH.MUC",
+   "XZ04THEW.MUC",
+   "XZ05RETU.MUC",
+   "XZ06THER.MUC",
+   "XZ07DANC.MUC",
+   "XZ08PARM.MUC",
+   "XZ09THEM.MUC",
+   "XZ10TANT.MUC",
+   "XZ11PNEU.MUC",
+   "XZ12THEB.MUC",
+   "XZ13ELAN.MUC",
+   "XZ14PUNJ.MUC",
+   "XZ15UPAN.MUC",
+   "XZ16LENI.MUC",
+   "XZ17SUHR.MUC",
+   "XZ18THEP.MUC",
+   "XZ19ONYV.MUC",
+   "XZ20SHAR.MUC",
+   "XZ21PRAN.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/12_XZR_II",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/12_XZR_II/",
+  "songs": [
+   "X201AKAN.MUC",
+   "X202RURO.MUC",
+   "X203LITT.MUC",
+   "X204MAYO.MUC",
+   "X205MAGI.MUC",
+   "X206STRA.MUC",
+   "X207BIGJ.MUC",
+   "X208SCRA.MUC",
+   "X209FREE.MUC",
+   "X210RELI.MUC",
+   "X211OUJI.MUC",
+   "X212OLYM.MUC",
+   "X213KUMO.MUC",
+   "X214SERP.MUC",
+   "X215VECT.MUC",
+   "X216KARI.MUC",
+   "X217SERE.MUC",
+   "X218SHOP.MUC",
+   "X219SIGN.MUC",
+   "X220HEIA.MUC",
+   "X221OVER.MUC",
+   "X222EPIL.MUC",
+   "X223ARUY.MUC"
+  ]
+ },
+ {
+  "name": "TelenetMusicBox/13_DEATH_BRINGER",
+  "dir": "../Samples/Muc/PC88/TelenetMusicBox/13_DEATH_BRINGER/",
+  "songs": [
+   "DB01KURO.MUC",
+   "DB02MARI.MUC",
+   "DB03FORE.MUC",
+   "DB04MITA.MUC",
+   "DB05JUUN.MUC",
+   "DB06SPIR.MUC",
+   "DB07PARI.MUC",
+   "DB08SHIN.MUC",
+   "DB09STAR.MUC",
+   "DB10TOOT.MUC",
+   "DB11BUBB.MUC",
+   "DB12STRE.MUC",
+   "DB13BLOO.MUC",
+   "DB14REFU.MUC"
+  ]
+ },
+ {
   "name": "Thexder_FireHawk",
   "dir": "../Samples/Muc/PC88/Thexder_FireHawk/",
   "songs": [
@@ -2116,6 +2397,13 @@
   "dir": "../Samples/Muc/Templates/6_Demos/",
   "songs": [
    "City_Pop_Midnight_Pier.muc"
+  ]
+ },
+ {
+  "name": "6_Demos/NEON_KASUMI",
+  "dir": "../Samples/Muc/Templates/6_Demos/NEON_KASUMI/",
+  "songs": [
+   "NEON.MUC"
   ]
  },
  {

@@ -21,13 +21,18 @@ for system in sorted(os.listdir(root)):
         game_dir = os.path.join(system_dir, game)
         if not os.path.isdir(game_dir):   # notes such as a licence text next to the folders
             continue
-        songs = sorted(f for f in os.listdir(game_dir) if f.lower().endswith(".muc"))
-        if songs:
-            groups.append({
-                "name": game,
-                "dir": "../Samples/Muc/%s/%s/" % (system, game),
-                "songs": songs,
-            })
+        # The game's folder, and every folder in it that holds songs (an album's discs, a game's
+        # versions): the page's live list shows those too.
+        for here, dirs, names in os.walk(game_dir):
+            dirs.sort()
+            songs = sorted(f for f in names if f.lower().endswith(".muc"))
+            if songs:
+                rel = os.path.relpath(here, system_dir).replace(os.sep, "/")
+                groups.append({
+                    "name": rel,
+                    "dir": "../Samples/Muc/%s/%s/" % (system, rel),
+                    "songs": songs,
+                })
 
 vgms = os.path.join(os.path.dirname(os.path.normpath(root)), "VGMs")
 if os.path.isdir(vgms):
