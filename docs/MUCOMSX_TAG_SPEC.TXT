@@ -26,6 +26,7 @@ SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. �
   #mucomsx
 
   - [결정] 이 태그가 있는 곡의 .mub는 원래 칩용의 스트림 MUB(msPs 0200)입니다.
+  - [결정, 2026-12-26] 이 태그가 있는 곡은 MUCPlayground에서만 컴파일할 수 있습니다 (4절).
   - [안] 값을 받지 않습니다. 줄이 `#mucomsx`로 시작하고 그 뒤가 글자나 숫자가 아니면
     태그로 봅니다 (대소문자 구분 없음. `#opl4`의 판별과 같은 규칙).
   - mucomDotNET 컴파일러는 태그 이름을 정확히 비교하므로(compiler.cs의 switch)
@@ -116,15 +117,24 @@ SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. �
   변환하는 데 씁니다 (9절의 수치를 다시 잼).
 
 
-4. MSX 툴체인 (MUC2MUB, MUCPLAY, MUCEDIT, MUCScope) [안, 결정 필요 D3]
+4. MSX 툴체인 (MUC2MUB, MUCPLAY, MUCEDIT, MUCScope)
 
-  MSX의 컴파일러는 드라이버를 돌려 칩 로그를 만들지 않으므로 스트림 MUB를 만들 수
-  없습니다. 제안:
-  - 태그를 무시하고 지금처럼 보통 MUB를 만듭니다 (소리는 같음). MUC2MUB는 한 줄 안내를
-    보입니다: "#mucomsx: save the stream MUB in MUCPlayground." (36자 이하로 다듬음)
-  - MUCPLAY, MUCEDIT, MUCScope는 지금처럼 연주합니다 (안내 없음).
-  MSX에서 스트림을 만들게 하는 것(컴파일한 뒤 드라이버를 화면 없이 돌려 쓰기를 모음)은
-  할 수는 있지만 시간과 메모리가 많이 들어 이 사양에 넣지 않았습니다.
+  [결정, 2026-12-26] #mucomsx 태그가 있는 곡은 MUCPlayground에서만 컴파일할 수 있습니다.
+  - MSX의 컴파일러는 드라이버를 돌려 칩 로그를 만들지 않으므로 스트림 MUB를 만들 수
+    없습니다. MSX에서 스트림을 만들게 하는 것은 이 사양에 넣지 않습니다.
+  - MSX에서 곡을 컴파일하는 프로그램(MUC2MUB, MUCPLAY, MUCEDIT·MUCVIEW가 부르는 MUCPLAY,
+    MUCScope)은 이 태그가 있는 곡을 컴파일하지 않고 오류로 알립니다. 태그를 무시하고 보통
+    MUB를 만들지 않습니다 (만들면 #mucomsx용 MUB를 얻었다고 잘못 알게 됨). 이 "거부"는
+    위 결정을 읽은 해석입니다: 결정의 글자는 "MUCPlayground에서만 컴파일할 수 있다"입니다.
+    [안] 문구: "#mucomsx: compile in MUCPlayground." (35자)
+  - 같은 곡을 MSX에서 컴파일하려면 태그 줄을 지웁니다 (보통 MUB가 됨. 소리는 같음).
+  - 스트림 MUB를 연주하는 쪽(MUBPLAY, MUBSCOPE. 6절)은 컴파일하지 않으므로 이 결정과
+    상관없습니다.
+  - 지금 배포된 툴체인은 고치지 않았습니다. 그 컴파일러가 이 태그를 만났을 때 어떻게
+    하는지는 확인하지 않았습니다. 거부는 MSX 툴체인의 다음 판에서 넣을 일입니다 (8절
+    4단계와 함께).
+  - MUCPlayground 밖의 다른 컴파일러(mucomDotNET, MDPlayer)는 상위 프로젝트라 고치지
+    않습니다. mucomDotNET 컴파일러는 모르는 태그를 무시하므로(1절) 보통 MUB를 만듭니다.
 
 
 5. 형식의 요점
@@ -289,6 +299,8 @@ SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. �
   D2  #opl4와 #mucomsx를 함께 쓰면 오류로 할지 (제안: 오류).
   D3  MSX 툴체인에서 #mucomsx를 무시하고 보통 MUB를 만들지, 거부할지 (제안: 무시하고
       MUC2MUB만 한 줄 안내).
+      [결정, 2026-12-26] #mucomsx 곡은 MUCPlayground에서만 컴파일할 수 있습니다. MSX
+      툴체인은 컴파일하지 않고 오류로 알립니다 (4절. 문구는 [안]).
   D4  VSYNC 곡을 타이머 B(NB = 198, 0.26% 느림)로 돌릴지, 화면 인터럽트로 돌릴지
       (제안: 타이머 B).
   D5  같은 레지스터에 같은 값을 다시 쓰는 쓰기를 변환기가 뺄지 (9절: 전체 쓰기의 45%,
