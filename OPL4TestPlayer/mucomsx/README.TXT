@@ -38,6 +38,19 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
                   3,600초까지 반복도 끝도 없고 주기도 없으면 1,800초에서 자르고 머리말
                   플래그 bit6 (형식 문서 6.1절). 환경 변수 NSDUMP=파일이면 로그를 글자로
                   씁니다 (틱 번호, 샘플 위치, 쓰기). 실제 변환기가 아닙니다.
+                  2026-12-26부터 ADPCM 블록에는 곡이 연주하는 샘플만 넣습니다 (형식 문서 4.1절):
+                  START마다 읽는 RAM 구간을 모아 겹치거나 맞닿은 것은 하나로 잇고 주소 0부터
+                  차례로 붙인 뒤, 그 START의 주소 쓰기(포트 1의 02h~05h)를 새 자리로 바꿉니다.
+                  샘플을 시작하지 않는 곡은 블록이 없습니다. START마다 주소 쓰기 넷이 같은 틱에
+                  있지 않은 곡 등은 뱅크 전체와 원래 주소를 그대로 둡니다 (OK 줄 adpack=: 0 줄임,
+                  1 올린 것이 없음, 2~9 그대로 둔 까닭. Program.cs의 PackAdpcm 위 설명).
+                  adstarts=는 START 수, adwhole=은 뱅크 전체일 때의 데이터 크기.
+                  환경 변수 NSPACK=0이면 전처럼 뱅크 전체, NSPACK=both면 뱅크 전체를
+                  곡.whole.mub(.whole.d5.mub)로 먼저 쓰고 줄인 것을 원래 이름으로 씁니다.
+  packcheck.py    NSPACK=both로 만든 두 파일을 견줌: 샘플 주소 말고는 모든 쓰기가 같은 틱에 같은
+                  순서인지, START마다 두 파일에서 읽는 바이트가 같은지(반복하는 곡은 두 바퀴),
+                  줄인 데이터에 어느 START도 읽지 않는 바이트가 없는지, 범위 표와 CRC-32.
+                  python packcheck.py 곡.whole.mub 곡.mub -> OK / none(블록 없음) / kept(그대로 둠)
 
   준비:  pasmo --bin player200.asm build/player200.bin build/player200.sym
          (cd nsproto && dotnet build -c Release -p:Mdp4MacDir=<MDPlayer4Mac> -o out)
@@ -52,6 +65,7 @@ t300/  msPs 0300 (트랙 형식) 시제품. docs/MUCOMSX_GAME_BGM_DESIGN.TXT 8�
                FM3의 슬롯 주파수(A8h~AAh, ACh~AEh)는 FM3 트랙에 둠. 트랙은 드라이버의 채널 순서.
                화면 부하는 59.94 Hz와 50 Hz 중 큰 쪽 (RATES). DROP_UNUSED: 샘플을 시작하지 않는 곡의
                ADPCM 블록을 뺌 (기본은 끔).
+               (nsproto가 2026-12-26부터 그런 곡의 블록을 스스로 뺌: 그 전의 0200 파일에만 뜻이 있음)
                0200 헤더 20h의 되돌리기 쓰기를 트랙마다 재진입 묶음(F4h로 끝남)으로 떼어 냄
                (F2h로 돌아올 때만 씀. 형식 문서 6.1절)
   cost300.py   재생기를 돌리지 않고 0300 파일의 명령을 세어 틱마다 걸리는 T를 셈 (M1 대기 포함.

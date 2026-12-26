@@ -186,6 +186,14 @@ if (loopTick > 0)
 bool exact = foundPeriod > 0, keepFirstMode = false;
 var keepFirst = new HashSet<int>();
 Dictionary<int, int> preEnt = null, preCur = null, preEntFr = null, preFr = null; int preEntMode = -1, preCurMode = -1;   // (state at the loop tick and at the end)
+// The ADPCM block holds only the samples the song plays (below, before the d5 loop): then the
+// address registers of the samples (port 1's 02h-05h) are never restored. A restore would move the
+// stop address under a sample still playing, and every START has its own four writes in its tick:
+// the section's first write of each stays instead (keepFirst).
+bool packedAddr = false;
+void Prepare()
+{
+keepFirst.Clear(); keepFirstMode = false;
 if (loopTick >= 0)
 {
     var cur = new Dictionary<int, int>(); var fr = new Dictionary<int, int>(); Dictionary<int, int> ent = null, entFr = null;
@@ -229,10 +237,87 @@ if (loopTick >= 0)
             if (before) rewr.Add(key);
         }
     }
-    foreach (var (k, v) in ent) if (cur[k] != v && (exact || rewr.Contains(k))) keepFirst.Add(k);
+    foreach (var (k, v) in ent) if (cur[k] != v && (exact || rewr.Contains(k) || (packedAddr && k >= 0x502 && k <= 0x505))) keepFirst.Add(k);
     foreach (var (c, v) in entFr) if (fr[c] != v && (exact || rewr.Contains(0x10000 | c))) keepFirst.Add(0x10000 | c);
     keepFirstMode = exact && entMode != curMode;
     preEnt = ent; preCur = cur; preEntFr = entFr; preFr = fr; preEntMode = entMode; preCurMode = curMode;
+}
+}
+Prepare();
+// ---- only the ADPCM samples the song plays ----
+// The driver uploads its whole PCM bank; the song starts some of its samples. PackAdpcm finds the
+// RAM every START reads (start address A, stop address E, the last unit played: [unit x A,
+// unit x (E + 1))), joins the stretches that overlap or touch, moves them together from address 0
+// in their order, and changes the four address writes of every START to the new place. The block
+// then holds those stretches only (nothing when the song starts no sample).
+// It needs every START to have its own writes of 02h-05h before it in its tick, after the START
+// before it (as the driver writes a K note): then each write belongs to one START and a loop
+// changes nothing. Otherwise the song keeps the whole bank and its writes (packCode, the OK line's
+// adpack=): 2 the address unit changes, 3 a START without its four writes in its tick, 4 an address
+// write that no START uses, after a sample was started (it would move the stop address under a
+// sample that may still be playing), 5 a stop address before its start, 6 a sample past 256 KB,
+// 7 a limit address (0Ch, 0Dh) other than FFFFh, 8 an upload after a sample was started, 9 a START
+// with REC. 1: nothing uploaded (no block either way).
+// NSPACK=0: the whole bank as before; NSPACK=both: that first, as song.whole.mub (.whole.d5.mub),
+// then the packed files under their names (packcheck.py compares the two).
+string packEnv = Environment.GetEnvironmentVariable("NSPACK") ?? "";
+List<(int S, int E, int To)> packRuns = null; int packCode = -1, packStarts = 0;
+int PackAdpcm()
+{
+    int[] reg = new int[16]; bool mem = false, uploaded = false, started = false; int unit = -1, ctlUnit = -1;
+    var pend = new (int t, int j)[6]; bool[] has = new bool[6];
+    var starts = new List<(int a, int e, (int t, int j)[] at)>();
+    for (int i = 0; i < ticks0.Count; i++)
+    {
+        Array.Clear(has);
+        var w = ticks0[i].In;
+        for (int j = 0; j < w.Count; j++)
+        {
+            int src = w[j] >> 16, r = (w[j] >> 8) & 255, val = w[j] & 255;
+            if (src != 1 || r > 15) continue;
+            if (r == 0)
+            {
+                if ((val & 0x60) == 0x60)
+                {
+                    if (!mem) { if (started) return 8; int u = (reg[1] & 3) == 0 ? 4 : 32; if (ctlUnit >= 0 && ctlUnit != u) return 2; ctlUnit = u; }
+                    mem = true; continue;
+                }
+                mem = false;
+            }
+            if (mem) { if (r == 8) uploaded = true; else if (r == 2 || r == 3) reg[r] = val; continue; }
+            reg[r] = val;
+            if (r >= 2 && r <= 5) { if (has[r] && started) return 4; has[r] = true; pend[r] = (i, j); continue; }
+            if ((r == 0x0C || r == 0x0D) && val != 0xFF) return 7;
+            if (r != 0 || (val & 0x80) == 0 || (val & 0x01) != 0) continue;
+            if ((val & 0x40) != 0) return 9;
+            if (!(has[2] && has[3] && has[4] && has[5])) return 3;
+            int un = (reg[1] & 3) == 0 ? 4 : 32;
+            if (unit >= 0 && unit != un) return 2;
+            unit = un;
+            int a = reg[3] << 8 | reg[2], e = reg[5] << 8 | reg[4];
+            if (e < a) return 5;
+            if ((e + 1) * un > 0x40000) return 6;
+            starts.Add((a, e, new[] { pend[2], pend[3], pend[4], pend[5] })); started = true; Array.Clear(has);
+        }
+        if (started && (has[2] || has[3] || has[4] || has[5])) return 4;
+    }
+    if (!uploaded) return 1;
+    if (unit >= 0 && ctlUnit >= 0 && unit != ctlUnit) return 2;
+    packStarts = starts.Count; packRuns = new();
+    foreach (var x in starts.Select(s => (S: s.a * unit, E: (s.e + 1) * unit)).Distinct().OrderBy(x => x.S).ThenBy(x => x.E))
+    {
+        if (packRuns.Count > 0 && x.S <= packRuns[^1].E) { if (x.E > packRuns[^1].E) packRuns[^1] = (packRuns[^1].S, x.E, packRuns[^1].To); }
+        else packRuns.Add((x.S, x.E, packRuns.Count > 0 ? packRuns[^1].To + packRuns[^1].E - packRuns[^1].S : 0));
+    }
+    var moved = new Dictionary<int, int>();          // a sample's start address -> its new one
+    void Set((int t, int j) at, int v) => ticks0[at.t].In[at.j] = (ticks0[at.t].In[at.j] & ~0xFF) | (v & 255);
+    foreach (var s in starts)
+    {
+        if (!moved.TryGetValue(s.a, out int na)) { var run = packRuns.Last(q => q.S <= s.a * unit); moved[s.a] = na = (run.To + s.a * unit - run.S) / unit; }
+        int ne = na + (s.e - s.a);
+        Set(s.at[0], na); Set(s.at[1], na >> 8); Set(s.at[2], ne); Set(s.at[3], ne >> 8);
+    }
+    return 0;
 }
 // The tail of a song that ends (F3h): the player stops writing there and leaves the chips as they
 // are, so notes keyed off near the end go on in their release. The engine plays the song again with
@@ -249,9 +334,14 @@ if (loopTick < 0 && !capped && ticks0.Count > 0)
     long endAt = ticks0[^1].At + (long)Math.Round(endTicks * per * MucEngine.SampleRate);
     tailMs = MeasureTail(r.Mub, Open, endAt);
 }
+foreach (bool packNow in packEnv == "0" ? new[] { false } : packEnv == "both" ? new[] { false, true } : new[] { true })
+{
+if (packNow) { packCode = PackAdpcm(); packedAddr = packCode == 0 && packRuns.Count > 0; Prepare(); }
+bool packed = packNow && packCode == 0;
 foreach (bool d5 in variant == "both" ? new[] { false, true } : new[] { variant == "d5" })
 {
-string outPath = variant == "both" && d5 ? args[1].Substring(0, args[1].Length - 4) + ".d5.mub" : args[1];
+string outName = !packNow && packEnv == "both" ? args[1].Substring(0, args[1].Length - 4) + ".whole.mub" : args[1];
+string outPath = variant == "both" && d5 ? outName.Substring(0, outName.Length - 4) + ".d5.mub" : outName;
 var ticks = ticks0.Select(t => { var c = new Opl4Converter.Tick { At = t.At, Period = t.Period }; c.In.AddRange(t.In); return c; }).ToList();
 int totalTicks = ticks0.Count - 1 + endTicks;
 // The song's last ticks (empty ones at the end too: a loop section ends with the last tick's wait), made real here.
@@ -260,7 +350,8 @@ bool timed = BitConverter.ToUInt32(log, 0x48) != 0;
 const int F7 = 15 << 16;                       // a marker in the write list: F7h mm
 int ctl = 0, mode = -1, firstNb = -1; long adpcm = 0; bool inMem = false;
 // The ADPCM RAM the driver fills (port 1's 08h in memory-write mode) goes to the ADPCM block, not
-// to the stream: the bytes at their RAM addresses, from the lowest written address. The address
+// to the stream: the bytes at their RAM addresses, from the lowest written address (packed: only
+// the stretches the song's samples read, from address 0, see PackAdpcm; what follows is the whole bank). The address
 // registers count 4 bytes with 1-bit RAM (control 2 bits 0-1 = 0, the PC-8801's: MUCOM88 writes
 // 00h), 32 bytes with 8-bit RAM or ROM (the YM2608's manual, p. 48). The stop address is the last
 // unit played: a sample from A to E reads [4A, 4(E+1)). The block reaches at least to the end of
@@ -494,15 +585,18 @@ if (loopUnit >= 0) tail.Write(new[] { (byte)0xF2, (byte)seg[loopUnit], (byte)add
 Room((int)tail.Length); s.Write(tail.ToArray());
 byte[] stream = s.ToArray();
 if (stream.Length > 255 * SegmentSize) { Console.WriteLine("ERR too long"); continue; }
-byte[] block = Array.Empty<byte>(); int adData = 0, adRuns = 0, adUp = 0;
+byte[] block = Array.Empty<byte>(); int adData = 0, adRuns = 0, adUp = 0, adWhole = 0;
 if (adRam.Count > 0)
+{ int adu0 = (adCtl2 & 3) == 0 ? 4 : 32; adWhole = Math.Min((adRam.Keys.Max() / adu0 + 2) * adu0, 0x40000) - adRam.Keys.Min(); }   // (what the driver uploaded, with the zero unit after it)
+if (adRam.Count > 0 && !(packed && packRuns.Count == 0))
 {
     // the data: the uploaded bytes (from the lowest address), then one zero unit (4 bytes, 32 with
     // 8-bit RAM) past the last whole unit, so that a sample's end address, which the driver sets one
     // unit past the sample, reads zeros: the same bank gives the same data (length, CRC) in every
     // song, whichever samples it plays (and longer when a START reads further)
-    int adu = (adCtl2 & 3) == 0 ? 4 : 32, lo = adRam.Keys.Min();
-    int hi = Math.Min(Math.Max((adRam.Keys.Max() / adu + 2) * adu, adEnd), 0x40000) - 1;
+    // (packed: the stretches the song's samples read, from address 0; the bytes the driver did not write 00h)
+    int adu = (adCtl2 & 3) == 0 ? 4 : 32, lo = packed ? 0 : adRam.Keys.Min();
+    int hi = packed ? packRuns[^1].To + packRuns[^1].E - packRuns[^1].S - 1 : Math.Min(Math.Max((adRam.Keys.Max() / adu + 2) * adu, adEnd), 0x40000) - 1;
     // the range table after the data: runs of the 256-byte pages the song's samples read (first
     // page, pages; 2 bytes each), for a loader that uploads only those (the rest of the RAM is never read)
     var runs = new List<(int, int)>();
@@ -512,7 +606,8 @@ if (adRam.Count > 0)
     block = new byte[16 + dn + 4 * runs.Count];
     block[0] = (byte)adCtl2; block[2] = (byte)runs.Count; block[3] = (byte)(runs.Count >> 8);
     BitConverter.GetBytes(lo).CopyTo(block, 4); BitConverter.GetBytes(dn).CopyTo(block, 8);
-    foreach (var (a, v) in adRam) block[16 + a - lo] = v;
+    if (!packed) foreach (var (a, v) in adRam) block[16 + a - lo] = v;
+    else foreach (var q in packRuns) for (int a = q.S; a < q.E; a++) if (adRam.TryGetValue(a, out byte v)) block[16 + q.To + a - q.S] = v;
     uint crc = 0xFFFFFFFF;                     // CRC-32 (the zlib one) of the data: a loader's cache key with the length
     for (int i = 16; i < 16 + dn; i++) { crc ^= block[i]; for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (uint)-(int)(crc & 1)); }
     BitConverter.GetBytes(~crc).CopyTo(block, 12);
@@ -528,7 +623,7 @@ block.CopyTo(file, 64 + stream.Length);
 void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
 void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
-file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (adpcm > 0 ? 0x20 : 0) | (capped ? 0x40 : 0) | (loopUnit >= 0 && !exact ? 0x80 : 0));
+file[8] = (byte)((loopUnit >= 0 ? 1 : 0) | (used[7] && sccPlus ? 8 : 0) | (!timed ? 0x10 : 0) | (block.Length > 0 ? 0x20 : 0) | (capped ? 0x40 : 0) | (loopUnit >= 0 && !exact ? 0x80 : 0));
 file[9] = (byte)((used[3] ? 4 : 0) | (used[4] || used[5] ? 8 : 0) | (used[6] ? 0x10 : 0) | (used[7] ? 0x20 : 0));
 file[0x0A] = (byte)(timed ? (firstNb >= 0 ? firstNb : 225) : 198); file[0x0B] = 1;
 U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
@@ -540,7 +635,8 @@ U16(0x22, loopUnit >= 0 ? 0 : tailMs);           // the tail after F3h, ms (see 
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
 if (block.Length > 0) { U32(0x38, 64 + stream.Length); U32(0x3C, block.Length); }
 File.WriteAllBytes(outPath, file);
-Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? adData - adRam.Count : 0)} adruns={adRuns} adup={adUp} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut} tail={tailMs}");
+Console.WriteLine($"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? adData - adRam.Count : 0)} adruns={adRuns} adup={adUp} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut} tail={tailMs} adpack={(packNow ? packCode : -1)} adstarts={packStarts} adwhole={adWhole}");
+}
 }
 return 0;
 
