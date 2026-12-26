@@ -1,0 +1,5 @@
+#title samewav-delay
+; ?QD on a WAV row, with q and ?QF. check.py compares WAVA with WAVB, written with rests.
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+WAVA t200 @1 v12 o4 l%12 ?QD4 c e & e q2 g q0 ?QF3 a ?QR L [c d]2 ?QD0 g
+WAVB t200 @1 v12 o4 l%12 r%4 c%8 r%4 e%8 & e q2 r%4 g%8 q0 ?QF3 r%4 a%8 ?QR L [r%4 c%8 r%4 d%8]2 g

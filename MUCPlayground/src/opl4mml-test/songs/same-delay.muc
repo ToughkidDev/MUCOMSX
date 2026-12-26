@@ -1,0 +1,7 @@
+#title same-delay
+; ?QD on an OP3 row. check.py compares OP3A with OP3B, written with rests in place of the delay:
+; a note keys on 3 clocks late and ends where it would have; a note tied on with & is not delayed;
+; a note of 3 clocks or fewer is not struck; { } is not delayed; @ ends ?QD; ?QD0 ends it.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+OP3A t200 @1 v12 o4 l%12 ?QD3 c e & e g%2 a [c d]2 {c e} ?QD0 g @1 ?QD5 c @1 d
+OP3B t200 @1 v12 o4 l%12 r%3 c%9 r%3 e%9 & e r%2 r%3 a%9 [r%3 c%9 r%3 d%9]2 {c e} g @1 r%5 c%7 @1 d

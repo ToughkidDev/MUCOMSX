@@ -1,0 +1,7 @@
+#title adlong
+#driver mucomdotnet
+#pcm LONG.MDA
+; A sample of 70,000 samples, more than a wave of the OPL4 holds (65,534): the compiler stores it
+; at a lower rate and plays it higher by as much. Its tone is 64 samples a cycle: at o1c (delta-N
+; for about 16,143 Hz) that is about 252 Hz. check.py measures the pitch of the played notes.
+ADPB t200 @1 v255 o1 l4 c c c c c c c c

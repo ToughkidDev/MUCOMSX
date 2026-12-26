@@ -40,6 +40,8 @@ Stream Open(string name)
     return File.Exists(p) ? File.OpenRead(p) : null;
 }
 
+// (for the tests: the song as it is without the writes of an overfull tick moved on)
+if (Environment.GetEnvironmentVariable("OPL4_NOSPREAD") != null) Opl4Mml.SpreadWrites = false;
 var sw = Stopwatch.StartNew();
 // A .mub is played as the page plays an opened file (a #opl4 stream MUB too).
 bool mubFile = path.EndsWith(".mub", StringComparison.OrdinalIgnoreCase);

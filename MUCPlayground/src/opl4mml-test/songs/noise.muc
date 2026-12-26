@@ -1,0 +1,7 @@
+#title noise
+; "*noise" in place of a wav file: white noise the compiler makes (32,768 samples of 8 bits, looped).
+; The base note of the first is o4c (the wave's own rate there), of the second o7c: three octaves
+; down from the same note, an eighth of the rate. check.py measures how fast the played sound changes.
+#opl4wav 1, Noise, *noise, 100
+#opl4wav 2, Low, *noise, 100, o7c
+WAVA t200 @1 v15 o4 l2 c @2 c

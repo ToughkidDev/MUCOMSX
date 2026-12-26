@@ -1,0 +1,7 @@
+#title tempo-slide
+; t n,clocks: the timer's value goes to n over the clocks, a step each clock (t200 to t212 over 6:
+; 202 204 ... 212). check.py compares the stream with tempo-steps, where every step is written.
+; A t without clocks ends a slide that is on its way.
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+WAVA t200 @1 v12 o4 t212,6 c%8 d%8 e%1 t180,4 e%7 r%8 t250,200 c%4 t200 c%8
+WAVB r%7 r%10 r%4 r%19 r%8

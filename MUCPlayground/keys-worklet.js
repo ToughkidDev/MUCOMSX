@@ -87,6 +87,7 @@ class KeysSynth extends AudioWorkletProcessor {
         v.data = this.samples.get(m.inst.key);
         if (!v.data || !v.data.length) return;
         v.pos = 0;
+        v.att = 0; v.stage = 0;          // the envelope (inst.env): dB below full, 0 attack 1 decay to DL 2 decay
       }
       this.voices.push(v);
       if (this.voices.length > MAX_VOICES) this.voices.shift();
@@ -143,10 +144,21 @@ class KeysSynth extends AudioWorkletProcessor {
 
   // A wave sample at inst.rate samples a second, between two samples in a line; with a loop it
   // goes on until the key's release has faded, without one it ends with its data.
+  // inst.env (a WAV instrument's AR D1R DL D2R RR) shapes the level as a sketch of the wave
+  // part's envelope: the attack a straight rise, then down to DL (3 dB a step) at D1R, on at D2R,
+  // and after the key at RR. A rate of 15 is at once and 0 holds; between them the time halves
+  // with each step (the OPL family's times: 39.28 s through 96 dB at rate 1, 2.826 s for an
+  // attack; rate correction is left out). inst.lfoHz with inst.vibCents and inst.amDb: the LFO
+  // on the pitch and on the level, as a sine. Without inst.env the sample plays at its level
+  // and fades when the key is let go.
   renderSample(v, out, n, dt) {
-    const inst = v.inst, d = v.data, step = inst.rate * dt;
+    const inst = v.inst, d = v.data, step = inst.rate * dt, env = inst.env;
     const loop = inst.loopStart >= 0 && inst.loopEnd > inst.loopStart && inst.loopEnd <= d.length;
     const end = loop ? inst.loopEnd : d.length, gain = (inst.gain ?? 1) * 0.7 / 32768;
+    const fall = (r) => (r <= 0 ? 0 : r >= 15 ? 96 / 0.002 : 96 / (39.28 * 2 ** (1 - r)));      // dB a second
+    const rise = env ? (env.AR <= 0 ? Infinity : env.AR >= 15 ? 0.001 : 2.826 * 2 ** (1 - env.AR)) : 0;
+    const dl = env ? (env.DL >= 15 ? 96 : env.DL * 3) : 0;
+    const lfo = inst.lfoHz > 0 && (inst.vibCents > 0 || inst.amDb > 0);
     for (let s = 0; s < n; s++) {
       if (v.pos >= end) {
         if (!loop) return true;
@@ -154,13 +166,33 @@ class KeysSynth extends AudioWorkletProcessor {
       }
       const i = Math.floor(v.pos), f = v.pos - i;
       const a = d[i], b = i + 1 < end ? d[i + 1] : loop ? d[inst.loopStart] : 0;
-      let level = Math.min(1, v.t / 0.002);
-      if (v.t > v.off) level *= Math.max(0, 1 - (v.t - v.off) / RELEASE);
+      let level, bend = 1;
+      if (env) {
+        const held = v.t <= v.off;
+        if (!held) {
+          // (let go while it rises: the release starts from where the attack had come to)
+          if (v.stage === 0) { v.att = rise === Infinity ? 96 : -20 * Math.log10(Math.max(1e-5, Math.min(1, v.off / rise))); v.stage = 3; }
+          v.att += fall(env.RR) * dt + (env.RR <= 0 && v.t > v.off + 4 ? 96 : 0);     // (RR 0 holds: the keys let go of it after 4 s)
+        }
+        else if (v.stage === 0) { if (v.t >= rise) v.stage = 1; }
+        else if (v.stage === 1) { v.att += fall(env.D1R) * dt; if (v.att >= dl) { v.att = dl; v.stage = 2; } }
+        else v.att += fall(env.D2R) * dt;
+        if (v.att >= 96) return true;
+        level = 10 ** (-v.att / 20) * (v.stage === 0 ? (rise === Infinity ? 0 : Math.min(1, v.t / rise)) : 1);
+        if (lfo) {
+          const w = Math.sin(2 * Math.PI * inst.lfoHz * v.t);
+          if (inst.vibCents > 0) bend = 2 ** (inst.vibCents * w / 1200);
+          if (inst.amDb > 0) level *= 10 ** (-inst.amDb * (1 - w) / 2 / 20);
+        }
+      } else {
+        level = Math.min(1, v.t / 0.002);
+        if (v.t > v.off) level *= Math.max(0, 1 - (v.t - v.off) / RELEASE);
+      }
       out[s] += (a + (b - a) * f) * gain * level;
-      v.pos += step;
+      v.pos += step * bend;
       v.t += dt;
     }
-    return v.t > v.off + RELEASE;
+    return env ? false : v.t > v.off + RELEASE;
   }
 
   renderSimple(v, out, n, dt) {

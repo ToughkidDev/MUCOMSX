@@ -67,14 +67,15 @@ failed = []
 
 # Songs the tracker view's reading (mml-timeline.js) is known not to follow, and why.
 TIMELINE_NOT = {}
+EQUAL = {'tempo-slide': 'tempo-steps'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
-def compile_song(folder, name, seconds=1):
+def compile_song(folder, name, seconds=1, mub=None, **more):
     """-> (the tool's lines, the MUB's path or None)"""
-    mub = os.path.join(folder, name + '.mub')
+    mub = mub or os.path.join(folder, name + '.mub')
     if os.path.exists(mub): os.remove(mub)
     r = subprocess.run(['dotnet', tool, os.path.join(folder, name + '.muc'), os.path.join(folder, name + '.out.wav'), str(seconds)],
-                       env=dict(os.environ, SAVE_MUB=mub, DUMP=os.path.join(folder, name + '.trace'), POSITIONS=os.path.join(folder, name + '.pos')), capture_output=True, text=True)
+                       env=dict(os.environ, **more, SAVE_MUB=mub, DUMP=os.path.join(folder, name + '.trace'), POSITIONS=os.path.join(folder, name + '.pos')), capture_output=True, text=True)
     return r.stdout + r.stderr, mub if os.path.exists(mub) else None
 
 
@@ -289,9 +290,9 @@ PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 44
 # ADPB plays its sample at 55,467 Hz x delta-N / 65,536, as the K part does: delta-N is MUCOM88's
 # table for c to b (with D added), halved for each octave above 1. Sample @3 has 32 samples a cycle.
 DELTA = [0x49BA, 0x4E1C, 0x52C1, 0x57AD, 0x5CE4, 0x626A, 0x6844, 0x6E77, 0x7509, 0x7BFE, 0x835E, 0x8B2D]
-def by_tick(mub):
+def by_tick(mub, passes=1):
     d, h = msps.read(mub)
-    w, tempo, seen, end, deep = msps.play(d, h)
+    w, tempo, seen, end, deep = msps.play(d, h, passes)
     ticks = {}
     for t, p, r, v in w: ticks.setdefault(t, []).append((p, r, v))
     return ticks, end
@@ -339,6 +340,66 @@ def same(mub):
         if (ka or kb) and la != lb: levels += 1
     good = keys == 0 and levels == 0 and worst < 3 and n > 100
     return ', OP3A as OP3B on %d ticks: pitch within %.1f cents, key differs on %d, level on %d' % (n, worst, keys, levels), good
+
+
+def same_wav(mub):
+    """WAVA against WAVB, which is written to sound the same without the command looked at (?QD) ->
+    (what to say, ok). The wave, the pitch, the level, and the key and pan of channels 0 and 1 on every tick."""
+    w, end = by_tick(mub)
+    reg, differ, keys = {}, 0, 0
+    for t in range(end + 1):
+        for p, r, v in w.get(t, []):
+            if p == 2: reg[r] = v
+        a, b = [tuple(reg.get(r + c) for r in (0x08, 0x20, 0x38, 0x50, 0x68)) for c in (0, 1)]
+        if a != b: differ += 1
+        if a[4] is not None and a[4] & 0x80: keys += 1
+    return ', WAVA as WAVB on %d ticks (the key on for %d): %d differ' % (end + 1, keys, differ), differ == 0 and keys > 20 and end > 60
+
+
+def spread(folder, name, mub, out):
+    """The song with the writes of its overfull ticks moved on, against the song without that ->
+    (what to say, ok). Every register of the wave part but the levels and pitches is the same on
+    every tick; a level or a pitch (its two registers as one) is what the song without has on
+    that tick or had on one of the few before it, and the same at the end."""
+    out2, plain = compile_song(folder, name, mub=os.path.join(folder, name + '.plain.mub'), OPL4_NOSPREAD='1')
+    if plain is None: return ', the song without the moving did NOT compile', False
+    over = lambda text: int(m.group(1)) if (m := re.search(r'(\d+) tick\(s\) hold more writes', text)) else 0
+    moved = int(m.group(1)) if (m := re.search(r'(\d+) update\(s\) of sounding WAV notes moved', out)) else 0
+    (a, enda), (b, endb) = by_tick(mub, 2), by_tick(plain, 2)       # (a song that repeats: twice round)
+    ra, rb, wrong, late, history, notes = {}, {}, 0, 0, {}, []
+    views = [((0x50 + c,), 'level') for c in range(24)] + [((0x20 + c, 0x38 + c), 'pitch') for c in range(24)]
+    for t in range(max(enda, endb) + 1):
+        for w, reg in ((a, ra), (b, rb)):
+            for p, r, v in w.get(t, []):
+                if p == 2: reg[r] = v
+        for r in range(0x08, 0xF8):
+            if not 0x20 <= r < 0x68 and ra.get(r) != rb.get(r):
+                wrong += 1
+                if len(notes) < 3: notes.append('tick %d %02X: %s, without %s' % (t, r, ra.get(r), rb.get(r)))
+        for regs, kind in views:
+            now, want = tuple(ra.get(r) for r in regs), tuple(rb.get(r) for r in regs)
+            h = history.setdefault(regs, [])
+            h.append(want)
+            back = next((k for k in range(min(len(h), 9)) if h[-1 - k] == now), None)
+            if back is None:
+                wrong += 1
+                if len(notes) < 3: notes.append('tick %d %s %s: %s, without %s' % (t, kind, '%02X' % regs[0], now, want))
+            else: late = max(late, back)
+    end_same = all(ra.get(r) == rb.get(r) for r in range(0x08, 0xF8))
+    # (spreadloop: one tick holds the key off of all 24 rows, which cannot move on, so a tick over a
+    # tick is left; what is compared there is the registers.)
+    good = wrong == 0 and end_same and enda == endb and moved > 0 and (over(out) == 0 or name != 'spread') and over(out) < over(out2) and 0 < late <= 8
+    return ', %d updates moved on: ticks over a tick %d (without: %d); against the song without, %d differences, a level or pitch at most %d tick(s) late, the end %s' % (
+        moved, over(out), over(out2), wrong, late, 'the same' if end_same else 'DIFFERS') + ''.join(' [%s]' % x for x in notes), good
+
+
+def roughness(path, start, stop):
+    """How often the played sound's left channel changes direction, per second, between two times (s)."""
+    w = wave.open(path); n = w.getnframes(); left = struct.unpack('<%dh' % (n * 2), w.readframes(n))[0::2]
+    seg = left[int(start * 44100):int(stop * 44100)]
+    turns = sum(1 for i in range(1, len(seg) - 1) if (seg[i] - seg[i - 1]) * (seg[i + 1] - seg[i]) < 0)
+    peak = max((abs(x) for x in seg), default=0)
+    return turns / max(1e-9, stop - start), peak
 
 
 def pair(folder, name, mub):
@@ -397,6 +458,7 @@ def adpb(semitone, octave, d=0):
     return 69 + 12 * math.log2(7987200 / 144 * ((DELTA[semitone] + 200 + d) >> (octave - 1)) / 65536 / 32 / 440)
 PITCH['compat-pitch'] = PITCH['fmpitch']     # the same notes on a row with a YM2608 voice (through the #opl4 converter)
 PITCH['adpitch'] = [adpb(0, 1), adpb(9, 1), adpb(0, 2), adpb(9, 2), adpb(0, 3), adpb(0, 1, 1000), adpb(4, 1), adpb(11, 1)]
+PITCH['adlong'] = [adpb(0, 1) - 12] * 8      # its tone is 64 samples a cycle
 
 
 def pitches(path, notes):
@@ -432,7 +494,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not f.endswith('.muc'): continue
         name = f[:-4]
         shutil.copy(os.path.join(here, 'songs', f), tmp)
-        out, mub = compile_song(tmp, name, 5 if name in PITCH else 1)
+        out, mub = compile_song(tmp, name, 5 if name in PITCH or name == 'noise' else 1)
         if mub is None: failed.append(name); print('FAIL', name, 'did not compile:\n' + out); continue
         got = writes_text(mub)
         want_path = os.path.join(here, 'songs', name + '.txt')
@@ -465,6 +527,25 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith('same-'):
             said, good = same(mub)
             note += said; ok = ok and good
+        if name.startswith('samewav-'):
+            said, good = same_wav(mub)
+            note += said; ok = ok and good
+        if name in ('spread', 'spreadloop'):
+            said, good = spread(tmp, name, mub, out)
+            note += said; ok = ok and good
+        if name in EQUAL:
+            # (the other song is compiled here: the songs come in the order of their names)
+            shutil.copy(os.path.join(here, 'songs', EQUAL[name] + '.muc'), tmp)
+            out2, other = compile_song(tmp, EQUAL[name], mub=os.path.join(tmp, name + '.other.mub'))
+            alike = other is not None and writes_text(other) == got
+            note += ', the stream is that of %s' % EQUAL[name] if alike else ', the stream DIFFERS from that of %s' % EQUAL[name]
+            ok = ok and alike
+        if name == 'noise':
+            # Two half notes at t200 (64 clocks each): the wave at its own rate, then at an eighth of it.
+            tick = (256 - 200) * 2304 / 7987200
+            (fast, p1), (slow, p2) = roughness(os.path.join(tmp, name + '.out.wav'), 8 * tick, 56 * tick), roughness(os.path.join(tmp, name + '.out.wav'), 72 * tick, 120 * tick)
+            note += ', the sound turns %.0f times a second, then %.0f (%.1f times fewer)' % (fast, slow, fast / max(1, slow))
+            ok = ok and fast > 20000 and 6 < fast / max(1, slow) < 10 and p1 > 3000 and p2 > 3000
         if name == 'pair-adpb-mda':
             # The same song with the bank in MUCOM88's format: the same stream.
             text = open(os.path.join(tmp, f)).read().replace('TEST.MDA', 'TEST.BIN')

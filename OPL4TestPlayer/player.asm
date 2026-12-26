@@ -22,8 +22,12 @@
 ;   pasmo --equ NOLDWAIT=1 --bin player.asm player_noldwait.bin
 ; OPNABUSY chooses how a YM2608 write waits: by counting cycles (the default: a Z80 at 3.58 MHz,
 ; as tested) or by reading the chip's busy flag before every register, as MUBPLAY does (16h,
-; bit 7), which holds on a faster CPU too:
+; bit 7), which holds on a faster CPU too. That variant also counts the YM2413's waits (a chip
+; without a flag to read) for a Z80 of up to 7.16 MHz:
 ;   pasmo --equ OPNABUSY=1 --bin player.asm player_opnabusy.bin
+; The host's helpers for a 0102 file (loading the ADPCM block into the YM2608's RAM, finding the
+; YM2608, and making the player pass over the writes of a chip that is not there) are in
+; opnaload.asm, a file of its own: the player's binaries do not hold them.
 ;
 ; Memory, as the test set it up:
 ;   0C000h-0C277h  this code          (page 3; the slots at 0C000h must be page aligned)
@@ -326,6 +330,26 @@ popna1: ld a,(hl)
         ENDIF
 ;  YM2413: 12 of its clocks (3.58 MHz, the Z80's) from register to data, 84 from data to
 ;  the next register: the two EX (SP),HL and two NOP pad the loop to 88 T.
+        IF DEFINED OPNABUSY
+;  The YM2413 has no flag to read, so the variant for a faster CPU counts for a Z80 of up to
+;  7.16 MHz, where the chip's 12 and 84 clocks are 24 and 168 T: two NOP before the data
+;  (34 T from OUT to OUT) and a loop of 7 x 18 T after it (187 T to the next register).
+popll:  ld a,(hl)
+        inc hl
+        out (OPLLP),a
+        nop
+        nop
+        ld a,(hl)
+        inc hl
+        out (OPLLP+1),a
+        ld a,7
+popll1: dec a
+        jr nz,popll1
+        dec b
+        dec b
+        jr nz,popll
+        jp next
+        ELSE
 popll:  ld a,(hl)
         inc hl
         out (OPLLP),a
@@ -340,6 +364,7 @@ popll:  ld a,(hl)
         dec b
         jr nz,popll
         jp next
+        ENDIF
 
 pbad:   halt                    ; a reserved port or command: the stream is broken
 

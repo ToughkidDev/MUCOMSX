@@ -25,13 +25,13 @@ import { mdxToMuc } from './mdx-to-muc.js';
 import { zip } from './zip.js';
 import { mucVoices, voiceLines, writeDat as writeDatSlot, newDat as newDatBytes, readDat, voiceKey, importVoices } from './voice-bank.js';
 import { readScwd, writeScwd, isScwd, mucWaves, waveLine, waveKey, waveShape, importWaves } from './scc-bank.js';
-import { readPcmBank, putPcm, mucPcms, pcmLine, mucSamples, pcmKey, importPcm, encodeAdpcm, decodeAdpcm, resample, readWav, writeWav, wavFitsCompiler, NATIVE_RATE, SLOTS as PCM_SLOTS, RAM_SIZE } from './pcm-bank.js';
+import { readPcmBank, putPcm, mucPcms, pcmLine, mucSamples, pcmKey, importPcm, encodeAdpcm, decodeAdpcm, resample, readWav, writeWav, wavFitsCompiler, NATIVE_RATE, noteRate as pcmNoteRate, SLOTS as PCM_SLOTS, RAM_SIZE } from './pcm-bank.js';
 import { PcmEditor } from './pcm-editor.js';
 import { OplEditor, drawPreview as drawOplPreview } from './opl-editor.js';
-import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui } from './opl-voice.js';
+import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui } from './opl-voice.js';
 import { listenMub } from './opl-listen.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
-import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, noteSample } from './opl4-wave.js';
+import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, noteSample, isNoiseName, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -187,6 +187,7 @@ const T = {
     linePlay: 'Hear only this line (the parts before it are set up as the song has them, the rest is quiet); with several lines selected, those lines. Key: Ctrl+Shift+Enter', lineStop: 'Stop hearing the line (Esc)',
     playingLines: (a, b) => (a === b ? `Playing line ${a}` : `Playing lines ${a}–${b}`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · carriers ${car}`, fmLegend: 'solid: carrier (heard) · dashed: modulator · envelopes include TL',
+    op3File: (file, k, count) => ` ${file} · voice ${k} of ${count}`, op3Prev: 'The voice before this one in the file', op3Next: 'The next voice in the file', op3EditTip: 'Edit this voice of the attached file in the OPL voice editor: Apply writes it back into the file',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}-op · ALG ${alg} · FB ${fb} · carriers ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'Edit this OPL voice in the OPL voice editor (Furnace style; Listen plays the OPL4)', oplBroken: ' OPL voice (FB,ALG then 12 values for each of 2 or 4 operators)', oplCount: (n) => `26 values (2 operators) or 50 (4 operators) are needed; this has ${n}.`, oplNumber: (row, x) => `Line ${row}: ${x} is not a number.`,
     wavInfo: (k, name, vol) => ` OPL4 wave · ${k} sample${k === 1 ? '' : 's'} · volume ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'Edit this instrument in the OPL4 wave editor (Furnace MultiPCM style; Listen plays the OPL4)',
     wavMissing: (l) => `Not attached: ${l}.`, wavBadFile: (l) => `Cannot read: ${l}.`, wavLineBad: { count: 'Write #opl4wav number, name, file, volume.', number: 'The number is 1 to 128.', volume: 'The volume is 0 to 100.', base: 'The base note is written like o4c.', range: 'The range is written like o1c-o4b.' },
@@ -241,7 +242,7 @@ const T = {
     loadingList: 'Reading the Samples folder…', noMatch: 'No files match.',
     error: 'Error', warning: 'Warning', counts: (e, w) => `${e} error${e === 1 ? '' : 's'} · ${w} warning${w === 1 ? '' : 's'}`,
     opl4Stream: (f) => `OPL4 stream MUB: ${f.bytes.toLocaleString('en')} bytes · ${f.ticks.toLocaleString('en')} ticks, ${f.loopTick >= 0 ? `repeats from tick ${f.loopTick.toLocaleString('en')}` : 'ends'} · ${f.notes.toLocaleString('en')} notes`,
-    opl4Load: (f) => `Heaviest tick: about ${f.heaviest}% of a tick on an MSX (Z80, 3.58 MHz; an estimate), at tick ${f.heaviestTick.toLocaleString('en')}` + (f.over ? ` · ${f.over} tick(s) over 100%` : ''),
+    opl4Load: (f) => `Heaviest tick: about ${f.heaviest}% of a tick on an MSX (Z80, 3.58 MHz; an estimate), at tick ${f.heaviestTick.toLocaleString('en')}` + (f.over ? ` · ${f.over} tick(s) over 100%` : '') + (f.moved ? ` · ${f.moved.toLocaleString('en')} update(s) of sounding WAV notes moved to the next tick (from ${f.movedTicks.toLocaleString('en')} full tick(s))` : ''),
     opl4Mix: (f) => `FM mix: ${f.fmMix ? '−' + f.fmMix : '0'} dB, chosen so that RHTM and ADPB are as loud against the FM as on a YM2608` + (f.fmShort ? ` (the loudest is still ${f.fmShort} dB short)` : ''),
     opl4Echo: (e) => `${e.row} echoes ${e.source} ${e.clocks} clocks late (${e.ms} ms${e.firstTempo ? ' at the first tempo' : ''})`,
     where: (r, c, part, located) => `line ${r}${c > 0 ? `, column ${c}` : ''}${part ? ` · part ${part}` : ''}${located ? ' · found by the playground' : ''}`,
@@ -394,6 +395,7 @@ const T = {
     linePlay: '이 행만 들어 봅니다 (앞부분의 설정은 곡 그대로 적용하고 나머지는 조용히). 여러 행을 선택하면 그 행들을 듣습니다. 단축키: Ctrl+Shift+Enter', lineStop: '행 듣기 멈춤 (Esc)',
     playingLines: (a, b) => (a === b ? `${a}행 재생 중` : `${a}–${b}행 재생 중`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · 캐리어 ${car}`, fmLegend: '실선: 캐리어(들리는 음) · 점선: 모듈레이터 · 엔벨로프는 TL 포함',
+    op3File: (file, k, count) => ` ${file} · 음색 ${k}/${count}`, op3Prev: '파일의 앞 음색', op3Next: '파일의 다음 음색', op3EditTip: '첨부 파일의 이 음색을 OPL 음색 편집기에서 편집: 적용하면 파일에 다시 씀',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}오퍼레이터 · ALG ${alg} · FB ${fb} · 캐리어 ${car}${name ? ` · ${name}` : ''}`, oplEditTip: '이 OPL 음색을 OPL 음색 편집기에서 편집 (Furnace 방식. 듣기는 OPL4로 울림)', oplBroken: ' OPL 음색 (FB,ALG 다음 오퍼레이터 2개 또는 4개마다 값 12개)', oplCount: (n) => `값이 26개(2오퍼레이터) 또는 50개(4오퍼레이터) 필요한데 ${n}개입니다.`, oplNumber: (row, x) => `${row}행: ${x}은(는) 숫자가 아닙니다.`,
     wavInfo: (k, name, vol) => ` OPL4 웨이브 · 샘플 ${k}개 · 음량 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: '이 악기를 OPL4 웨이브 편집기에서 편집 (Furnace MultiPCM 방식. 듣기는 OPL4로 울림)',
     wavMissing: (l) => `첨부되지 않음: ${l}.`, wavBadFile: (l) => `읽을 수 없음: ${l}.`, wavLineBad: { count: '#opl4wav 번호, 이름, 파일, 음량으로 씁니다.', number: '번호는 1~128입니다.', volume: '음량은 0~100입니다.', base: '기준음은 o4c처럼 씁니다.', range: '음역은 o1c-o4b처럼 씁니다.' },
@@ -448,7 +450,7 @@ const T = {
     loadingList: 'Samples 폴더를 읽는 중…', noMatch: '맞는 파일이 없습니다.',
     error: '오류', warning: '경고', counts: (e, w) => `오류 ${e} · 경고 ${w}`,
     opl4Stream: (f) => `OPL4 스트림 MUB: ${f.bytes.toLocaleString('en')}바이트 · ${f.ticks.toLocaleString('en')}틱, ${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}틱부터 반복` : '끝남'} · 음 ${f.notes.toLocaleString('en')}개`,
-    opl4Load: (f) => `가장 무거운 틱: MSX(Z80, 3.58 MHz)에서 한 틱의 약 ${f.heaviest}% (어림값), ${f.heaviestTick.toLocaleString('en')}틱` + (f.over ? ` · 100%를 넘는 틱 ${f.over}개` : ''),
+    opl4Load: (f) => `가장 무거운 틱: MSX(Z80, 3.58 MHz)에서 한 틱의 약 ${f.heaviest}% (어림값), ${f.heaviestTick.toLocaleString('en')}틱` + (f.over ? ` · 100%를 넘는 틱 ${f.over}개` : '') + (f.moved ? ` · 울리는 WAV 음의 갱신 ${f.moved.toLocaleString('en')}개를 다음 틱으로 미룸 (꽉 찬 틱 ${f.movedTicks.toLocaleString('en')}개에서)` : ''),
     opl4Mix: (f) => `FM 믹스: ${f.fmMix ? '−' + f.fmMix : '0'} dB (RHTM과 ADPB가 FM에 대해 YM2608에서만큼 크게 들리도록 컴파일러가 정함)` + (f.fmShort ? ` (가장 큰 소리가 아직 ${f.fmShort} dB 모자람)` : ''),
     opl4Echo: (e) => `${e.row}는 ${e.source}를 ${e.clocks}클럭 늦게 울림 (${e.ms} ms${e.firstTempo ? ', 첫 템포에서' : ''})`,
     where: (r, c, part, located) => `${r}줄${c > 0 ? ` ${c}칸` : ''}${part ? ` · ${part} 파트` : ''}${located ? ' · 플레이그라운드가 찾은 위치' : ''}`,
@@ -601,6 +603,7 @@ const T = {
     linePlay: 'この行だけを試聴します（前の部分の設定は曲どおり、他は鳴らさない）。複数行を選ぶとその行を試聴します。キー: Ctrl+Shift+Enter', lineStop: '行の試聴を停止（Esc）',
     playingLines: (a, b) => (a === b ? `${a}行目を再生中` : `${a}–${b}行目を再生中`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · キャリア ${car}`, fmLegend: '実線: キャリア（聞こえる音）・点線: モジュレータ・エンベロープはTL込み',
+    op3File: (file, k, count) => ` ${file} · 音色 ${k}/${count}`, op3Prev: 'ファイルの前の音色', op3Next: 'ファイルの次の音色', op3EditTip: '添付ファイルのこの音色をOPL音色エディタで編集：適用するとファイルに書き戻す',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}オペ · ALG ${alg} · FB ${fb} · キャリア ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'このOPL音色をOPL音色エディタで編集（Furnace風。試聴はOPL4で鳴らす）', oplBroken: ' OPL音色（FB,ALGの後に2個または4個の各オペレータの値12個）', oplCount: (n) => `値が26個（2オペ）または50個（4オペ）必要ですが、${n}個です。`, oplNumber: (row, x) => `${row}行: ${x}は数ではありません。`,
     wavInfo: (k, name, vol) => ` OPL4ウェーブ · サンプル${k}個 · 音量 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'この楽器をOPL4ウェーブエディタで編集（Furnace MultiPCM風。試聴はOPL4で鳴らす）',
     wavMissing: (l) => `添付されていません: ${l}。`, wavBadFile: (l) => `読めません: ${l}。`, wavLineBad: { count: '#opl4wav 番号, 名前, ファイル, 音量 と書きます。', number: '番号は1〜128です。', volume: '音量は0〜100です。', base: '基準音はo4cのように書きます。', range: '音域はo1c-o4bのように書きます。' },
@@ -655,7 +658,7 @@ const T = {
     loadingList: 'Samplesフォルダーを読み込み中…', noMatch: '該当するファイルがありません。',
     error: 'エラー', warning: '警告', counts: (e, w) => `エラー ${e} · 警告 ${w}`,
     opl4Stream: (f) => `OPL4ストリームMUB: ${f.bytes.toLocaleString('en')}バイト · ${f.ticks.toLocaleString('en')}ティック、${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}ティックから繰り返し` : '終了'} · 音符${f.notes.toLocaleString('en')}個`,
-    opl4Load: (f) => `最も重いティック: MSX（Z80, 3.58 MHz）で1ティックの約${f.heaviest}%（見積もり）、${f.heaviestTick.toLocaleString('en')}ティック` + (f.over ? ` · 100%を超えるティック${f.over}個` : ''),
+    opl4Load: (f) => `最も重いティック: MSX（Z80, 3.58 MHz）で1ティックの約${f.heaviest}%（見積もり）、${f.heaviestTick.toLocaleString('en')}ティック` + (f.over ? ` · 100%を超えるティック${f.over}個` : '') + (f.moved ? ` · 鳴っているWAV音の更新${f.moved.toLocaleString('en')}個を次のティックへ送りました（満杯のティック${f.movedTicks.toLocaleString('en')}個から）` : ''),
     opl4Mix: (f) => `FMミックス: ${f.fmMix ? '−' + f.fmMix : '0'} dB（RHTMとADPBがFMに対してYM2608と同じ大きさになるようコンパイラが決定）` + (f.fmShort ? `（最大の音がまだ${f.fmShort} dB不足）` : ''),
     opl4Echo: (e) => `${e.row}は${e.source}を${e.clocks}クロック遅れで鳴らす（${e.ms} ms${e.firstTempo ? '、最初のテンポで' : ''}）`,
     where: (r, c, part, located) => `${r}行${c > 0 ? ` ${c}桁` : ''}${part ? ` · ${part}パート` : ''}${located ? ' · プレイグラウンドが特定' : ''}`,
@@ -882,10 +885,12 @@ function updateWave(row) {
   const active = document.activeElement === code && !suggest.open && viewMode !== 'channels';
   const def = active ? waveDef(row) || voiceAt(lines, row) : null;
   const opl = active && !def ? oplPreviewAt(row) : null;
-  const wav = active && !def && !opl ? wavPreviewAt(row) : null;
-  if (!def && !opl && !wav) { hideWave(); return; }
+  const op3 = active && !def && !opl ? op3FileAt(row) : null;
+  const wav = active && !def && !opl && !op3 ? wavPreviewAt(row) : null;
+  if (!def && !opl && !wav && !op3) { hideWave(); return; }
   if (box.parentElement !== pane.area) pane.area.appendChild(box);
   if (opl) { showOplPreview(box, opl); return; }
+  if (op3) { showOp3FilePreview(box, op3); return; }
   if (wav) { showWavPreview(box, wav); return; }
   const fm = def.ops !== undefined;
   box.classList.toggle('fm', fm);
@@ -1005,9 +1010,91 @@ function oplProblem(e) {
     default: return e.kind;
   }
 }
-function openOplEditor(d) {
+// ---------- the voices of a #opl3voice file ----------
+// The #opl3voice line at the row, with the voices of its attached file, or null:
+// { line, file, fui (the voice's number when the file is one Furnace instrument, else null), list: [{ n, voice }] }.
+function op3FileAt(row) {
+  const m = /^#opl3voice[ \t]+([^;\n]+)/i.exec(lines[row - 1] || '');
+  if (!m) return null;
+  const p = m[1].split(',').map((x) => x.trim().replace(/^"|"$/g, ''));
+  const f = files.get((p.at(-1) || '').split(/[\\/]/).pop().toLowerCase());
+  if (!f) return null;
+  try {
+    if (p.length > 1) {
+      const n = Number(p[0]);
+      return Number.isInteger(n) ? { line: row, file: f.name, fui: n, list: [{ n, voice: readOplFui(new Uint8Array(f.data)).voice }] } : null;
+    }
+    const list = parseOplVoices(fileText(f.data).text).list.filter((x) => x.voice);
+    return list.length ? { line: row, file: f.name, fui: null, list } : null;
+  } catch { return null; }
+}
+// A voice file's text: UTF-8, or (a file that is not) its bytes one to a character, so that
+// what is not changed is written back as it was.
+function fileText(data) {
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(data), utf8: true }; }
+  catch { return { text: Array.from(new Uint8Array(data), (b) => String.fromCharCode(b)).join(''), utf8: false }; }
+}
+let op3Pick = { key: '', at: 0 };       // which voice of the file the preview shows
+function showOp3FilePreview(box, d) {
+  box.classList.add('fm');
+  const key = d.file.toLowerCase();
+  if (op3Pick.key !== key) op3Pick = { key, at: 0 };
+  const at = Math.min(op3Pick.at, d.list.length - 1), hit = d.list[at], v = hit.voice;
+  const head = box.querySelector('.wave-head');
+  head.innerHTML = '<b></b><span></span>';
+  head.querySelector('b').textContent = `@${hit.n}`;
+  head.querySelector('span').textContent = t('op3File', d.file, at + 1, d.list.length) + ' ·' + t('oplInfo', v.ops, v.alg, v.fb, oplCarriers(v).map((k) => k + 1).join(', '), v.name || '');
+  const button = (text, tip, act, off = false) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small wave-edit'; b.textContent = text; b.title = tip; b.disabled = off;
+    // Keep the caret (and so the preview) in the text while the button is pressed.
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', act);
+    return b;
+  };
+  const step = (by) => () => { op3Pick = { key, at: at + by }; showOp3FilePreview(box, d); };
+  const edit = button(t('waveEdit'), t('op3EditTip'), () => openOplEditor({ line: d.line, n: hit.n, voice: hit.voice }, { file: d.file, fui: d.fui, n: hit.n }));
+  if (d.list.length > 1) head.prepend(button('◀', t('op3Prev'), step(-1), at === 0), button('▶', t('op3Next'), step(1), at === d.list.length - 1));
+  head.prepend(edit);
+  box.querySelector('.wave-note').textContent = '';
+  box.hidden = false;
+  drawOplPreview(box.querySelector('canvas'), v, {
+    line: cssColor('--accent2'), axis: cssColor('--muted'), grid: cssColor('--line'), muted: cssColor('--muted'),
+    panel: cssColor('--panel'), bg: cssColor('--code-bg'),
+  });
+  placeWave(box, d.line, d.line, 0);
+}
+// The voice back into its file (attached again): a text file keeps everything else it holds,
+// a Furnace instrument is written anew.
+function writeOp3File(voice) {
+  const { file, fui, n } = waveEdit.op3file;
+  const f = files.get(file.toLowerCase());
+  if (!f) return;
+  let bytes;
+  if (fui !== null) bytes = writeOplFui(voice);
+  else {
+    const { text, utf8 } = fileText(f.data);
+    const hit = parseOplVoices(text).list.find((x) => x.n === n && x.voice);
+    if (!hit) return;
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const ls = text.replace(/\r\n?/g, '\n').split('\n');
+    const first = ls[hit.line - 1], last = ls[hit.endLine - 1];
+    const put = formatOplVoice(n, voice, { indent: first.slice(0, Math.max(0, first.indexOf('@'))) });
+    put[put.length - 1] += last.slice(last.lastIndexOf('}') + 1);
+    ls.splice(hit.line - 1, hit.endLine - hit.line + 1, ...put);
+    const out = ls.join(eol);
+    bytes = utf8 ? new TextEncoder().encode(out) : Uint8Array.from(out, (c) => (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63));
+  }
+  const old = new Uint8Array(f.data);
+  if (old.length === bytes.length && old.every((b, i) => b === bytes[i])) return;
+  attach(f.name, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), true, f.origin);
+  scheduleCheck();
+}
+function openOplEditor(d, file = null) {
   startEdit({ row: d.line }, false);
   waveEdit.opl = true;
+  if (file) waveEdit.op3file = file;
   oplEditor.open({ n: d.n, voice: d.voice });
   $('oplEditor').querySelector('.we-bar button')?.focus?.();
 }
@@ -1015,6 +1102,7 @@ function openOplEditor(d) {
 // line and after } on the last stay).
 function writeOplVoice(voice) {
   if (!waveEdit?.opl) return;
+  if (waveEdit.op3file) { writeOp3File(voice); return; }
   const d = oplVoiceAt(code.value, waveEdit.row);
   if (!d || d.line !== waveEdit.row) return;
   const first = lines[d.line - 1], last = lines[d.endLine - 1];
@@ -1477,7 +1565,7 @@ function referencedFiles(text = code.value) {
   // OPL4 (docs/OPL4_MML.TXT 3.1, 3.2): #opl3voice [n,] file and the file of each #opl4wav line
   const op3 = /^#opl3voice[ \t]+([^;\n]+)/gim;
   while ((m = op3.exec(text))) { const f = m[1].split(',').pop().trim().replace(/^"|"$/g, ''); if (f) names.push(f); }
-  for (const w of wavTags(text)) if (w.file) names.push(w.file);
+  for (const w of wavTags(text)) if (w.file && !isNoiseName(w.file)) names.push(w.file);
   return names;
 }
 
@@ -4345,6 +4433,20 @@ function caretInstrument(voices, waves) {
 }
 
 // What a part (token: 'A', 'MSXD', 'SCCB' …) sounds like at a row: { inst, label }.
+// Sample n of the song's attached #pcm bank (n as the K part and ADPB count it: readPcmBank's n),
+// or null. Kept while the file stays the same.
+let bankMemo = { data: null, entries: [] };
+function bankSample(n) {
+  if (n === null) return null;
+  const f = attachedTagFile('pcm', 'MUCOMPCM.BIN');
+  if (!f.file) return null;
+  if (bankMemo.data !== f.file.data) {
+    let entries = [];
+    try { entries = (readPcmBank(new Uint8Array(f.file.data))?.entries || []).filter((e) => e.adpcm && e.adpcm.length); } catch { /* not a bank: the compiler will say so */ }
+    bankMemo = { data: f.file.data, entries };
+  }
+  return bankMemo.entries.find((e) => e.n === n) || null;
+}
 function partInstrument(token, at, voices, waves) {  // The last @n this part used up to the caret's line.
   let id = null;
   for (let r = 1; r <= at; r++) {
@@ -4364,6 +4466,7 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
       if (made.inst.samples.length) return { inst: { kind: 'opl4wav', made }, label: `${token} · @${id}${made.inst.name ? ' ' + made.inst.name : ''}` };
     }
   }
+  if (token === 'ADPB') { const hit = bankSample(id); if (hit) return { inst: { kind: 'adpcm', adpcm: hit.adpcm }, label: `${token} · @${id}${hit.name ? ' ' + hit.name : ''}` }; }
   if (token === 'ADPB' || token.startsWith('WAV')) return { inst: { kind: 'sine' }, label: `${token} · ${t('keysSine')}` };
   if (token.startsWith('OP3')) {
     const opl = id !== null ? oplVoices().get(id) : null;
@@ -4378,7 +4481,10 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
   }
   if ('DEF'.includes(letter)) return { inst: { kind: 'wave', table: SQUARE }, label: `${token} · SSG` };
   if (letter === 'G') return { inst: { kind: 'noise' }, label: `${token} · ${t('keysNoise')}` };
-  if (letter === 'K') return { inst: { kind: 'sine' }, label: `${token} · ${t('keysSine')}` };
+  if (letter === 'K') {
+    const hit = bankSample(id);
+    return hit ? { inst: { kind: 'adpcm', adpcm: hit.adpcm }, label: `${token} · @${id}${hit.name ? ' ' + hit.name : ''}` } : { inst: { kind: 'sine' }, label: `${token} · ${t('keysSine')}` };
+  }
   // FM; MSX-MUSIC's built-in voices are not modelled, so they get the default voice too.
   const voice = !token.startsWith('MSX') && id !== null ? voices.get(id) : null;
   return voice ? { inst: { kind: 'fm', voice }, label: `${token} · FM @${id}` } : { inst: { kind: 'fm', voice: INIT_VOICE }, label: `${token} · ${t('keysDefault')}` };
@@ -4419,8 +4525,23 @@ function keysNoteOn(id, midi, inst) {
         keysSent.set(s.data, key);
         keysNode.port.postMessage({ type: 'sample', key, data: Int16Array.from(s.data) });
       }
-      inst = { kind: 'sample', key, rate: hit.rate, loopStart: s.loopStart ?? -1, loopEnd: s.loopEnd ?? -1, gain: Math.min(1, (inst.made.volume ?? 100) / 100) };
+      const made = inst.made.inst, lfo = made.lfo || {};
+      inst = { kind: 'sample', key, rate: hit.rate, loopStart: s.loopStart ?? -1, loopEnd: s.loopEnd ?? -1, gain: Math.min(1, (inst.made.volume ?? 100) / 100),
+        env: made.env ? { AR: made.env.AR, D1R: made.env.D1R, DL: made.env.DL, D2R: made.env.D2R, RR: made.env.RR } : null,
+        lfoHz: LFO_HZ[lfo.LFO & 7], vibCents: VIB_CENTS[lfo.VIB & 7], amDb: AM_DB[lfo.AM & 7] };
     }
+  }
+  if (inst.kind === 'adpcm') {
+    // A sample of the #pcm bank, decoded once: the YM2608 plays it at the note's delta-N (the K
+    // part's table: o1c is the rate it was made for, each octave above halves it).
+    let key = keysSent.get(inst.adpcm);
+    if (!key) {
+      key = ++keysSampleId;
+      keysSent.set(inst.adpcm, key);
+      keysNode.port.postMessage({ type: 'sample', key, data: Int16Array.from(decodeAdpcm(inst.adpcm), (x) => Math.max(-32768, Math.min(32767, Math.round(x * 32768)))) });
+    }
+    const oct = Math.max(1, Math.min(8, Math.floor(midi / 12) - 1));
+    inst = { kind: 'sample', key, rate: pcmNoteRate(oct, ((midi % 12) + 12) % 12), loopStart: -1, loopEnd: -1, gain: 1 };
   }
   keysNode.port.postMessage({ type: 'on', id, freq: 440 * 2 ** ((midi - 69) / 12), inst });
 }

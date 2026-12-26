@@ -1,2 +1,2 @@
-; expect: { is not a command of the RHTM row
+; expect: { } is played as one strike of its length
 RHTM @1 {c4g}

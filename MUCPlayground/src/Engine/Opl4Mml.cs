@@ -112,6 +112,7 @@ public static class Opl4Mml
 {
     public const string Code = "OPL4";
     public const int DefaultTimerB = 225;       // a song without t or T, as MucoMSX's
+    public static bool SpreadWrites = true;     // (the tests turn it off to see the song without it; Song.Spread)
     const int MaxTicks = 1_000_000, MaxMacroDepth = 8;
     const int Unset = int.MinValue;
     const double Z80Clock = 3579545;            // the MSX's, for the estimate of a tick's writes
@@ -217,7 +218,7 @@ public static class Opl4Mml
 
     // ---- what a row is compiled into -------------------------------------------------------------
     enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
-             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Ld, Es, Ow, Ls, Lv, La, Rv,
+             TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Qd, Ld, Es, Ow, Ls, Lv, La, Rv,
              // MUCOM88's and mucomDotNET's own (stage 8): M, { }, R, vm, v a,b,c,d, p4-p6, H, y, @a,b, E
              Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv }
 
@@ -234,6 +235,7 @@ public static class Opl4Mml
     {
         public K Kind; public int A, A2; public bool Tie; public int[] He; public int Jump; public int Row, Col;
         public int Len = 1;                     // a note or rest: how many columns its text takes (the page shows where the song is)
+        public bool Quiet;                      // the note of ?QD after its rest: the page's mark is the rest's
     }
 
     sealed class Track
@@ -1290,12 +1292,40 @@ public static class Opl4Mml
         }
 
         // store: the bits ?SB asks for (0: the file's own).
+        // "*noise" in place of a wav file's name: white noise the compiler makes (the OPL4's wave
+        // part has no noise of its own). 32,768 samples of 8 bits at 44,100 Hz, played round and
+        // round; its base note is o4c unless the line says another, so each octave below halves
+        // the rate the noise changes at. The page makes the same samples (opl4-wave.js noiseSample).
+        public const string NoiseName = "*noise";
+        public const int NoiseLength = 32768;
+        static byte[] NoiseWav()
+        {
+            using MemoryStream m = new();
+            using BinaryWriter w = new(m);
+            void Id(string id) => w.Write(Encoding.ASCII.GetBytes(id));
+            Id("RIFF"); w.Write(4 + 24 + 68 + 8 + NoiseLength); Id("WAVE");
+            Id("fmt "); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(44100); w.Write(44100); w.Write((short)1); w.Write((short)8);
+            Id("smpl"); w.Write(60);
+            w.Write(0); w.Write(0); w.Write(22676); w.Write(60); w.Write(0); w.Write(0); w.Write(0); w.Write(1); w.Write(0);
+            w.Write(0); w.Write(0); w.Write(0); w.Write(NoiseLength - 1); w.Write(0); w.Write(0);
+            Id("data"); w.Write(NoiseLength);
+            uint x = 0x2545F491;                     // xorshift32: the same numbers every time
+            for (int k = 0; k < NoiseLength; k++)
+            {
+                x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+                w.Write((byte)(x >> 24));
+            }
+            w.Flush();
+            return m.ToArray();
+        }
+
         Sample Load(int row, string name, int store = 0)
         {
             string key = store == 0 ? name : name + "\n" + store;
             if (samples.TryGetValue(key, out Sample have)) return have;
             byte[] d;
-            using (Stream s = Open?.Invoke(name))
+            if (name.Equals(NoiseName, StringComparison.OrdinalIgnoreCase)) d = NoiseWav();
+            else using (Stream s = Open?.Invoke(name))
             {
                 if (s == null) throw new Refused(row, 1, $"#opl4wav: the file '{name}' is not there.");
                 using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray();
@@ -1787,6 +1817,7 @@ public static class Opl4Mml
             public int TimerB => timerB;
             public int SetupWrites;                         // the first tick's writes that set the chip up
             int timerB = DefaultTimerB; bool tempoSet;
+            int glideFrom, glideTo, glideClocks, glideAt;   // t n,clocks: the tempo on its way to n (glideClocks 0: none)
             double period;                                   // of this tick, seconds
 
             public Pass(Song s, int headroom) { song = s; this.headroom = headroom; hasFm = s.HasFm; Array.Fill(wave, -1); Array.Fill(channelWave, -1); Array.Fill(fm, -1); }
@@ -1803,7 +1834,7 @@ public static class Opl4Mml
                 wave[reg] = val; o.Add(Opl4Converter.PortWave << 16 | reg << 8 | val);
             }
 
-            string State(int tick) => timerB + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
+            string State(int tick) => timerB + (glideClocks > 0 ? "~" + glideFrom + "." + glideTo + "." + glideClocks + "." + glideAt : "") + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
                 + string.Join('|', Voices.Select(v => v.Key(tick) + (v.P.Many ? (v.P.Current == v ? "*" : "/") + v.PageNote : "")));
 
             List<Voice> MakeVoices()
@@ -1939,8 +1970,17 @@ public static class Opl4Mml
                         SetupWrites = o.Count;
                     }
                     tempoSet = false;
+                    // t n,clocks: the timer's value goes to n in a straight line, a step each clock.
+                    if (glideClocks > 0)
+                    {
+                        glideAt++;
+                        int now = glideFrom + (int)Math.Round((double)(glideTo - glideFrom) * glideAt / glideClocks);
+                        if (now != timerB) { timerB = now; tempoSet = true; }
+                        if (glideAt >= glideClocks) glideClocks = 0;
+                    }
                     // A tempo the rows of other chips set in this tick is the song's (a t on a row here comes after it).
                     int theirs = song.OutTimerAt(tick);
+                    if (theirs >= 0) glideClocks = 0;
                     if (theirs >= 0 && theirs != timerB) { timerB = theirs; tempoSet = true; }
                     // The rows read their commands first: a tempo is that of the whole tick.
                     foreach (Voice v in voices) v.P.KeyOn = null;
@@ -2204,7 +2244,7 @@ public static class Opl4Mml
                     }
                     if (v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
                     Ev e = v.T.Events[v.Pc++];
-                    if (e.Kind is K.Note or K.Rest && e.Row > 0 && e.Col > 0) { Marks.Add(tick); Marks.Add(v.T.TraceKey); Marks.Add(e.Row); Marks.Add(e.Col); Marks.Add(e.Len); }
+                    if (e.Kind is K.Note or K.Rest && e.Row > 0 && e.Col > 0 && !e.Quiet) { Marks.Add(tick); Marks.Add(v.T.TraceKey); Marks.Add(e.Row); Marks.Add(e.Col); Marks.Add(e.Len); }
                     if (e.Kind == K.Note && v.P.Many && !v.T.Rhythm)
                     {
                         // A page that keyed on in this tick keeps the channel: the note of a later page is not played.
@@ -2242,7 +2282,10 @@ public static class Opl4Mml
                             if ((v.Left.TryGetValue(e.Jump, out int l) ? l : end.A) == 1) { v.Left.Remove(e.Jump); v.Pc = e.Jump + 1; }
                             break;
                         }
-                        case K.Tempo: timerB = e.A; tempoSet = true; break;
+                        case K.Tempo:
+                            if (e.A2 > 0) { glideFrom = timerB; glideTo = e.A; glideClocks = e.A2; glideAt = 0; }
+                            else { timerB = e.A; tempoSet = true; glideClocks = 0; }
+                            break;
                         case K.Note:
                         {
                             wrapped = false;
@@ -2365,6 +2408,7 @@ public static class Opl4Mml
                             break;
                         case K.VOps: v.VOps = e.He; v.FmSlide = null; break;
                         case K.Lfo:
+                            if (v.T.Rhythm) break;      // (read and not played)
                             switch (e.A)
                             {
                                 case 0:
@@ -3064,6 +3108,10 @@ public static class Opl4Mml
             byte[] samples = Opl4Mub.SampleBlock(waves, Opl4Mub.WaveBits(tagText), out int eight);
             if (samples.Length > 0x200000)
                 throw new Refused(-1, -1, $"The waves take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM; a song has 2,048 KB.");
+            int moved = 0, movedTicks = 0;
+            if (SpreadWrites) Spread(out moved, out movedTicks);
+            if (moved > 0) remarks.Add($"{moved} update(s) of sounding WAV notes moved to the next tick in {movedTicks} tick(s) that held too many writes");
+            facts.Moved = moved; facts.MovedTicks = movedTicks;
             byte[] file = Opl4Mub.Assemble(new Opl4Mub.Parts
             {
                 Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore,
@@ -3075,7 +3123,7 @@ public static class Opl4Mml
             if (file == null) throw new Refused(-1, -1, error ?? "The stream could not be written.");
             Load(out int over, out double heaviest, out int heaviestTick, out int itsWrites, out int itsNumbers, out int itsFm);
             if (over > 0)
-                Warn(-1, -1, $"{over} tick(s) hold more writes than an MSX (Z80, 3.58 MHz) is estimated to get through before the next tick: the heaviest, tick {heaviestTick}, about {heaviest:0}% of a tick ({(itsFm > 0 ? itsFm + " FM writes, " : "")}{itsWrites} wave writes, {itsNumbers} of them wave numbers).");
+                Warn(-1, -1, $"{over} tick(s) hold more writes than an MSX (Z80, 3.58 MHz) is estimated to get through before the next tick{(moved > 0 ? " (after what could wait was moved on)" : "")}: the heaviest, tick {heaviestTick}, about {heaviest:0}% of a tick ({(itsFm > 0 ? itsFm + " FM writes, " : "")}{itsWrites} wave writes, {itsNumbers} of them wave numbers).");
             if (fmHigh > 0) Warn(-1, -1, $"{fmHigh} note(s) of the OP3 rows are higher than the OPL plays (block 7, F-number 1023): they play at its highest pitch.");
             if (fmLow > 0) Warn(-1, -1, $"{fmLow} note(s) of the OP3 rows are lower than the OPL plays (F-number 1): they play at its lowest pitch.");
             if (highNotes > 0) Warn(-1, -1, $"{highNotes} note(s) are higher than the OPL4 can play their wav (octave register over 7): they play at the highest pitch it has.");
@@ -3146,32 +3194,107 @@ public static class Opl4Mml
                 Opl4Converter.Tick t = ticks[k];
                 if (t.Period > 0) period = t.Period;
                 if (k == 0 || period <= 0) continue;
-                int writes = 0, numbers = 0, fmWrites = 0; double cost = 264;
-                for (int i = 0; i < t.Out.Count;)
-                {
-                    int port = t.Out[i] >> 16, n = 1;
-                    while (n < 16 && i + n < t.Out.Count && t.Out[i + n] >> 16 == port) n++;
-                    if (port == Opl4Converter.PortWave)
-                    {
-                        cost += 160 + n * 135; writes += n;
-                        for (int x = 0; x < n; x++) { int reg = t.Out[i + x] >> 8 & 255; if (reg >= 0x08 && reg <= 0x1F) numbers++; }
-                    }
-                    else if (port == Opl4Other.PortOpna0)
-                    {
-                        cost += OtherGroup + n * Opna0Cost;
-                        for (int x = 0; x < n; x++) if ((t.Out[i + x] >> 8 & 255) == 0x10) cost += RhythmWait;
-                    }
-                    else if (port == Opl4Other.PortOpna1) cost += OtherGroup + n * Opna1Cost;
-                    else if (port == Opl4Other.PortOpll) cost += OtherGroup + n * OpllCost;
-                    else if (port == Opl4Converter.PortScc) cost += 127 + n * 86;
-                    else if (port == Opl4Converter.PortPsg) cost += 114 + n * 59;
-                    else { cost += 114 + n * 59; fmWrites += n; }
-                    i += n;
-                }
-                cost += numbers * 1013 + (t.Period > 0 ? 211 : 0) + (t.Out.Count > 0 ? 614 : 0);
-                double share = cost / (period * Z80Clock) * 100;
+                double share = Cost(t, out int writes, out int numbers, out int fmWrites) / (period * Z80Clock) * 100;
                 if (share > 100) over++;
                 if (share > heaviest) { heaviest = share; heaviestTick = k; itsWrites = writes; itsNumbers = numbers; itsFm = fmWrites; }
+            }
+        }
+
+        // The T-states of one tick's writes (the estimate above).
+        static double Cost(Opl4Converter.Tick t, out int writes, out int numbers, out int fmWrites)
+        {
+            writes = numbers = fmWrites = 0; double cost = 264;
+            for (int i = 0; i < t.Out.Count;)
+            {
+                int port = t.Out[i] >> 16, n = 1;
+                while (n < 16 && i + n < t.Out.Count && t.Out[i + n] >> 16 == port) n++;
+                if (port == Opl4Converter.PortWave)
+                {
+                    cost += 160 + n * 135; writes += n;
+                    for (int x = 0; x < n; x++) { int reg = t.Out[i + x] >> 8 & 255; if (reg >= 0x08 && reg <= 0x1F) numbers++; }
+                }
+                else if (port == Opl4Other.PortOpna0)
+                {
+                    cost += OtherGroup + n * Opna0Cost;
+                    for (int x = 0; x < n; x++) if ((t.Out[i + x] >> 8 & 255) == 0x10) cost += RhythmWait;
+                }
+                else if (port == Opl4Other.PortOpna1) cost += OtherGroup + n * Opna1Cost;
+                else if (port == Opl4Other.PortOpll) cost += OtherGroup + n * OpllCost;
+                else if (port == Opl4Converter.PortScc) cost += 127 + n * 86;
+                else if (port == Opl4Converter.PortPsg) cost += 114 + n * 59;
+                else { cost += 114 + n * 59; fmWrites += n; }
+                i += n;
+            }
+            return cost + numbers * 1013 + (t.Period > 0 ? 211 : 0) + (t.Out.Count > 0 ? 614 : 0);
+        }
+
+        // A tick that holds more writes than the Z80 gets through before the next one makes everything
+        // after it late. What can wait a tick is moved on until the tick fits: the updates of WAV
+        // notes that are sounding (a level, a pitch: what the slides, the tables and the LFO write).
+        // A channel whose key or wave changes in the tick keeps all its writes, as do the FM part
+        // and the other chips. In the next tick a moved write comes before that tick's own, and is
+        // dropped where that tick writes the register itself. Of the updates that can wait, the one
+        // that has waited the fewest ticks in a row goes first (then the higher channel, then the
+        // level before the pitch), so that none is kept back for long.
+        // A tick is taken as full at 85%: the estimate has come out up to 7% under what the player took.
+        public const double SpreadRoom = 0.85;
+        void Spread(out int moved, out int from)
+        {
+            moved = from = 0;
+            double period = 0;
+            bool[] key = new bool[24];
+            int[] waited = new int[48];                 // channel * 2 + (0: its level, 1: its pitch)
+            for (int k = 0; k < ticks.Count; k++)
+            {
+                Opl4Converter.Tick t = ticks[k];
+                if (t.Period > 0) period = t.Period;
+                bool[] busy = new bool[24];
+                foreach (int w in t.Out)
+                {
+                    if (w >> 16 != Opl4Converter.PortWave) continue;
+                    int reg = w >> 8 & 255;
+                    if (reg >= 0x08 && reg <= 0x1F) busy[reg - 0x08] = true;
+                    else if (reg >= 0x68 && reg <= 0x7F)
+                    {
+                        bool on = (w & 0x80) != 0;
+                        if (on != key[reg - 0x68]) busy[reg - 0x68] = true;
+                        key[reg - 0x68] = on;
+                    }
+                }
+                bool[] went = new bool[48];
+                // (Not from the first tick, which sets the chip up, nor from the last, which nothing follows.)
+                // An update the next tick writes again is simply left out. One it does not write is put
+                // into it only while that tick stays within the room (a tick must not be made too full by
+                // what was moved into it: it may hold key changes, which cannot move on), and never into
+                // the tick a repeat goes back to (it would be written again every time round, with a value
+                // from before the repeat).
+                double room = period * Z80Clock * SpreadRoom;
+                if (k > 0 && k < ticks.Count - 1 && period > 0 && Cost(t, out _, out _, out _) > room)
+                {
+                    Opl4Converter.Tick next = ticks[k + 1];
+                    bool Mine(int w, int what) => w >> 16 == Opl4Converter.PortWave && ((w >> 8 & 255) is int r
+                        && ((what & 1) == 0 ? r == 0x50 + what / 2 : r == 0x38 + what / 2 || r == 0x20 + what / 2));
+                    foreach (int what in Enumerable.Range(0, 48).Where(x => !busy[x / 2] && t.Out.Any(w => Mine(w, x)))
+                                 .OrderBy(x => waited[x]).ThenByDescending(x => x / 2).ThenBy(x => x & 1).ToList())
+                    {
+                        List<int> mine = t.Out.Where(w => Mine(w, what)).ToList();
+                        List<int> more = mine.Where(w => !next.Out.Any(x => x >> 8 == w >> 8)).ToList();
+                        if (more.Count > 0)
+                        {
+                            if (k + 1 == loopTick) continue;
+                            int at = next.Out.FindIndex(w => w >> 16 == Opl4Converter.PortWave);
+                            if (at < 0) at = next.Out.Count;
+                            next.Out.InsertRange(at, more);
+                            double there = next.Period > 0 ? next.Period * Z80Clock * SpreadRoom : room;
+                            if (Cost(next, out _, out _, out _) > there) { next.Out.RemoveRange(at, more.Count); continue; }
+                        }
+                        t.Out.RemoveAll(w => Mine(w, what));
+                        moved += mine.Count; went[what] = true;
+                        if (Cost(t, out _, out _, out _) <= room) break;
+                    }
+                    if (went.Any(x => x)) from++;
+                }
+                for (int x = 0; x < 48; x++) waited[x] = went[x] ? waited[x] + 1 : 0;
             }
         }
     }
@@ -3294,6 +3417,44 @@ public static class Opl4Mml
                 if (!Command()) break;
             }
             if (loops.Count > 0) throw Bad(s.Count, "A [ has no ].");
+            Delays();
+        }
+
+        // ?QDn: the notes written after it key on n clocks late and end where they would have. Each
+        // becomes a rest of n clocks and the note for what is left of its length (a note of n clocks
+        // or fewer is a rest: it is not struck). Not a note that goes on with & from the one before,
+        // nor the first of { }. As ?QF, to the next @; ?QD0 ends it.
+        void Delays()
+        {
+            if (!t.Events.Any(e => e.Kind == K.Qd)) return;
+            List<Ev> old = t.Events, now = new(old.Count + 16);
+            int[] at = new int[old.Count + 1];
+            int delay = 0; bool tied = false;
+            for (int k = 0; k < old.Count; k++)
+            {
+                Ev e = old[k];
+                at[k] = now.Count;
+                if (e.Kind == K.Qd) { delay = e.A; continue; }
+                if (e.Kind == K.Inst) delay = 0;
+                if (e.Kind == K.Rest) tied = e.Tie;
+                if (e.Kind == K.Note)
+                {
+                    bool goesOn = tied, slid = k > 0 && old[k - 1].Kind == K.Porta;
+                    tied = e.Tie;
+                    if (delay > 0 && !goesOn && !slid)
+                    {
+                        now.Add(new Ev { Kind = K.Rest, A2 = Math.Min(delay, e.A2), Row = e.Row, Col = e.Col, Len = e.Len });
+                        // (Shorter than the delay: only the rest. What it was tied to starts as a note of its own, on time.)
+                        if (e.A2 <= delay) continue;
+                        e.A2 -= delay; e.Quiet = true;
+                    }
+                }
+                now.Add(e);
+            }
+            at[old.Count] = now.Count;
+            foreach (Ev e in now) if (e.Kind is K.LoopEnd or K.LoopBreak) e.Jump = at[e.Jump];
+            if (t.LoopAt >= 0) t.LoopAt = at[t.LoopAt];
+            t.Events = now;
         }
 
         static readonly int[] Semis = { 9, 11, 0, 2, 4, 5, 7 };
@@ -3411,7 +3572,7 @@ public static class Opl4Mml
             {
                 int note = Pitch(at);
                 // PO (mucomDotNET): the note is slid to from the one before.
-                if (((porSw != 0) != (porPin != 0)) && porOld != note) { Glide(note, at); return true; }
+                if (!t.Rhythm && ((porSw != 0) != (porPin != 0)) && porOld != note) { Glide(note, at); return true; }
                 porOld = note; porPin = 0;
                 Ev e = Add(K.Note, at, note); e.A2 = NoteLength(at);
                 Remember(note, e.A2);
@@ -3453,7 +3614,14 @@ public static class Opl4Mml
                     return true;
                 case 'K': i++; shift = Need("K", -128, 127, true); return true;
                 case 'k': i++; shift2 = Need("k", -128, 127, true); return true;
-                case 't': i++; Add(K.Tempo, at, Need("t", 0, 255)); return true;
+                case 't':
+                {
+                    // t n,clocks: the tempo goes there over so many clocks.
+                    i++;
+                    Ev e = Add(K.Tempo, at, Need("t", 0, 255));
+                    if (Comma()) e.A2 = Need("t's clocks", 1, 65535);
+                    return true;
+                }
                 case 'T':
                 {
                     // MUCOM88's own arithmetic (muc88.cs SETTMP), bytes and all.
@@ -3461,7 +3629,8 @@ public static class Opl4Mml
                     int n = Need("T", 1, 255);
                     int per = clock / 4 * n;
                     if (per == 0) throw Bad(at, "T cannot be worked out with this C.");
-                    Add(K.Tempo, at, (byte)((25600 - 346 * (byte)(60000 / per + 1)) / 100));
+                    Ev e = Add(K.Tempo, at, (byte)((25600 - 346 * (byte)(60000 / per + 1)) / 100));
+                    if (Comma()) e.A2 = Need("T's clocks", 1, 65535);
                     return true;
                 }
                 case 'q': i++; Add(K.Q, at, Need("q", 0, 255)); return true;
@@ -3583,8 +3752,9 @@ public static class Opl4Mml
                     return true;
                 case '@' when t.Adpcm:
                 {
+                    // (A MUCOM88 bank has 32 entries; a bank of mucomDotNET (mda) can hold more, and the K part takes them.)
                     i++;
-                    int n = Need("@", 1, 32);
+                    int n = Need("@", 1, 256);
                     int w = song.BankWave(n, s[at].Row, s[at].Col);
                     if (w < 0) throw Bad(at, $"@{n}: the #pcm bank has no sample {n}.");
                     Add(K.Inst, at, w);
@@ -3592,7 +3762,10 @@ public static class Opl4Mml
                 }
                 // The K part's D: added to its delta-N (19,074 to 35,829 from c to b in octave 1).
                 case 'D' when t.Adpcm: i++; Add(K.D, at, Need("D", -32768, 32767, true)); return true;
-                case 'D' when t.Rhythm: throw Bad(at, "D is not a command of the RHTM row.");
+                case 'D' when t.Rhythm:
+                    i++; Need("D", -32768, 32767, true);
+                    Once(at, "idleD", "D (detune) is read and not played: a drum has no pitch (the G part's drums do not play it either).");
+                    return true;
                 case '?' when t.Rhythm || t.Adpcm:
                     throw Bad(at, $"? commands are those of the WAV rows: {t.Name} takes the commands of the {(t.Rhythm ? "G" : "K")} part.");
                 case ')': case '(':
@@ -3740,7 +3913,7 @@ public static class Opl4Mml
                 case 'P' when i + 1 < s.Count && s[i + 1].C == 'C': i += 2; Need("PC", 0, 255); return true;
                 case 'P' when i + 1 < s.Count && s[i + 1].C == 'O':
                 {
-                    if (t.Rhythm) return false;
+                    if (t.Rhythm) Once(at, "idlePO", "PO (portamento) is read and not played: a drum has no pitch (the G part's drums do not play it either).");
                     i += 2;
                     char k = i < s.Count ? s[i].C : ' ';
                     if (k == 'S') { i++; porSw = Need("POS", 0, 1); return true; }
@@ -3754,13 +3927,14 @@ public static class Opl4Mml
                     return true;
                 }
                 case '_':
-                    if (t.Rhythm) return false;
+                    if (t.Rhythm) Once(at, "idlePO", "PO (portamento) is read and not played: a drum has no pitch (the G part's drums do not play it either).");
                     i++; porPin = 1;
                     if (i < s.Count && s[i].C == '_') { i++; porPin = 2; }
                     return true;
                 case '{':
                 {
-                    if (t.Rhythm) return false;
+                    // (RHTM: one strike for the length; the G part's drums do not slide either.)
+                    if (t.Rhythm) Once(at, "idle{", "{ } is played as one strike of its length: a drum has no pitch to slide.");
                     i++;
                     while (i < s.Count && (s[i].C == ' ' || s[i].C == '\t')) i++;
                     if (!NoteAt(i)) throw Bad(at, "{ is followed by a note: {c4>g} slides from c to the g above over a quarter note.");
@@ -3772,7 +3946,7 @@ public static class Opl4Mml
                     while (i < s.Count && (s[i].C == ' ' || s[i].C == '\t')) i++;
                     if (i >= s.Count || s[i].C != '}') throw Bad(i, "{ } is closed after its second note, which takes no length: {c4>g}.");
                     i++;
-                    Slide(at, from, to, clocks);
+                    if (!t.Rhythm) Slide(at, from, to, clocks);
                     Ev slid = Add(K.Note, at, from);
                     slid.A2 = clocks;
                     // The page marks the whole of { } while it plays.
@@ -3782,7 +3956,7 @@ public static class Opl4Mml
                 }
                 case 'M':
                 {
-                    if (t.Rhythm) return false;
+                    if (t.Rhythm) Once(at, "idleM", "M (the LFO) is read and not played: a drum has no pitch (the G part's drums do not play it either).");
                     i++;
                     if (Letter('F')) { Add(K.Lfo, at, Need("MF", 0, 1) == 0 ? 1 : 2); return true; }
                     if (Letter('W')) { Add(K.Lfo, at, 3).He = new[] { Need("MW", 0, 255) }; return true; }
@@ -3903,11 +4077,11 @@ public static class Opl4Mml
             if (i + 2 >= s.Count) throw Bad(at, "? is followed by a command's two letters.");
             string name = s[i + 1].C.ToString() + s[i + 2].C;
             i += 3;
-            if (t.Fm && name is not ("VE" or "KE" or "VS" or "QF" or "QR"))
+            if (t.Fm && name is not ("VE" or "KE" or "VS" or "QF" or "QR" or "QD"))
             {
                 if (name != "OW")
                     throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" or "LS" or "LV" or "LA" or "RV" or "WT" or "GM"
-                        ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW, ?VE, ?KE, ?VS and ?QF).");
+                        ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW, ?VE, ?KE, ?VS, ?QF and ?QD).");
                 // ?OWw1,w2[,w3,w4]: the operators' waveforms, until the next @.
                 List<int> w = new() { Need("?OW", 0, 7) };
                 while (Comma()) w.Add(Need("?OW", 0, 7));
@@ -3982,6 +4156,10 @@ public static class Opl4Mml
                 }
                 case "QF": Add(K.Qf, at, Need("?QF", 1, 255)); return;
                 case "QR": Add(K.Qf, at, Unset); return;
+                case "QD":
+                    if (t.Rhythm || t.Adpcm) throw Bad(at, "?QD is a command of the WAV and OP3 rows.");
+                    Add(K.Qd, at, Need("?QD", 0, 255));
+                    return;
                 case "LD": Add(K.Ld, at, Need("?LD", 0, 1)); return;
                 case "ES": Add(K.Es, at, Need("?ES", 0, 1)); return;
                 case "PY":

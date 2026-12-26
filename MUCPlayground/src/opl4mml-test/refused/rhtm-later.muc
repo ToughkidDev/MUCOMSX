@@ -1,2 +1,2 @@
-; expect: M is not a command of the RHTM row
+; expect: M (the LFO) is read and not played
 RHTM @1 M1,2,3,4 c

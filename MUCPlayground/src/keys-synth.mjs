@@ -78,6 +78,36 @@ for (const [name, voice, want = 220] of [['2 operators', quick(newVoice(2))], ['
   const r = play([{ type: 'sample', key: 2, data }, { type: 'on', id: 1, freq: 0, inst: { kind: 'sample', key: 2, rate: 48000, loopStart: -1, loopEnd: -1, gain: 1 } }], 0.5, 9);
   check('one-shot sample', rms(r.out, 0.02, 0.09) > 0.05 && rms(r.out, 0.11, 0.5) === 0 && r.voices === 0, `level ${rms(r.out, 0.02, 0.09).toFixed(3)}, after its end ${rms(r.out, 0.11, 0.5)}, voices left ${r.voices}`);
 }
+// A WAV instrument's envelope on its sample (inst.env): AR 15 is at once and a low AR rises; D1R
+// takes the level down to DL (3 dB a step) and D2R 0 holds it there; RR lets it go.
+{
+  const data = Int16Array.from({ length: 640 }, (_, i) => Math.round(20000 * Math.sin(2 * Math.PI * i / 64)));
+  const inst = (env, more = {}) => ({ kind: 'sample', key: 3, rate: 14080, loopStart: 576, loopEnd: 640, gain: 1, env, ...more });
+  const run = (env, more, seconds = 2, off = 1) => play([{ type: 'sample', key: 3, data }, { type: 'on', id: 1, freq: 0, inst: inst(env, more) }], seconds, off);
+  const db = (a, b) => 20 * Math.log10(a / b);
+  const full = run({ AR: 15, D1R: 0, DL: 0, D2R: 0, RR: 15 });
+  check('envelope: AR 15, held, RR 15', rms(full.out, 0.01, 0.05) > 0.05 && Math.abs(db(rms(full.out, 0.8, 1), rms(full.out, 0.01, 0.05))) < 0.1 && rms(full.out, 1.05, 1.2) === 0 && full.voices === 0,
+    `level ${rms(full.out, 0.01, 0.05).toFixed(3)} at once, ${db(rms(full.out, 0.8, 1), rms(full.out, 0.01, 0.05)).toFixed(2)} dB later, after the key ${rms(full.out, 1.05, 1.2)}, voices left ${full.voices}`);
+  const slow = run({ AR: 4, D1R: 0, DL: 0, D2R: 0, RR: 15 });       // 2.826 s x 2^-3 = 0.353 s to the top
+  const half = db(rms(slow.out, 0.17, 0.18), rms(slow.out, 0.5, 0.9));
+  check('envelope: AR 4 rises', Math.abs(half + 6) < 1 && Math.abs(db(rms(slow.out, 0.5, 0.9), rms(full.out, 0.5, 0.9))) < 0.1, `halfway up at 0.177 s: ${half.toFixed(1)} dB under the top`);
+  const down = run({ AR: 15, D1R: 9, DL: 4, D2R: 0, RR: 15 });      // 96 dB in 39.28 s x 2^-8 = 0.153 s: 12 dB in 0.019 s
+  const held = db(rms(down.out, 0.3, 0.9), rms(full.out, 0.3, 0.9));
+  check('envelope: D1R to DL, D2R 0 holds', Math.abs(held + 12) < 0.2, `DL 4: ${held.toFixed(2)} dB`);
+  const fade = run({ AR: 15, D1R: 0, DL: 0, D2R: 7, RR: 15 });      // 96 dB in 0.614 s: 15.6 dB over 0.1 s
+  const slope = db(rms(fade.out, 0.295, 0.305), rms(fade.out, 0.195, 0.205));
+  check('envelope: D2R falls', Math.abs(slope + 15.64) < 0.5, `${slope.toFixed(2)} dB over 0.1 s`);
+  const tail = run({ AR: 15, D1R: 0, DL: 0, D2R: 0, RR: 7 }, {}, 2.5, 1);
+  const rel = db(rms(tail.out, 1.195, 1.205), rms(tail.out, 1.095, 1.105));
+  check('envelope: RR after the key', Math.abs(rel + 15.64) < 0.5 && tail.voices === 0, `${rel.toFixed(2)} dB over 0.1 s, voices left ${tail.voices}`);
+  // The LFO: vibrato moves the pitch around the note, tremolo the level under it.
+  const vib = run({ AR: 15, D1R: 0, DL: 0, D2R: 0, RR: 15 }, { lfoHz: 5.215, vibCents: 79.3, amDb: 0 });
+  const up = pitch(vib.out, 0.033, 0.063), dn = pitch(vib.out, 0.129, 0.159);     // around the LFO's crest (0.048 s) and trough (0.144 s)
+  check('LFO: vibrato', cents(up, 220) > 40 && cents(dn, 220) < -40, `${cents(up, 220).toFixed(0)} and ${cents(dn, 220).toFixed(0)} cents`);
+  const am = run({ AR: 15, D1R: 0, DL: 0, D2R: 0, RR: 15 }, { lfoHz: 5.215, vibCents: 0, amDb: 11.91 });
+  const dip = db(rms(am.out, 0.139, 0.149), rms(am.out, 0.043, 0.053));
+  check('LFO: tremolo', dip < -10 && dip > -12.5, `${dip.toFixed(1)} dB from crest to trough`);
+}
 // The OPN voices as before: a note sounds and ends.
 {
   const op = { AR: 31, D1R: 0, D2R: 0, RR: 15, D1L: 0, TL: 0, KS: 0, ML: 1, DT: 0 };

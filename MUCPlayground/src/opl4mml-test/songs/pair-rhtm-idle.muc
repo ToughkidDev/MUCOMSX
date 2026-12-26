@@ -1,0 +1,6 @@
+#title pair-rhtm-idle
+#driver mucomdotnet
+; RHTM with the commands of the G part that a drum has no use for: M (and MF MW MC ML MD), { },
+; PO and D are read and not played, as on the G part. check.py plays the row as the G part of a
+; YM2608 too (mucomDotNET's driver), and compares each drum's hits and pan.
+RHTM t200 v63,31,31,28,24,28,28 l8 [@1 M2,1,300,4 c c MF0 c MF1 MW3 MC2 ML20 MD1 c @2 {c4 e} c D40 c D0 c @4 PO1,3,8 c e POS0 c c]3

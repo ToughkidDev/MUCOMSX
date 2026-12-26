@@ -1,0 +1,32 @@
+#title spreadloop
+; spread with a repeat (L at the same clock on every row, where all 24 notes end in one tick):
+; nothing is put into the tick the repeat goes back to (it would be written again every time
+; round), nor into a tick it would make too full. check.py compares the song with the one without
+; the moving, over two passes.
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+?VE1={L 255%16, 96%16}
+?KE1={L -40%16, 40%16}
+WAVA t249 @1 v12 o2 l1 ?VE1 ?KE1 r%1 c%200 L r%1 [c e g >c<]2 r%120
+WAVB t249 @1 v12 o3 l1 ?VE1 ?KE1 r%6 c%195 L r%6 [c e g >c<]2 r%115
+WAVC t249 @1 v12 o4 l1 ?VE1 ?KE1 r%11 c%190 L r%11 [c e g >c<]2 r%110
+WAVD t249 @1 v12 o5 l1 ?VE1 ?KE1 r%16 c%185 L r%16 [c e g >c<]2 r%105
+WAVE t249 @1 v12 o6 l1 ?VE1 ?KE1 r%21 c%180 L r%21 [c e g >c<]2 r%100
+WAVF t249 @1 v12 o2 l1 ?VE1 ?KE1 r%26 c%175 L r%26 [c e g >c<]2 r%95
+WAVG t249 @1 v12 o3 l1 ?VE1 ?KE1 r%31 c%170 L r%31 [c e g >c<]2 r%90
+WAVH t249 @1 v12 o4 l1 ?VE1 ?KE1 r%36 c%165 L r%36 [c e g >c<]2 r%85
+WAVI t249 @1 v12 o5 l1 ?VE1 ?KE1 r%41 c%160 L r%41 [c e g >c<]2 r%80
+WAVJ t249 @1 v12 o6 l1 ?VE1 ?KE1 r%46 c%155 L r%46 [c e g >c<]2 r%75
+WAVK t249 @1 v12 o2 l1 ?VE1 ?KE1 r%51 c%150 L r%51 [c e g >c<]2 r%70
+WAVL t249 @1 v12 o3 l1 ?VE1 ?KE1 r%56 c%145 L r%56 [c e g >c<]2 r%65
+WAVM t249 @1 v12 o4 l1 ?VE1 ?KE1 r%61 c%140 L r%61 [c e g >c<]2 r%60
+WAVN t249 @1 v12 o5 l1 ?VE1 ?KE1 r%66 c%135 L r%66 [c e g >c<]2 r%55
+WAVO t249 @1 v12 o6 l1 ?VE1 ?KE1 r%71 c%130 L r%71 [c e g >c<]2 r%50
+WAVP t249 @1 v12 o2 l1 ?VE1 ?KE1 r%76 c%125 L r%76 [c e g >c<]2 r%45
+WAVQ t249 @1 v12 o3 l1 ?VE1 ?KE1 r%81 c%120 L r%81 [c e g >c<]2 r%40
+WAVR t249 @1 v12 o4 l1 ?VE1 ?KE1 r%86 c%115 L r%86 [c e g >c<]2 r%35
+WAVS t249 @1 v12 o5 l1 ?VE1 ?KE1 r%91 c%110 L r%91 [c e g >c<]2 r%30
+WAVT t249 @1 v12 o6 l1 ?VE1 ?KE1 r%96 c%105 L r%96 [c e g >c<]2 r%25
+WAVU t249 @1 v12 o2 l1 ?VE1 ?KE1 r%101 c%100 L r%101 [c e g >c<]2 r%20
+WAVV t249 @1 v12 o3 l1 ?VE1 ?KE1 r%106 c%95 L r%106 [c e g >c<]2 r%15
+WAVW t249 @1 v12 o4 l1 ?VE1 ?KE1 r%111 c%90 L r%111 [c e g >c<]2 r%10
+WAVX t249 @1 v12 o5 l1 ?VE1 ?KE1 r%116 c%85 L r%116 [c e g >c<]2 r%5

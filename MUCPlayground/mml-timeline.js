@@ -205,7 +205,9 @@ function parse(s, msx = false, lex = null, own = false) {
     }
     // K n and k n move the notes that follow by semitones (the two add up), so the tracker shows
     // the notes that sound; shift is what an edit takes off again before it writes the note.
-    if (own && (c === 'K' || c === 'k') && /[-+\d]/.test(peek(1))) {
+    // (The rows of OPL4 MML, and the parts mucomDotNET's compiler reads: msub.KEYSIFT adds the two
+    // to every note it reads. Not the MSX channels of a MucoMSX song, where K is not a command.)
+    if ((own || !msx) && (c === 'K' || c === 'k') && /[-+\d]/.test(peek(1))) {
       i++;
       if (peek() === '+') i++;
       top().push({ t: c === 'K' ? 'shiftK' : 'shiftk', v: num() ?? 0 });

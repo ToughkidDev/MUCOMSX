@@ -21,9 +21,12 @@ OPL4 시험용 Z80 재생기 시방서
   OPL4TestPlayer/
     SPEC.TXT          이 문서
     player.asm        재생기 핵심 루틴 (Pasmo 0.5.3로 어셈블)
+    opnaload.asm      호스트용 보조 루틴 (msPs 0102: YM2608 찾기, ADPCM 블록 올리기, 없는
+                      칩의 쓰기 건너뛰기. 7.10절. 재생기 본체의 바이너리에는 들어 있지 않음)
     test/
       msps.py         스트림 판독기 (형식 문서만 보고 따로 쓴 것. 검증의 기준)
       sim.py          player.asm을 Z80 에뮬레이터에서 돌리는 시뮬레이터 (8절)
+      loadsim.py      opnaload.asm을 YM2608 ADPCM 메모리의 모델에 대고 돌림 (7.10절)
       batch.py        폴더의 모든 .mub을 sim.py로 돌림 (4개씩 병렬)
       analyze.py      batch.py 결과 요약
       cost.py         재생기 각 경로의 T-state 측정 (6절의 표)
@@ -37,14 +40,20 @@ OPL4 시험용 Z80 재생기 시방서
     sh test/run.sh 곡.mub                  한 곡
     sh test/run.sh 곡.mub --noldwait       LD를 기다리지 않는 판으로 한 곡
     sh test/run.sh 곡.mub --opnabusy       YM2608의 busy를 읽는 판으로 한 곡
+    sh test/run.sh 곡.mub --drop 4,5       그 포트의 칩이 없는 기계처럼 (opnaload.asm의 drop)
+    test/venv/bin/python test/loadsim.py 곡.mub      그 곡의 ADPCM 블록을 올려 봄
+    test/venv/bin/python test/loadsim.py --bytes N   N바이트의 블록으로
     sh test/run.sh --all MUB폴더           폴더의 모든 곡 (test/results.jsonl, results.txt)
 
   어셈블한 결과는 세 가지입니다.
     build/player.bin            웨이브 번호를 쓴 뒤 LD를 기다리는 판 (기본, 권장)
     build/player_noldwait.bin   기다리지 않는 판 (pasmo --equ NOLDWAIT=1)
-    build/player_opnabusy.bin   기본 판에서 YM2608의 쓰기만 사이클을 세지 않고 busy(16h의
-                                bit7)를 읽어 기다리는 판 (pasmo --equ OPNABUSY=1. 7.10절)
+    build/player_opnabusy.bin   더 빠른 CPU용: YM2608의 쓰기는 사이클을 세지 않고 busy(16h의
+                                bit7)를 읽어 기다리고, YM2413의 대기는 7.16 MHz까지 되게
+                                늘린 판 (pasmo --equ OPNABUSY=1. 7.10절)
   셋 다 C000h에 올리는 이미지입니다 (C000h~D01Eh, 4,127바이트. 사이의 빈 곳 포함).
+  build/opnaload.bin은 보조 루틴입니다 (C800h부터 129바이트. 위 이미지의 빈 곳에 들어가는
+  주소이며, pasmo --equ HELPORG=주소 로 옮길 수 있음).
 
 
 2. 대상 기기와 전제
@@ -343,8 +352,20 @@ test/cost.py가 작은 시험 스트림으로 잰 값입니다 (M1 대기 포함
 
 7.10 OPNA와 MSX-MUSIC (msPs 0102. 확인 필요) [2026-12-25]
   형식은 docs/OPL4_STREAM_MUB.TXT 3.5절입니다.
-  - 헤더: '0102'도 받습니다. 09h의 bit3이 OPNA(YM2608), bit4가 MSX-MUSIC입니다. 그 칩이
-    없는 기계에서는 거부하거나 그 포트의 쓰기를 버립니다 (정하지 않음).
+  - 헤더: '0102'도 받습니다. 09h의 bit3이 OPNA(YM2608), bit4가 MSX-MUSIC입니다.
+  - [2026-12-26 결정] 칩이 없는 기계: OPL4가 없으면 재생하지 않습니다 (틱이 OPL4의
+    타이머이고 스트림의 몸통이 OPL4임). YM2608, MSX-MUSIC, SCC는 없어도 재생하고, 그 칩의
+    쓰기만 건너뜁니다 (곡의 나머지는 제 박자로 남). 호스트가 재생 전에 opnaload.asm의
+    drop을 포트 번호(YM2608은 4와 5 둘 다, MSX-MUSIC 6, SCC 7)로 부르면 그 포트의 슬롯이
+    "묶음의 바이트를 넘기고 다음으로"가 됩니다 (슬롯 16바이트 중 7바이트를 고쳐 씀.
+    재생기 본체는 그대로). 건너뛰게 하지 않으면 기본 판은 없는 포트에 쓰기만 하고 지나가지만
+    (시간만 듦), busy를 읽는 판은 없는 YM2608의 상태가 FFh로 읽혀 끝없이 기다립니다.
+    그러니 YM2608이 없는 기계에서 그 판을 쓸 때는 drop이 꼭 필요합니다.
+    YM2608 찾기는 opnaload.asm의 opnaid입니다 (포트 0의 레지스터 FFh가 01h로 읽히면 있음).
+    MSX-MUSIC과 SCC 찾기는 슬롯을 뒤지는 일이라 여기 없습니다 (7.6절, 아래).
+    시뮬레이터: with-opna에서 4, 5를 건너뛰면 그 포트의 쓰기 0, 나머지 755개가 판독기와
+    같고 (기본 판, busy 판 모두. busy 판은 상태를 FFh로 읽히게 했는데도 멈추지 않음),
+    with-msx에서 6을 건너뛰어도 같습니다.
   - player.asm의 포트 4, 5(popna0, popna1)와 6(popll)이 그 쓰기입니다. OPNA0 = 14h,
     OPNA1 = 16h입니다 (레지스터, 값은 +1). 2026-12-25에 두 가지로 대조했습니다: MSX I/O
     포트 표(MSX Assembly Page의 표, npm 패키지 @nataliapc/mcp-openmsx 1.2.13에 든 사본)의
@@ -367,10 +388,29 @@ test/cost.py가 작은 시험 스트림으로 잰 값입니다 (M1 대기 포함
     가장 무거운 틱은 시험 곡 with-opna가 11.0% → 13.8%, with-compat가 8.7% → 10.0%입니다.
     시뮬레이터의 CPU 클럭만 두 배로 놓으면(Z80_HZ=7159090) 기본 판은 YM2608에 너무 이른
     쓰기가 생기고 이 판은 0번입니다 (클럭만 바꾼 계산. 실제 터보 기종을 흉내 낸 것이
-    아님). YM2413의 대기는 이 판에서도 세는 방식이라 빠른 CPU에서는 모자랍니다.
+    아님).
+    [같은 날 더함] YM2413에는 읽을 상태 비트가 없어, 이 판에서 대기를 7.16 MHz 기준으로
+    늘렸습니다 (레지스터에서 값까지 NOP 둘, 값 뒤에 7 x 18 T의 루프). 3.58 MHz에서
+    with-msx의 가장 무거운 틱은 5.3% → 7.5%가 되고, 클럭을 두 배로 놓았을 때 너무 이른
+    YM2413 쓰기가 80번에서 0번이 됩니다. 7.16 MHz보다 빠른 CPU(R800 등)는 이 판으로도
+    모자랍니다 (YM2413과 리듬 키 뒤의 대기가 세는 방식).
   - 재생 전에 호스트가 할 일: 27h = 30h(타이머 정지), 그리고 헤더 38h, 3Ch의 ADPCM
-    블록을 YM2608의 ADPCM RAM에 올리기 (차례는 형식 문서 3.5절). 올리는 루틴은 여기
-    없고 걸리는 시간도 재지 않았습니다 (바이트마다 대기가 필요함).
+    블록을 YM2608의 ADPCM RAM에 올리기 (차례는 형식 문서 3.5절).
+    [2026-12-26] 올리는 루틴은 opnaload.asm입니다: adbeg(쓰기 모드, 주소 0), adput(HL =
+    바이트, BC = 개수. 블록을 메모리에 있는 조각마다 부름), adend. 레지스터마다 busy(상태
+    bit7)가 내려가기를 기다리고, 블록의 바이트마다 BRDY(16h로 읽는 상태의 bit3)가 서기를
+    기다립니다. 두 기다림 모두 256번 읽으면 그만두므로 칩이 없어도 멈추지 않습니다 (그래도
+    opnaid로 먼저 확인하고, 없으면 올리지 않습니다).
+    test/loadsim.py가 이 루틴을 YM2608 ADPCM 메모리의 모델에 대고 돌려 확인한 것: 메모리의
+    주소 0부터가 블록과 바이트 단위로 같고 그 뒤에는 쓰인 것이 없음, 쓴 레지스터와 차례가
+    형식 문서 3.5절과 같음, busy 동안의 쓰기와 17클럭 전의 값 쓰기가 0번 (3.58 MHz와
+    클럭을 두 배로 놓았을 때 모두). 걸리는 시간은 바이트당 257 T로, with-opna의 블록
+    11,232바이트가 0.81초, 262,144바이트(RAM 전체)가 18.8초입니다 (3.58 MHz).
+    모델은 에뮬레이터들(MAME의 ymdeltat, fmgen)이 이 쓰기를 다루는 방식을 따른 것이며,
+    바이트를 쓴 뒤 BRDY가 서기까지를 83클럭으로 둔 것은 이 모델이 정한 값입니다 (실제
+    칩에서 얼마인지 확인하지 못했음. 루틴은 비트를 기다리므로 더 길어도 됨. 256번 읽는
+    동안, 3.58 MHz에서 약 3 ms, 서지 않으면 다음 바이트로 넘어감). 실기에서는 돌려 보지
+    않았습니다.
   - 스트림에는 OPNA의 타이머와 인터럽트 허용이 없습니다. 틱은 OPL4의 타이머 1뿐입니다.
   - 정지: OPNA는 28h로 6채널 키오프, 포트 1의 00h = 01h, 포트 0의 10h = BFh(리듬 덤프),
     SSG 볼륨 0. MSX-MUSIC은 20h~28h의 키 비트를 내리고 0Eh의 리듬 비트를 내립니다
@@ -478,7 +518,9 @@ test/cost.py가 작은 시험 스트림으로 잰 값입니다 (M1 대기 포함
 
   - msPs 0102 (7.10절): OPNA와 OPL4가 함께 있는 기계가 없어 실기에서 돌려 보지
     않았습니다. OPNA의 I/O 주소는 MUBPLAY의 기계어와 포트 표에서 확인한 값이며
-    (7.10절) 실기에서 쓴 적은 없고, YM2608과 YM2413의 대기 수치는 실기에서 재지 않았습니다. 시뮬레이터에서 본 것은 OPL4 MML 시험 곡 8개(MUCPlayground/src/
+    (7.10절) 실기에서 쓴 적은 없고, YM2608과 YM2413의 대기 수치는 실기에서 재지 않았습니다.
+    opnaload.asm(YM2608 찾기, ADPCM 블록 올리기, 없는 칩 건너뛰기)도 시뮬레이터에서만
+    돌렸고, ADPCM 메모리 쓰기의 BRDY 시간은 모델이 정한 값입니다. 시뮬레이터에서 본 것은 OPL4 MML 시험 곡 8개(MUCPlayground/src/
     opl4mml-test의 with-*)에서 쓰기가 판독기와 같고 그 대기를 어긴 쓰기가 없다는 것입니다.
 
   - 실기. MSX, MoonSound, SCC 카트리지에서 돌려 보지 않았습니다. 수치는 모두

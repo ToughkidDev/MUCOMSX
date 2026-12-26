@@ -64,7 +64,7 @@ const TEXT = {
   DL: { en: 'Decay level (0-15): 3 dB a step; 15 = -93 dB', ko: '디케이 레벨 (0-15): 한 단계 3 dB. 15 = -93 dB', ja: 'ディケイレベル（0-15）: 1段3 dB。15 = -93 dB' },
   D2R: { en: 'Decay 2 rate (0-15): while the key is held; 0 = holds', ko: '디케이 2 레이트 (0-15): 누르고 있는 동안. 0 = 유지', ja: 'ディケイ2レート（0-15）: 押している間。0 = 保持' },
   RR: { en: 'Release rate (0-15)', ko: '릴리스 레이트 (0-15)', ja: 'リリースレート（0-15）' },
-  RC: { en: 'Rate correction (0-15): envelope faster on higher notes; 15 most', ko: '레이트 보정 (0-15): 높은 음일수록 엔벨로프가 빨라짐. 15가 가장 큼', ja: 'レート補正（0-15）: 高い音ほどエンベロープが速くなる。15が最大' },
+  RC: { en: 'Rate correction (0-15): 0 to 14 make the envelope faster on higher notes, more with a higher value; 15 is none (the same speed on every note)', ko: '레이트 보정 (0-15): 0~14는 높은 음일수록 엔벨로프가 빨라짐 (값이 클수록 더). 15는 보정 없음 (모든 음에서 같은 속도)', ja: 'レート補正（0-15）: 0〜14は高い音ほどエンベロープが速くなる（値が大きいほど強く）。15は補正なし（どの音でも同じ速さ）' },
   LFO: { en: 'LFO speed (0-7)', ko: 'LFO 속도 (0-7)', ja: 'LFO速度（0-7）' },
   VIB: { en: 'Vibrato depth (0-7)', ko: '비브라토 깊이 (0-7)', ja: 'ビブラート深さ（0-7）' },
   AM: { en: 'Tremolo depth (0-7)', ko: '트레몰로 깊이 (0-7)', ja: 'トレモロ深さ（0-7）' },

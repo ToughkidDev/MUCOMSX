@@ -455,8 +455,35 @@ export function wavTagLine(n, name, file, volume = 100, base = null, lo = null, 
 
 // The instrument the lines of number n make. getFile(name) -> Uint8Array | null.
 // Returns { inst, volume, missing: [file], bad: [file], fui: file | null }.
+// "*noise" in place of a wav file's name: white noise the compiler makes itself (Opl4Mml.cs
+// NoiseWav: the same samples, from the same numbers). 32,768 samples of 8 bits at 44,100 Hz,
+// played round and round, its unity note o4c.
+export const NOISE_NAME = '*noise';
+export const isNoiseName = (name) => String(name).trim().toLowerCase() === NOISE_NAME;
+let noiseBytes = null;
+export function noiseWav() {
+  if (noiseBytes) return noiseBytes;
+  const N = 32768, b = new Uint8Array(12 + 24 + 68 + 8 + N), dv = new DataView(b.buffer);
+  const id = (at, text) => { for (let i = 0; i < 4; i++) b[at + i] = text.charCodeAt(i); };
+  id(0, 'RIFF'); dv.setUint32(4, 4 + 24 + 68 + 8 + N, true); id(8, 'WAVE');
+  id(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 44100, true); dv.setUint32(28, 44100, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+  id(36, 'smpl'); dv.setUint32(40, 60, true);
+  dv.setUint32(44 + 8, 22676, true); dv.setUint32(44 + 12, 60, true); dv.setUint32(44 + 28, 1, true);
+  dv.setUint32(44 + 36 + 12, N - 1, true);           // the loop: sample 0 to the last
+  id(104, 'data'); dv.setUint32(108, N, true);
+  let x = 0x2545F491;                                // xorshift32
+  for (let k = 0; k < N; k++) {
+    x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+    b[112 + k] = x >>> 24;
+  }
+  return (noiseBytes = b);
+}
+
 export function instrumentFromTags(tags, n, getFile) {
   const mine = tags.filter((t) => t.n === n && !t.error);
+  const theirs = getFile;
+  getFile = (name) => (isNoiseName(name) ? noiseWav() : theirs(name));
   const res = { inst: newInstrument(mine[0]?.name || ''), volume: mine[0]?.volume ?? 100, missing: [], bad: [], fui: null };
   if (mine.length === 1 && /\.fui$/i.test(mine[0].file)) {
     const bytes = getFile(mine[0].file);

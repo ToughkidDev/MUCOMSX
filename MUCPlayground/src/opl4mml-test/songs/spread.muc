@@ -1,0 +1,33 @@
+#title spread
+; 24 WAV rows whose notes move their level and pitch every clock, at a tempo where a tick is too
+; short for all those writes (the rows start one after another, so that no two notes start in
+; one tick). The compiler moves what can wait to the next tick; check.py compiles the song without
+; that too and compares: the keys, waves and pans on the same ticks, a level or a pitch the same
+; or what it was a few ticks before.
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+?VE1={L 255%16, 96%16}
+?KE1={L -40%16, 40%16}
+WAVA t249 @1 v12 o2 l1 ?VE1 ?KE1 r%1 [c e g >c<]2
+WAVB t249 @1 v12 o3 l1 ?VE1 ?KE1 r%6 [c e g >c<]2
+WAVC t249 @1 v12 o4 l1 ?VE1 ?KE1 r%11 [c e g >c<]2
+WAVD t249 @1 v12 o5 l1 ?VE1 ?KE1 r%16 [c e g >c<]2
+WAVE t249 @1 v12 o6 l1 ?VE1 ?KE1 r%21 [c e g >c<]2
+WAVF t249 @1 v12 o2 l1 ?VE1 ?KE1 r%26 [c e g >c<]2
+WAVG t249 @1 v12 o3 l1 ?VE1 ?KE1 r%31 [c e g >c<]2
+WAVH t249 @1 v12 o4 l1 ?VE1 ?KE1 r%36 [c e g >c<]2
+WAVI t249 @1 v12 o5 l1 ?VE1 ?KE1 r%41 [c e g >c<]2
+WAVJ t249 @1 v12 o6 l1 ?VE1 ?KE1 r%46 [c e g >c<]2
+WAVK t249 @1 v12 o2 l1 ?VE1 ?KE1 r%51 [c e g >c<]2
+WAVL t249 @1 v12 o3 l1 ?VE1 ?KE1 r%56 [c e g >c<]2
+WAVM t249 @1 v12 o4 l1 ?VE1 ?KE1 r%61 [c e g >c<]2
+WAVN t249 @1 v12 o5 l1 ?VE1 ?KE1 r%66 [c e g >c<]2
+WAVO t249 @1 v12 o6 l1 ?VE1 ?KE1 r%71 [c e g >c<]2
+WAVP t249 @1 v12 o2 l1 ?VE1 ?KE1 r%76 [c e g >c<]2
+WAVQ t249 @1 v12 o3 l1 ?VE1 ?KE1 r%81 [c e g >c<]2
+WAVR t249 @1 v12 o4 l1 ?VE1 ?KE1 r%86 [c e g >c<]2
+WAVS t249 @1 v12 o5 l1 ?VE1 ?KE1 r%91 [c e g >c<]2
+WAVT t249 @1 v12 o6 l1 ?VE1 ?KE1 r%96 [c e g >c<]2
+WAVU t249 @1 v12 o2 l1 ?VE1 ?KE1 r%101 [c e g >c<]2
+WAVV t249 @1 v12 o3 l1 ?VE1 ?KE1 r%106 [c e g >c<]2
+WAVW t249 @1 v12 o4 l1 ?VE1 ?KE1 r%111 [c e g >c<]2
+WAVX t249 @1 v12 o5 l1 ?VE1 ?KE1 r%116 [c e g >c<]2

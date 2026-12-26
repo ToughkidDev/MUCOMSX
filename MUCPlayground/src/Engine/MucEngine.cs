@@ -39,6 +39,7 @@ public sealed class Opl4Facts
 {
     public int Bytes, Ticks, LoopTick = -1, Notes;
     public int Heaviest, HeaviestTick, Over;        // the heaviest tick: % of a tick on a Z80 (an estimate), which tick; ticks over 100%
+    public int Moved, MovedTicks;                   // updates of sounding WAV notes moved to the next tick, and from how many ticks
     public int FmMix = -1;                          // RHTM or ADPB: the FM part mixed down by this many dB (-1: neither row)
     public double FmShort;                          // and how many dB the loudest of them is still short of the YM2608's balance
     public List<(string row, string source, int clocks, double ms, bool firstTempo)> Echoes = new();    // ?EC rows

@@ -1,0 +1,11 @@
+ticks 257, repeats from None, tempo 0:56/1
+waves 1, sample block 67070 bytes
+    0: f05=03 w02=10 wF8=00 wF9=00 w4F=F2 w37=F7 w1F=80 w67=A5 w7F=80
+   32: w7F=00 w7F=80
+   64: w7F=00 w7F=80
+   96: w7F=00 w7F=80
+  128: w7F=00 w7F=80
+  160: w7F=00 w7F=80
+  192: w7F=00 w7F=80
+  224: w7F=00 w7F=80
+  256: w67=FF w7F=08

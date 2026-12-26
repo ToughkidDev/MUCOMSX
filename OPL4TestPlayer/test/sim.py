@@ -1,7 +1,11 @@
 """Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) or an OPL4 MML song's (0102, with
 writes for a YM2608 and MSX-MUSIC) in a Z80 emulator with MSX timing.
 
-  python sim.py SONG.mub [--noldwait | --opnabusy]
+  python sim.py SONG.mub [--noldwait | --opnabusy] [--drop 4,5]
+
+--drop: the host's helper (opnaload.asm: drop) is called for those ports before the song, as
+on a machine without that chip (4 and 5: YM2608, 6: MSX-MUSIC, 7: SCC): the player must pass
+over their write groups and write everything else as before.
 
 What it models (SPEC.TXT, section 8):
   - Z80 at 3.579545 MHz with the MSX's one wait state per M1 cycle (two for CB/ED/DD/FD
@@ -54,7 +58,7 @@ def symbols(name):
     return sym
 
 
-def run(path, ldwait=True, verify=True, opnabusy=False):
+def run(path, ldwait=True, verify=True, opnabusy=False, drop=()):
     name = 'player_opnabusy' if opnabusy else 'player' if ldwait else 'player_noldwait'
     SYM = symbols(name)
     d, h = msps.read(path)
@@ -131,6 +135,7 @@ def run(path, ldwait=True, verify=True, opnabusy=False):
             return (1 if t < st['busy'] else 0) | (2 if t < st['ld'] else 0)
         if p in (OPNA0, OPNA1):                 # the YM2608's status: busy (bit 7) until its wait is over
             st['opreads'] += 1
+            if 4 in drop: return 0xFF           # (no chip there)
             return 0x80 if t < st['opbusy'] else 0
         return 0xFF
 
@@ -140,9 +145,9 @@ def run(path, ldwait=True, verify=True, opnabusy=False):
     m.set_output_callback(out); m.set_input_callback(inp); m.set_write_callback(wr)
     m.mark_addrs(0x8000, 0x4000, m.WRITE_MARK)
 
-    def call(entry):
+    def call(entry, begin=None):
         """Runs CALL irq / CALL tick at `entry` to its return. -> T-states, M1 waits included."""
-        m.pc = entry; stop = entry + 3; start = st['now']
+        m.pc = entry if begin is None else begin; stop = entry + 3; start = st['now']
         while True:
             st['pre'] = st['now'] + (2 if mem[m.pc] in PFX else 1)     # M1 waits come first
             st['ft0'] = m.frame_tick
@@ -150,6 +155,15 @@ def run(path, ldwait=True, verify=True, opnabusy=False):
             st['now'] = st['pre'] + (m.frame_tick - st['ft0']) % 100000
             if m.pc == stop: return st['now'] - start
 
+    # The host's helper for a chip the machine does not have (opnaload.asm: drop): that port's
+    # write groups are passed over. (Its status then reads FFh: the busy variant would wait for ever.)
+    if drop:
+        HS = symbols('opnaload')
+        m.set_memory_block(HS['opnaid'], open(os.path.join(BUILD, 'opnaload.bin'), 'rb').read())
+        for port in drop:
+            m.set_memory_block(0x012E, bytes([0x3E, port, 0xCD]) + struct.pack('<H', HS['drop']) + b'\0')   # ld a,port / call drop
+            call(0x0130, begin=0x012E)
+        st['now'] = 0.0
     step = STEP_US * Z / 1e6                                 # T-states a timer step
     first = call(0x0110)                                     # tick 0, before the timer runs
     mem[SYM['dcount']] = mem[SYM['div']]                     # the host: D interrupts to tick 1 (tick 0 may change D)
@@ -189,7 +203,7 @@ def run(path, ldwait=True, verify=True, opnabusy=False):
         own = lambda w: w[1] == 0 and w[2] in (2, 4)
         assert not any(w[1] == 0 and w[2] == 4 for w in want)
         want02 = [(w[0], w[3]) for w in want if own(w)]
-        want = [w for w in want if not own(w)]
+        want = [w for w in want if not own(w) and w[1] not in drop]
         got = [w for w in st['writes'] if not own(w)][:len(want)]
         ok = got == want
         tw = [(w[0], w[3]) for w in st['writes'] if w[1] == 0 and w[2] == 2]
@@ -210,13 +224,15 @@ def run(path, ldwait=True, verify=True, opnabusy=False):
         ms = 1000 / Z
         worst = max((abs((at[k] - at[k - 1]) - (ideal[k] - ideal[k - 1])) * ms for k in range(1, len(at))), default=0)
         drift = max((abs(at[k] - ideal[k]) * ms for k in range(len(at))), default=0)
-    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], opviol=st['opviol'], olviol=st['olviol'], reads=st['reads'], opreads=st['opreads'], ok=ok, worst=worst, drift=drift,
+    return dict(dropped=sum(1 for w in st['writes'] if w[1] in drop), first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], opviol=st['opviol'], olviol=st['olviol'], reads=st['reads'], opreads=st['opreads'], ok=ok, worst=worst, drift=drift,
                 nwrites=len(st['writes']), maps=st['maps'], flags=h['flags'], T=h['timer'], D=h['div'])
 
 
 if __name__ == '__main__':
     import time
-    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv, opnabusy='--opnabusy' in sys.argv)
+    dropped = tuple(int(x) for x in sys.argv[sys.argv.index('--drop') + 1].split(',')) if '--drop' in sys.argv else ()
+    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv, opnabusy='--opnabusy' in sys.argv, drop=dropped)
+    if dropped: print('ports passed over (opnaload.asm: drop):', dropped, '| writes to them:', r['dropped'])
     ts = r['ticks']
     print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],
           '| wave writes during LD', r['ldviol'], '| YM2608 writes too early', r['opviol'], '| YM2413 writes too early', r['olviol'], '| status reads', r['reads'], '| YM2608 status reads', r['opreads'])

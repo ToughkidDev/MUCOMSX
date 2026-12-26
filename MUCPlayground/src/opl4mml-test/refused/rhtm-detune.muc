@@ -1,2 +1,2 @@
-; expect: D is not a command of the RHTM row
+; expect: D (detune) is read and not played
 RHTM @1 D10 c

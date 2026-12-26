@@ -56,5 +56,12 @@ random.seed(7)
 mda(out + '/TEST.MDA', ENTRIES)
 mda(out + '/OPNB.MDB', ENTRIES[:1], b'mdbb')
 open(out + '/CUT.MDA', 'wb').write(b'mda ' + struct.pack('<H', 3) + b'TONE' + bytes(4))
+# A sample longer than a wave of the OPL4 can be (65,534 samples): a tone that rises, 70,000 samples.
+# (ADPB stores such a sample at a lower rate; adlong.muc.)
+LONG = [min(1, i / 64) * 0.7 * math.sin(2 * math.pi * i / 64) for i in range(70000)]
+mda(out + '/LONG.MDA', [('LONG', LONG), ('TONE', ENTRIES[0][1])])
+# A bank with 124 samples (a song has 128 RAM waves at most): each a short tone of its own pitch
+# (admany.muc plays them all; refused/adpb-waves-over.muc plays them with five wav files).
+mda(out + '/MANY.MDA', [('S%03d' % k, [0.6 * math.sin(2 * math.pi * i / (8 + k % 24)) for i in range(400)]) for k in range(124)])
 # For the refusals: a file too short to be a bank.
 open(out + '/SHORT.BIN', 'wb').write(bytes(100))
