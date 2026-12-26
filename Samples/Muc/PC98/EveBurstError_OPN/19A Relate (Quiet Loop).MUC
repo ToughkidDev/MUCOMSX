@@ -1,0 +1,20 @@
+#mucom88 1.7
+#title Relate (Quiet Loop)
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_19A
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{f+4. e4. <b4}
+#*2{a4 g4& q4 *3 f+%120& q4 f+ f+ *1 >d& q4 *4 b& b& q4 b >d4 c+4}
+#*3{g d8 a8 g4 d4 e4.}
+#*4{d c+4. d4. e4 c+ <a}
+#*5{b b4 >f+4. e4. <b4 >f+ e}
+#*6{c+ *1 >f+4 e8 <b4. >c+8 d8 e4. a4. g4}
+#*7{a4 g4& q2 *3 f+%120& q2 f+ f+ *1 >d& q2 *4 b& b& q2 b >d4 c+4}
+
+C C192 l2 vm2 t213 L @47 v109 D0 M25,1,7,6 q4 o5d4 *2 <b& b& b& q4 b >d4 *2 <b&
+C b& b4& q4 *5 c+4.& q4 c+ <a8 >c+& q4 *6 f+4.& q4 f+ <b8 >f+& f+& f+& q4 f+ e&
+C q4 e c+& q4 c+
+H C192 l2 vm2 r8 L @48 v99 D5 M49,1,7,6 q2 o5d4 *7 <b& b& b& q2 b >d4 *7 <b& b&
+H b4& q2 *5 c+4.& q2 c+ <a8 >c+& q2 *6 f+4.& q2 f+ <b8 >f+& f+& f+& q2 f+ e& q2
+H e c+& q2 c+

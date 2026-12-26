@@ -1,0 +1,32 @@
+#mucom88 1.7
+#title EVE_51D
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_51D
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{*5 *5}
+#*2{*6 *6}
+#*3{*4 *4 *4}
+#*4{<a& D32 >f+& D60}
+#*5{>g+& D18 <b& D10}
+#*6{<a+& D21 >g& D39}
+
+B C96 l96 vm2 t190 @117 v117 D0 o1f& D3 f+& D23 d& D26 b& D42 e& D24 >c+& D51
+B <f+& D3 >e& D46 <g+& D10 >f+& D9 g& D13 <b& D56 >g+& D63 <b& D54 >g+& D61 <b&
+B D52 >g+& D59 <b& D50 >g+& D57 <b& D48 >g+& D55 <b& D46 >g+& D53 <b& D44 >g+&
+B D51 <b& D42 >g+& D49 <b& D40 >g+& D47 <b& D38 >g+& D45 <b& D36 >g+& D43 <b&
+B D34 >g+& D41 <b& D32 >g+& D39 <b& D30 >g+& D37 <b& D28 >g+& D35 <b& D34 b&
+B D25 >g+& D32 <b& D23 >g+& D30 <b& D21 >g+& D28 <b& D19 >g+& D26 <b& D17 >g+&
+B D24 <b& D15 >g+& D22 <b& D13 >g+& D20 <b& D11 [ *5 ]8 >g+48& D18 <b& D10 *1
+B *1 *1 *1 *1 *1 *1 >g+& D18 <b48& D10 >g+& D18 <b& D9 >g+& D16 <b& D7 >g+& D14
+B <b& D5 >g+& D12 <b& D3 >g+& D10 <b& D1 >g+& D8 <b& D54 >g& D6 <b& D52 >g& D4
+B <b& D50 >g& D2 <b& D48 >g& D0 <b& D46 >g& D63 <a+& D44 >g& D61 <a+& D42 >g&
+B D59 <a+& D40 >g& D57 <a+& D38 >g& D55 <a+& D36 >g& D35 g& D52 <a+& D33 >g&
+B D50 <a+& D31 >g& D48 <a+& D29 >g& D46 <a+& D27 >g& D44 <a+& D25 >g& D42 <a+&
+B D23 >g& D40 [ *6 ]9 <a+48& D21 >g& D39 *2 *2 *2 *2 *2 *2 *2 <a+& D21 >g48&
+B D39 <a+& D21 >g& D38 <a+& D19 >g& D36 <a+& D17 >g& D34 <a+& D15 >g& D32 <a+&
+B D13 >g& D30 <a+& D11 >g& D28 <a+& D9 >g& D26 <a+& D7 >g& D24 <a+& D5 >g& D22
+B <a+& D3 >g& D20 <a+& D1 >g& D18 <a+& D51 >f+& D16 <a+& D49 >f+& D14 <a+& D47
+B >f+& D12 <a+& D45 >f+& D10 <a+& D9 a+& D42 >f+& D7 <a+& D40 >f+& D5 <a+& D38
+B >f+& D3 <a+& D36 >f+& D1 <a+& D34 >f+& D61 [ *4 ]10 <a& D32 >f+48& D60 *3 *3
+B *3 *3 *3 <a48& D32 q0 >f+

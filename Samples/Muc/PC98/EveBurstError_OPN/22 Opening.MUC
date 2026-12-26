@@ -1,0 +1,58 @@
+#mucom88 1.7
+#title Opening
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_22
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{>c c}
+#*2{[ r2 ]5 r%30}
+#*3{o1a @6 o4g+ g+}
+#*4{r4 E255,255,83,216,0,194 v6}
+#*5{<a v94 >d v109 <g v94 a v109 *1 v94 <a v109 f g v94}
+#*6{f v105 >d v90 <g v105 a v90 >d v105 <g v90 a v105 *1 v90 <a v105 f v90}
+#*7{v102 >d v87 c v102 <a v87 >d v102 <g v87 a v102 *1 v87 <a v102 f g v87}
+#*8{v98 >d v83 <g v98 a v83 >d v98 <g v83 a v98 *1 v83 <a v98 f v83 >c v98}
+#*9{<a v79 >d v94 <g v79 a v94 *1 v79 <a v94 f g v79 f}
+#*10{v90 >d v75 <g v90 a v75 >d v90 <g v75 a v90 *1 v75 <a v90 f v75 >c v90}
+#*11{<a v72 >d v87 <g v72 a v87 *1 v72 <a v87 f g v72 f}
+#*12{*2 [ r2 ]3 r%66 E106,1,0,255,0,194 v14 P1}
+
+A C192 l16 vm2 t219 *2 [ r2 ]4 r%66 @49 y$5C,11 v117 D0 q2 o2c2& q2 c2 r4 @54
+A d2& d2& d2& d4& d2& d2& d2& d2& d4& d2& d2& d2& q2 d2
+B C192 l16 vm2 *2 r%42 @45 v111 D0 q0 o7c8 @44 v104 c v92 c v111 c v92 c32 c32
+B c c v111 c v92 c v104 c v92 c @45 v111 c8 @44 v107 c v96 c v115 c v96 c32 c32
+B v115 c24 v96 c24 c24 v115 c v96 c @45 v115 c @44 v96 c @45 v115 c8 @44 v111 c
+B v100 c v119 c v100 c32 c32 c @45 v119 c @44 v100 c c v111 c @3 v119
+B M1,2,-139,255 *3 @3 *3 @3 *3 g+ g+32 g+32 g+ g+ g+ g+ r4 @54 v117 D5 MF0
+B o2d2& d2& d2& d4& d2& d2& d2& d2& d4& d2& q2 d2& d2& q2 d2
+C C192 l16 vm2 @51 v91 D0 q4 o6d r <a v76 >d v91 <g v76 a v91 *1 v76 <a v91 f g
+C v76 f v95 >d v80 <g v95 a v80 >d v95 <g v80 a v95 *1 v80 <a v95 f v80 >c v95
+C <a v99 >d v84 c v99 <a v84 >d v99 <g v84 a v99 *1 v84 <a v99 f g v84 f v103
+C >d v88 <g v103 a v88 >d v103 <g v88 a v103 *1 v88 <a v103 f v88 >c v103 <a
+C v106 >d v91 c v106 <a v91 >d v106 <g v91 a v106 *1 v91 <a v106 f g v91 f v110
+C >d v95 <g v110 a v95 >d v110 <g v95 a v110 *1 v95 <a v110 f v95 >c v110 <a
+C v114 >d v99 c v114 <a v99 >d v114 <g v99 a v114 *1 v99 <a v114 f g v99 f v118
+C >d v103 <g v118 a v103 >d v118 <g v103 a v118 *1 v103 <a v118 f v103 >c v118
+C <a r4 v109 >d r *5 *6 >c v105 <a *7 f *8 <a v94 >d r *9 *10 <a v87 >d v72 c
+C v87 *11 v83 >d v68 <g v83 a v68 >d v83 <g v68 a v83 *1 v68 <a v83 f v68 >c
+C v83 <a
+D C192 l16 *2 r%66 E255,255,83,218,0,20 v7 P1 D-8 q4 o5a v3 g v7 e v3 a v7 d v3
+D e v7 g g v3 e v7 c d v3 c v10 a v6 d v10 e v6 a v10 d v6 e v10 g g v6 e v10 c
+D v6 g v10 e v12 a v8 g v12 e v8 a v12 d v8 e v12 g g v8 e v12 c d v8 c v14 a
+D v10 d v14 e v10 a v14 d v10 e v14 g g v10 e v14 c v10 g v14 e *4 M25,1,11,7
+D e2& e2& e2& e4& e2& e2& e2& e2& e4& e2& e2& e2& q4 e2
+E C192 l16 *12 D-8 M25,1,11,7 q2 o5c%110& v15 c%82& v14 c%56& v13 c%40 *4 c2&
+E c2& c2& c4& c2& c2& c2& c2& c4& c2& q4 c2& c2& q4 c2
+F C192 l16 *12 D-3 M25,1,8,7 q2 o4e%110& v15 e%82& v14 e%56& v13 e%40 *4 d2&
+F d2& d2& d4& d2& d2& d2& d2& d4& d2& q4 d2& d2& q4 d2
+H C192 l16 vm2 r8 @46 v87 D5 q4 o6d r *11 *10 <a v94 >d v79 c v94 *9 *8 <a *7
+H *6 >c v105 <a v109 >d v94 c v109 *5 f v113 >d v98 <g v113 a v98 >d v113 <g
+H v98 a v113 *1 v98 <a v113 f r4 r8 v104 >d r <a v89 >d v104 <g v89 a v104 *1
+H v89 <a v104 f g v89 f v100 >d v85 <g v100 a v85 >d v100 <g v85 a v100 *1 v85
+H <a v100 f v85 >c v100 <a v96 >d v81 c v96 <a v81 >d v96 <g v81 a v96 *1 v81
+H <a v96 f g v81 f v92 >d v77 <g v92 a v77 >d v92 <g v77 a v92 *1 v77 <a v92 f
+H v77 >c v92 <a v89 >d r <a v74 >d v89 <g v74 a v89 *1 v74 <a v89 f g v74 f v85
+H >d v70 <g v85 a v70 >d v85 <g v70 a v85 *1 v70 <a v85 f v70 >c v85 <a v81 >d
+H v66 c v81 <a v66 >d v81 <g v66 a v81 *1 v66 <a v81 f g v66 f v77 >d v62 <g
+H v77 a v62 >d v77 <g v62 a v77 *1 v62 <a v77 f

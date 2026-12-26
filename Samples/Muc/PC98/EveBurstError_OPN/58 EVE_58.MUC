@@ -1,0 +1,65 @@
+#mucom88 1.7
+#title EVE_58
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_58
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{d d}
+#*2{g D31 g}
+#*3{g D48 g}
+#*4{g D35 g}
+#*5{g D-33 g}
+#*6{g D-29 g}
+#*7{g D-46 g}
+#*8{g D-37 g}
+#*9{g D-16 g}
+#*10{D21 g D23 g}
+#*11{D38 g D40 g}
+#*12{D45 g D43 g}
+#*13{D28 g D26 g}
+#*14{D25 g D27 g}
+#*15{D42 g D44 g}
+#*16{D41 g D39 g}
+#*17{@125 v79 D0 q2}
+#*18{D-19 g D-21 g}
+#*19{D-36 g D-38 g}
+#*20{D-47 g D-45 g}
+#*21{D-30 g D-28 g}
+#*22{D-23 g D-25 g}
+#*23{D-40 g D-42 g}
+#*24{D-43 g D-41 g}
+#*25{D-24 g D-23 g D-21 g D-20 g}
+#*26{D-22 g D-20 g D-18 *9}
+#*27{g D-9 g D-7 g D-5 g D-3 g D-1 g D1 g}
+#*28{g D8 g D10 g D12 g D14 g D16 g D18 g}
+#*29{E15,2,0,255,0,238 v8 P1}
+
+A C96 l24 vm2 t188 *17 o1g D-1 g v80 D-2 g D-4 g v81 D-5 g D-7 g v82 D-8 g D-9
+A g v83 D-11 g D-12 g v84 D-14 g D-15 g v85 D-17 g D-18 g v86 *18 v87 D-22 g
+A D-24 g v88 D-25 g D-26 g v89 D-28 *6 v90 D-31 g D-32 g D-34 g D-35 g v91 *19
+A v92 D-39 g D-41 g v93 D-42 g D-43 g v94 D-45 *7 v95 D-48 g D-49 g v96 g D-48
+A g v97 *20 v98 D-44 g D-42 g v99 D-41 g D-40 g v100 D-38 *8 v101 D-35 g D-34 g
+A v102 D-32 g D-31 g v103 *21 v104 D-27 g D-25 g v105 *25 v106 D-18 g D-17 g
+A v107 D-15 g D-14 g v108 D-13 g D-11 g v109 D-10 g D-8 g v110 D-7 g D-6 g v111
+A D-4 g D-3 g v112 D-1 g D0 g v113 D2 g D3 g v114 D4 g D6 g v115 D7 g D9 g v116
+A D10 g D11 g v117 D13 g D14 g v118 D16 g D17 g v119 D19 g D20 g *10 D24 g D26
+A g D27 g D28 g D30 *2 D33 g D34 g D36 g D37 g *11 D41 g D43 g D44 g D45 g D47
+A *3 D50 g D49 g D47 g D46 g *12 D42 g D40 g D39 g D38 g D36 *4 D33 g D32 g D30
+A g D29 g *13 D25 g D23 g D22 g D21 g L D19 g
+B C96 l24 vm2 *17 o1g D2 g v80 D4 g D6 g v81 D8 g D10 g v82 D12 g D14 g v83 D17
+B g D19 g v84 *10 v85 *14 v86 D29 *2 v87 D34 g D36 g v88 *11 v89 *15 v90 D46 *3
+B D49 g D47 g v91 *12 v92 *16 v93 D37 *4 v94 D32 g D30 g v95 *13 v96 D24 g D22
+B g v97 D20 g D18 g v98 D15 g D13 g v99 D11 g D9 g v100 D7 g D5 g v101 D3 g D1
+B g v102 D-2 g D-4 g v103 D-6 g D-8 g v104 D-10 g D-12 g v105 D-14 *9 *18 v106
+B *22 v107 D-27 *6 v108 D-31 *5 v109 *19 v110 *23 v111 D-44 *7 v112 D-48 g D-50
+B g v113 *20 v114 *24 v115 D-39 *8 v116 D-35 *5 v117 *21 v118 D-26 g D-24 g
+B v119 *26 D-13 g D-11 *27 D4 g D6 *28 *10 *14 D29 *2 D33 *4 *11 *15 D46 *3 D50
+B *3 *12 *16 D37 *4 D33 *2 L D29 g
+C C96 l24 vm2 *17 o1d d v80 *1 v81 *1 v82 *1 v83 *1 v84 *1 v85 *1 v86 *1 v87 *1
+C v88 *1 v89 *1 v90 *1 *1 v91 *1 v92 *1 v93 *1 v94 *1 v95 *1 v96 *1 v97 *1 v98
+C *1 v99 *1 v100 *1 v101 *1 v102 *1 v103 *1 v104 *1 v105 *1 *1 v106 *1 v107 *1
+C v108 *1 v109 *1 v110 *1 v111 *1 v112 *1 v113 *1 v114 *1 v115 *1 v116 *1 v117
+C *1 v118 *1 v119 [ d ]44 L d
+D C96 l24 *29 D-43 o8g%57& v7 g%39& g%40& L g1&
+E C96 l24 *29 D31 o8g%57& v7 g%39& g%40& L g1&
+I C96 [ r1 ]5 r%36 y0,0,$A4,3 y0,0,$A0,176 y0,0,$A5,3 y0,0,$A1,185 r96

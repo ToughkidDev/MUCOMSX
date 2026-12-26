@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title Empress II
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_36
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{r4 f+& f+& f+4& q4 f+ r4}
+#*2{c+& c+& c+& q4 c+}
+#*3{g+& g+4& q4 g+ r24 b%88}
+#*4{<a& a& q4 a a a+& a+& a+& q4 a+}
+#*5{a& a& q4 a a a+& q4 a+ b >c& c& q4 c}
+#*6{g+& g+& g+4& q4 g+ *1}
+#*7{*3 r4 f+4& q4 f+ r48 d+ d+& d+%92& q4 d+}
+#*8{b r a+& a+& q4 a+ r}
+#*9{>c+& q4 c+ r48 <c+%92 r >c+& c+& q4 c+ r}
+#*10{c+& q4 c+ r48 <c+%92 r a+ r24 g+ g+& g+%88& q4 g+}
+
+A C192 l2 vm2 L @61 v84 D0 q4 o5c+& c+& c+& q4 c+ *2 v88 [ *2 ]2 v91 *4 v95 *5
+A v99 [ *2 ]4 *4 *5 v88 c+4. f+4. g+4. v91 >c+4. <a+4. e8 v95 c+4. f+4. g+4.
+A v99 >c+4. <a+4. e8 v103 <a4. >d+4. g+4. v99 g+4. <a4. >e8 v95 <b4. >b4. f+4.
+A v91 e4. c+4. f+8 v88 e4. a4. b4. v91 >e4. c+4. <g8 v95 e4. a4. b4. v99 >e4.
+A c+4. <g8 v103 c4. f+4. b4. v99 b4. c4. g8 v95 d4. >d4. <a4. v91 g4. e4.
+A a%120& q4 a
+B C192 l2 vm2 L r4 @61 v89 D0 q4 o5g+& g+& g+4& q4 g+ *1 v92 *6 v96 *3 *1 v100
+B *7 r4 v104 *6 g+ v92 >d+& d+4& q4 d+ r4 v104 <f+& f+& f+4& q4 f+ r4 *3 *1 *7
+B r8 v92 d+4. g+4. b4. v96 g+4. f+ v100 d+4. g+4. b4. v104 g+4. f+ v107 <b4.
+B >e4. c+4. v104 e4. <b v100 >c+4. a4. e4. v96 f+4. d+4. r8 v92 f+4. b4. >d4.
+B v96 <b4. a v100 f+4. b4. >d4. v104 <b4. a v107 d4. g4. e4. v104 g4. d v100
+B e4. >c4. <g4. v96 a4. f+& f+4.& q4 f+
+C C192 l2 vm2 L [ r ]5 r%30 r r r%66 r @61 v90 D0 q4 o5b& b& q4 *8 v94 *9 v98
+C *10 [ r ]5 r%30 [ r ]3 r%66 v102 b& b& q4 *8 *9 *10 r4 v90 e4. e4. >d+4. v94
+C <b4. g+ v98 e4. e4. >d+4. v102 <b4. g+ v105 c+4. f+4. a4. v102 c+4. c+ v98
+C d+4. g+4. d+4. v94 c4. e4 r4 v90 g4. g4. >f+4. v94 d4. <b v98 g4. g4. >f+4.
+C v102 d4. <b v105 e4. a4. >c4. v102 <e4. e v98 f+4. b4. f+4. v94 d+4. g& g4&
+C q4 g
+G C192 l2 L t208 [ r ]68 r192 [ t178 r8 t180 r8 t182 r8 t184 r8 t186 r8 t188 r8
+G t190 r8 t192 r8 t194 r8 t196 r8 t198 r8 t200 r8 t202 r8 t204 r8 t206 r8 t208
+G r8 t210 r8 t211 r8 t212 r8 t213 r8 t214 r8 t215 r8 t216 r8 t217 r8 t218 r24
+G t216 r24 t214 r24 t212 r24 t210 r24 t208 r24 t206 r24 t204 r24 t202 r24 t200
+G r24 t198 r24 t196 r24 t194 r24 t192 r24 t190 r24 t188 r24 t186 r24 t184 r24
+G t182 r24 t180 r24 t178 r24 t176 r24 t174 r24 t172 r24 ]4 t170 r r%95

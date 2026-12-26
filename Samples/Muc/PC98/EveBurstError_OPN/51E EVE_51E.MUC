@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title EVE_51E
+#author ToughkidCST
+#comment EVE burst error (PC-9801, C's ware 1995) EVE_51E
+#voice EVE.DAT
+#CarrierCorrection Yes
+#*1{*3 *3}
+#*2{*4 *4 *4}
+#*3{g+& D0 a+& D21}
+#*4{a& D0 b& D27}
+#*5{M1,1,-100,1 b3& D0 M1,1,100,1}
+
+B C96 l96 vm2 t190 @118 v117 D0 o2a& D11 g& D40 d& D37 d& D44 <a+& D41 a+& D31
+B >d& D5 f& D0 d+& D15 f& D20 f& D15 d+& D29 f& D23 d+& D37 f& D31 d+& D45 f&
+B D39 d+& D4 f+& D3 e& D12 f+& D11 e& D20 f+& D19 e& D28 f+& D27 e& D36 f+& D35
+B e& D44 f+& D43 e& D0 g& D11 f& D20 g& D31 f& D40 g& D2 f+& D5 g+& D21 f+& D23
+B g+& D39 f+& D41 g+& D5 g& D14 g& D1 a& D16 g& D3 a& D18 g& D5 a& D20 g& D7 a&
+B D22 g& D9 a& D24 g& D11 a& D26 g& D13 a& D28 g& D15 a& D30 g& D17 a& D32 g&
+B D19 a& D34 g& D21 a& D36 g& D23 a& D38 g& D25 a& D40 g& D27 a& D42 g& D29 a&
+B D44 g& D31 a& D32 a& D47 g& D34 a& D49 g& D36 a& D51 g& D38 a& D53 g& D40 a&
+B D0 g+& D42 a& D2 g+& D44 a& D4 g+& D46 a& D6 g+& D48 a& D8 g+& D50 a& D10 g+&
+B D52 a& D12 g+& D54 a& D14 g+& D56 a& D16 g+& D58 a& D18 g+& D60 a& D20 *3
+B g+48& D0 a+& D21 *1 *1 *1 *1 *1 *1 *1 g+& D0 a+& D0 a+& D22 g+& D2 a+& D24
+B g+& D4 a+& D26 g+& D6 a+& D28 g+& D8 a+& D30 g+& D10 a+& D32 g+& D12 a+& D34
+B g+& D14 a+& D36 g+& D16 a+& D38 g+& D18 a+& D40 g+& D20 a+& D42 g+& D22 a+&
+B D44 g+& D24 a+& D46 g+& D26 a+& D48 g+& D28 a+& D50 g+& D30 a+& D52 g+& D53
+B g+& D33 a+& D55 g+& D35 a+& D57 g+& D37 a+& D0 a& D39 a+& D2 a& D41 a+& D4 a&
+B D43 a+& D6 a& D45 a+& D8 a& D47 a+& D10 a& D49 a+& D12 a& D51 a+& D14 a& D53
+B a+& D16 a& D55 a+& D18 a& D57 a+& D20 a& D59 a+& D22 a& D61 a+& D24 a& D63
+B a+& D64 a+& D27 *2 *2 *2 *2 *2 a& L D-100 *5 b3& D-100 *5 b3& D-100 *5 b3&
