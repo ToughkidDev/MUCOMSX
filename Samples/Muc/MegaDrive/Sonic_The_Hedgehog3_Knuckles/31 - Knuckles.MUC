@@ -5,7 +5,7 @@
 #comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
 #driver mucomDotNET
 #voice SONIC3K.DAT
-#pcm SONIC3KB.BIN
+#pcm SONIC3KC.BIN
 #CarrierCorrection Yes
 ; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
 ; G = tempo only (t follows the driver tempo)
@@ -13,10 +13,8 @@
 ; macros (#*n{...} is pasted where *n stands)
 #*1{o4a a}
 #*2{E222,36,4,184,0,255 o4a E222,17,5,184,0,255}
-#*3{o1a+ @16 D-933 b16 b16 @6 D147 a+16 @16 D-933}
 #*4{o5c *1 a g *1 a >c *1 a r}
 #*5{E222,16,5,184,0,255 o4a%5 r96 E222,17,5,184,0,255 a%5 r96}
-#*6{o1b16 b @19 D3211 b4 @6 D147}
 #*7{M0,1,-16,255 o4f%5}
 #*8{M0,1,225,255 o5c96& MF0 M0,1,192,255 c96& MF0 M0,1,-432,255}
 #*9{M0,1,-25,255 o4f%7& M0,1,-32,255 f32 *7 M0,1,-31,255}
@@ -32,6 +30,8 @@
 #*19{o4g+48& M0,1,-151,255 g+96& MF0 g+16.}
 #*20{D-8 o5c4. D5 <a D-8 >c D8 d}
 #*21{o4a16 a16}
+#*3{o1b8 @8 b b @4 b @8}
+#*6{o1b b8 @5 b4 @4}
 
 A C96 l8 vm2 L @134 v110 D1 MF0 p3 o5a16 [ g16 ]4 e16 e16 e16 d16 e16 d16 c16
 A c16 *21 a16 *14 >a a g *10 <a r a *14 *16 d32 e32 f32 g32 a32 b32 >c32 d32
@@ -77,5 +77,5 @@ I r96 e%5 r96 e24 r48 D-2 d%5 r96 D0 e%5 r96 D-2 d%5 r96 c%5 r96 c24 r48 <a%5
 I r96 a%5 r96 a%5 r%255 r%34 >a%5 r%7 a%10 r48 g%11 r96 D0 e%11 r96 e%19
 I r%255 r%86 a%11 r96 g%11 r96 a%11 r%37
 
-K C96 l8 p3 L @12 v62 D14026 o1b%34 r%26 @16 D-933 b16 b [ *6 a+%19 r%5 *3 ]2
-K *6 a+8. r16 [ *3 *6 a+%19 r%5 ]4 *3 *6 a+8. r16 *3 b16 b
+K C96 l16 L p3 @3 v62 D20885 o1b%34 r%26 @8 b b8 [ *6 b%19 r%5 *3 ]2 *6 b8. r [
+K *3 *6 b%19 r%5 ]4 *3 *6 b8. r *3 b b8

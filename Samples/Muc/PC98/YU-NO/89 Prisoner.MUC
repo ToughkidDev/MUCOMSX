@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Prisoner
+#author ToughkidCST
+#comment YU-NO (PC-9801, elf 1996) YUNO173
+#voice YUNO2.DAT
+#CarrierCorrection Yes
+#*1{g%120 c+ d+ e f+ g+2 g1& g2& q2 g1}
+#*2{[ r1 r1 r%64 ]2 r%88 v117 D0 q2 o6e12}
+#*3{r v101 d12 r v92 c8 v83 *4 v74 *4 v65 *4 v59 *4 v53 r48}
+#*4{r48 c8}
+#*5{r *6 c8 v37 p1 r48 c r1 r2 v103 d8 r *6 c8 v37 p1 r48 c r2.}
+#*6{v85 p2 d12 r v76 c8 v67 p1 *4 v58 p2 *4 v49 p1 *4 v43 p2 r48}
+#*7{*8 *10 v68 *11 v65 *10 v62 *11 v59 *10 v56}
+#*8{*9 v92 *11 v89 *10 v86 *11 v83 *10 v80 *11 v77 *10 v74 *11 v71}
+#*9{v92 p1 g+16. v89 p2 g+16. v86 p1 g+16. v83 p2 g+16. v80 p1 g+32 v95 *10}
+#*10{p2 g16.}
+#*11{p1 g16.}
+
+A C96 l16 vm2 t136 @101 v106 p3 D0 q2 o5g+2 *1 g+2 *1 L [ @101 v106 p3 D0 q2
+A g+2 *1 ]2
+B C96 l16 vm2 @102 v109 L p1 *2 v96 e v84 e12 v72 e v60 e v69 e v78 e v81 e v72
+B e v63 e v57 e v60 e v63 e e v57 e v48 e v45 e v48 e e v51 e v45 e v42 e r1 r1
+B r3 @102 v42
+C C96 l16 vm2 @103 v109 p3 r1 r1 v109 L r1 [ v119 D0 q0 o1d8 *3 c r1 r2 v119 d8
+C *3 c r2. ]2 v53
+H C96 l16 vm2 v109 p3 r24 @103 r1 r1 v109 p3 r1 [ v103 p1 D0 q0 o1d8 *5 ]2 L
+H v37 p1 r1 [ v103 D0 q0 d8 *5 ]2
+I C96 l16 vm2 @102 v109 L p2 *2 v102 e v96 e12 v90 e v84 e v78 e v72 e v66 e
+I v69 e v72 e v75 e v69 e v63 e v60 e e v63 e e v57 [ e v51 e v48 ]2 e r1 r1 r3
+I @102 v48
+J C96 l16 vm2 v109 p3 r16. L [ @101 v95 p2 D0 q2 o5g+16. *7 p1 g32 v95 p2 c+ p1
+J d+ p2 e p1 f+ p2 g+16. *7 *11 v53 *10 v50 *11 v47 *10 v44 *11 v41 *10 v38 *11
+J v35 *10 v32 *11 v29 *10 v26 *11 v23 *10 v20 *11 v14 p3 g ]2

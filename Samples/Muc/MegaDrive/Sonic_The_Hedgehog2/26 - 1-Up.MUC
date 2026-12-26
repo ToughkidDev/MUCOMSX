@@ -29,5 +29,4 @@ H C96 l8 vm2 @41 v111 D5 MF0 p1 *2 D3 d8. c+ D5 e2
 
 I C96 l8 vm2 @90 v111 D4 MF0 p1 *3
 
-K C96 l8 p3 @3 v62 D7444 o1b3 r24 b D-685 a8. a8. [ a D7444 b D-685 ]2 a D7444
-K b4
+K C96 l8 p3 @5 v62 D20885 o1b3 r24 b @7 b8. b8. [ b @5 b @7 ]2 b @5 b4

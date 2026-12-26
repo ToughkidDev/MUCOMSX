@@ -96,5 +96,5 @@ I D0 *34 *23 a r8. *38 r8 *38 r2 D2 e r%30 e r%114 g8& g r *23 a r8. D0 d8. r d
 I r f8 r8 d4 r8 D2 e8. r e r g+8 r8 e4 r2 a r%30 a r8. D0 >c8. r c *19 a r g+4.
 I r8 *28 r%19 *28 r%7 D0 g
 
-K C96 l16 p3 r8 @1 v62 D19186 o1b b b16. r%15 @2 D1678 [ b8 r8 ]3 L @2 v62
-K D1678 b8 r8
+K C96 l8 r p3 @2 v62 D20885 o1b16 b16 b16. r%15 @1 [ b r ]3 L p3 @1 v62 D20885
+K b r
