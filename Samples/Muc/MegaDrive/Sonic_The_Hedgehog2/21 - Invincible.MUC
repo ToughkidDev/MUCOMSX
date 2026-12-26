@@ -11,12 +11,11 @@
 ; G = tempo only (t follows the driver tempo)
 
 ; macros (#*n{...} is pasted where *n stands)
-#*1{D-109 o1b%10 r48 @1 D15993}
 #*2{o6c+%21 r32 c+ r d%15 r32}
 #*3{r o5c+ r}
 #*4{o5a r g%15 r32}
-#*5{@1 D15993}
 #*6{o3a r a r e r e r}
+#*1{o1b%10 r @2 b16. r32}
 
 A C96 l16 vm2 r2 L r8 @103 v110 D0 MF0 p3 *2 D-3 <b4 r D0 [ >c+ r ]3 *4 D-3 b4
 A r8. D0 *2 D-3 <b4 r D0 [ >c+ r ]3 *4 D-3 b4 r%102 v113 D1 a24 D-3 b24 D0
@@ -42,7 +41,7 @@ I C96 l16 vm2 r2 L r8 @103 v110 D4 MF0 p3 *2 <b4 [ r >c+ ]3 r *4 b4 r8. *2 <b4
 I [ r >c+ ]3 r *4 b4 r%102 v113 a24 b24 >c+24 d24 e24 f+24 <b24 >c+24 d+24 e24
 I f+24 g+24 c+24 d+24 [ f24 f+24 g+24 a+24 ]2 >c24 c+24
 
-K C96 l16 p3 @1 v62 D15993 o1b b @2 D-109 b b *5 [ b ]4 L @2 v62 [ *1 b16. r32
-K @2 ]7 D-109 b12 *5 b24 [ b16. r32 @2 *1 ]7 b%10 r48 @2 D-109 b12 *5 b24 b16.
-K r32 @2 D-109 b *5 b16. r16. @2 *1 b16. r32 b @2 D-109 b%10 r12 b%10 r48 *5
-K b16. r32 [ b @2 *1 ]2 b16. r32 [ b24 ]12
+K C96 l48 p3 @2 v62 D20885 o1b16 b16 @1 b16 b16 @2 [ b16 ]4 L p3 @1 v62 D20885
+K [ *1 @1 ]7 b12 @2 b24 [ b16. r32 @1 b%10 r @2 ]7 b%10 r @1 b12 @2 b24 b16.
+K r32 @1 b16 @2 b16. r16. @1 *1 b16 @1 b%10 r12 *1 [ b16 @1 b%10 r @2 ]2 b16.
+K r32 [ b24 ]12
