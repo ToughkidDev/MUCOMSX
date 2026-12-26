@@ -22,6 +22,7 @@ internal sealed class Opl4Other
     public int StartTimer = -1;                 // BuildFm: the tempo the driver started with, when the rows set none
     public int Loop = -1, Period;               // ticks from Loop on come again every Period ticks; -1: the rows end
     public bool Exact = true;                   // false: the engine's pass is repeated, the registers put back
+    public int SilentCount = -1;                // the repeat has no sound in it: the ticks after which the rows can be taken as ended (Opl4Mml: when its own rows end); -1: it sounds
     public byte[] Adpcm = Array.Empty<byte>();  // the YM2608's ADPCM RAM from address 0
     public int Chips;                           // header 09h: 4 PSG, 8 YM2608, 10h MSX-MUSIC, 20h SCC
     public bool SccPlus;
@@ -108,6 +109,10 @@ internal sealed class Opl4Other
             for (int i = 0; i < n; i++) { long x = 17; foreach (int w in raw[i]) x = x * 1000003 + w; hs[i] = x * 31 + raw[i].Count; }
             int e = n - 2;
             int minLen = log.PassEnd >= 0 ? e - log.PassEnd + 1 : (e + 1) / 2;
+            // The engine's count went from 0 to 2 in one tick: the music's parts ended in it, and a part
+            // that only sets the tempo had repeated long before (Fantasy Zone II DX's F rows). That tick
+            // is the music's last, so the repetition starts in the tick after it.
+            if (log.PassEnd >= 0 && log.PassEnd == log.PassStart) minLen--;
             for (int pp = 1; pp <= (e + 1) / 2; pp++)
             {
                 if (!Same(raw, hs, e, e - pp)) continue;
@@ -126,8 +131,48 @@ internal sealed class Opl4Other
                 error = $"The {what} neither end nor repeat as a whole within {MaxSeconds} s.";
                 return null;
             }
+            // A repeat with no sound in it (only a tempo part goes on, or key offs and stops come
+            // again): the rows can be taken as ended, 2 s (the releases) after the last tick in which
+            // something sounds, at most at the end of the log. (The #mucomsx converter, NativeStream.cs,
+            // ends such a song at the end of the first pass at the latest: its file says how long the
+            // sound goes on after the end, which a stream of this compiler does not.)
+            Hearing h = new(); bool sound = false; int last = -1;
+            for (int i = 0; i < count; i++)
+            {
+                bool started = false;
+                foreach (int w in raw[i]) if (h.Feed(w)) { started = true; if (i >= o.Loop) sound = true; }
+                if (started || h.Any) last = i;
+            }
+            if (!sound && !h.Any)
+            {
+                long until = log.At[Math.Min(log.At.Count - 1, last + 1)] + 2L * MucEngine.SampleRate;
+                int keep = log.At.FindIndex(x => x >= until);
+                o.SilentCount = keep > last ? keep : log.At.Count;
+            }
         }
         return o;
+    }
+
+    // What the driver's writes leave sounding: the YM2608's FM keys, SSG volumes and ADPCM, the MSX
+    // PSG's volumes, MSX-MUSIC's keys, the SCC's volumes of the channels that are on.
+    sealed class Hearing
+    {
+        readonly Dictionary<int, int> held = new(); bool adpcm; int sccOn;
+        // -> the write starts a sound
+        public bool Feed(int w)
+        {
+            int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+            if (src == 1 && reg == 0) { if ((val & 0x60) == 0x60) return false; adpcm = (val & 0x80) != 0; return adpcm; }
+            if (src == 0 && reg == 0x28) { held[0x2800 | (val & 7)] = val & 0xF0; return (val & 0xF0) != 0; }
+            if (src == 0 && reg == 0x10) return (val & 0x80) == 0 && (val & 0x3F) != 0;                 // a drum
+            if ((src == 0 || src == 3) && reg >= 8 && reg <= 10) { held[src << 8 | reg] = val & 0x1F; return (val & 0x1F) != 0; }
+            if (src == 2 && reg >= 0x20 && reg <= 0x28) { held[0x200 | reg] = val & 0x10; return (val & 0x10) != 0; }
+            if (src == 2 && reg == 0x0E) return (val & 0x20) != 0 && (val & 0x1F) != 0;                 // MSX-MUSIC's drums
+            if (src == 6 && reg <= 4) { held[0x600 | reg] = val & 0x0F; return (val & 0x0F) != 0; }     // the SCC's volumes
+            if (src == 7) sccOn = val;
+            return false;
+        }
+        public bool Any => adpcm || held.Any(x => x.Value != 0 && (x.Key >> 8 != 6 || (sccOn >> (x.Key & 7) & 1) != 0));
     }
 
     Opl4Other Filter(MucPlayer.TickLog log, List<List<int>> raw, int n, int count)
@@ -309,18 +354,23 @@ internal sealed class Opl4Other
     // The registers as they were when the tick `loop` began, written when the stream comes back to
     // it after `count` ticks (a repeat that is the engine's pass, not the rows' own period). Not
     // the registers a write to which starts or stops a sound.
-    public List<int> Restore(int loop, int count)
+    // force: also for rows that repeat exactly, when the stream's repeat is not their period (Opl4Mml:
+    // repeats that never meet). An FM key that is on at the end and was off at `loop` is then put off,
+    // so a note cut there does not stay.
+    public List<int> Restore(int loop, int count, bool force = false)
     {
         List<int> back = new();
-        if (Exact || loop < 0) return back;
+        if ((Exact && !force) || loop < 0) return back;
+        int[] keyNow = new int[8], keyAt = null;
         Dictionary<int, int> at = null, now = new(), fAt = null, fNow = new();
         int[] latch = { -1, -1 }; int latch3 = -1;
         for (int i = 0; i < count; i++)
         {
-            if (i == loop) { at = new(now); fAt = new(fNow); }
+            if (i == loop) { at = new(now); fAt = new(fNow); keyAt = (int[])keyNow.Clone(); }
             foreach (int w in At(i))
             {
                 int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == PortOpna0 && reg == 0x28) keyNow[val & 7] = val & 0xF0;
                 if (port == PortOpna0 || port == PortOpna1)
                 {
                     int p = port - PortOpna0;
@@ -336,6 +386,7 @@ internal sealed class Opl4Other
             }
         }
         if (at == null) return back;
+        if (force) for (int c = 0; c < 8; c++) if (keyNow[c] != 0 && keyAt[c] == 0) back.Add(PortOpna0 << 16 | 0x28 << 8 | c);
         foreach (var (k, v) in at.OrderBy(x => x.Key))
             if (now[k] != v) back.Add(k >> 8 << 16 | (k & 255) << 8 | v);
         foreach (var (ch, v) in fAt.OrderBy(x => x.Key))

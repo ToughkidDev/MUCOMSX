@@ -1,0 +1,12 @@
+#title with-uneven-own
+#opl4wav 1, Tone, tone16.wav, 80
+; As with-uneven, the other way round: the A row's 201 ticks are the longer, and the WAV row
+; (200) is the one that is cut.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 L c%67 e%67 g%67
+WAVA @1 v12 o4 L c%50 e%50 g%50 c%50

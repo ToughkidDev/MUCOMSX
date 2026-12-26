@@ -1,0 +1,13 @@
+#title with-uneven
+#opl4wav 1, Tone, tone16.wav, 80
+; Repeats that never meet in practice: the A row's 200 ticks and the WAV row's 201 come together
+; again after 40,200 ticks (649 s at t200; over 600 s is taken as never). The stream repeats the
+; longer, 201 ticks: the A row has started its repeat again by then and is cut there.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 L c%50 e%50 g%50 c%50
+WAVA @1 v12 o4 L c%67 e%67 g%67

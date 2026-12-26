@@ -1,0 +1,9 @@
+#title pair-adpb-vm
+#driver mucomdotnet
+#pcm VOL.BIN
+; ADPB with vm1: a sample has the volume its bank gives it, and v is added to it (8 before the
+; first v after vm1, as the driver's K part), ) ( after it, a sample whose volume is 250 or more
+; (0 to the driver), vm0 again, and D past 32767 (the driver's 16 bits: D40000 is D-25536).
+; check.py plays the row as the K part of a YM2608 too, and compares pitch, level, key and pan
+; tick by tick.
+ADPB t200 vm1 @1 o1 l4 c @2 c @1 v0 c e v20 g @2 v10 c @3 v0 c (30 c )50 c @4 v40 c v90 c vm0 @4 v100 c v200 @1 c @3 c vm1 @3 c v90 c @1 c D40000 @1 c e D-3000 g D65535 c D0 vm0 v180 c r1 r1

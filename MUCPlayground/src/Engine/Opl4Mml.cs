@@ -796,7 +796,7 @@ public static class Opl4Mml
                     while (at < bank.Length && bank[at] != 0) at++;
                     at += 2;
                     if (at + 6 > bank.Length) throw new Refused(row, 1, $"#pcm: '{name}' is cut short (its table of samples does not end).");
-                    mda.Add((bank[at + 2] | bank[at + 3] << 8, bank[at + 4] | bank[at + 5] << 8));
+                    mda.Add((bank[at + 2] | bank[at + 3] << 8, bank[at + 4] | bank[at + 5] << 8, bank[at]));
                     at += 6;
                 }
                 mdaData = at;
@@ -806,7 +806,17 @@ public static class Opl4Mml
                 throw new Refused(row, 1, kind is "mdbb" or "mdba" ? $"#pcm: '{name}' is a bank for the YM2610 (ADPCM-A or ADPCM-B); ADPB plays the YM2608's."
                     : $"#pcm: '{name}' is not a MUCOM88 ADPCM bank (32 entries of 32 bytes, then the samples).");
         }
-        List<(int Start, int End)> mda; int mdaData;
+        List<(int Start, int End, int Volume)> mda; int mdaData;
+
+        // The volume the bank gives sample n (the K part takes it for the sample's after vm1: driver.cs
+        // GetPCMTable's fourth number, of which the driver keeps the low byte); 0: no such sample.
+        public int BankVolume(int n)
+        {
+            if (mda != null) return n >= 1 && n <= mda.Count ? mda[n - 1].Volume : 0;
+            for (int i = 0, k = 0; i < 32; i++)
+                if (bank[i * 32] != 0 && ++k == n) return bank[i * 32 + 26];
+            return 0;
+        }
 
         // The wave of sample n of the bank, made when a row first chooses it; -1: the bank has no such
         // sample. n counts the entries that hold a sample (a name), as the K part's driver does.
@@ -1602,6 +1612,7 @@ public static class Opl4Mml
             // (RHTM's pages: the levels, pans and hits are those of page 0; a page has its own @.)
             public int RMask, RTotal = 63, RDump, RHits; public int[] RLevel = new int[6], RPan = { 3, 3, 3, 3, 3, 3 };
             public int ASample = -1, ADelta, ACode = -1; public bool AKey, AStart;
+            public int AVolReg = 8;                         // ADPB after vm1: v, added to the sample's own volume (8 until a v after vm1: what the driver's K part starts with, music2.cs FMINITex)
             // MUCOM88's and mucomDotNET's effects (stage 8), as the driver keeps them of a part.
             public Lfo Lf = new();                          // M
             public int FNum, FBlk, FmDetune; public bool FLive;     // an OP3 row's pitch as the YM2608's F-number and block: M and { } move it
@@ -1636,7 +1647,7 @@ public static class Opl4Mml
                     foreach (int[] op in Patch.Op) b.Append('.').Append(string.Join('.', op));
                 }
                 if (Env != null) b.Append(".e").Append(string.Join('.', Env)).Append('.').Append(EnvPhase).Append('.').Append(EnvCnt);
-                if (T.Adpcm) b.Append(".o").Append(AOff).Append('.').Append(ABase);
+                if (T.Adpcm) b.Append(".o").Append(AOff).Append('.').Append(ABase).Append('.').Append(AVolReg);
                 return b.Length == 3 ? "" : b.ToString();
             }
 
@@ -1695,21 +1706,37 @@ public static class Opl4Mml
         int outLoop = -1, outCount; long outPeriod;
         bool Outside => Other != null || Compat != null;
         string OutName => Compat == null ? "the rows of the other chips" : Other == null ? "the OP3 rows with YM2608 voices" : "the rows of the other chips with the OP3 rows with YM2608 voices";
-        void Outsides()
+        // endSilent: the rows here end, so a repeat of those rows with no sound in it (a part that only
+        // sets the tempo goes on after the music) is taken as their end, and the song ends. When the
+        // rows here repeat, such a repeat stays: its tempo is the song's.
+        bool unequal;      // the repeats never meet: the stream repeats the longest of them, the registers put back
+        // Repeats of different lengths meet again after their least common multiple. One longer than
+        // 600 s (by the song's first tempo; half the time the rows of other chips are played for, in
+        // which a repeat of theirs has to come twice to be seen) or than MaxTicks is taken as never.
+        const int MeetSeconds = Opl4Other.MaxSeconds / 2;
+        bool NeverMeet(long period, int timerB) => period > MaxTicks || period * (256 - timerB) * Opl4Converter.TimerBUnit > MeetSeconds;
+        void Outsides(bool endSilent, int timerB)
         {
             long period = 1; int loop = -1, ended = 0;
+            outLoop = -1; outCount = 0; outPeriod = 0; outSilent = false;
             foreach (Opl4Other side in new[] { Other, Compat })
             {
                 if (side == null) continue;
                 if (side.Loop < 0) { ended = Math.Max(ended, side.Count); continue; }
+                if (endSilent && side.SilentCount >= 0) { ended = Math.Max(ended, side.SilentCount); outSilent = true; continue; }
                 loop = Math.Max(loop, side.Loop);
                 long g = period, b = side.Period; while (b != 0) (g, b) = (b, g % b);
                 period = period / g * side.Period;
             }
             if (loop < 0) { outCount = ended; return; }
-            if (period > MaxTicks) throw new Refused(-1, -1, $"The rows of the other chips repeat every {Other.Period} ticks and the OP3 rows with YM2608 voices every {Compat.Period}: they do not meet again within {MaxTicks} ticks.");
+            if (NeverMeet(period, timerB))
+            {
+                period = Math.Max(Other.Period, Compat.Period); unequal = true;
+                Warn(-1, -1, $"The rows of the other chips repeat every {Other.Period} ticks and the OP3 rows with YM2608 voices every {Compat.Period}: they do not meet again within {MeetSeconds} s, so the stream repeats every {period} ticks (the longer of the two), with the registers put back; the rows with the shorter repeat are cut where it ends.");
+            }
             outLoop = Math.Max(loop, ended); outPeriod = period; outCount = outLoop + (int)period;
         }
+        bool outSilent;
         // (A tempo of the OP3 rows with YM2608 voices comes after one of the rows of other chips in
         // the same tick. Rows without a t start with the compiler's own tempo: that is the song's
         // only when the rows of other chips set none in the first tick.)
@@ -1753,6 +1780,7 @@ public static class Opl4Mml
                     List<int> o = Other.At(i);
                     if (o.Count > 0) ticks[i].Out.InsertRange(0, o);
                 }
+            if (loopTick >= 0 && Other != null && Other.Exact && unequal) restore.InsertRange(0, Other.Restore(loopTick, total, true));
             if (loopTick >= 0 && Other != null && !Other.Exact)
             {
                 restore.InsertRange(0, Other.Restore(loopTick, total));
@@ -1812,16 +1840,16 @@ public static class Opl4Mml
                 if (conv.LostHelper(c))
                     Warn(row, -1, $"{name}: its YM2608 voices of algorithm 2, 3 or 5 are played without their second channel (OP3{(char)('G' + c)}'s, which is a row of the song): they sound rougher than with it.");
             }
-            remarks.Add($"YM2608 voices on {string.Join(" ", said)}: {conv.Notes} notes, {Compat.Writes} YM2608 writes" + (Compat.Loop >= 0 ? $", repeat every {Compat.Period} ticks from {Compat.Loop}" : ", end"));
+            remarks.Add($"YM2608 voices on {string.Join(" ", said)}: {conv.Notes} notes, {Compat.Writes} YM2608 writes" + (Compat.Loop >= 0 ? $", repeat every {Compat.Period} ticks from {Compat.Loop}" + (outSilent && Compat.SilentCount >= 0 ? $" without a sound: taken as ended after {Compat.SilentCount} ticks" : "") : ", end"));
         }
         int compatNotes;
 
         // The song is played twice: once to learn where each row repeats, then for the stream.
         public void Run()
         {
-            Outsides();
             Pass first = new(this, 0);
             first.Play(-1, 0, out _, out _);
+            Outsides(first.Loop < 0, first.FirstTimerB);
             if (tracks.Any(t => t.Rhythm || t.Adpcm))
             {
                 // As the #opl4 converter: the FM part comes down by 3 dB steps (9 dB at most) until the
@@ -1833,7 +1861,7 @@ public static class Opl4Mml
                 facts.FmMix = 3 * headroom; facts.FmShort = need > 3 * headroom + 0.05 ? Math.Round(need - 3 * headroom, 1) : 0;
                 remarks.Add($"FM mix {(headroom == 0 ? "0" : "-" + 3 * headroom)} dB for RHTM and ADPB" + (need > 3 * headroom + 0.05 ? $" (the loudest is {need - 3 * headroom:0.0} dB short of the YM2608's balance)" : ""));
             }
-            Pass used = first;
+            Pass used = first; bool cutOwn = false;
             if (first.Loop < 0) ticks = first.Ticks;
             else
             {
@@ -1845,15 +1873,32 @@ public static class Opl4Mml
                     from = Math.Max(from, outLoop);
                     long g = period, b = outPeriod; while (b != 0) (g, b) = (b, g % b);
                     period = period / g * outPeriod;
-                    if (period > MaxTicks) throw new Refused(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and {OutName} every {outPeriod}: they do not meet again within {MaxTicks} ticks.");
+                    if (NeverMeet(period, first.FirstTimerB))
+                    {
+                        // They never meet (a row whose repeat is a few ticks longer or shorter than the
+                        // others': on a YM2608 the parts then drift apart with every repeat). The stream
+                        // repeats the longer of the two, as the driver's own pass ends when its last
+                        // part has repeated; the rows with the shorter repeat have started it again by
+                        // then and are cut there, their registers put back.
+                        period = Math.Max(first.Period, outPeriod); cutOwn = period != first.Period; unequal = true;
+                        Warn(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and {OutName} every {outPeriod}: they do not meet again within {MeetSeconds} s, so the stream repeats every {period} ticks (the longer of the two), with the registers put back; the rows with the shorter repeat are cut where it ends.");
+                    }
                 }
                 else if (Outside) from = Math.Max(from, outCount);
-                used = new(this, headroom);
+                used = new(this, headroom) { OnePass = cutOwn };
                 ticks = used.Play((int)from, period, out loopTick, out restore);
-                if (!used.Settled)
+                if (!used.Settled && !cutOwn)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
             }
             if (Outside) Merge(used);
+            if (loopTick > 0 && ticks[loopTick].Period <= 0)
+            {
+                // A repeat that is not the rows' own (the registers are put back): the tempo too is
+                // that of the first time round when the stream comes back.
+                double Tempo(int upto) { double p = (256 - used.FirstTimerB) * Opl4Converter.TimerBUnit; for (int i = 0; i <= upto; i++) if (ticks[i].Period > 0) p = ticks[i].Period; return p; }
+                double entering = Tempo(loopTick - 1);
+                if (entering != Tempo(ticks.Count - 1)) ticks[loopTick].Period = entering;
+            }
             if (used.Stops > 0)
                 Warn(tracks.First(t => t.Rhythm).Row, -1, $"RHTM: {used.Stops} time(s) a ) or ( after vm1 went past a drum's level 0 or 31: the level stops there (on the G part the driver's level wraps around).");
             marks = used.Marks;
@@ -1886,6 +1931,10 @@ public static class Opl4Mml
             public List<Voice> Voices;
             public int Loop = -1; public long Period;
             public int Notes, High, Low, FmHigh, FmLow; public bool Settled = true;
+            // The repeat's length is not these rows' own (Run: repeats that never meet): the first
+            // stretch of that length is the stream's repeat, and a key that is on at its end and was
+            // off at its start is put off.
+            public bool OnePass;
             public int FirstTimerB = -1, Tempos;
             public int TimerB => timerB;
             public int SetupWrites;                         // the first tick's writes that set the chip up
@@ -1983,6 +2032,7 @@ public static class Opl4Mml
                 long round = 1;
                 foreach (Voice v in voices) if (v.Tones != null && v.Tones.Length > 1) round = round / Gcd(round, v.Tones.Length) * v.Tones.Length;
                 if (round > 1) most = (int)Math.Min(26, round + 2);
+                if (OnePass) most = 1;
                 for (int tick = 0; ; tick++)
                 {
                     if (tick >= MaxTicks) throw new Refused(-1, -1, $"The song runs over {MaxTicks} ticks without ending or repeating as a whole.");
@@ -1994,7 +2044,7 @@ public static class Opl4Mml
                     {
                         string now = State(tick);
                         if (seen.TryGetValue(now, out int earlier)) { loopTick = earlier; return Ticks; }
-                        if (++tries == most)
+                        if (++tries == most || start + 2 * period >= MaxTicks)
                         {
                             // It does not settle: what was played last is repeated, the registers put back.
                             Settled = false; loopTick = start;
@@ -2006,7 +2056,7 @@ public static class Opl4Mml
                                 {
                                     int want = regsBefore[r + c];
                                     if (want < 0) continue;
-                                    if (r == 0x68) want = (want & 0x7F) | (wave[r + c] < 0 ? 0 : wave[r + c] & 0x80);   // a pan, not a key-on
+                                    if (r == 0x68) want = (want & 0x7F) | (wave[r + c] < 0 ? 0 : wave[r + c] & 0x80 & (OnePass ? want : 0x80));   // a pan, not a key-on
                                     Write(r + c, want, waveChanged && r >= 0x80);
                                 }
                             }
@@ -2015,7 +2065,7 @@ public static class Opl4Mml
                             {
                                 int want = fmBefore[r];
                                 if (want < 0 || r == 0x105) continue;
-                                if ((r & 0xF0) == 0xB0 && (r & 15) < 9) want = (want & ~0x20) | (fm[r] & 0x20);
+                                if ((r & 0xF0) == 0xB0 && (r & 15) < 9) want = (want & ~0x20) | (fm[r] & 0x20 & (OnePass ? want : 0x20));
                                 Fm(r >> 8, r & 255, want);
                             }
                             return Ticks;
@@ -2334,7 +2384,7 @@ public static class Opl4Mml
                         if (!goesOn) v.P.KeyOn = v;
                         v.PageNote = e.A;
                     }
-                    if ((v.T.Rhythm || v.T.Adpcm) && e.Kind is K.Note or K.Rest or K.V or K.VRel or K.Pan or K.Inst or K.AutoPan or K.SoftEnv)
+                    if ((v.T.Rhythm || v.T.Adpcm) && (e.Kind is K.Note or K.Rest or K.V or K.VRel or K.Pan or K.Inst or K.AutoPan or K.SoftEnv || (v.T.Adpcm && e.Kind == K.VMode)))
                     {
                         if (!Other(v, e)) continue;
                         wrapped = false;
@@ -2682,7 +2732,8 @@ public static class Opl4Mml
                             }
                             v.ACode = e.A;
                             int at = e.A - 24;
-                            if (again || !v.Lf.On) v.ADelta = Math.Max(256, Math.Min(65535, (PcmDelta[at % 12] + v.Detune) >> (at / 12)));
+                            // (The driver's 16 bits: with a D that takes the sum past 65,535 or under 0 the delta-N wraps, music2.cs FMSUB4.)
+                            if (again || !v.Lf.On) v.ADelta = Math.Max(256, (int)(((uint)(PcmDelta[at % 12] + v.Detune) >> (at / 12)) & 0xFFFF));
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return true;
                         }
@@ -2692,8 +2743,12 @@ public static class Opl4Mml
                             v.AutoPan = e.A; v.PanCount = v.PanWork = e.A2; v.PanIx = e.A == 4 ? 2 : e.A == 5 ? 0 : 1;
                             v.Pan = AutoPanTable[v.PanIx];
                             break;
-                        case K.Inst: v.ASample = e.A; break;
-                        case K.V: v.V = e.A; break;
+                        // vm (music2.cs PVMCHG, OTOPCM, PCMVOL, PLAY): after vm1 a sample has the volume its
+                        // bank gives it, taken when @ chooses it, and v is added to that when a note starts.
+                        // The mode is the part's, whichever page writes it.
+                        case K.VMode: foreach (Voice x in v.P.Pages) x.VMode = e.A; break;
+                        case K.Inst: v.ASample = e.A; if (v.VMode != 0) v.V = e.A2; break;
+                        case K.V: if (v.VMode != 0) v.AVolReg = e.A; else v.V = e.A; break;
                         case K.VRel: v.V = (v.V + e.A) & 255; break;
                         case K.Pan: v.Pan = e.A; v.AutoPan = 0; break;
                     }
@@ -2798,6 +2853,7 @@ public static class Opl4Mml
                     // YM2608's ADPCM against its FM, less what the wave was stored louder by. With E:
                     // the envelope's part of v (music2.cs SOFENVex).
                     int level = env ? (v.EnvCnt * ((v.V & 255) + 1)) >> 8 : v.V >= 250 ? 0 : v.V;
+                    if (!env && v.VMode != 0) level = (level + v.AVolReg) & 255;        // vm1: v is added (a byte, as the driver's)
                     int full = env ? v.V & 255 : level;
                     if (full > 0) Need = Math.Max(Need, Opl4Converter.WaveShortfall - w.Gain / 100.0 + 20 * Math.Log10(full / 255.0));
                     if (level == 0) return -1;
@@ -3247,7 +3303,7 @@ public static class Opl4Mml
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm) + compatRows.Count}{(compatRows.Count > 0 ? $" ({compatRows.Count} with YM2608 voices)" : "")}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
                 + (Other != null ? "; other chips: " + string.Join(", ", new[] { (8, "YM2608"), (0x10, "MSX-MUSIC"), (4, "PSG"), (0x20, Other.SccPlus ? "SCC+" : "SCC") }.Where(x => (Other.Chips & x.Item1) != 0).Select(x => x.Item2).DefaultIfEmpty("none"))
-                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" + (Other.AdpcmWhole > 0 ? $" (the {Other.AdpcmPlayed} sample(s) the K part plays; the whole bank {Other.AdpcmWhole})" : "") : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" : ", end") + ")" : "")
+                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" + (Other.AdpcmWhole > 0 ? $" (the {Other.AdpcmPlayed} sample(s) the K part plays; the whole bank {Other.AdpcmWhole})" : "") : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" + (outSilent && Other.SilentCount >= 0 ? $" without a sound: taken as ended after {Other.SilentCount} ticks" : "") : ", end") + ")" : "")
                 + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
                 + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
                 + string.Concat(remarks.Select(r => "; " + r));
@@ -3738,8 +3794,10 @@ public static class Opl4Mml
                 case 'v' when t.Adpcm:
                 {
                     i++;
+                    // vm n (mucomDotNET's K part): 0 v is the volume; other v is added to the volume the bank gives the sample.
+                    if (i < s.Count && s[i].C == 'm') { i++; relMode = Need("vm", 0, 255) != 0; Add(K.VMode, at, relMode ? 1 : 0); return true; }
                     int n = (Need("v", 0, 255) + offset + 4) & 255;
-                    if (n >= 250 || n < 4) song.Warn(s[at].Row, s[at].Col, $"{t.Name}: this v is silent or nearly so, as on the K part (4 and V are added to it, and of what comes of that 250 to 255 is 0 and 256 on starts again from 0): v245 is the loudest.");
+                    if (!relMode && (n >= 250 || n < 4)) song.Warn(s[at].Row, s[at].Col, $"{t.Name}: this v is silent or nearly so, as on the K part (4 and V are added to it, and of what comes of that 250 to 255 is 0 and 256 on starts again from 0): v245 is the loudest.");
                     Add(K.V, at, n);
                     return true;
                 }
@@ -3833,11 +3891,13 @@ public static class Opl4Mml
                     int n = Need("@", 1, 256);
                     int w = song.BankWave(n, s[at].Row, s[at].Col);
                     if (w == -1) throw Bad(at, $"@{n}: the #pcm bank has no sample {n}.");
-                    Add(K.Inst, at, w);
+                    Add(K.Inst, at, w).A2 = song.BankVolume(n);
                     return true;
                 }
-                // The K part's D: added to its delta-N (19,074 to 35,829 from c to b in octave 1).
-                case 'D' when t.Adpcm: i++; Add(K.D, at, Need("D", -32768, 32767, true)); return true;
+                // The K part's D: added to its delta-N (19,074 to 35,829 from c to b in octave 1). The
+                // driver keeps it in 16 bits with a sign, and the compiler takes numbers up to 65,535:
+                // D40000 is D-25536, and the sum is the delta-N's 16 bits either way.
+                case 'D' when t.Adpcm: i++; Add(K.D, at, (short)Need("D", -32768, 65535, true)); return true;
                 case 'D' when t.Rhythm:
                     i++; Need("D", -32768, 32767, true);
                     Once(at, "idleD", "D (detune) is read and not played: a drum has no pitch (the G part's drums do not play it either).");

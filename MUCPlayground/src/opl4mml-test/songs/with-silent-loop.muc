@@ -1,0 +1,13 @@
+#title with-silent-loop
+#opl4wav 1, Tone, tone16.wav, 80
+; As with-silent, but the WAV row repeats (64 ticks): the F row's repeat of 14 ticks stays, its
+; tempo being the song's, and the whole repeats every 448 ticks.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 l8 c e g e c e g e
+F L t200 r%9 t201 r%5
+WAVA @1 v12 o4 L l8 c e g e

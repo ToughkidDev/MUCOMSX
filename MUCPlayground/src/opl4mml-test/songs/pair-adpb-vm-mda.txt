@@ -1,0 +1,25 @@
+ticks 961, repeats from None, tempo 0:56/1
+waves 4, sample block 23984 bytes
+    0: f05=03 w02=10 wF8=1B wF9=00 w4F=F3 w37=B7 w1F=80 w67=0B w7F=80
+   32: w7F=00 w1F=81 w67=29 w7F=80
+   64: w7F=00 w1F=80 w67=0B w7F=80
+   96: w7F=00 w4F=F6 w37=BB w7F=80
+  128: w7F=00 w4F=00 w37=BF w67=07 w7F=80
+  160: w7F=00 w4F=F3 w37=B7 w1F=81 w67=27 w7F=80
+  192: w7F=00 w1F=82 w67=1B w7F=80
+  224: w7F=00 w67=25 w7F=80
+  256: w7F=00 w67=15 w7F=80
+  288: w7F=00 w1F=83 w67=C5 w7F=80
+  320: w7F=00 w67=A3 w7F=80
+  352: w7F=00 w67=9D w7F=80
+  384: w7F=00 w1F=80 w67=0B w7F=80
+  416: w7F=00 w1F=82 w67=11 w7F=80
+  448: w7F=00 w67=07 w7F=80
+  480: w7F=00 w7F=80
+  512: w7F=00 w1F=80 w67=59 w7F=80
+  544: w7F=00 w4F=11 w37=13 w7F=80
+  576: w7F=00 w37=D3 w7F=80
+  608: w7F=00 w4F=F7 w37=A7 w7F=80
+  640: w7F=00 w4F=F3 w37=B7 w7F=80
+  672: w7F=00 w67=11 w7F=80
+  704: w67=FF w7F=08

@@ -1,0 +1,14 @@
+#title with-silent
+#opl4wav 1, Tone, tone16.wav, 80
+; The A row ends. The F row only sets the tempo, in a repeat of 14 ticks that never ends (as the
+; F rows of Fantasy Zone II DX in Samples). The WAV row ends too, so that repeat, which has no
+; sound in it, is taken as the other rows' end: the song ends.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 l8 c e g e c e g e
+F L t200 r%9 t201 r%5
+WAVA @1 v12 o4 l8 c e g e c e g e r1

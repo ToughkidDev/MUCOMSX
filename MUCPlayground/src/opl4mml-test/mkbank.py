@@ -15,23 +15,25 @@ def encode(samples):
         nibs.append(n)
     if len(nibs) & 1: nibs.append(0)
     return bytes(nibs[i] << 4 | nibs[i + 1] for i in range(0, len(nibs), 2))
-def mda(path, entries, kind=b'mda '):
+def mda(path, entries, kind=b'mda ', volumes=None):
     """The same samples in mucomDotNET's own bank format: the kind, the number of samples less one, then
     for each its name, a zero, a byte and six more (two unused here, the start and the end in units of
     4 bytes); the ADPCM follows."""
     table, body = bytearray(), bytearray()
     entries = [e for e in entries if e is not None]
-    for name, samples in entries:
+    for k, (name, samples) in enumerate(entries):
         data = encode([round(v * 30000) for v in samples])
         data += bytes(-len(data) % 4)
-        table += name.encode() + bytes(2) + struct.pack('<HHH', 0, len(body) // 4, len(body) // 4 + len(data) // 4)
+        table += name.encode() + bytes(2) + struct.pack('<HHH', volumes[k] if volumes else 0, len(body) // 4, len(body) // 4 + len(data) // 4)
         body += data + bytes(8)
     open(path, 'wb').write(kind + struct.pack('<H', len(entries) - 1) + table + body)
-def bank(path, entries):
-    head, body = bytearray(0x400), bytearray()
+def bank(path, entries, volumes=None):
+    head, body = bytearray(0x400), bytearray(); k = 0
     for i, e in enumerate(entries):
         if e is None: continue
         name, samples = e
+        if volumes: struct.pack_into('<H', head, i * 32 + 26, volumes[k])      # the sample's own volume (the K part's vm1)
+        k += 1
         data = encode([round(v * 30000) for v in samples])
         data += bytes(-len(data) % 4)
         head[i * 32:i * 32 + len(name)] = name.encode()
@@ -55,6 +57,12 @@ bank(out + '/TEST.BIN', ENTRIES)
 random.seed(7)
 mda(out + '/TEST.MDA', ENTRIES)
 mda(out + '/OPNB.MDB', ENTRIES[:1], b'mdbb')
+# The same samples with a volume of their own each, which the K part takes after vm1 (252: 250 and
+# over is 0 to the driver). pair-adpb-vm.muc, pair-adpb-vm-mda.muc.
+random.seed(7)
+bank(out + '/VOL.BIN', ENTRIES, [200, 120, 160, 252])
+random.seed(7)
+mda(out + '/VOL.MDA', ENTRIES, volumes=[200, 120, 160, 252])
 open(out + '/CUT.MDA', 'wb').write(b'mda ' + struct.pack('<H', 3) + b'TONE' + bytes(4))
 # A sample longer than a wave of the OPL4 can be (65,534 samples): a tone that rises, 70,000 samples.
 # (ADPB stores such a sample at a lower rate; adlong.muc.)

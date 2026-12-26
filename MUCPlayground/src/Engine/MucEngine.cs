@@ -1043,7 +1043,11 @@ public sealed class MucPlayer
             if (loop >= 2 && log.PassEnd < 0)
             {
                 log.PassEnd = log.Ticks.Count - 1;
-                stopAt = Math.Min(limit, f + Math.Max(2 * (f - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
+                // The count came to 2 in the tick it came to 1 (parts ended in it and the others had
+                // repeated before): no pass was seen, so twice the time played so far is played more,
+                // in which a repeat no longer than that comes twice.
+                long pass = f > loopFrame ? f - loopFrame : f;
+                stopAt = Math.Min(limit, f + Math.Max(2 * pass, extraSeconds * (long)MucEngine.SampleRate));
             }
         }
         log.Ended = p.Stopped && p.Error == "";

@@ -20,6 +20,9 @@ songs/with-*   have rows of other chips (YM2608, MSX-MUSIC, the MSX's PSG, SCC) 
                without its OPL4 MML rows is played apart, and its driver's writes, filtered here
                as docs/OPL4_STREAM_MUB.TXT says, must be the stream's writes to ports 3 to 7,
                tick by tick, for as long as that log runs (over the stream's repeats).
+               (with-silent*: those rows go on without a sound, so the song ends with the rows
+               here, or repeats with them. with-uneven*: repeats that never meet, so the stream
+               repeats the longer one; one round is compared.)
 songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the parts A B C H I J
                of a song with #opl4, go through the #opl4 converter: its writes to the rows' OPL
                channels (and their bits of 104h, and BDh) must be the stream's, tick by tick,
@@ -148,7 +151,7 @@ def pack(want, ram):
     return bytes(block)
 
 
-def others(folder, name, mub):
+def others(folder, name, mub, one_pass=False):
     """-> (ticks compared, ticks that differ, the ADPCM block is the one worked out here) of the stream's
     ports 3 to 7 against the other rows' own driver, the K part's samples packed as pack() has it."""
     text = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1')
@@ -192,7 +195,8 @@ def others(folder, name, mub):
         want.append(o)
     block = pack(want, ram)
     n = len(want) - 2                                       # (the log's last ticks may be cut short)
-    passes = 1 if not h['flags'] & 1 else 3 + max(0, n - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
+    passes = 1 if not h['flags'] & 1 or one_pass else 3 + max(0, n - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
+    if one_pass: n = min(n, h['ticks'])                     # (a repeat that is not the other rows' own: they are cut where it ends)
     w, tempo, seen, end, deep = msps.play(d, h, passes=passes)
     got = {}
     for t, p, r, v in w:
@@ -567,8 +571,17 @@ with tempfile.TemporaryDirectory() as tmp:
             note += ', notes within %.1f cents' % cents
             ok = ok and cents < (2 if name in ('pitch', 'fuipitch') else 3)
         if name.startswith('with-'):
-            m, differ, block, size, loaded = others(tmp, name, mub)
+            m, differ, block, size, loaded = others(tmp, name, mub, 'uneven' in name)
             note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)
+            if 'silent' in name or 'uneven' in name:
+                # (stage 18) a repeat of the other rows with no sound in it: the song ends when the rows here
+                # end, and repeats with it (448 ticks) when they repeat; repeats that never meet: the longer one
+                hd = msps.read(mub)[1]; looped = hd['flags'] & 1; length = hd['ticks'] - hd['loop_tick'] if looped else 0
+                round_, said = {'with-silent': (0, 'taken as ended'), 'with-silent-loop': (448, 'repeat every 14 ticks'), 'with-uneven': (201, 'do not meet again within 600 s'),
+                              'with-uneven-own': (201, 'do not meet again within 600 s')}[name]
+                good = length == round_ and said in out and ('taken as ended' in out) == (name == 'with-silent')
+                note += (', ends' if not looped else ', repeats every %d ticks' % length) + (' as it should' if good else ': NOT as it should (%d)' % round_)
+                ok = ok and good
             if loaded: note += ', ADPCM block: the %d bytes the K part plays of the %d its driver loads' % (size, loaded) if block else ', the ADPCM block is NOT the samples the K part plays'
             ok = ok and differ == 0 and m > 100 and block
         if 'compat' in name:
