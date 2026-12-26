@@ -1,0 +1,9 @@
+#title with-opna-pick
+#pcm TEST.BIN
+; The K part plays two of the bank's four samples, not in the bank's order, and chooses a third
+; without playing it (@3): the YM2608's ADPCM block holds the two, one after the other, and the
+; address registers say where they now are. ADPB plays two and chooses one without playing it
+; (@3, the bank's longest): the MUB holds two RAM waves. check.py works the block out from what
+; the K part's driver wrote, and plays the song against the one with the whole bank in it.
+K t200 @4 v230 o1 L l4 c @3 @2 c @4 e @2 g
+ADPB @3 @2 v200 o1 L l4 r c @3 @1 e r

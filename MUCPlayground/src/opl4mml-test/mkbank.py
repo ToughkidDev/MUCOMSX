@@ -63,5 +63,19 @@ mda(out + '/LONG.MDA', [('LONG', LONG), ('TONE', ENTRIES[0][1])])
 # A bank with 124 samples (a song has 128 RAM waves at most): each a short tone of its own pitch
 # (admany.muc plays them all; refused/adpb-waves-over.muc plays them with five wav files).
 mda(out + '/MANY.MDA', [('S%03d' % k, [0.6 * math.sin(2 * math.pi * i / (8 + k % 24)) for i in range(400)]) for k in range(124)])
+# OVER.MDA: four tones and a fifth entry that runs from the first's start to the second's end
+# (samples that overlap in the ADPCM memory).
+def over(path):
+    tones = [[0.6 * math.sin(2 * math.pi * i / p) for i in range(n)] for p, n in ((16, 1200), (24, 1600), (32, 2000), (12, 800))]
+    table, body, at = bytearray(), bytearray(), []
+    for k, samples in enumerate(tones):
+        data = encode([round(v * 30000) for v in samples])
+        data += bytes(-len(data) % 4)
+        at.append((len(body) // 4, len(body) // 4 + len(data) // 4))
+        table += b'T%d' % k + bytes(2) + struct.pack('<HHH', 0, *at[-1])
+        body += data + bytes(8)
+    table += b'BOTH' + bytes(2) + struct.pack('<HHH', 0, at[0][0], at[1][1])
+    open(path, 'wb').write(b'mda ' + struct.pack('<H', 4) + table + body)
+over(out + '/OVER.MDA')
 # For the refusals: a file too short to be a bank.
 open(out + '/SHORT.BIN', 'wb').write(bytes(100))

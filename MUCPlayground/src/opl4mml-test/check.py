@@ -67,6 +67,7 @@ failed = []
 
 # Songs the tracker view's reading (mml-timeline.js) is known not to follow, and why.
 TIMELINE_NOT = {}
+LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')      # songs that play a part of their bank: the MUB is smaller for it
 EQUAL = {'tempo-slide': 'tempo-steps'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
@@ -117,8 +118,39 @@ def writes_text(mub):
     return '\n'.join(lines) + '\n'
 
 
+def pack(want, ram):
+    """The YM2608's ADPCM block with only the samples the K part plays (docs/OPL4_STREAM_MUB.TXT 3.5),
+    worked out here from what the driver wrote: the stretches between the start and stop addresses
+    of the samples it starts, one after another in the order of their addresses, and in `want`
+    (changed in place) the address registers 02h to 05h with where each stretch now is. -> the block."""
+    reg, last, uses = [0] * 16, {}, []
+    for i, tick in enumerate(want):
+        for j, (p, r, v) in enumerate(tick):
+            if p != 5 or r >= 16: continue
+            reg[r] = v
+            if 2 <= r <= 5: last[r] = (i, j)
+            if r == 0 and v & 0x80 and not v & 1: uses.append((dict(last), (reg[3] << 8 | reg[2], reg[5] << 8 | reg[4])))
+    if not uses: return b''
+    kept = []
+    for s, e in sorted(set(u[1] for u in uses)):
+        if kept and s <= kept[-1][1]: kept[-1][1] = max(kept[-1][1], e); continue
+        kept.append([s, e, kept[-1][2] + kept[-1][1] - kept[-1][0] + 1 if kept else 0])
+    def moved(a):
+        s, e, to = [k for k in kept if k[0] <= a][-1]
+        return a - s + to
+    for where, (s, e) in uses:
+        ns, ne = moved(s), moved(e)
+        for r, val in ((2, ns & 255), (3, ns >> 8), (4, ne & 255), (5, ne >> 8)):
+            i, j = where[r]; want[i][j] = (5, r, val)
+    block = bytearray((kept[-1][2] + kept[-1][1] - kept[-1][0] + 1) * 4)
+    for s, e, to in kept:
+        for k in range((e - s + 1) * 4): block[to * 4 + k] = ram.get(s * 4 + k, 0)
+    return bytes(block)
+
+
 def others(folder, name, mub):
-    """-> (ticks compared, ticks that differ) of the stream's ports 3 to 7 against the other rows' own driver."""
+    """-> (ticks compared, ticks that differ, the ADPCM block is the one worked out here) of the stream's
+    ports 3 to 7 against the other rows' own driver, the K part's samples packed as pack() has it."""
     text = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1')
     rest = '\n'.join('' if re.match(r'[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[ \t]|#[ \t]*(opl4wav|opl3voice)|# \*2\{', l) else l for l in text.split('\n'))
     open(os.path.join(folder, name + '.rest.muc'), 'wb').write(rest.encode('latin1'))
@@ -128,6 +160,10 @@ def others(folder, name, mub):
     log = [[int(x, 16) for x in line.split(' (+')[0].split()[2:]] for line in open(dump) if not line.startswith('#')]
     d, h = msps.read(mub)
     chips = h['chips']; mode = sch = None; loading = False; want = []
+    # The ADPCM RAM as the K part's driver loads it: a MUCOM88 bank's bytes from 400h on, at address 0
+    # (the log leaves the bytes of the load out).
+    bank = re.search(r'(?m)^#pcm[ \t]+(\S+)', text)
+    ram = dict(enumerate(open(os.path.join(folder, bank.group(1)), 'rb').read()[0x400:])) if bank and re.search(r'(?m)^K[ \t]', text) else {}
     for tick in log:
         o = []
         for w in tick:
@@ -154,6 +190,7 @@ def others(folder, name, mub):
                 reg = reg if part in (0, 4) else 0xA0 + reg if part == 1 else 0xAA + reg if part == 2 else 0xAF if part == 3 else 0xC0
             o.append((port, reg, val))
         want.append(o)
+    block = pack(want, ram)
     n = len(want) - 2                                       # (the log's last ticks may be cut short)
     passes = 1 if not h['flags'] & 1 else 3 + max(0, n - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
     w, tempo, seen, end, deep = msps.play(d, h, passes=passes)
@@ -161,7 +198,7 @@ def others(folder, name, mub):
     for t, p, r, v in w:
         if 3 <= p <= 7: got.setdefault(t, []).append((p, r, v))
     m = min(n, end)
-    return m, sum(1 for i in range(m) if got.get(i, []) != want[i])
+    return m, sum(1 for i in range(m) if got.get(i, []) != want[i]), d[h['adpcm']:h['adpcm'] + h['adpcm_size']] == block, len(block), len(ram)
 
 
 def fm_channel(p, r):
@@ -393,6 +430,23 @@ def spread(folder, name, mub, out):
         moved, over(out), over(out2), wrong, late, 'the same' if end_same else 'DIFFERS') + ''.join(' [%s]' % x for x in notes), good
 
 
+def whole(folder, name, mub, seconds):
+    """The song as it was until the 16th stage (every sample ADPB chose, the whole bank as the YM2608's
+    block) sounds the same, sample for sample, and is not silent -> (what to say, ok)."""
+    path = os.path.join(folder, name + '.out.wav')
+    def sound():
+        w = wave.open(path); f = w.readframes(w.getnframes()); w.close()
+        return f
+    mine = sound()
+    out2, other = compile_song(folder, name, seconds, mub=os.path.join(folder, name + '.whole.mub'), OPL4_WHOLEBANK='1')
+    if other is None: return ', with the whole bank it did NOT compile', False
+    theirs = sound()
+    peak = max(abs(x) for x in struct.unpack('<%dh' % (len(mine) // 2), mine)) if mine else 0
+    a, b = os.path.getsize(mub), os.path.getsize(other)
+    good = mine == theirs and peak > 20 and a <= b
+    return ', %s the whole bank (%d bytes; with it %d)' % ('sounds as with' if mine == theirs else 'does NOT sound as with', a, b) + ('' if peak > 20 else ', SILENT (peak %d)' % peak), good
+
+
 def roughness(path, start, stop):
     """How often the played sound's left channel changes direction, per second, between two times (s)."""
     w = wave.open(path); n = w.getnframes(); left = struct.unpack('<%dh' % (n * 2), w.readframes(n))[0::2]
@@ -494,7 +548,8 @@ with tempfile.TemporaryDirectory() as tmp:
         if not f.endswith('.muc'): continue
         name = f[:-4]
         shutil.copy(os.path.join(here, 'songs', f), tmp)
-        out, mub = compile_song(tmp, name, 5 if name in PITCH or name == 'noise' else 1)
+        seconds = 5 if name in PITCH or name == 'noise' else 3 if name in LESS else 1       # (LESS: every note of theirs is heard)
+        out, mub = compile_song(tmp, name, seconds)
         if mub is None: failed.append(name); print('FAIL', name, 'did not compile:\n' + out); continue
         got = writes_text(mub)
         want_path = os.path.join(here, 'songs', name + '.txt')
@@ -512,9 +567,10 @@ with tempfile.TemporaryDirectory() as tmp:
             note += ', notes within %.1f cents' % cents
             ok = ok and cents < (2 if name in ('pitch', 'fuipitch') else 3)
         if name.startswith('with-'):
-            m, differ = others(tmp, name, mub)
+            m, differ, block, size, loaded = others(tmp, name, mub)
             note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)
-            ok = ok and differ == 0 and m > 100
+            if loaded: note += ', ADPCM block: the %d bytes the K part plays of the %d its driver loads' % (size, loaded) if block else ', the ADPCM block is NOT the samples the K part plays'
+            ok = ok and differ == 0 and m > 100 and block
         if 'compat' in name:
             said, good = compat(tmp, name, mub, out)
             note += said; ok = ok and good
@@ -557,6 +613,13 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the MUCOM88 bank' if alike else ', writes or samples DIFFER from those of the MUCOM88 bank'
             ok = ok and alike
+        if re.search(r'(?m)^(ADPB[0-9]*|K)[ \t]', open(os.path.join(tmp, f), encoding='latin1').read()):
+            said, good = whole(tmp, name, mub, seconds)
+            note += said; ok = ok and good
+            if name in LESS:
+                less = os.path.getsize(mub) < os.path.getsize(os.path.join(tmp, name + '.whole.mub'))
+                ok = ok and less
+                if not less: note += ', NOT smaller'
         if sim:
             r = sim.run(mub)
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])

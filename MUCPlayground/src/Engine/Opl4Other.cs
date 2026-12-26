@@ -226,7 +226,7 @@ internal sealed class Opl4Other
                 o.Chips |= port == Opl4Converter.PortPsg ? 4 : port == PortOpll ? 0x10 : port == Opl4Converter.PortScc ? 0x20 : 8;
             }
         }
-        if (adEnd > 0 && adTop > 0)
+        if (adEnd > 0 && adTop > 0 && !(PackAdpcm && Pack(adRam, count)))
         {
             // From address 0 to the end of the bytes loaded, and of every sample the song starts
             // (a stop address is the last unit read), bytes that were not loaded 00h.
@@ -236,6 +236,75 @@ internal sealed class Opl4Other
         }
         return o;
     }
+
+    // The ADPCM block holds only the samples the K part plays (docs/OPL4_STREAM_MUB.TXT 3.5): the
+    // stretches of the ADPCM RAM between the start and stop addresses of the samples it starts, one
+    // after another from address 0 in the order they have in the bank, and the address registers
+    // (02h to 05h) written with where each now is. A sample is one the part starts (register 00h
+    // with bit 7), not one it only chooses. Stretches that overlap are kept as one.
+    // false, and nothing changed: the addresses cannot be followed (one is not written by the rows
+    // before a start, or is written and never used by a start, or one write would have to hold two
+    // values, or a stop is before its start). Then the whole bank is the block, as it was loaded.
+    public static bool PackAdpcm = true;
+    public int AdpcmWhole;                      // the bytes the block would hold with the whole bank in it
+    bool Pack(Dictionary<int, byte> ram, int count)
+    {
+        int[] reg = new int[16]; (int Tick, int At)[] last = new (int, int)[6];
+        for (int r = 0; r < 6; r++) last[r] = (-1, -1);
+        Dictionary<(int, int), HashSet<(int S, int E)>> serves = new();
+        HashSet<(int S, int E)> pairs = new(); int unit = 0, top = 0;
+        foreach (int at in ram.Keys) top = Math.Max(top, at + 1);
+        // (A repeat: its ticks once more, for the starts that use what the end of the round left.)
+        for (int round = 0; round < (Loop >= 0 ? 2 : 1); round++)
+            for (int i = round == 0 ? 0 : Loop; i < count; i++)
+                for (int j = 0; j < Ticks[i].Count; j++)
+                {
+                    int w = Ticks[i][j], r = (w >> 8) & 255, v = w & 255;
+                    if (w >> 16 != PortOpna1 || r >= 16) continue;
+                    reg[r] = v;
+                    if (r >= 2 && r <= 5) { last[r] = (i, j); if (!serves.ContainsKey((i, j))) serves[(i, j)] = new(); }
+                    if (r != 0 || (v & 0x80) == 0 || (v & 0x01) != 0) continue;
+                    int u = (reg[1] & 3) == 0 ? 4 : 32;
+                    (int S, int E) pair = (reg[3] << 8 | reg[2], reg[5] << 8 | reg[4]);
+                    if ((unit != 0 && unit != u) || pair.E < pair.S) return false;
+                    unit = u; pairs.Add(pair);
+                    for (int r2 = 2; r2 <= 5; r2++)
+                    {
+                        if (last[r2].Tick < 0) return false;
+                        serves[last[r2]].Add(pair);
+                    }
+                }
+        if (pairs.Count == 0 || serves.Values.Any(x => x.Count == 0)) return false;
+        // The stretches, in the order of their addresses; those that overlap are one.
+        List<(int S, int E, int To)> kept = new();
+        foreach ((int S, int E) x in pairs.OrderBy(x => x.S).ThenBy(x => x.E))
+        {
+            if (kept.Count > 0 && x.S <= kept[^1].E) { if (x.E > kept[^1].E) kept[^1] = (kept[^1].S, x.E, kept[^1].To); continue; }
+            kept.Add((x.S, x.E, kept.Count == 0 ? 0 : kept[^1].To + kept[^1].E - kept[^1].S + 1));
+        }
+        int Moved(int a) { (int S, int E, int To) k = kept.Last(x => x.S <= a); return a - k.S + k.To; }
+        Dictionary<(int, int), int> values = new();
+        foreach (var (at, of) in serves)
+        {
+            int r = (Ticks[at.Item1][at.Item2] >> 8) & 255, value = -1;
+            foreach ((int S, int E) x in of)
+            {
+                int a = Moved(r <= 3 ? x.S : x.E), b = (r & 1) == 0 ? a & 255 : a >> 8;
+                if (value >= 0 && value != b) return false;
+                value = b;
+            }
+            values[at] = value;
+        }
+        foreach (var (at, value) in values) Ticks[at.Item1][at.Item2] = (Ticks[at.Item1][at.Item2] & ~0xFF) | value;
+        int units = kept[^1].To + kept[^1].E - kept[^1].S + 1;
+        Adpcm = new byte[Math.Min(0x40000, units * unit)];
+        foreach ((int S, int E, int To) k in kept)
+            for (int a = k.S * unit, to = k.To * unit; a < (k.E + 1) * unit && to < Adpcm.Length; a++, to++)
+                if (ram.TryGetValue(a & 0x3FFFF, out byte b)) Adpcm[to] = b;
+        AdpcmPlayed = pairs.Count; AdpcmWhole = Math.Min(0x40000, (Math.Max(top, (pairs.Max(x => x.E) + 1) * unit) + 3) & ~3);
+        return true;
+    }
+    public int AdpcmPlayed;                     // Pack: the samples the block holds (the pairs of a start and a stop address)
 
     // The registers as they were when the tick `loop` began, written when the stream comes back to
     // it after `count` ticks (a repeat that is the engine's pass, not the rows' own period). Not

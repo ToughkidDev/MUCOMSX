@@ -1,0 +1,7 @@
+#title kpick-over
+#pcm OVER.MDA
+; Samples that overlap in the ADPCM memory: @5 runs from the start of @1 to the end of @2. The
+; K part plays @5, @2 and @4 (not @1 alone, and not @3): @5 and @2 are kept as one stretch, @4
+; moves up to follow it. check.py plays the song against the one with the whole bank in it.
+K t200 v230 o1 l4 @5 c @2 c @3 @4 c @2 e
+ADPB @4 v200 o1 l2 r c

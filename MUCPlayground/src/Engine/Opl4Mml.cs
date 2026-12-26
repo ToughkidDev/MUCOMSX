@@ -112,7 +112,10 @@ public static class Opl4Mml
 {
     public const string Code = "OPL4";
     public const int DefaultTimerB = 225;       // a song without t or T, as MucoMSX's
-    public static bool SpreadWrites = true;     // (the tests turn it off to see the song without it; Song.Spread)
+    public static bool SpreadWrites = true;
+    // false: the MUB holds every sample of the bank ADPB chose with @, and the YM2608's ADPCM block
+    // the whole bank (as it was until the 16th stage); true: only the samples that are played.
+    public static bool PlayedOnly { get => Opl4Other.PackAdpcm; set => Opl4Other.PackAdpcm = value; }     // (the tests turn it off to see the song without it; Song.Spread)
     const int MaxTicks = 1_000_000, MaxMacroDepth = 8;
     const int Unset = int.MinValue;
     const double Z80Clock = 3579545;            // the MSX's, for the estimate of a tick's writes
@@ -294,6 +297,7 @@ public static class Opl4Mml
         public bool HasFm => tracks.Any(t => t.Fm) || Compat != null;
         // ADPB: the #pcm bank (MUCOM88's: 32 entries of 32 bytes, then the ADPCM), its samples as RAM waves.
         byte[] bank; readonly Dictionary<int, int> bankWave = new();
+        public readonly HashSet<int> BankPlayed = new();        // the waves of the bank ADPB started (the pass fills it)
         int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
         // The song's rows of other chips (the YM2608's A-K, the MSX rows): what their driver writes in each tick.
         public Opl4Other Other;
@@ -792,6 +796,36 @@ public static class Opl4Mml
             if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, col, $"A song has {Opl4Converter.MaxRamWaves} RAM waves at most (wav files and ADPCM samples together).");
             waves.Add(Opl4Converter.AdpcmWave(bank, from, Math.Min(to, bank.Length), false, int.MaxValue));
             return bankWave[n] = waves.Count - 1;
+        }
+
+        // Of the bank's samples the MUB holds those ADPB plays. One a row only chose (@n, and no
+        // note before the next @) is taken out here, and the RAM waves after it move up: the wave
+        // numbers in the stream (08h + channel, a RAM wave where bit 0 of 20h + channel is set and
+        // the number is 80h or more) are written anew. -> how many were taken out.
+        int Prune()
+        {
+            List<int> gone = bankWave.Values.Where(w => !BankPlayed.Contains(w)).Distinct().OrderBy(w => w).ToList();
+            if (gone.Count == 0) return 0;
+            int[] to = new int[waves.Count]; int next = 0;
+            for (int w = 0; w < waves.Count; w++) to[w] = gone.Contains(w) ? -1 : next++;
+            int[] high = new int[24];
+            // (First without writing: a stream that names one of them after all is left as it is.)
+            foreach (bool write in new[] { false, true })
+            {
+                Array.Clear(high);
+                foreach (List<int> writes in ticks.Select(t => t.Out).Append(restore))
+                    for (int k = 0; k < writes.Count; k++)
+                    {
+                        int w = writes[k], reg = w >> 8 & 255, val = w & 255;
+                        if (w >> 16 != Opl4Converter.PortWave) continue;
+                        if (reg >= 0x20 && reg <= 0x37) high[reg - 0x20] = val & 1;
+                        if (reg < 0x08 || reg > 0x1F || high[reg - 0x08] == 0 || val < 0x80 || val - 0x80 >= to.Length) continue;
+                        if (to[val - 0x80] < 0) return 0;
+                        if (write) writes[k] = (w & ~0xFF) | (0x80 + to[val - 0x80]);
+                    }
+            }
+            for (int k = gone.Count - 1; k >= 0; k--) waves.RemoveAt(gone[k]);
+            return gone.Count;
         }
 
         // ---- OPL voices: @n:{ ... } in the song, or in the file of #opl3voice ------------------
@@ -2733,6 +2767,7 @@ public static class Opl4Mml
                 }
                 if (v.AStart)
                 {
+                    song.BankPlayed.Add(v.ASample);
                     int tl = Level();
                     if (keyed) Write(0x68 + c, held & 0x7F);
                     Pitch();
@@ -3105,6 +3140,7 @@ public static class Opl4Mml
             // The wav files are stored as they are given (8 or 16 bits); the ADPCM samples as #opl4bits
             // says (8, 12, or without the tag 8 where the sample loses nothing by it).
             byte[] tagText = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source);
+            int chosenOnly = PlayedOnly ? Prune() : 0;
             byte[] samples = Opl4Mub.SampleBlock(waves, Opl4Mub.WaveBits(tagText), out int eight);
             if (samples.Length > 0x200000)
                 throw new Refused(-1, -1, $"The waves take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM; a song has 2,048 KB.");
@@ -3112,6 +3148,7 @@ public static class Opl4Mml
             if (SpreadWrites) Spread(out moved, out movedTicks);
             if (moved > 0) remarks.Add($"{moved} update(s) of sounding WAV notes moved to the next tick in {movedTicks} tick(s) that held too many writes");
             facts.Moved = moved; facts.MovedTicks = movedTicks;
+            if (chosenOnly > 0) remarks.Add($"{chosenOnly} sample(s) of the #pcm bank that ADPB chose and did not play are left out");
             byte[] file = Opl4Mub.Assemble(new Opl4Mub.Parts
             {
                 Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore,
@@ -3171,7 +3208,7 @@ public static class Opl4Mml
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm) + compatRows.Count}{(compatRows.Count > 0 ? $" ({compatRows.Count} with YM2608 voices)" : "")}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
                 + (Other != null ? "; other chips: " + string.Join(", ", new[] { (8, "YM2608"), (0x10, "MSX-MUSIC"), (4, "PSG"), (0x20, Other.SccPlus ? "SCC+" : "SCC") }.Where(x => (Other.Chips & x.Item1) != 0).Select(x => x.Item2).DefaultIfEmpty("none"))
-                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" : ", end") + ")" : "")
+                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" + (Other.AdpcmWhole > 0 ? $" (the {Other.AdpcmPlayed} sample(s) the K part plays; the whole bank {Other.AdpcmWhole})" : "") : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" : ", end") + ")" : "")
                 + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
                 + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
                 + string.Concat(remarks.Select(r => "; " + r));

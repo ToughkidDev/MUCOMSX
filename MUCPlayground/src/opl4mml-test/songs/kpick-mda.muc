@@ -1,0 +1,7 @@
+#title kpick-mda
+#pcm MANY.MDA
+; The K part plays three of the 124 samples of a bank of mucomDotNET (mda), not in the bank's
+; order: the YM2608's block holds the three. check.py plays the song against the one with the
+; whole bank in it.
+K t200 v230 o1 l8 @120 c @7 c @64 c @7 c
+ADPB @2 v200 o1 l4 r c

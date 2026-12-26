@@ -1,0 +1,9 @@
+#title adpick
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 80
+; ADPB chooses all four samples of the bank and plays three: @3 (the longest) is chosen and not
+; played, so the MUB holds the wav and three samples, and the waves chosen after @3 have moved up
+; (the WAV row's is where it was). A sample chosen at the end of a loop is played when the loop
+; comes round (@1 below), so it is kept.
+WAVA t200 @1 v12 o4 l4 c e g e
+ADPB @3 @2 v200 o1 l8 c @4 [e @1]2 c
