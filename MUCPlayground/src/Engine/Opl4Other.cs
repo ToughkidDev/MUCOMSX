@@ -27,7 +27,14 @@ internal sealed class Opl4Other
     public int Chips;                           // header 09h: 4 PSG, 8 YM2608, 10h MSX-MUSIC, 20h SCC
     public bool SccPlus;
     public int Writes;
-    public int Count => Ticks.Count;
+    public int Count => pass;
+    // Ticks holds the driver's ticks to the rows' end or to the end of their first round (`pass` ticks), and
+    // for a repeat without a sound the ticks the driver went on to write after those, to the log's last whole
+    // tick (such a repeat need not be the same every round: rows that end in rests of different lengths).
+    // Those are played as they were written when the repeat is taken as the rows' end (TailUsed,
+    // Opl4Mml.Outsides: to SilentCount, or for as long as the rows here go on); else the round repeats.
+    int pass, full;
+    public bool TailUsed;
     // Where the rows are in the text, by tick: key, row, column, columns (MucPlayer.Trace's), when
     // the compiler's data was given (key -1: the tick of MucoMSX's packed score, for the page to find its places).
     public Dictionary<int, List<int>> Marks = new();
@@ -35,7 +42,7 @@ internal sealed class Opl4Other
     public List<int> MarksAt(int tick) => Index(tick) is int i && i >= 0 && Marks.TryGetValue(i, out List<int> m) ? m : None;
 
     static readonly List<int> None = new();
-    int Index(int tick) => tick < Ticks.Count ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
+    int Index(int tick) => tick < (TailUsed ? Ticks.Count : pass) ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
     public List<int> At(int tick) => Index(tick) is int i && i >= 0 ? Ticks[i] : None;
     public int TimerAt(int tick) => Index(tick) is int i && i >= 0 ? Timer[i] : -1;
 
@@ -54,8 +61,8 @@ internal sealed class Opl4Other
     {
         Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced);
         if (o == null) return null;
-        o.Timer = new int[count];
-        for (int i = 0; i < count; i++)
+        o.Timer = new int[o.full];
+        for (int i = 0; i < o.full; i++)
         {
             List<int> to = new(); o.Ticks.Add(to); o.Timer[i] = -1;
             foreach (int w in log.Ticks[i])
@@ -64,7 +71,7 @@ internal sealed class Opl4Other
                 if (src > 1) continue;
                 if (src == 0 && reg == 0x26) { o.Timer[i] = val; continue; }
                 // the hardware LFO, the keys, and the channels' registers
-                if ((src == 0 && (reg == 0x22 || reg == 0x28)) || (reg >= 0x30 && reg <= 0xB6)) { to.Add(w); o.Writes++; }
+                if ((src == 0 && (reg == 0x22 || reg == 0x28)) || (reg >= 0x30 && reg <= 0xB6)) { to.Add(w); if (i < count) o.Writes++; }
             }
         }
         // The driver sets the tempo when it starts: the song's first t, or without one the
@@ -136,8 +143,10 @@ internal sealed class Opl4Other
             // something sounds, at most at the end of the log. (The #mucomsx converter, NativeStream.cs,
             // ends such a song at the end of the first pass at the latest: its file says how long the
             // sound goes on after the end, which a stream of this compiler does not.)
+            // (All the log is looked at, to its last whole tick: a repeat that is the engine's pass says
+            // nothing of the rows that come round later.)
             Hearing h = new(); bool sound = false; int last = -1;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < Math.Max(count, n - 1); i++)
             {
                 bool started = false;
                 foreach (int w in raw[i]) if (h.Feed(w)) { started = true; if (i >= o.Loop) sound = true; }
@@ -150,6 +159,7 @@ internal sealed class Opl4Other
                 o.SilentCount = keep > last ? keep : log.At.Count;
             }
         }
+        o.pass = count; o.full = o.SilentCount >= 0 ? Math.Max(count, n - 1) : count;
         return o;
     }
 
@@ -191,7 +201,7 @@ internal sealed class Opl4Other
                 else if (src == 6) scc |= reg <= 4 && (val & 0x0F) != 0;
             }
         opll &= log.Opll; psg &= log.Psg; scc &= log.Scc;
-        o.Timer = new int[count];
+        o.Timer = new int[full];
         int[] areg = new int[16]; bool inMem = false; int adAt = 0, adEnd = 0, adTop = 0;
         Dictionary<int, byte> adRam = new();
         int Unit() => (areg[1] & 3) == 0 ? 4 : 32;
@@ -199,7 +209,7 @@ internal sealed class Opl4Other
         int[] perTimer = new int[256];
         for (int b = 0; b < 256; b++) perTimer[b] = mucomDotNET.Driver.MsxRawTimer.TickSamples(b);
         int lastTimer = -1;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < full; i++)
         {
             List<int> to = new(); o.Ticks.Add(to); o.Timer[i] = -1;
             if (log.Packed && i + 1 < n)
@@ -267,12 +277,13 @@ internal sealed class Opl4Other
                     sreg = vp switch { 0 or 4 => reg, 1 => 0xA0 + reg, 2 => 0xAA + reg, 3 => 0xAF, _ => 0xC0 };
                     if (sreg > 0xC0 || (vp == 1 && reg > 9) || (vp == 2 && reg > 4) || ((vp == 0 || vp == 4) && reg > 0x9F)) continue;
                 }
-                to.Add(port << 16 | sreg << 8 | val); o.Writes++;
+                to.Add(port << 16 | sreg << 8 | val); if (i < count) o.Writes++;
                 o.Chips |= port == Opl4Converter.PortPsg ? 4 : port == PortOpll ? 0x10 : port == Opl4Converter.PortScc ? 0x20 : 8;
             }
         }
         if (adEnd > 0 && adTop > 0 && !(PackAdpcm && Pack(adRam, count)))
         {
+            o.AdpcmNotFollowed = PackAdpcm;
             // From address 0 to the end of the bytes loaded, and of every sample the song starts
             // (a stop address is the last unit read), bytes that were not loaded 00h.
             int size = Math.Min(0x40000, (Math.Max(adTop, adEnd) + 3) & ~3);
@@ -292,6 +303,7 @@ internal sealed class Opl4Other
     // values, or a stop is before its start). Then the whole bank is the block, as it was loaded.
     public static bool PackAdpcm = true;
     public int AdpcmWhole;                      // the bytes the block would hold with the whole bank in it
+    public bool AdpcmNotFollowed;               // the block is the whole bank because Pack could not follow the addresses
     bool Pack(Dictionary<int, byte> ram, int count)
     {
         int[] reg = new int[16]; (int Tick, int At)[] last = new (int, int)[6];
@@ -386,6 +398,21 @@ internal sealed class Opl4Other
             }
         }
         if (at == null) return back;
+        // The ADPCM's start and stop addresses (port 1, 02h-05h) are read when a sample starts: one
+        // that the rows write again before their next start after `loop` (the K part writes all
+        // four before every start), or with no start to come, need not be put back.
+        {
+            HashSet<int> written = new(); bool started = false;
+            for (int i = loop; i < count && !started; i++)
+                foreach (int w in At(i))
+                {
+                    int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                    if (port != PortOpna1) continue;
+                    if (reg == 0 && (val & 0x80) != 0) { started = true; break; }
+                    if (reg >= 2 && reg <= 5) written.Add(reg);
+                }
+            for (int reg = 2; reg <= 5; reg++) if (!started || written.Contains(reg)) at.Remove(PortOpna1 << 8 | reg);
+        }
         if (force) for (int c = 0; c < 8; c++) if (keyNow[c] != 0 && keyAt[c] == 0) back.Add(PortOpna0 << 16 | 0x28 << 8 | c);
         foreach (var (k, v) in at.OrderBy(x => x.Key))
             if (now[k] != v) back.Add(k >> 8 << 16 | (k & 255) << 8 | v);

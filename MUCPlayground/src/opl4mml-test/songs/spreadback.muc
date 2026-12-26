@@ -1,0 +1,33 @@
+#title spreadback
+; spread at the tick a repeat goes back to. 23 rows hold a note over that tick (24): their slides
+; arrive on tick 23, which is too full, and tick 24 has room. Those updates must stay where they
+; are: put into tick 24 they would be written again every time round, with the level of the first
+; time through (v10; from the second time the notes are at v12). check.py compares the song with
+; the one without the moving, over two passes.
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+?VE1={255%20, 96}
+?KE1={-40%20, 0}
+WAVA t249 @1 v10 o2 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVB t249 @1 v10 o3 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVC t249 @1 v10 o4 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVD t249 @1 v10 o5 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVE t249 @1 v10 o6 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVF t249 @1 v10 o2 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVG t249 @1 v10 o3 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVH t249 @1 v10 o4 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVI t249 @1 v10 o5 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVJ t249 @1 v10 o6 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVK t249 @1 v10 o2 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVL t249 @1 v10 o3 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVM t249 @1 v10 o4 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVN t249 @1 v10 o5 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVO t249 @1 v10 o6 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVP t249 @1 v10 o2 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVQ t249 @1 v10 o3 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVR t249 @1 v10 o4 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVS t249 @1 v10 o5 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVT t249 @1 v10 o6 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVU t249 @1 v10 o2 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVV t249 @1 v10 o3 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVW t249 @1 v10 o4 l1 ?VE1 ?KE1 r%4 L c%64 v12
+WAVX t249 @1 v12 o4 l1 r%24 L c%60 r%4

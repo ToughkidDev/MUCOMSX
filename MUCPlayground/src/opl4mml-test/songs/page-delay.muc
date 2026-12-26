@@ -1,0 +1,6 @@
+#title page-delay
+; ?QD on a row with pages (OP3A0, OP3A1). check.py compares the stream with page-delay-hand,
+; where page 0 is written with rests in place of the delay.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+OP3A0 t200 @1 v12 o4 l%12 ?QD3 c e & e g%2 a [c d]2 {c e} ?QD0 g
+OP3A1 @1 v10 o5 l%12 r r r r%2 r c d r r r%12 r

@@ -1,0 +1,5 @@
+#title page-delay-hand
+; page-delay with the delay of page 0 written out as rests (see there)
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+OP3A0 t200 @1 v12 o4 l%12 r%3 c%9 r%3 e%9 & e r%2 r%3 a%9 [r%3 c%9 r%3 d%9]2 {c e} g
+OP3A1 @1 v10 o5 l%12 r r r r%2 r c d r r r%12 r

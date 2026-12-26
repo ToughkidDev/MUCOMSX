@@ -1,0 +1,16 @@
+#title with-silent-tail
+#opl4wav 1, Tone, tone16.wav, 80
+; Every row of the YM2608 ends in a repeat of rests, each of another length (as the rows of the
+; songs of BARE KNUCKLE in Samples: "L r"), and the SSG rows' LFOs go on in the rests. Nothing
+; sounds in that repeat, so it is taken as those rows' end. What the driver writes there is not
+; the same every round: the stream holds it as the driver wrote it, to the song's last tick.
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 l8 c e g e c e g e L r%14
+D v10 o4 M2,7,1,53 l8 c e g e c e g e L r%10
+E v10 o5 M2,5,1,47 l8 e g e c e g e c L r%6
+WAVA @1 v12 o4 l8 c e g e c e g e r1

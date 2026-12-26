@@ -1,7 +1,7 @@
 // node mkfui.mjs <folder>: the Furnace instrument files the songs here use, written by the
 // page's own writers (opl4-wave.js, opl-voice.js: what its editors save), from formulas.
 import { writeFileSync } from 'node:fs';
-import { writeFui as writeWave, newInstrument } from '../../opl4-wave.js';
+import { writeFui as writeWave, newInstrument, noiseWav, wavTags, instrumentFromTags, forChip } from '../../opl4-wave.js';
 import { writeFui as writeVoice, newVoice } from '../../opl-voice.js';
 const out = process.argv[2];
 const tone = (n, period, bits) => Int16Array.from({ length: n }, (_, i) => Math.round(12000 * Math.sin(2 * Math.PI * i / period)) & (bits === 8 ? ~255 : bits === 12 ? ~15 : ~0));
@@ -64,3 +64,7 @@ const high = newInstrument('High');
 high.samples = [lead.samples[1]];
 high.map = [{ lo: 0, hi: 71, sample: 0, shift: -24 }, { lo: 72, hi: 127, sample: 0, shift: -31 }];
 writeFileSync(out + '/high.fui', writeWave(high));
+
+// The page's noise as a wav file, and a "*noise" instrument as its Save .fui writes it.
+writeFileSync(out + '/pnoise.wav', noiseWav());
+writeFileSync(out + '/n2.fui', writeWave(forChip((await instrumentFromTags(wavTags('#opl4wav 2, N2, *noise, 60\n'), 2, async () => null)).inst)));

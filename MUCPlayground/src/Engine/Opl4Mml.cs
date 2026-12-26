@@ -1709,6 +1709,10 @@ public static class Opl4Mml
         // endSilent: the rows here end, so a repeat of those rows with no sound in it (a part that only
         // sets the tempo goes on after the music) is taken as their end, and the song ends. When the
         // rows here repeat, such a repeat stays: its tempo is the song's.
+        // The rows here repeat without a sound (Pass.SilentLoop) and the rows of other chips end or
+        // repeat without one too: the rows here end where their repeat would start again, and so
+        // the song ends (as it does when only the other rows go on without a sound).
+        bool ownEnds;
         bool unequal;      // the repeats never meet: the stream repeats the longest of them, the registers put back
         // Repeats of different lengths meet again after their least common multiple. One longer than
         // 600 s (by the song's first tempo; half the time the rows of other chips are played for, in
@@ -1722,8 +1726,9 @@ public static class Opl4Mml
             foreach (Opl4Other side in new[] { Other, Compat })
             {
                 if (side == null) continue;
+                side.TailUsed = false;
                 if (side.Loop < 0) { ended = Math.Max(ended, side.Count); continue; }
-                if (endSilent && side.SilentCount >= 0) { ended = Math.Max(ended, side.SilentCount); outSilent = true; continue; }
+                if (endSilent && side.SilentCount >= 0) { ended = Math.Max(ended, side.SilentCount); outSilent = side.TailUsed = true; continue; }
                 loop = Math.Max(loop, side.Loop);
                 long g = period, b = side.Period; while (b != 0) (g, b) = (b, g % b);
                 period = period / g * side.Period;
@@ -1849,6 +1854,11 @@ public static class Opl4Mml
         {
             Pass first = new(this, 0);
             first.Play(-1, 0, out _, out _);
+            if (first.Loop >= 0 && first.SilentLoop && new[] { Other, Compat }.All(x => x == null || x.Loop < 0 || x.SilentCount >= 0))
+            {
+                ownEnds = true; first = new(this, 0); first.Play(-1, 0, out _, out _);
+                remarks.Add("the rows' repeat (L) has no sound in it: taken as their end");
+            }
             Outsides(first.Loop < 0, first.FirstTimerB);
             if (tracks.Any(t => t.Rhythm || t.Adpcm))
             {
@@ -1930,6 +1940,9 @@ public static class Opl4Mml
             public List<int> Marks = new();
             public List<Voice> Voices;
             public int Loop = -1; public long Period;
+            // The rows' repeat (L) has no sound in it: no note after the L of any row that repeats
+            // (rests and commands only), and no key on when the last of them has come to its L.
+            public bool SilentLoop;
             public int Notes, High, Low, FmHigh, FmLow; public bool Settled = true;
             // The repeat's length is not these rows' own (Run: repeats that never meet): the first
             // stretch of that length is the stream's repeat, and a key that is on at its end and was
@@ -2143,6 +2156,8 @@ public static class Opl4Mml
                         // their settings and L then repeats from there at once (before that tick the
                         // registers hold nothing, which no later pass comes back to).
                         Loop = voices.Where(v => !v.Ended).Max(v => v.FirstLoop);
+                        SilentLoop = voices.Where(v => !v.Ended).All(v => v.T.LoopAt < 0 || !v.T.Events.Skip(v.T.LoopAt).Any(e => e.Kind == K.Note))
+                            && !voices.Any(v => v.FmKey || v.AKey || (v.Tones != null && v.Tones.Any(x => x.Key)));
                         foreach (Voice v in voices.Where(v => v.Ended)) Loop = Math.Max(Loop, v.EndTick);
                         Loop++;
                         Period = lcm;
@@ -2348,7 +2363,7 @@ public static class Opl4Mml
                 {
                     if (v.Pc >= v.T.Events.Count)
                     {
-                        if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count)
+                        if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count || song.ownEnds)
                         {
                             // The row is over (or its repeat holds no note or rest).
                             if (v.T.Fm) v.FmKey = v.Held = false;        // (R's echo keeps its level as the key goes off)
@@ -3297,13 +3312,15 @@ public static class Opl4Mml
             Result.Positions = kept.ToArray();
             facts.Bytes = file.Length; facts.Ticks = st.TotalTicks; facts.LoopTick = st.LoopTick; facts.Notes = notes;
             facts.Heaviest = (int)Math.Round(heaviest); facts.HeaviestTick = heaviestTick; facts.Over = over;
+            facts.SilentEnd = st.LoopTick >= 0 ? 0 : (ownEnds ? 1 : 0) | (outSilent ? 2 : 0);
+            if (Other != null) { facts.Adpcm = Other.Adpcm.Length; facts.AdpcmWhole = Other.AdpcmWhole; facts.AdpcmNotFollowed = Other.AdpcmNotFollowed; }
             Result.Opl4 = facts;
             Result.Info = $"msPs: {file.Length} bytes (stream {st.Stream} in {st.Segments} segment(s), samples {samples.Length}, tags {file.Length - 64 - st.Stream - samples.Length - (Other?.Adpcm.Length ?? 0)}); "
                 + $"{st.TotalTicks} ticks, {st.Frames} frames ({st.Different} different), {st.References} references (depth {st.Deepest}), "
                 + $"most writes in a tick {st.MaxWrites}, first tick {st.FirstTick}; {(HasFm ? $"OP3 rows {tracks.Count(t => t.Fm) + compatRows.Count}{(compatRows.Count > 0 ? $" ({compatRows.Count} with YM2608 voices)" : "")}, " : "")}WAV rows {tracks.Count(t => t.Plain)}{(tracks.Any(t => t.Rhythm) ? ", RHTM" : "")}{(tracks.Any(t => t.Adpcm) ? ", ADPB" : "")}, notes {notes}, RAM waves {waves.Count}"
                 + (eight > 0 ? $" ({eight} in 8 bits)" : "")
                 + (Other != null ? "; other chips: " + string.Join(", ", new[] { (8, "YM2608"), (0x10, "MSX-MUSIC"), (4, "PSG"), (0x20, Other.SccPlus ? "SCC+" : "SCC") }.Where(x => (Other.Chips & x.Item1) != 0).Select(x => x.Item2).DefaultIfEmpty("none"))
-                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" + (Other.AdpcmWhole > 0 ? $" (the {Other.AdpcmPlayed} sample(s) the K part plays; the whole bank {Other.AdpcmWhole})" : "") : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" + (outSilent && Other.SilentCount >= 0 ? $" without a sound: taken as ended after {Other.SilentCount} ticks" : "") : ", end") + ")" : "")
+                    + $" ({Other.Writes} writes" + (Other.Adpcm.Length > 0 ? $", ADPCM RAM {Other.Adpcm.Length} bytes" + (Other.AdpcmWhole > 0 ? $" (the {Other.AdpcmPlayed} sample(s) the K part plays; the whole bank {Other.AdpcmWhole})" : Other.AdpcmNotFollowed ? " (the whole bank: the addresses of the K part's samples cannot be followed)" : "") : "") + (Other.Loop >= 0 ? $", repeat every {Other.Period} ticks from {Other.Loop}" + (outSilent && Other.SilentCount >= 0 ? $" without a sound: taken as ended after {Other.SilentCount} ticks" : "") : ", end") + ")" : "")
                 + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick}" + (restore.Count > 0 ? $" ({restore.Count} writes to get back)" : "") : "; ends")
                 + $"; heaviest tick about {heaviest:0}% of a tick on a Z80 (tick {heaviestTick})"
                 + string.Concat(remarks.Select(r => "; " + r));

@@ -116,6 +116,7 @@ public static partial class Interop
                 w.WriteNumber("bytes", f.Bytes); w.WriteNumber("ticks", f.Ticks); w.WriteNumber("loopTick", f.LoopTick); w.WriteNumber("notes", f.Notes);
                 w.WriteNumber("heaviest", f.Heaviest); w.WriteNumber("heaviestTick", f.HeaviestTick); w.WriteNumber("over", f.Over); w.WriteNumber("moved", f.Moved); w.WriteNumber("movedTicks", f.MovedTicks);
                 w.WriteNumber("fmMix", f.FmMix); w.WriteNumber("fmShort", f.FmShort);
+                w.WriteNumber("silentEnd", f.SilentEnd); w.WriteNumber("adpcm", f.Adpcm); w.WriteNumber("adpcmWhole", f.AdpcmWhole); w.WriteBoolean("adpcmNotFollowed", f.AdpcmNotFollowed);
                 w.WriteStartArray("echoes");
                 foreach (var e in f.Echoes)
                 {

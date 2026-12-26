@@ -1,0 +1,9 @@
+#title with-uneven-k
+#pcm TEST.BIN
+#opl4wav 1, Tone, tone16.wav, 80
+; Repeats that never meet, with the K part: its 200 ticks against the WAV row's 301. The stream
+; repeats every 301 ticks with the registers put back, but not the ADPCM's start and stop address
+; (port 1, 02h to 05h): the K part writes them again before its next start, so a write that puts
+; them back would be read by no start (stage 19).
+K t200 v230 o1 L @1 c%50 r%50 @2 c%50 r%50
+WAVA @1 v12 o4 L c%100 e%100 g%101

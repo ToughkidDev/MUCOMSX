@@ -1,0 +1,5 @@
+#title noise-fui
+; a "*noise" instrument saved as a Furnace instrument (n2.fui, as the page's Save .fui writes
+; it). check.py compiles the song again with *noise in its place: the same writes and samples.
+#opl4wav 2, N2, n2.fui, 60
+WAVA t150 @2 v12 o4 l8 c d e > c < < c r4

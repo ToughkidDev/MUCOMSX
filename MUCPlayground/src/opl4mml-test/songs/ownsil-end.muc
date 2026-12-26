@@ -1,0 +1,10 @@
+#title ownsil-end
+#opl4wav 1, Tone, tone16.wav, 80
+; The rows' repeat (L) has no sound in it (rests only): it is taken as their end, as a silent
+; repeat of the other chips' rows is (stage 19). The song ends after the repeat is played once.
+WAVA t200 @1 v12 o4 l4 c e g e L r1
+OP3A @9 v12 o4 l2 c e L r2 r2
+  @9:{
+   5,  0
+  15,  4,  6,  3, 30,  0,  1,  0,  0,  1,  0,  0
+  15,  2,  6,  2,  0,  0,  1,  0,  0,  1,  0,  0,"Bass"}

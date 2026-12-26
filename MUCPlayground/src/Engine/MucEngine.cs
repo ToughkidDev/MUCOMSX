@@ -43,6 +43,12 @@ public sealed class Opl4Facts
     public int FmMix = -1;                          // RHTM or ADPB: the FM part mixed down by this many dB (-1: neither row)
     public double FmShort;                          // and how many dB the loudest of them is still short of the YM2608's balance
     public List<(string row, string source, int clocks, double ms, bool firstTempo)> Echoes = new();    // ?EC rows
+    // A repeat with no sound in it was taken as an end: 1 the song's own rows (L followed by rests only), 2 the rows of
+    // the other chips, 3 both (0: neither)
+    public int SilentEnd;
+    // The YM2608's ADPCM block: its bytes (0: none), the bytes of the whole bank (0: the block is the whole bank), and
+    // whether the whole bank was kept because the addresses of the K part's samples could not be followed
+    public int Adpcm, AdpcmWhole; public bool AdpcmNotFollowed;
 }
 
 public static class MucEngine

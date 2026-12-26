@@ -1,0 +1,5 @@
+#title ownsil-note
+#opl4wav 1, Tone, tone16.wav, 80
+; One row's repeat is silent, the other's has a note: the song repeats as written.
+WAVA t200 @1 v12 o4 l4 c e g e L r1
+WAVB t200 @1 v10 o3 l4 c e g e L c1

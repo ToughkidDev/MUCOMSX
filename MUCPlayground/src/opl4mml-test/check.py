@@ -21,8 +21,18 @@ songs/with-*   have rows of other chips (YM2608, MSX-MUSIC, the MSX's PSG, SCC) 
                as docs/OPL4_STREAM_MUB.TXT says, must be the stream's writes to ports 3 to 7,
                tick by tick, for as long as that log runs (over the stream's repeats).
                (with-silent*: those rows go on without a sound, so the song ends with the rows
-               here, or repeats with them. with-uneven*: repeats that never meet, so the stream
-               repeats the longer one; one round is compared.)
+               here, or repeats with them. with-silent-tail: and what they write there is not the
+               same every round, so the stream must hold it as the driver wrote it. with-uneven*: repeats that never meet, so the stream
+               repeats the longer one; one round is compared. with-uneven-k: and no ADPCM address is
+               put back that the K part writes again before its next start. with-opna-whole: a row
+               that is not K writes an ADPCM address register, so the block is the whole bank.)
+songs/noise-range, noise-fui   "*noise" with a range and commands, and saved as a .fui: the same stream as the
+               song with the page's noise as a file in its place.
+songs/with-tempo-slide   a tempo slide that a tempo of another chip's row ends on its way.
+songs/spreadback   the moving of writes at the tick a repeat goes back to: nothing is put into it.
+songs/page-delay   ?QD on a row with pages: the same stream as page-delay-hand.
+songs/*ownsil* the song's own rows repeat (L) with rests only: the song ends there, unless a row of
+               its own has a note in its repeat or the rows of the other chips repeat with a sound.
 songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the parts A B C H I J
                of a song with #opl4, go through the #opl4 converter: its writes to the rows' OPL
                channels (and their bits of 104h, and BDh) must be the stream's, tick by tick,
@@ -49,6 +59,7 @@ songs/same-*   have OP3A with the commands looked at (?VE, ?KE, ?QF, ?VS) and OP
                the same without them: pitch within 3 cents, key and level the same on every tick.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
+--only=a,b     the songs a and b alone (nothing of what comes after the songs).
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
                Node 22+): the MUBs must be the same, byte for byte.
 
@@ -65,13 +76,16 @@ import msps
 
 tool = os.path.join(sys.argv[1], 'NativeCheck.dll')
 write = '--write' in sys.argv
+only = [x for a in sys.argv if a.startswith('--only=') for x in a[7:].split(',')]      # --only=name,name: these songs alone (and nothing after the songs)
 failed = []
 
 
 # Songs the tracker view's reading (mml-timeline.js) is known not to follow, and why.
 TIMELINE_NOT = {}
 LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')      # songs that play a part of their bank: the MUB is smaller for it
-EQUAL = {'tempo-slide': 'tempo-steps'}      # songs whose streams must be the same, write for write and tempo for tempo
+# (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
+OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -151,9 +165,10 @@ def pack(want, ram):
     return bytes(block)
 
 
-def others(folder, name, mub, one_pass=False):
+def others(folder, name, mub, one_pass=False, packed=True):
     """-> (ticks compared, ticks that differ, the ADPCM block is the one worked out here) of the stream's
-    ports 3 to 7 against the other rows' own driver, the K part's samples packed as pack() has it."""
+    ports 3 to 7 against the other rows' own driver, the K part's samples packed as pack() has it.
+    packed=False: the block must be the whole bank as the driver loads it, and the addresses the driver's."""
     text = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1')
     rest = '\n'.join('' if re.match(r'[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[ \t]|#[ \t]*(opl4wav|opl3voice)|# \*2\{', l) else l for l in text.split('\n'))
     open(os.path.join(folder, name + '.rest.muc'), 'wb').write(rest.encode('latin1'))
@@ -193,7 +208,7 @@ def others(folder, name, mub, one_pass=False):
                 reg = reg if part in (0, 4) else 0xA0 + reg if part == 1 else 0xAA + reg if part == 2 else 0xAF if part == 3 else 0xC0
             o.append((port, reg, val))
         want.append(o)
-    block = pack(want, ram)
+    block = pack(want, ram) if packed else bytes(ram.get(i, 0) for i in range((len(ram) + 3) & ~3))
     n = len(want) - 2                                       # (the log's last ticks may be cut short)
     passes = 1 if not h['flags'] & 1 or one_pass else 3 + max(0, n - h['ticks']) // max(1, h['ticks'] - h['loop_tick'])
     if one_pass: n = min(n, h['ticks'])                     # (a repeat that is not the other rows' own: they are cut where it ends)
@@ -429,9 +444,16 @@ def spread(folder, name, mub, out):
     end_same = all(ra.get(r) == rb.get(r) for r in range(0x08, 0xF8))
     # (spreadloop: one tick holds the key off of all 24 rows, which cannot move on, so a tick over a
     # tick is left; what is compared there is the registers.)
-    good = wrong == 0 and end_same and enda == endb and moved > 0 and (over(out) == 0 or name != 'spread') and over(out) < over(out2) and 0 < late <= 8
+    good = wrong == 0 and end_same and enda == endb and moved > 0 and (over(out) == 0 or name != 'spread') and (over(out) < over(out2) or name == 'spreadback') and 0 < late <= 8
+    said = ''
+    if name == 'spreadback':
+        # The tick the repeat goes back to has room, and the tick before it is too full: nothing is put into it all the same.
+        back_to = msps.read(mub)[1]['loop_tick']
+        into, before = len(a.get(back_to, [])) - len(b.get(back_to, [])), len(a.get(back_to - 1, []))
+        said = '; the tick the repeat goes back to (%d) holds %d write(s) more than without (the tick before it holds %d)' % (back_to, into, before)
+        good = good and into == 0 and before > 2 * len(a.get(back_to, []))
     return ', %d updates moved on: ticks over a tick %d (without: %d); against the song without, %d differences, a level or pitch at most %d tick(s) late, the end %s' % (
-        moved, over(out), over(out2), wrong, late, 'the same' if end_same else 'DIFFERS') + ''.join(' [%s]' % x for x in notes), good
+        moved, over(out), over(out2), wrong, late, 'the same' if end_same else 'DIFFERS') + said + ''.join(' [%s]' % x for x in notes), good
 
 
 def whole(folder, name, mub, seconds):
@@ -551,6 +573,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in sorted(os.listdir(os.path.join(here, 'songs'))):
         if not f.endswith('.muc'): continue
         name = f[:-4]
+        if only and name not in only: continue
         shutil.copy(os.path.join(here, 'songs', f), tmp)
         seconds = 5 if name in PITCH or name == 'noise' else 3 if name in LESS else 1       # (LESS: every note of theirs is heard)
         out, mub = compile_song(tmp, name, seconds)
@@ -571,19 +594,38 @@ with tempfile.TemporaryDirectory() as tmp:
             note += ', notes within %.1f cents' % cents
             ok = ok and cents < (2 if name in ('pitch', 'fuipitch') else 3)
         if name.startswith('with-'):
-            m, differ, block, size, loaded = others(tmp, name, mub, 'uneven' in name)
+            m, differ, block, size, loaded = others(tmp, name, mub, 'uneven' in name, name != 'with-opna-whole')
             note += ', other chips: %d ticks as their driver wrote them' % m if differ == 0 and m > 100 else ', other chips: %d of %d ticks DIFFER from their driver' % (differ, m)
             if 'silent' in name or 'uneven' in name:
                 # (stage 18) a repeat of the other rows with no sound in it: the song ends when the rows here
                 # end, and repeats with it (448 ticks) when they repeat; repeats that never meet: the longer one
                 hd = msps.read(mub)[1]; looped = hd['flags'] & 1; length = hd['ticks'] - hd['loop_tick'] if looped else 0
-                round_, said = {'with-silent': (0, 'taken as ended'), 'with-silent-loop': (448, 'repeat every 14 ticks'), 'with-uneven': (201, 'do not meet again within 600 s'),
-                              'with-uneven-own': (201, 'do not meet again within 600 s')}[name]
-                good = length == round_ and said in out and ('taken as ended' in out) == (name == 'with-silent')
+                round_, said = {'with-silent': (0, 'taken as ended'), 'with-silent-tail': (0, 'taken as ended'), 'with-silent-loop': (448, 'repeat every 14 ticks'), 'with-uneven': (201, 'do not meet again within 600 s'),
+                              'with-uneven-own': (201, 'do not meet again within 600 s'), 'with-uneven-k': (301, 'do not meet again within 600 s')}[name]
+                good = length == round_ and said in out and ('taken as ended' in out) == (name in ('with-silent', 'with-silent-tail'))
                 note += (', ends' if not looped else ', repeats every %d ticks' % length) + (' as it should' if good else ': NOT as it should (%d)' % round_)
                 ok = ok and good
-            if loaded: note += ', ADPCM block: the %d bytes the K part plays of the %d its driver loads' % (size, loaded) if block else ', the ADPCM block is NOT the samples the K part plays'
+            if name == 'with-opna-whole':
+                # (stage 19) an address register written by a row that is not the K part and read by no start:
+                # the addresses cannot be followed, the block is the whole bank and the compiler says so
+                said = 'the whole bank: the addresses of the K part\'s samples cannot be followed' in out
+                note += (', ADPCM block: the whole bank (%d bytes), the addresses as the driver wrote them' % size if block else ', the ADPCM block is NOT the whole bank') + ('' if said else ', the compiler does NOT say so')
+                ok = ok and said
+            elif loaded: note += ', ADPCM block: the %d bytes the K part plays of the %d its driver loads' % (size, loaded) if block else ', the ADPCM block is NOT the samples the K part plays'
+            if name == 'with-uneven-k':
+                # (stage 19) the ADPCM's addresses are not put back when the K part writes them before its next start
+                w = msps.play(*msps.read(mub), passes=1)[0]; last = msps.read(mub)[1]['ticks']
+                dead = sum(1 for t, p, r, v in w if t >= last and p == 5 and 2 <= r <= 5)
+                note += ', no address put back that no start reads' if dead == 0 and 'writes to get back' not in out else ', %d address writes put back that no start reads' % dead
+                ok = ok and dead == 0 and 'writes to get back' not in out
             ok = ok and differ == 0 and m > 100 and block
+        if name in OWNSIL:
+            # (stage 19) the rows' own repeat with no sound in it: the song ends there, unless the other
+            # chips' rows repeat with a sound, or another row of the song's own has a note in its repeat
+            hd = msps.read(mub)[1]; looped = bool(hd['flags'] & 1); told = 'the rows\' repeat (L) has no sound in it: taken as their end' in out
+            good = looped == OWNSIL[name][0] and told == (not looped) and hd['ticks'] == OWNSIL[name][1]
+            note += ', %s after %d ticks%s' % ('repeats' if looped else 'ends', hd['ticks'], ' as it should' if good else ': NOT as it should (%s, %d)' % OWNSIL[name])
+            ok = ok and good
         if 'compat' in name:
             said, good = compat(tmp, name, mub, out)
             note += said; ok = ok and good
@@ -599,7 +641,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith('samewav-'):
             said, good = same_wav(mub)
             note += said; ok = ok and good
-        if name in ('spread', 'spreadloop'):
+        if name in ('spread', 'spreadloop', 'spreadback'):
             said, good = spread(tmp, name, mub, out)
             note += said; ok = ok and good
         if name in EQUAL:
@@ -625,6 +667,25 @@ with tempfile.TemporaryDirectory() as tmp:
                 return writes_text(path), d[h['samples']:h['samples'] + h['sample_size']]
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the MUCOM88 bank' if alike else ', writes or samples DIFFER from those of the MUCOM88 bank'
+            ok = ok and alike
+        if name == 'with-tempo-slide':
+            # The slide starts on tick 32 (67 at t150), is on its way on tick 64, where the A row's t180 (120) ends it:
+            # no step after that until the WAV row's next slide (from tick 224, from 120 to t120's 13 on tick 272).
+            tempo = {int(t): int(v.split('/')[0]) for t, v in (x.split(':') for x in writes_text(mub).split('\n')[0].split('tempo ')[1].split())}
+            steps = sorted(t for t in tempo if 32 < t < 64)
+            good = tempo.get(64) == 120 and len(steps) > 15 and all(tempo[a] > tempo[b] for a, b in zip(steps, steps[1:])) and not any(64 < t < 225 for t in tempo) and tempo.get(272) == 13
+            note += ', the A row\'s tempo ends the slide on its way (%d steps before it, none after)' % len(steps) if good else ', the slide and the A row\'s tempo do NOT meet as written'
+            ok = ok and good
+        if name in ('noise-range', 'noise-fui'):
+            # *noise against the same noise as a file: the wav the page makes, or the .fui its Save writes.
+            swap = ('*noise', 'pnoise.wav') if name == 'noise-range' else ('n2.fui', '*noise')
+            open(os.path.join(tmp, name + '-twin.muc'), 'w').write(open(os.path.join(tmp, f)).read().replace(*swap))
+            out2, twin_mub = compile_song(tmp, name + '-twin')
+            def sound(path):       # the writes and the samples (the tags hold the file's name)
+                d, h = msps.read(path)
+                return writes_text(path), d[h['samples']:h['samples'] + h['sample_size']]
+            alike = twin_mub is not None and sound(twin_mub) == sound(mub)
+            note += ', writes and samples are those of the song with %s' % swap[1] if alike else ', writes or samples DIFFER from those of the song with %s' % swap[1]
             ok = ok and alike
         if name == 'adpick-many':
             # 129 waves chosen, 125 played: the stream and the samples are those of the song without
@@ -669,6 +730,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 ok = ok and abs(est - real) <= max(3, real * 0.15)
         print('ok  ' if ok else 'FAIL', name + note + ('' if got == want else ': the writes are not those of ' + name + '.txt'))
         if not ok: failed.append(name)
+    if only:
+        print('FAILED: ' + ', '.join(failed) if failed else 'these passed')
+        sys.exit(1 if failed else 0)
     if '--worker' in sys.argv:
         names = sorted(f[:-4] for f in os.listdir(os.path.join(here, 'songs')) if f.endswith('.muc') and f[:-4] not in failed)
         r = subprocess.run(['node', os.path.join(here, 'worker.mjs'), tmp] + names, capture_output=True, text=True)

@@ -1,0 +1,11 @@
+#title with-ownsil-loop
+#opl4wav 1, Tone, tone16.wav, 80
+; The WAV row's repeat is silent, the YM2608 row's is not: the song repeats (the WAV row with it).
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 l4 c e g e L c e g e
+WAVA @1 v12 o4 l4 c e g e L r1

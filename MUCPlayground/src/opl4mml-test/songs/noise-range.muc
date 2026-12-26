@@ -1,0 +1,9 @@
+#title noise-range
+; "*noise" with a base note, a range of notes (two rows of one number: noise below o5c, a wav
+; above) and commands in { }. check.py compiles the song again with the noise as a wav file
+; (pnoise.wav, written by the page's own noiseWav): the same writes and samples.
+#opl4wav 1, Lo, *noise, 80, o5c, o1c-o4b {?PA3 ?QF2}
+#opl4wav 1, Hi, tone16.wav, 100, o4c, o5c-o8b
+#opl4wav 2, N2, *noise, 60 {?HE15,0,0,0,15,9 ?PA1}
+#opl4wav 3, N3, *noise, 100, o6c, o2c-o6b
+WAVA t150 @1 v12 o3 l8 c e g > c e g > c e @2 o4 c d e @3 o3 c o6 c @1 o4 c o5 c

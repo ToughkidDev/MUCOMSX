@@ -1,0 +1,12 @@
+#title with-tempo-slide
+#opl4wav 1, Tone, tone16.wav, 80
+; a tempo slide of the WAV row (t150 to t120 over 48 clocks, from tick 24) while the A row writes
+; its own tempo (t180 on tick 48, in the middle of the slide)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+A t200 @1 v13 o4 L l8 c e g e t180 c e g e
+WAVA t150 @1 v12 o4 L l8 c e t120,48 g e c e g e r2
