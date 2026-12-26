@@ -1,0 +1,56 @@
+#mucom88 1.7
+#title Silence
+#author ToughkidCST
+#comment YU-NO (PC-9801, elf 1996) YUNO_50
+#voice YUNO.DAT
+#CarrierCorrection Yes
+#*1{*2 d1& d4.& q1 d1 c1& q1 *2 f+1& f+4.& q1 f+1}
+#*2{c1 v94 g2& q1 g1 g2. c8. v109 a8.}
+#*3{[ f4 v99 f8 v109 f4 v99 f8 v89 f4 ]2}
+#*4{e4 v99 e8 v109 e4 v99 e8 v89 e4}
+#*5{*6 <f+2.& q1 f+1 r e8.}
+#*6{e1 @102 *7 f+24 v69 f+24 v64 f+24 v59 f+24 v54 f+24 v49 r2 @148 v99 q1}
+#*7{v109 q0 >f+24 v104 f+24 v99 f+24 v94 f+24 v89 f+24 v84 f+24 v79 f+24 v74}
+#*8{v99 g8}
+#*9{v109 g8 v104 g8}
+#*10{v99 f+8}
+#*11{v109 f+8 v104 f+8}
+#*12{v99 b4. v109 b4. v99 b4 b4. v109 b4. v99 b8 v109 r8 v99 a+4. v109 a+4.}
+#*13{E65,8,1,224,2,10 v8 P1}
+#*14{b1 r%120 r1}
+#*15{r1 g1& q0 g1 r%120}
+#*16{r1 b1 r1 a+1 r1 a1 r1 g+1}
+#*17{E65,8,1,224,2,10 v6 P1}
+
+A C96 l16 vm2 @1 v109 p3 L t130 @148 v109 D0 q1 o5c1& q1 *1 c1& q1 *1 v89 *3 [
+A *4 ]2 *3 *4 d4 v99 d8 v109 d4 v99 d8 v89 d2
+B C96 l16 vm2 @1 v109 p3 L [ @148 v109 r48 v99 D0 q1 o5e%46& q1 *5 g1& g2& q1
+B g1 r e%42& q1 *5 g+2& q1 g+1 v89 b1 ]2 t30 v109 r t60 v94 g8 t100 *8 t110
+B v104 g8 t120 *9 t130 *8 v94 g8 t140 g8 t130 g8 t120 *8 t110 v104 g8 t100 *9
+B t80 *8 t30 v94 g8 g t30 v109 r t60 v94 f+8 t100 *10 t110 v104 f+8 t120 *11
+B t130 *10 v94 f+8 t140 f+8 t130 f+8 t120 *10 t110 v104 f+8 t100 *11 t80 *10
+B t30 v94 f+8 f+ t30 v109 r t60 v94 g8 t100 *8 t110 v104 g8 t120 *9 t130 *8 v94
+B g8 t140 g8 t130 g8 t120 *8 t110 v104 g8 t100 *9 t80 *8 t30 v94 g8 g t30 v109
+B r t60 v94 f+8 t100 *10 t110 v104 f+8 t120 *11 t130 *10 v94 f+8 t140 f+8 t130
+B e8 t120 v99 e8 t110 v104 e8 t100 v109 e8 v104 e8 t80 v99 e8 t30 v94 e8 e%30
+C C96 l16 vm2 @1 v109 p3 L [ @148 v109 r24 v101 D0 o5f+%92& f+1& q1 f+1 a%120
+C r8 f+8. f+1& f+%42& q1 f+1 v109 r8 v101 f+%84& f+1& q1 f+1 a%120 r8 f+8. e1&
+C e%42& q1 e1 ]2 v109 r8 *12 v99 a+4 a+4. v109 a+4. v99 a+8 v109 r8 *12 v99 a+4
+C g+4. v109 g+4. v99 g+4.
+E C96 l16 [ r1 *13 D0 o5b1& q0 *14 a& e& f+& a& d& f+& a& e& f+& a& d& f+& a&
+E e& f+& a& d& f+& a& e& f+& a& d& f+& a& e& f+& a *15 / r1 b& e& f+& b& e& f+&
+E b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b ]2 L
+E r1 b& e& f+& b& e& f+& b& e& t120 f+& t115 b& t110 e& f+& t105 b& e& t100 f+&
+E b& e& f+& t95 b& e& f+& t90 b& e& f+& t85 b& e& t80 f+& t30 b *16 r4 *13 r1
+E D0 b1& q0 *14 a& e& f+& a& d& f+& a& e& f+& a& d& f+& a& e& f+& a& d& f+& a&
+E e& f+& a& d& f+& a& e& f+& a *15 r1 b& e& f+& b& e& f+& b& e& f+& b& e& f+&
+E b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b r1 b1& q0 *14 a& e& f+&
+E a& d& f+& a& e& f+& a& d& f+& a& e& f+& a& d& f+& a& e& f+& a& d& f+& a& e&
+E f+& a *15
+F C96 l16 r16. [ r1 *17 D15 o5b1& q0 *14 a& e& f+& a& d& f+& a& e& f+& a& d&
+F f+& a& e& f+& a& d& f+& a& e& f+& a& d& f+& a& e& f+& a *15 r1 b& e& f+& b&
+F e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+&
+F b ]2 L *16 r%15 *17 r16. [ r1 D15 b1& q0 *14 a& e& f+& a& d& f+& a& e& f+& a&
+F d& f+& a& e& f+& a& d& f+& a& e& f+& a& d& f+& a& e& f+& a *15 r1 b& e& f+&
+F b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e& f+& b& e&
+F f+& b ]2

@@ -1,0 +1,42 @@
+#mucom88 1.7
+#title Burial chamber
+#author ToughkidCST
+#comment YU-NO (PC-9801, elf 1996) YUNO_44
+#voice YUNO.DAT
+#CarrierCorrection Yes
+#*1{@1 v109 p3}
+#*2{r1 r1 r%64 r1 r3}
+#*3{a+ *4 >c+ <a+ *4 b >c+ *5 e c+ *5 <b}
+#*4{>f e <a+ >g+ g f e <a+ >f e <a+ >g+ g <a+}
+#*5{g+ g c+ b a+ g+ g c+ g+ g c+ b a+ c+}
+#*6{E244,255,20,212,1,11 v12 P1}
+#*7{D0 M14,1,21,3 q0}
+#*8{a+4. g+8. f16 a+4. a+4. g+8.}
+#*9{[ d+4 a+8. r d+%42 ]4}
+#*10{[ f%42 f4 d+& d+8. ]7 f%42 f4 d+}
+#*11{*1 @176 v101}
+#*12{c1 <b1& b%64& b1& b3& q1 b1}
+#*13{g+1 g+1& g+%64& g+1& g+3& q1}
+#*14{f1 d+1& d+%64& d+1& d+3& q1 d+1}
+
+A C96 l8 vm2 *1 t150 @175 v111 *2 L [ *2 ]2 D0 q1 o3a+ r2. a+ r2. >f4 <a+16
+A a+16 r2. a+ r2. >c4 c+ r2. c+ r2. g+4 c+16 c+16 r2. c+ r1
+B C96 l8 vm2 *1 @147 v69 D0 q1 o4a+ v70 >f v71 e v72 <a+ v73 >g+ v74 g v75 f
+B v76 e v77 <a+ v78 >f v79 e v80 <a+ v81 >g+ v82 g v83 <a+ v84 >c+ v85 <a+ v86
+B >f v87 e v88 <a+ v89 >g+ v90 g v91 f v92 e v93 <a+ v94 >f v95 e v96 <a+ v97
+B >g+ v98 g v99 <a+ v100 b L [ v101 *3 ]2
+C C96 l8 vm2 *1 @147 v95 r8. v63 D0 q1 o4a+ v64 >f v65 e v66 <a+ v67 >g+ v68 g
+C v69 f v70 e v71 <a+ v72 >f v73 e v74 <a+ v75 >g+ v76 g v77 <a+ v78 >c+ v79
+C <a+ v80 >f v81 e v82 <a+ v83 >g+ v84 g v85 f v86 e v87 <a+ v88 >f v89 e v90
+C <a+ v91 >g+ v92 g v93 <a+ v94 b L [ v95 *3 ]2
+D C96 l8 *2 L [ *6 *7 o4a+4. *8 c+16 a+4. *8 [ c+16 b4. b4. a+8. f16 b4. b4.
+D a+8. ]2 c+16 ]2
+E C96 l8 *2 r *6 *7 o4d+%42 *9 [ d+4 b8. r d+%42 ]4 *9 [ d+4 b8. r d+%42 ]3 d+4
+E b8. L [ *6 r *7 [ d+%42 d+4 a+8. r ]4 [ d+%42 d+4 b8. r ]3 d+%42 d+4 b8. ]2
+F C96 l8 *2 r8. *6 *7 o4f%42 [ f4 d+& d+8. f%42 ]7 f4 d+ r8. *10 L [ *6 r8. *7
+F *10 ]2
+H C96 l8 vm2 *11 *2 L D0 o6c1& c%64& c1& q1 c3& q1 *12 >c1& c%64& c1& c3& q1
+H *12
+I C96 l8 vm2 *11 p2 *2 L D0 o5g+1& g+%64& g+1& q1 g+3& q1 *13 *13 *13 g+1
+J C96 l8 vm2 *11 p1 *2 L D0 o5f1& f%64& f1& q1 f3& q1 *14 f1& f%64& f1& f3& q1
+J *14

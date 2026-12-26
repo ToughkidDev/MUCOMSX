@@ -1,0 +1,97 @@
+#mucom88 1.7
+#title Remains
+#author ToughkidCST
+#comment YU-NO (PC-9801, elf 1996) YUNO_20
+#voice YUNO.DAT
+#CarrierCorrection Yes
+#*2{@1 v109 p3}
+#*18{o2d1& d%64& d1& q1 d3& q1 d1 c1& c%64& c1& c3& q1 *19 @106 *5}
+#*19{*20 *5 c1 *10 @107 d+1& d+%64& d+1& d+3& q1 d+1}
+#*20{c1 *10 e1& e%64& e1& e3& q1 e1}
+#*10{d1& d%64& d1& d3& q1 d1}
+#*5{*10 c1& c%64& c1& c3& q1}
+#*21{o3c1& c%64& c1& q1 c3& q1 *3 c1 *5 *3 *3 *3 c1 *5 *3 *22}
+#*3{*22 >c1& c%64& c1& c3& q1}
+#*22{c1 <a+1& a+%64& a+1& a+3& q1 a+1}
+#*23{M2,1,30,255 o5c24& M22,1,9,3 *24 b%120& M2,1,-30,255 q1 b16& MF0}
+#*24{*33 *1 *1 *1 *1 *1 *1 *1 *11 b48 r96 D0 M26,1,9,3}
+#*33{*34 MF0 >c96& D0 q0 c96& D59 *1 *1 *1 *1 *1 *1 *1 *1}
+#*34{d%20& M2,1,9,255 *35 M1,1,9,255 c48& D0 MF0 c96& D59 *1 *11 b48& D9}
+#*35{d32& D0 M1,1,-9,255 d32& D30 M1,1,9,255 c+48& D18 M1,1,-39,255 c+48& D0}
+#*1{*11 b48& D9 M1,1,-9,255 >c48& D59}
+#*11{M1,1,-9,255 <b48& D59 M1,1,9,255}
+#*25{a8. M26,1,9,3 g2 r2 M2,1,30,255 c24& M22,1,9,3 *24 a+%120& M2,1,-20,255}
+#*26{q1 a+%5& MF0 a%19 M26,1,9,3 g2}
+#*4{r1 r1 r%64}
+#*12{r4 E16,4,4,243,1,220}
+#*27{M26,1,18,3 o4d& MF0}
+#*28{E90,40,0,0,1,64 v7 P1}
+#*29{M2,1,50,255 o5c%10& M16,1,18,3 *30 d%15& M0,1,18,3}
+#*30{d%14& d%7& M1,1,-30,255}
+#*31{*36 M26,1,18,3 <a+%120& M2,1,-35,255 a+%5& MF0 a%19 M26,1,18,3}
+#*36{M26,1,18,3 <b%120& M2,1,-70,255 b%5& MF0 a%19 M26,1,18,3 g2 *37 c32& c1}
+#*37{r2 M2,1,50,255 c%10& M16,1,18,3 *30 d%14& M0,1,18,3}
+#*6{v95 r1 r1}
+#*13{*7 v87 *7 v87}
+#*7{o8e *8 *14 *8 v82 a v77 f v72 g v67 e v62 f v57 d r1}
+#*8{c d <a >c <g *14 c d <a >c <g}
+#*14{a f g e f d e}
+#*32{o8f+ *15 *15 *15 d e <b >d <a}
+#*15{d e <b >d <a b g a f+ g e f+}
+#*16{r32 v83 >d32& e%90 v93 r1 r1 r32}
+#*9{o8e *8 *14 *8 v71 a v66 f v61 g v56 e v51 f v46 d}
+#*17{r1 v76 *9 r1 v76 *9 r1}
+
+A C96 l12 vm2 *2 L t160 @106 v101 D0 *18 *19
+B C96 l12 vm2 *2 L @107 v101 D0 *21
+C C96 l12 vm2 *2 L @106 v95 p2 D5 MF0 *18 *20 @108 v98 p3 r2 D0 *23 *25 *26 r2
+C *23 *25 *26
+D C96 l16 [ *4 ]12 [ *12 v11 P1 D0 *27 e& f& e& g& a& g& >c& e& f& e& c& d& <a&
+D g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& q0 e d& e& f& e& g& a& g& >c& e&
+D f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& e& d& <a& g& >c r4
+D c& d& d+& d& f& g& f& a+& >d& d+& d& <a+& >c& <g& f& a+& a& a+& a& f& g& d&
+D c& f& d+& d& <a+& >d c& d& d+& d& f& g& f& a+& >d& d+& d& <a+& >c& <g& f& a+&
+D a& a+& a& f& g& d& c& f& d+& d& <a+& >d& c& <g& f& a+ r4 >d& e& f& e& g& a&
+D g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& e d& e&
+D f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e&
+D c& e& d& <a& g& >c / r4 e& f+& g& f+& a& b& a& >d& f+& g& f+& d& e& <b& a&
+D >d& c+& d& c+& <a& b& f+& e& a& g& f+& d& f+ e& f+& g& f+& a& b& a& >d& f+&
+D g& f+& d& e& <b& a& >d& c+& d& c+& <a& b& f+& e& a& g& f+& d& f+& e& <b& a&
+D >d ]2 L r4 d& d+& f& d+& g& f& g& a& a+& a& a+& >c& d& c& <a+& a& >c& <a+& a&
+D g& a+& a& g& f& a& g& f& d+ d& d+& f& d+& g& f& g& a& a+& a& a+& >c& d& c&
+D <a+& a& >c& <a+& a& g& a+& a& g& f& a& g& f& d+& d& c& d& d+
+D E253,255,23,245,0,58 v11 P1 [ *4 ]12 [ *12 D0 M26,1,18,3 d& MF0 e& f& e& g&
+D a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& q0 e
+D d& e& f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g&
+D f& e& c& e& d& <a& g& >c r4 c& d& d+& d& f& g& f& a+& >d& d+& d& <a+& >c& <g&
+D f& a+& a& a+& a& f& g& d& c& f& d+& d& <a+& >d c& d& d+& d& f& g& f& a+& >d&
+D d+& d& <a+& >c& <g& f& a+& a& a+& a& f& g& d& c& f& d+& d& <a+& >d& c& <g& f&
+D a+ r4 >d& e& f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a&
+D e& d& g& f& e& c& e d& e& f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b&
+D >c& <b& g& a& e& d& g& f& e& c& e& d& <a& g& >c / r4 e& f+& g& f+& a& b& a&
+D >d& f+& g& f+& d& e& <b& a& >d& c+& d& c+& <a& b& f+& e& a& g& f+& d& f+ e&
+D f+& g& f+& a& b& a& >d& f+& g& f+& d& e& <b& a& >d& c+& d& c+& <a& b& f+& e&
+D a& g& f+& d& f+& e& <b& a& >d ]2
+E C96 l16 L [ *4 ]12 r16. [ *12 v9 P1 D-15 *27 e& f& e& g& a& g& >c& e& f& e&
+E c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& q0 e d& e& f& e& g& a&
+E g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f& e& c& e& d&
+E <a& g& >c r4 c& d& d+& d& f& g& f& a+& >d& d+& d& <a+& >c& <g& f& a+& a& a+&
+E a& f& g& d& c& f& d+& d& <a+& >d c& d& d+& d& f& g& f& a+& >d& d+& d& <a+&
+E >c& <g& f& a+& a& a+& a& f& g& d& c& f& d+& d& <a+& >d& c& <g& f& a+ r4 >d&
+E e& f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a& e& d& g& f&
+E e& c& e d& e& f& e& g& a& g& >c& e& f& e& c& d& <a& g& >c& <b& >c& <b& g& a&
+E e& d& g& f& e& c& e& d& <a& g& >c / r4 e& f+& g& f+& a& b& a& >d& f+& g& f+&
+E d& e& <b& a& >d& c+& d& c+& <a& b& f+& e& a& g& f+& d& f+ e& f+& g& f+& a& b&
+E a& >d& f+& g& f+& d& e& <b& a& >d& c+& d& c+& <a& b& f+& e& a& g& f+& d& f+&
+E e& <b& a& >d ]2 r4 d& d+& f& d+& g& f& g& a& a+& a& a+& >c& d& c& <a+& a& >c&
+E <a+& a& g& a+& a& g& f& a& g& f& d+ d& d+& f& d+& g& f& g& a& a+& a& a+& >c&
+E d& c& <a+& a& >c& <a+& a& g& a+& a& g& f& a& g& f& d+& d& c& d32
+F C96 l16 [ *4 ]18 r8 r2 *28 L D-15 *29 c48& q0 c1 *31 g2 r2 *29 c48& c1 *31
+F g4. *28 [ *4 ]18 r8 r2
+H C96 l12 vm2 *2 L @107 v95 p1 D5 *21
+I C96 l12 vm2 *2 L @109 *6 D0 q1 o4a1 v85 >a1 *6 <a1 v85 >g1 *6 <a1 v85 >a1 *6
+I <b1 v85 >a1 @110 v87 r1 *13 *7 r1 r1 v87 *13 *32 v82 b v77 g v72 a v67 f+ v62
+I g v57 e r1 v87 *13 *7
+J C96 l12 vm2 *2 L @109 v93 r1 r1 r32 D0 o5d32& q1 e%90 *16 <d32& e%90 *16
+J <d32& e%90 *16 <e32& f+%90 r32 v83 >e32& f+%90 v93 r8 @110 v76 r1 D5 *9 *17
+J r1 *17 v76 *32 v71 b v66 g v61 a v56 f+ v51 g v46 e *17 v76 *9 r%84

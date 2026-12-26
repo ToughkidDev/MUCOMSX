@@ -1,0 +1,112 @@
+#mucom88 1.7
+#title Illusion
+#author ToughkidCST
+#comment YU-NO (PC-9801, elf 1996) YUNO_17
+#voice YUNO.DAT
+#CarrierCorrection Yes
+#*1{a+1& g1& q1 g1}
+#*2{a+1& >c+1& q1 c+1}
+#*3{<e1& c+1& q1 c+1 e1& g1& q1 *4 g1& e1& q1 e1 g1& a+1& q1 a+1}
+#*4{g1 *1 *2 <c+1& <a+1& q1 a+1 >c+1& e1& q1 e1}
+#*5{r1 r1 r2}
+#*6{o2c+2& c+1& c+%64& c+1& q1 c+3 *5 g2& g1& g%64& g1& q1 g3}
+#*7{v126 r1 r2 @41}
+#*8{<g *9 *10 r4 *11 v116 o1g *9 r1 r1}
+#*9{>c g v96 <g >c g v86 <g >c g v76 <g >c g v66 <g >c g <g r2 v126}
+#*10{r2 @42 v116 o6f+12 v101 f+12 v96 f+12 v91 f+12 v86 f+12 v81 f+12 r1 v126}
+#*11{@23 v116 >c v96 c v86 c v76 c v106 c v86 c v76 c v66 c r4 *7}
+#*12{a%5& D-143 MF0 c+32 v116 *13 v106 *13 v101 *13 v96 *13 v91 *13 *14}
+#*13{D0 MF1 a%5& D-143 MF0 c+32}
+#*14{@29 v121 D0 >g+96 g+%7 v111 g+12 v101 g+12 v96 g+12 v91 g+12 v86 g+12}
+#*15{*5 @15 v101 D5 *6 @39}
+#*16{e v103 g *17 >d v83 <g v103 >c+ v83 d *18 >c+ v103 <e v83 a *19 e}
+#*17{v83 f+ v103}
+#*18{v103 <a v83}
+#*19{v103 f+ v83}
+#*20{v103 g+ *17}
+#*21{v83 d+ v103}
+#*22{v83 g+ v103}
+#*23{v83 c+ *19 d+ *24 f+ v100 c+ v80 b *25 c+ v94 g+ v74 f+}
+#*24{v103 b v83}
+#*25{v97 f+ v77}
+#*26{*27 e v62 b v85 *28 v80 a *19 e}
+#*27{>d+ v71 <g+ v88 c+ v68 >d+ v85 <d+ v65 c+ v82 f+ v62 d+ v79 b v59 f+ v82}
+#*28{f+ v65 e v88 g v68 f+ v91 >d v71 <g v94 >c+ v74 d v97 <a v77 >c+ v100 <e}
+#*29{v103 a+ v83}
+#*30{v83 <a+ v103}
+#*31{v97 a v77 g v94 a+ v74 a v91}
+#*32{*24 a v103}
+#*33{v83 <b v103}
+#*34{e v103 a *17 >d v83 <a}
+#*35{*29 a v103 >f *30 >e v83 f v103 c v83 e v103 <g v83 >c}
+#*36{a v97 >c+ v77 <b}
+#*37{d+ *38 e v83 d+ *24 e *29 b *19 a+ v103 c+ *17}
+#*38{v83 c+ v103}
+#*39{*30 >d+ v83 c v103 g+}
+#*40{r *41 <e v62 a v79 f+ v59 e v82 g+ v62 f+ v85}
+#*41{*42 >d v71 <g v88 >c+ v68 d v85 <a v65 >c+ v82}
+#*42{*25 e v94 g v74 f+ v91}
+#*43{v77 c+ v100 f+ v80 d+ v103 b *17 c+ v83 b *19 *44 b *17 e v83 b *19}
+#*44{c+ *20 >d+ v83 <g+ v103 c+ v83 >d+ v103 <d+ v83 c+ *19 d+ v103}
+#*45{E212,255,54,197,1,200 v11 P1 D0 M26,1,12,3 q0}
+#*46{c%84 <b1& q0 b1 r8 a+%84 a1& q0 a1 r8}
+#*47{d1 d1& q0 d1}
+#*48{p3 [ r1 r1 r%64 r3 ]4 *5}
+
+A C96 l16 vm2 L t170 @91 v94 p2 D0 o3e1& q1 c+1& q1 c+1 v97 e1& g1& q1 g1 v100
+A *1 v103 *2 v106 *3
+B C96 l16 vm2 v109 L p3 *5 @15 v101 D0 MF0 *6 *7 v116 q0 *8 M2,1,-127,255 *12
+B *7 v116 *8 MF1 *12 @29 v86
+C C96 l16 vm2 v109 p3 *15 v103 p2 L D0 q0 o6e r f+ v83 *16 *20 >d+ v83 <g+ v103
+C >c+ *21 <g+ v83 >c+ v103 <c+ *22 d+ *23 v94 *26 v103 g *17 a v83 g *29 a v103
+C >d *30 >f v83 d v103 e v83 f v103 c v83 e v97 f v77 c v97 e v77 f v97 c v77 e
+C v94 f v74 c v94 e v74 f v94 c v74 e v91 <a+ v71 >c v91 <a v71 a+ v91 g v71 a
+C v100 g r *31 >f v71 <a+ v88 >e v68 f v85 c v65 e v82 <g v62 >c v79 <a v59 g
+C v82 b v62 a v85 >e v65 <b v88 >d v68 e v91 <d v71 >d v94 <e v74 d *25 e v100
+C a v80 f+ v103 >d v83 <a v103 e v83 >d *18 e *32 >f+ *33 e v83 >f+ v103 <f+
+C v83 *34 v103 g v83 >d *18 g *35 *18 g v100 b v80 *36 v94 >d+ v74 c+ v91 <e
+C v71 >d+ v88 <f+ v68 e v85 g+ v65 f+ v82 a v62 g+ v79 b v59 a v82 >c+ v62 <b
+C v85 >d+ v65 c+ v82 <e v62 >d+ v85 <f+ v65 e v88 g+ v68 f+ v91 a v71 g+ v94 b
+C v74 *36 v103 c+ r *37 d+ *38 f *21 >c v83 <f *29 >c v103 <f v83 a+ v103 <a+
+C v83 >f v103 c *39 v83 d+ v100 <a+ v80 >g+ v97 d+ v77 <a+ v94 >f v74 d+ v94 >c
+C v71 <f v88 <a+ v68 o7c v85 <c v65 <a+ v82 >d+ v62 c v79 g+ v59 d+ v82 c+ v62
+C g+ v85 d+ v65 c+ v88 e v68 d+ v91 b v71 e v94 a+ v74 b *25 a+ v100 c+ v80 f+
+C v103 d+ *38 e v83 d+ *19 e v103 g *17 b v83 g v103 >d *33 >c+ v83 d *18 >c+
+C v97 d v77 <a v97 >c+ v77 d v97 <a v77 >c+ v94 d v74 <a v94 >c+ v74 d v94 <a
+C v74 >c+ v91 <g v71 a v91 f+ v71 g v91 e v71 f+ v100 e *40 >c+ v65 <g+ v88 b
+C v68 >c+ v91 o5b v71 >b v94 c+ v74 <b v97 >d+ *43 *16 v100 g+ v80 f+ v97 a+
+C v77 g+ v94 >c v74 <a+ v91 c+ v71 >c v88 <d+ v68 c+ v85 f v65 d+ v82 f+ v62 f
+C v79 g+ v59 f+ v82 a+ v62 g+ v85 >c v65 <a+ v82 c+ v62 >c v85 <d+ v65 c+ v88 f
+C v68 d+ v91 f+ v71 f v94 g+ v74 f+ v97 a+ r @39 v103 p2 *15 v103
+D C96 l16 L r8 *45 o4b%84 b1& q0 b1 r8 v12 b%84 >c1& q0 c1 r8 v13 *46 b%84 b1&
+D q0 b1 r8 b%84 >c1& q0 c1 r8 *46 g+%84 g+1& q0 g+1 r8 g+%84 a1& q0 a1 r8 a%84
+D g+1& q0 g+1 r8 g%84 f+1& q0 f+1
+E C96 l16 L r *45 o4f+%90 f+1& q0 f+1 r v12 f+%90 g1& q0 g1 r v13 f%90 g1& q0
+E g1 r f%90 e1& q0 e1 r f+%90 f+1& q0 f+1 r f+%90 [ g1& q0 g1 r f%90 ]2 e1& q0
+E e1 r d+%90 d+1& q0 d+1 r d+%90 [ e1& q0 e1 r d%90 ]2 c+1& q0 c+1
+F C96 l16 L *45 o4d1 d+1& q0 d+1 v12 *47 v13 *47 d1 c+1& q0 c+1 d1 d+1& q0 d+1
+F [ *47 ]2 d1 c+1& q0 c+1 <b1 >c1& q0 c1 <b1 [ b1& q0 b1 b1 ]2 a+1& q0 a+1
+H C96 l16 vm2 L @92 v91 p1 D3 o3e1& q1 c+1& q1 c+1 v94 e1& g1& q1 g1 v97 *1
+H v100 *2 v103 *3
+I C96 l16 vm2 v109 p3 *15 v100 p1 L q0 o6e *40 >d+ v65 <g+ v88 >c+ v68 d+ v91
+I <g+ v71 >c+ v94 <c+ v74 g+ v97 d+ *43 *16 v100 g v80 f+ *31 >d v71 <a+ v88 >f
+I v68 d v85 e v65 f v82 c v62 e v73 f v53 c v76 e v56 f v79 c v59 e v79 f v59 c
+I v82 e v62 f v85 c v65 e v85 <a+ v65 >c v88 <a v68 a+ v91 g v71 a v103 g r a
+I v83 g *35 *18 g *32 >e *33 >d v83 e v103 <d v83 >d v103 <e v83 d *19 *34 v100
+I e v80 >d v97 <a v77 e v94 b v74 a v91 >f+ v71 <b v88 e v68 >f+ v85 <f+ v65 e
+I v82 a v62 f+ v79 >d v59 <a v82 g v62 >d v85 <a v65 g v88 a+ v68 a v91 >f v71
+I <a+ v94 >e v74 f v97 c v77 e v100 <g v80 >c *18 g *32 >c+ *33 >d+ *38 <e v83
+I >d+ v103 <f+ v83 e *20 a v83 g+ *32 >c+ *33 >d+ v83 c+ v97 <e v77 >d+ v97 <f+
+I v77 e v97 g+ v77 f+ v97 a v77 g+ v97 b v77 *36 v100 c+ r v97 d+ v77 c+ v94 e
+I v74 d+ v91 b v71 e v88 a+ v68 b v85 f+ v65 a+ v82 c+ v62 f+ v79 d+ v59 c+ v82
+I f v62 d+ v85 >c v65 <f v88 a+ v68 >c v91 <f v71 a+ v94 <a+ v74 >f v97 c v77
+I <a+ v100 >d+ v80 c v103 g+ *21 <a+ v83 >g+ v103 d+ *30 >f *21 >c v83 <f v103
+I <a+ v83 o7c v103 <c *39 *21 c+ *22 *37 d+ v83 c+ v100 e v80 d+ *42 b v71 g
+I v88 >d v68 <b v85 >c+ v65 d v82 <a v62 >c+ v73 d v53 <a v76 >c+ v56 d v79 <a
+I v59 >c+ v79 d v59 <a v82 >c+ v62 d v85 <a v65 >c+ v85 <g v65 a v88 f+ v68 g
+I v91 e v71 f+ v103 e r f+ v83 *16 *20 >c+ v83 <g+ *24 >c+ v103 o5b v83 >b v103
+I c+ *33 >d+ *23 v91 *26 *20 a+ *22 >c *30 c+ v83 >c v103 <d+ *38 f v83 d+ *19
+I f *20 a+ *22 >c v83 <a+ v97 c+ v77 >c v97 <d+ v77 c+ v97 f v77 d+ *25 f v97
+I g+ v77 f+ v97 a+ r @39 v103 p1 *15 v100
+J C96 l16 vm2 v109 *48 @15 v103 L D0 *6 *5 <a+2& a+1& a+%64& a+1& q1 a+3 *5
+J >e2& e1& e%64& e1& q1 e3 @15 v103 *48
