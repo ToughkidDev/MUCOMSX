@@ -1,0 +1,12 @@
+#mucom88 1.7
+#title Bridge VI (Explosion)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_56
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{o1c& c& c& c& q0 c& c& c& q0 c}
+
+A C192 l2 vm2 t208 @172 v119 D0 *1
+B C192 l2 vm2 @172 v119 D2 *1
+C C192 l2 vm2 @172 v119 D4 *1

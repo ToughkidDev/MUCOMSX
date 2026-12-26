@@ -1,0 +1,21 @@
+#mucom88 1.7
+#title Bridge X (Hit2)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_60
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{@65 v117 D0 M25,1,12,4 q0}
+#*2{o5g+& v80 *3 *4 g+& g+& v106 *6 *7 g+2 v109 e1& e1& e1& q2 e1}
+#*3{g+& v81 g+& v82 g+& v83 g+& v84 g+& v85 g+& v86 g+& v87 g+& v88 g+& v89}
+#*4{g+& v90 g+& g+& v91 *5 g+& v101 g+& v102 g+& v103 g+& v104 g+& v105}
+#*5{g+& v92 g+& v93 g+& v94 g+& v95 g+& v96 g+& v97 g+& v98 g+& v99 g+& v100}
+#*6{g+& v107 g+& v108 g+& v109 g+& v110 g+& v111 g+& v112 g+& v113 g+& v114}
+#*7{g+& v115 g+& v116 g+& v117 g+& v118 g+& v119 g+& g+& g+& g+& g+& g+& q2}
+
+A C96 l1 vm2 t188 r @177 v114 D0 o2f+& f+& q1 f+& q1 f+
+B C96 l96 vm2 @177 v79 D5 *2
+C C96 l96 vm2 @177 v79 D0 *2
+H C96 l1 vm2 *1 o4g+ @67 g+& g+& g+& q0 g+
+I C96 l1 vm2 *1 o4g @67 e& e& e& q0 e
+J C96 l1 vm2 *1 o4f+ @67 c& c& c& q0 c

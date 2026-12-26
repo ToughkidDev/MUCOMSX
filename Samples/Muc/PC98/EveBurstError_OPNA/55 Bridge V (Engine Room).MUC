@@ -1,0 +1,11 @@
+#mucom88 1.7
+#title Bridge V (Engine Room)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_55
+#voice EVE86.DAT
+#CarrierCorrection Yes
+
+A C192 l2 vm2 t208 @171 v96 D0 o2c& c& L c& c&
+B C192 l2 vm2 @171 v96 D1 o2c& c& L c& c&
+C C192 l2 vm2 @171 v96 D2 o2c& c& L c& c&

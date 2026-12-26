@@ -1,0 +1,12 @@
+#mucom88 1.7
+#title Bridge II (Car Engene)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_51B
+#voice EVE86.DAT
+#CarrierCorrection Yes
+
+B C96 l96 vm2 t190 @164 v117 D0 o1g& D27 d+& D66 b& D31 f& D15 >d& D24 <g& D24
+B >e& D4 <a& D23 >f+& D36 <a+& D18 b& D35 >g& D23 <a+& D27 >f+& D25 <a& D16 >f&
+B D24 <g+& D2 >e& D20 <g& D29 >d& D14 <f+& D10 >c+& D5 <f& D58 b& D37 d+& D0 b&
+B D20 d& D7 a+& D1 c+& D11 a& D-57 c+& D12 g+& D-115 c+& D9 q0 g

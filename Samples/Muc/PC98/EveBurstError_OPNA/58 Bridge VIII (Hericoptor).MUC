@@ -1,0 +1,52 @@
+#mucom88 1.7
+#title Bridge VIII (Hericoptor)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_58
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{d d}
+#*2{@174 v79}
+#*3{D21 g D23 g}
+#*4{q2 *5 *1 *6 *1 v96 *1 v97 *1 *7 *1 *8 *1 *9}
+#*5{o1d d v80 *1 v81 *1 v82 *1 v83 *1 v84 *1 v85 *1 v86 *1 v87}
+#*6{v88 *1 v89 *1 v90 *1 *1 v91 *1 v92 *1 v93 *1 v94 *1 v95}
+#*7{v98 *1 v99 *1 v100 *1 v101 *1 v102 *1 v103 *1 v104 *1 v105}
+#*8{*1 v106 *1 v107 *1 v108 *1 v109 *1 v110 *1 v111 *1 v112}
+#*9{v113 *1 v114 *1 v115 *1 v116 *1 v117 *1 v118 *1 v119 [ d ]44}
+
+A C96 l24 vm2 t188 *2 D0 q2 o1g D-1 g v80 D-2 g D-4 g v81 D-5 g D-7 g v82 D-8 g
+A D-9 g v83 D-11 g D-12 g v84 D-14 g D-15 g v85 D-17 g D-18 g v86 D-19 g D-21 g
+A v87 D-22 g D-24 g v88 D-25 g D-26 g v89 D-28 g D-29 g v90 D-31 g D-32 g D-34
+A g D-35 g v91 D-36 g D-38 g v92 D-39 g D-41 g v93 D-42 g D-43 g v94 D-45 g
+A D-46 g v95 D-48 g D-49 g v96 g D-48 g v97 D-47 g D-45 g v98 D-44 g D-42 g v99
+A D-41 g D-40 g v100 D-38 g D-37 g v101 D-35 g D-34 g v102 D-32 g D-31 g v103
+A D-30 g D-28 g v104 D-27 g D-25 g v105 D-24 g D-23 g D-21 g D-20 g v106 D-18 g
+A D-17 g v107 D-15 g D-14 g v108 D-13 g D-11 g v109 D-10 g D-8 g v110 D-7 g D-6
+A g v111 D-4 g D-3 g v112 D-1 g D0 g v113 D2 g D3 g v114 D4 g D6 g v115 D7 g D9
+A g v116 D10 g D11 g v117 D13 g D14 g v118 D16 g D17 g v119 D19 g D20 g *3 D24
+A g D26 g D27 g D28 g D30 g D31 g D33 g D34 g D36 g D37 g D38 g D40 g D41 g D43
+A g D44 g D45 g D47 g D48 g D50 g D49 g D47 g D46 g D45 g D43 g D42 g D40 g D39
+A g D38 g D36 g D35 g D33 g D32 g D30 g D29 g D28 g D26 g D25 g D23 g D22 g D21
+A g L D18 g
+B C96 l24 vm2 *2 D0 q2 o1g D2 g v80 D4 g D6 g v81 D8 g D10 g v82 D12 g D14 g
+B v83 D17 g D19 g v84 *3 v85 D25 g D27 g v86 D29 g D31 g v87 D34 g D36 g v88
+B D38 g D40 g v89 D42 g D44 g v90 D46 g D48 g D49 g D47 g v91 D45 g D43 g v92
+B D41 g D39 g v93 D37 g D35 g v94 D32 g D30 g v95 D28 g D26 g v96 D24 g D22 g
+B v97 D20 g D18 g v98 D15 g D13 g v99 D11 g D9 g v100 D7 g D5 g v101 D3 g D1 g
+B v102 D-2 g D-4 g v103 D-6 g D-8 g v104 D-10 g D-12 g v105 D-14 g D-16 g D-19
+B g D-21 g v106 D-23 g D-25 g v107 D-27 g D-29 g v108 D-31 g D-33 g v109 D-36 g
+B D-38 g v110 D-40 g D-42 g v111 D-44 g D-46 g v112 D-48 g D-50 g v113 D-47 g
+B D-45 g v114 D-43 g D-41 g v115 D-39 g D-37 g v116 D-35 g D-33 g v117 D-30 g
+B D-28 g v118 D-26 g D-24 g v119 D-22 g D-20 g D-18 g D-16 g D-13 g D-11 g D-9
+B g D-7 g D-5 g D-3 g D-1 g D1 g D4 g D6 g D8 g D10 g D12 g D14 g D16 g D18 g
+B *3 D25 g D27 g D29 g D31 g D33 g D35 g D38 g D40 g D42 g D44 g D46 g D48 g
+B D50 g D48 g D45 g D43 g D41 g D39 g D37 g D35 g D33 g D31 g L D27 g
+C C96 l24 vm2 *2 D0 *4 L d
+D C96 l96 [ r1 ]5 r3 y0,0,$A4,3 y0,0,$A0,177 y0,0,$A5,3 y0,0,$A1,187 r
+D y0,0,$A5,3 y0,0,$A1,186 r r y0,0,$A4,3 y0,0,$A0,176 y0,0,$A5,3 y0,0,$A1,185 r
+D r y0,0,$A5,3 y0,0,$A1,184 r y0,0,$A4,3 y0,0,$A0,175 y0,0,$A5,3 y0,0,$A1,183 r
+D r
+H C96 l1 vm2 @175 v96 D0 o7g& g& g& g& g& g3& L g24&
+I C96 l1 vm2 @175 v96 D1 o7g& g& g& g& g& g3& L g24&
+J C96 l24 vm2 *2 D5 *4 L d

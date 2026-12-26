@@ -1,0 +1,15 @@
+#mucom88 1.7
+#title Bridge IV (Hit) A
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_54A
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{@170 v117}
+
+A C192 l8 vm2 t208 @78 v119 D0 q4 o3c r
+B C192 l16 vm2 *1 D0 q4 o4f+ r8.
+C C192 l16 vm2 *1 D0 q4 o4d r8.
+H C192 l8 vm2 @78 v119 D2 q4 o3c r
+I C192 l16 vm2 *1 D2 q4 o4f+ r8.
+J C192 l16 vm2 *1 D2 q4 o4d r8.

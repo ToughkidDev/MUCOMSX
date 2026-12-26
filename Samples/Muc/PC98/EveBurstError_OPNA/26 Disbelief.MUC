@@ -1,0 +1,36 @@
+#mucom88 1.7
+#title Disbelief
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_26
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{a+& a+& a+& q2 a+}
+#*2{D0 M49,1,7,6 q2}
+#*3{c+& c+& c+& q2 c+}
+#*4{f& f& f4.& q2 f r8}
+#*5{g+& g+& g+4.& q2 g+}
+#*6{e& e& e4& q2}
+#*7{g& g& g4& q2 g}
+#*8{f4 f%120& q2 f f r8 *4 v94 *4 v102}
+#*9{e r4 e4 g& g4& q2 g e4 r4 *6 e r4 v96 *6 e r4 v104}
+
+A C192 l2 vm2 t213 L @93 y$78,5 y$7C,5 y$58,2 y$5C,2 v104 D0 o3a+& a+& a+& a+&
+A a+& a+& a+& a+& a+& a+& a+& a+& q4 a+& a+& a+& q4 a+ a+& a+& a+& a+& a+& a+&
+A a+& a+& a+& a+& a+& a+& a+& a+& a+& q4 a+ >c+& c+& c+& c+& c+& c+& c+& c+&
+A c+& c+& c+& c+& c+& c+& c+& q4 c+
+B C192 l2 vm2 L @93 y$79,5 y$7D,5 y$59,2 y$5D,2 v102 D0 o4f& f& f& f& f& f& f&
+B f& f& f& f& f& q4 f& f& f& q4 f f& f& f& f& f& f& f& f& f& f& f& f& f& f& f&
+B q4 f e& e& e& e& e& e& e& e& e& e& e& e& e& e& e& q4 e
+C0 C192 l2 vm2 EXON L EX12 @94 v104 D10 o3a+& x& x& x& x& x& x& x& x& x& x& x&
+C0 q2 x& x& x& q2 x a+& x& x& x& x& x& x& x& x& x& x& x& x& x& x& q2 x >c+& x&
+C0 x& x& x& x& x& x& x& x& x& x& x& x& x& q2 x
+C1 C192 l2 vm2 L EX34 @94 v102 D10 o4f& x& x& x& x& x& x& x& x& x& x& x& q2 x&
+C1 x& x& q2 x f& x& x& x& x& x& x& x& x& x& x& x& x& x& x& q2 x e& x& x& x& x&
+C1 x& x& x& x& x& x& x& x& x& x& q2 x
+H C192 l2 vm2 L @95 v106 *2 o3a+& a+& a+& q2 a+ *1 *1 v99 *1 v106 [ *1 ]3 v99
+H *1 v106 >c+& c+& c+& q2 c+ *3 *3 v99 *3
+I C192 l2 vm2 L r8 @95 v102 *2 o4f& f& f4.& q2 f r8 *8 *4 *8 *5 r8 g+4 g+%120&
+I q2 g+ g+ r8 *5 r8 v94 *5
+J C192 l2 vm2 L r4 @95 v104 *2 o4e& e& e4& q2 *9 *6 *9 *7 r4 g4 a+& a+4& q2 a+
+J g4 r4 *7 r4 v96 *7

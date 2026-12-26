@@ -1,0 +1,30 @@
+#mucom88 1.7
+#title El Dia I
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_25
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{e r e4& q2 e c+4& q2 c+ <b& b& q2 b b& b& b& q2 b r24}
+#*2{f+ f+4& q4 f+ >g+4& q4 g+ e& q4 e c+& c+& c+& c+& c+& q4 c+}
+#*3{c+ r4 c+4& q4 c+ f+4& q4 f+ d+& d+4& q4 d+ <a& a& a& a& q4 a r48}
+#*4{q4 o4f+& f+& f+& q4 *2}
+#*5{*9 a& a& q4 a >g+& g+& g+& g+& q4 g+}
+#*6{q4 o5c+& c+& c+4& q4 *3}
+#*7{a& a& a%92& q4 a *10 b}
+#*8{*11 e& e& e& e& e& q2 e}
+#*9{f+& f+& f+4& q4 f+ f+4& q4 f+ g+ f+& f+& q4 f+ f+ g+& g+& g+4& q4 g+ g+4}
+#*10{a4& q4 a a& a& a& a4& q4 a r48 b& b& b& b%92& q4 b b& b& b& b& b& b& q4}
+#*11{d& d& d& d%40& q2 d <b& q2 b d& d& d4& q2 d r24 >e& e& e%88& e& e& q2 e}
+
+A C192 l2 vm2 t218 L @92 v111 D0 *4 v104 <g+ v111 f+& f+& f+& q4 *2 v104 <g+
+A v111 *5
+B C192 l2 vm2 L r4 @92 v106 D0 *6 v99 b%92 r4 v106 >c+& c+& c+4& q4 *3 v99 b%92
+B r48 v106 *7
+C C192 l2 vm2 L r @92 v109 D0 q2 o5e& e& q2 *1 v102 >e%88 r v109 e& e& q2 *1
+C v102 >e%88 r24 v109 *8
+H C192 l2 vm2 r8 L @92 v96 D5 *4 v89 <g+ v96 f+& f+& f+& q4 *2 v89 <g+ v96 *5
+I C192 l2 vm2 r8 L r4 @92 v91 D5 *6 v84 b%92 r4 v91 >c+& c+& c+4& q4 *3 v84
+I b%92 r48 v91 *7
+J C192 l2 vm2 r8 L r @92 v94 D5 q2 o5e& e& q2 *1 v87 >e%88 r v94 e& e& q2 *1
+J v87 >e%88 r24 v94 *8

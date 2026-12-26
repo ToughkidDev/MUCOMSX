@@ -1,0 +1,99 @@
+#mucom88 1.7
+#title Shopping
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_16
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#pcm EV86_16.BIN
+#*1{y$40,34 y$48,42}
+#*2{r8 v114}
+#*3{y$48,35 y$44,10}
+#*4{@27 MF1}
+#*5{b @1 v164}
+#*6{b @3 v35}
+#*7{y$48,42 y$44,12}
+#*8{b @2 v60}
+#*9{y$40,34 y$44,10}
+#*10{y$40,22 y$44,12}
+#*11{@2 MF0 o7c}
+#*12{*11 *4 o4g o1a *11 @27}
+#*13{*35 x& D-12 x48& D-1}
+#*14{q5 <a+ q1}
+#*15{b @5 v164 b @2 v12 *6 b @5 v164}
+#*16{*6 b @4 v85 *5 *6 b}
+#*17{y$48,35 v119}
+#*18{d4. *3 d r4. *10 q10 <a}
+#*19{o1a @4 MF0 o7c @27 o4c *28}
+#*20{@27 v119 MF1}
+#*21{D4 *13 *36 *37 x& D-6 x& D-14 x& D-11 x& D-4}
+#*22{@61 v111 D0 M13,1,12,4 q1}
+#*23{r a r a a r a4 r g+4. g+ r4 g+ r g+4 g+ r g+4 r4.}
+#*24{@8 v42 b @10 v156 b @7 v14 b @9 v37 b @11 v164}
+#*25{*8 b v12 *5 *26 *8 b v12}
+#*26{b @4 v85 *15 b @4 v85 *6 *5 *8 *15}
+#*27{r *1 q1 *54 *1 v115 *18 *9 q1 d *10 d r *1 *56 a}
+#*28{@4 v104 o7c @2 v119 c @27 o4c}
+#*29{o4g MF0 c *28 MF1 g *11 *4 *19}
+#*30{*19 @21 o2d d *4 <a *29 @21 o2d d}
+#*31{*4 <a *12 o4c @21 o2d @27 o4c}
+#*32{*4 o1a *12 MF1 o4g g *11}
+#*33{[ *4 *30 / *31 ]2 *32}
+#*34{q10 a+8 q1 *57 e8 *2 g+8 r8 v106 g+8 v110 g+8 *2 g+4}
+#*35{x& D11 x& D14 x& D6 x& D-1 x& D-9}
+#*36{x& D6 x& D14 x& D11 x& D4 x& D-4 x& D-11 x& D-14 x& D-6}
+#*37{x& D1 x& D12 x48& D9 x& D1}
+#*38{x& D14 x& D6 x& D68 <b& D60 x& D57 x48& D68 x& D6 >c& D14}
+#*39{x& D11 x& D4 x& D65 <b& D58 x& D55 x& D63 x& D1 >c& D12}
+#*40{c+2& q1 *41 b1& q1 x1 >c+2& q1 *41}
+#*41{x1 c+32& d%33 q6 <a8 q1}
+#*42{v114 d4 r8 f8 r8 *58 c8 v106 c8}
+#*43{a%66 >c+%30 <g1 g1 a1 g+32& a%63 >c+%30 r4. <d2 c+4. v106}
+#*44{*45 b4 b r b4 r4. *45 g+4 g+ r g+4}
+#*45{a r4 a4 a r a r a a r a4 r b4. b r4 b r}
+#*46{r4 f+4 f+ r f r f f r f4 *47 d r4}
+#*47{r e4. e r4 e r d+4 d+ r d+4 r4.}
+#*48{*49 f+4 f+ r f+4 r4. *49 e4 e r e4}
+#*49{f+ r4 f+4 f+ r f+ r f+ f+ r f+4 r f+4. f+ r4 f+ r}
+#*50{*59 q5 a q1 b r b4 q5 g+ q1 >c4 q5 c c q1 c4 q4}
+#*51{q1 <a4 >c+ r4 c+4 c+ q5 <a q1 >c+ r c+ c+ r c+4 r d4. d4. d q5}
+#*52{@5 v164 b4. @1 *8 *15 *25 [ *5 *6 b @4 v85 ]2 b b}
+#*53{b *60 @1 *26 b4. @1 *16 @4 v85 b *6}
+#*54{>d r d4& y$40,22 y$48,35 <a4 *9 >d *7 g4. y$40,22 y$48,35 g r4 *55}
+#*55{*9 g r4 *7 g& y$40,22 y$48,35 <b4 *1 >c4& y$40,22 *17 c+4}
+#*56{d r y$40,24 a4 y$40,34 *3 >d *7 g4. g r4 *3 g *10 q10}
+#*57{b4. f+4 b4 v106 f+8 *2 a+8 r8 v106 a+8 v110 a+8 *2 a+4 a4. e4 a4 v106}
+#*58{v106 f8 v110 f8 *2 f8 v106 d8 r4 c+2 v114 c+4 r8 c8 r8 v106 c8 v110 c8 *2}
+#*59{>d q5 <b b q1 >d q5 <b q1 >d *14 >d4 d d *14 >c4 q5 <a q1 b4}
+#*60{@6 v161 b *24 b4. @1 *26 b4. @1 *16 @5 v164 b4 b @1 *8 *15 b4.}
+
+A C96 l8 vm2 t197 @11 y$40,34 v117 D0 o3a& y$40,22 *17 q1 a+16 r16 L [ *1 v115
+A q1 b1 a+1 a1 g+%84 *3 g+16 r16 *7 g1 f+1 e1 >e%60 <g+& y$40,22 *17 a16 r16 *9
+A a+ *7 v115 b1 a+1 a1 g+4. >c+& y$48,35 y$44,10 v119 d+ v111 q10 c *10 v115 q1
+A <g+4 *1 g1 a1 a+1 >c4. *3 c r v119 f& y$40,22 y$44,12 v115 g& c ]2 *1 *18 *27
+A r *1 q1 <a4 b4 >c4 c+ *18 *27 r *1 q1 <a4 *3 >g& y$40,22 y$44,12 v119 a& v115
+A <a4 q10 a
+B C96 l8 vm2 r4 L [ [ @27 v119 D0 M1,1,-111,255 q0 *19 @4 o7c v104 c *20 o1a
+B *29 @4 o7c v104 c / *20 o1a *12 o4c @21 o2d d ]2 *20 <a *12 MF1 o4g g g [ @27
+B M1,1,-111,255 *30 / *31 ]2 *32 ]2 *33 *33
+C0 C96 l96 vm2 EXON r1 r1 r%63 r1 r%57 q2 L [ r1 r1 r%63 ]4 r1 EX12 @7 v114 D0
+C0 o4g+32& a%21 *34 g4 b2. a4 v106 >c+%60 v114 <e2 v110 e%108 *2 g+32& a%21 *34
+C0 g4. d2 q10 g8 q1 g+4. g+%60 g+48& a%70 a%13& D4 *13 x& D6 x48 D0 b%13& D4
+C0 *13 *36 *37 x48 D0 >c%13& D4 x& D11 *38 *39 x48& D9 x& D1 x& D63 <b& D55 x&
+C0 D58 x& D65 x& D4 >c& D11 *38 *39 x32 D0 *40 b1 >c+4. c+%60 *40 b1 >c+%60
+C0 <g+32& a%21 q10 a+8 b%13& [ *21 x& ]6 *21 x& [ *21 x& ]7 D4 *35 q1 x48
+C1 C96 l96 vm2 r4 L [ r1 r1 r%63 ]6 r%30 EX34 @7 v106 D0 q2 o4d2 *42 *2 <a4 >d2
+C1 <a4 >b4 >e%13& D4 *13 x32 D0 <a4. g+1& q2 x1 r4 v106 d2 *42 r4 v114 <b2.
+C1 v106 >c+4 v114 c+2. r2 d2 r8 e8 v110 g8 a%60& v114 x1 *43 e2 v114 e4 a1 *43
+C1 e2.
+H C96 l8 vm2 r4 L [ r4 *22 o4a r4 a4 a *23 g r4 g r g *23 a r4 a4 a *23 g r4 g4
+H g r g+ r g+ g+ r g+4 r a4. a r4 a r a4 a r a4 r ]2 r4 *44 r4. *44 r
+I C96 l8 vm2 r4 L [ r4 *22 o4f+ *46 d r d r f+ r f+ f+ r f+4 *47 f+ *46 d4 d r
+I e r e e r e4 r f4. f r4 f r e4 e r e4 r ]2 r4 *48 r4. *48 r
+J C96 l8 vm2 r4 L [ *22 o3b4 *50 <g+ q1 g4 b q5 g g q1 b q5 g q1 b q5 f+ q1
+J >c+4 c+ c+ q5 <f+ q1 >c+4 q5 <b q1 b4 q5 b q1 b r b4 q5 b q1 b4 q5 b b q1 b4
+J q4 b q1 b4 *50 c q1 <b4 b q5 b b q1 b q5 b q1 b q5 a q1 >c+4 c+ c+ q5 <a q1
+J >c+4 *14 >d4 *14 >d r d4 q5 c q1 c4 q5 c c q1 c4 q4 c ]2 [ *51 <b q1 >d4 q4 d
+J d q1 d4 q4 d *51 [ c+ q1 c+4 q4 c+ ]2 ]2
+K C96 l8 r4 L @6 v161 o1b *24 *25 *5 *16 *52 *53 b @6 v161 b *24 *25 *5 *16 *52
+K [ *53 ]3 b

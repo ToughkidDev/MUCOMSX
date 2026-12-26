@@ -1,0 +1,12 @@
+#mucom88 1.7
+#title Bridge II (Car Engene Fade In)
+#composer Ryu Umemoto
+#author ToughkidCST
+#comment EVE burst error 86 (PC-9801, C's ware 1995) EVE_51C
+#voice EVE86.DAT
+#CarrierCorrection Yes
+#*1{MF0 *2 >f%31& M1,1,424,1}
+#*2{<b& D212 M1,1,424,1}
+
+B C96 l96 vm2 t190 @165 v117 D0 o2f& D64 *2 >f12& L D64 *1 f3& D64 *1 f3& D64
+B *1 f%22& D212 M1,1,424,1 f& f& f12&
