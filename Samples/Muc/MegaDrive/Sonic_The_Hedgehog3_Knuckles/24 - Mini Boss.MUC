@@ -13,7 +13,6 @@
 ; macros (#*n{...} is pasted where *n stands)
 #*1{o6c <a >c f c <a >c}
 #*2{M12,1,2,6 o6e4. D0 d4 f4 D2 MF0 e8 D0 M12,1,2,6}
-#*3{o1b r @2 D20964 b8}
 #*4{o6c <a >c f+ c <a >c f+}
 #*5{o5a4 >g4 MF0 f8 *2}
 #*6{o5a >c e c <a >c e}
@@ -21,10 +20,10 @@
 #*8{MF0 o6d8 c8 D2 M12,1,2,6 e%108 r4 *5 c1 a%84}
 #*9{o5a8 >c8 M12,1,2,6 f%60 MF0 <g8 b8 >d8 *7}
 #*10{D2 MF0 p3 o6e e e r8. e e e r%42}
-#*11{*3 @1 D20830 o1b r}
 #*12{o3g g >g g}
 #*13{o3a a >a a}
-#*14{*3 o1b b b8 @1 D20830}
+#*3{o1b r @1 b8}
+#*11{o1b r *3 @6 b r b b}
 
 A C96 l16 vm2 @103 v115 *10 L @103 v115 D2 M12,1,2,6 p3 [ e%84 f1 f+1 f%108 ]2
 A r4 @104 v115 *5 c%60 r8 *8 r4
@@ -45,6 +44,5 @@ H <f8 *9 MF0 <a8 >c8 e8 a8 <g8 b8 >d8 g8 <f8 *9
 I C96 l16 vm2 r6 @103 v101 *10 L @103 v113 D2 M12,1,2,6 p3 [ e%84 f1 f+1 f%108
 I ]2 r4 @104 v113 *5 c%60 r8 *8 r4
 
-K C96 l16 p3 L @2 v62 D20964 [ o1b b b%15 r16. ]2 [ b ]4 @1 D20830 [ b r8. ]30
-K [ *14 b r8. b r8. ]2 *14 [ b r *11 b b *11 ]4 b r *11 b b b r @2 D20964 [ b
-K ]4
+K C96 l16 L p3 @1 v62 D20885 [ o1b b b%15 r16. ]2 [ b ]4 @6 [ b r8. ]30 [ *3 b
+K b b8 @6 b r8. b r8. ]2 *3 b b b8 @6 [ *11 *3 @6 b r ]4 *11 b r @1 [ b ]4

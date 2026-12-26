@@ -11,7 +11,6 @@
 ; G = tempo only (t follows the driver tempo)
 
 ; macros (#*n{...} is pasted where *n stands)
-#*1{D20964 o1b @1 D20830}
 #*2{o5e%5 r%7 e%5 r%7 e%7 r%5 e%17 r96}
 #*3{o5d d d d%7 r%5 d%7 r%5}
 #*4{r o4g r a r a32 r16. a%5 r%7 a%17 r96}
@@ -44,5 +43,5 @@ H r96
 
 I C96 l16 vm2 r96 @125 v101 D-3 MF0 p3 *3 D-1 *2 *7 D-2 *6
 
-K C96 l16 p3 @2 v62 [ *1 b b @2 ]2 *1 b @2 *1 b b @2 *1 b%5 r96 b%5 r96 @2 *1
-K b48 b96 b48 b96 @11 [ D8965 b D856 b D126 g+ ]3 @2 D20964 b
+K C96 l16 p3 @1 v62 D20885 [ o1b @6 b b @1 ]2 b @6 b @1 b @6 b b @1 b @6 b%5
+K r96 b%5 r96 @1 b @6 b48 b96 b48 b96 [ @2 b @3 b @4 b ]3 @1 b

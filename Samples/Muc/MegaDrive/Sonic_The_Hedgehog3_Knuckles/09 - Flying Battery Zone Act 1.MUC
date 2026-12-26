@@ -5,22 +5,19 @@
 #comment Sonic & Knuckles + Sonic The Hedgehog 3 (World)
 #driver mucomDotNET
 #voice SONIC3K.DAT
-#pcm SONIC3KB.BIN
+#pcm SONIC3KA.BIN
 #CarrierCorrection Yes
 ; A B C H I = YM2612 FM1-5, D E F = SN76489 1-3 (noise on F), K = DAC
 ; G = tempo only (t follows the driver tempo)
 
 ; macros (#*n{...} is pasted where *n stands)
-#*1{D20830 o1b r8. @3 D20964 b%15 r16. @1 D20830 b r8.}
 #*2{r M12,1,2,6}
 #*3{MF0 o5b8 a8 M12,1,2,6 g+8. MF0 b r8 M12,1,2,6}
 #*4{M12,1,2,6 o5e2. MF0 e a24 r12 M12,1,2,6 e%66 MF0}
 #*5{MF0 o6d c d%11 r%7 <b%11 r%7 M12,1,2,6 g4. *3}
 #*6{*4 o5d%5 r%7 c%5 r%7 <b%5 r%7 M12,1,2,6 >c8. MF0}
 #*7{o7a%127& a%11 MF0 g e d e d c}
-#*8{@1 D20830 o1b r @13 D11363 b8 @3 D20964 b8 @13}
 #*9{*5 o6d4 MF0 f r e r d}
-#*10{*1 @3 D20964 o1b%15 r16. @1 *1 @3 D20964}
 #*11{*7 o6a >d48 d+%10 <a8}
 #*12{o5c *2 >c4. MF0 <c *2 >c4.}
 #*13{r8 M12,1,2,6}
@@ -38,9 +35,7 @@
 #*25{r4 M12,1,2,6 o5b%35 r%13 MF0 b r a b}
 #*26{r4 M12,1,2,6 o6d%35 r%13 MF0 d r c d}
 #*27{*16 o7a >c <a *13 *11 r2. e g e}
-#*28{*8 D11363 o1b b *8 D11363 b b}
 #*29{o7d+ e d c a g e c @41}
-#*30{D20830 o1b r @3 D20964 b8 b8}
 #*31{*24 o6c6 r12 <b6 r12 >c8. <a8. *17}
 #*32{o5a6 r12 g6 r12 e%15 r32 *21 *18}
 #*33{*27 o6g a g a >c *29}
@@ -49,6 +44,9 @@
 #*36{o4d D2 e}
 #*37{o3g+8 >g+ r}
 #*38{o3f8 >f r}
+#*1{@1 o1b%15 r16. @6 b r8. @1 b%15 r16. @6 b r8. @1}
+#*8{o1b r @14 b8 @1 b8 @14 b b @6 b}
+#*10{o1b%15 r16. @6 b r8.}
 
 A C96 l16 vm2 r4 L r8 @40 v117 *33 v117 *31
 
@@ -73,6 +71,7 @@ H c c r c r8. [ c r ]3 c r%42
 
 I C96 l16 vm2 r%40 L r8 @40 v108 *33 v108 *31
 
-K C96 l16 p3 @1 v62 D20830 [ o1b ]4 L @1 v62 [ *10 b%15 r16. @1 *10 b8 b8 @1 ]2
-K [ D20830 b r8. @3 D20964 b%15 r16. @1 ]15 *30 [ b8 *28 *8 D11363 b b @1
-K D20830 b @13 D11363 b b b @3 D20964 b8 @13 D11363 ]4 b8 @1 *30 b b b%15 r%33
+K C96 l16 p3 @6 v62 D20885 [ o1b ]4 L p3 @6 v62 D20885 [ b r8. *1 *10 *1 *10 @1
+K *10 @1 b8 b8 @6 ]2 [ b r8. @1 b%15 r16. @6 ]15 b r @1 b8 b8 [ b8 @6 *8 r @14
+K b8 @1 b8 @14 b b @6 *8 @14 b b b @1 b8 @14 ]4 b8 @6 b r @1 b8 b8 b b b%15
+K r%33
