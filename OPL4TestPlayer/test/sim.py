@@ -1,7 +1,7 @@
 """Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) or an OPL4 MML song's (0102, with
 writes for a YM2608 and MSX-MUSIC) in a Z80 emulator with MSX timing.
 
-  python sim.py SONG.mub [--noldwait]
+  python sim.py SONG.mub [--noldwait | --opnabusy]
 
 What it models (SPEC.TXT, section 8):
   - Z80 at 3.579545 MHz with the MSX's one wait state per M1 cycle (two for CB/ED/DD/FD
@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import z80, msps
 
-Z = 3579545.0                                   # Z80 clock (Hz)
+Z = float(os.environ.get('Z80_HZ', 3579545.0))  # Z80 clock (Hz); Z80_HZ=7159090 tries a CPU twice as fast
 OPL = 33868800.0                                # OPL4 master clock (Hz)
 CLK = lambda n: n * Z / OPL                     # OPL4 master clocks -> Z80 T-states
 FM_BUSY, WAVE_BUSY, MEM_BUSY, LOAD = CLK(56), CLK(88), CLK(28), CLK(10000)
@@ -41,7 +41,7 @@ STEP_US = 2736 / OPL * 1e6                      # one OPL4 timer-1 step (80.78 u
 PFX = {0xCB, 0xED, 0xDD, 0xFD}                  # opcodes with a second M1 cycle
 PHI = 7987200.0                                 # YM2608 master clock (Hz)
 A2D, D2A, RHY = 17 * Z / PHI, 83 * Z / PHI, 576 * Z / PHI    # YM2608 waits in T-states
-LA2D, LD2A = 12, 84                             # YM2413 waits (its clock is the Z80's)
+LA2D, LD2A = 12 * Z / 3579545.0, 84 * Z / 3579545.0     # YM2413 waits (of its 3.58 MHz clock) in T-states
 OPNA0, OPNA1, OPLLP = 0x14, 0x16, 0x7C          # (the Makoto's address, as in player.asm)
 BUILD = os.path.join(HERE, 'build')
 
@@ -54,8 +54,8 @@ def symbols(name):
     return sym
 
 
-def run(path, ldwait=True, verify=True):
-    name = 'player' if ldwait else 'player_noldwait'
+def run(path, ldwait=True, verify=True, opnabusy=False):
+    name = 'player_opnabusy' if opnabusy else 'player' if ldwait else 'player_noldwait'
     SYM = symbols(name)
     d, h = msps.read(path)
     s = d[h['stream']:h['stream'] + h['stream_size']]
@@ -78,7 +78,7 @@ def run(path, ldwait=True, verify=True):
 
     st = dict(now=0.0, pre=0.0, ft0=0, busy=0.0, ld=0.0, latch=[0, 0, 0, 0], writes=[], tick=0,
               viol=0, ldviol=0, reads=0, maps=0, T=h['timer'],
-              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, opviol=0, olviol=0, olatch={})
+              opfree=-1e9, opaddr=-1e9, olfree=-1e9, oladdr=-1e9, opviol=0, olviol=0, olatch={}, opreads=0, opbusy=-1e9)
 
     def now():                                  # the time of an I/O or memory access in the current instruction
         return st['pre'] + (m.frame_tick - st['ft0']) % 100000
@@ -114,6 +114,7 @@ def run(path, ldwait=True, verify=True):
             if t < st['opaddr'] + A2D: st['opviol'] += 1
             r = st['olatch'].get(p - 1, 0); n = 4 if p == OPNA0 + 1 else 5
             st['opfree'] = t + (RHY if n == 4 and r == 0x10 else D2A)
+            st['opbusy'] = t + D2A              # (the busy flag: not taken to cover the rhythm key's longer wait)
             st['writes'].append((st['tick'], n, r, v))
         elif p == OPLLP:
             if t < st['olfree']: st['olviol'] += 1
@@ -128,6 +129,9 @@ def run(path, ldwait=True, verify=True):
         if p == 0xC4:
             st['reads'] += 1
             return (1 if t < st['busy'] else 0) | (2 if t < st['ld'] else 0)
+        if p in (OPNA0, OPNA1):                 # the YM2608's status: busy (bit 7) until its wait is over
+            st['opreads'] += 1
+            return 0x80 if t < st['opbusy'] else 0
         return 0xFF
 
     def wr(a, v):                               # page 2 is the SCC
@@ -206,16 +210,16 @@ def run(path, ldwait=True, verify=True):
         ms = 1000 / Z
         worst = max((abs((at[k] - at[k - 1]) - (ideal[k] - ideal[k - 1])) * ms for k in range(1, len(at))), default=0)
         drift = max((abs(at[k] - ideal[k]) * ms for k in range(len(at))), default=0)
-    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], opviol=st['opviol'], olviol=st['olviol'], reads=st['reads'], ok=ok, worst=worst, drift=drift,
+    return dict(first=first, ticks=ticks, viol=st['viol'], ldviol=st['ldviol'], opviol=st['opviol'], olviol=st['olviol'], reads=st['reads'], opreads=st['opreads'], ok=ok, worst=worst, drift=drift,
                 nwrites=len(st['writes']), maps=st['maps'], flags=h['flags'], T=h['timer'], D=h['div'])
 
 
 if __name__ == '__main__':
     import time
-    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv)
+    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv, opnabusy='--opnabusy' in sys.argv)
     ts = r['ticks']
     print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],
-          '| wave writes during LD', r['ldviol'], '| YM2608 writes too early', r['opviol'], '| YM2413 writes too early', r['olviol'], '| status reads', r['reads'])
+          '| wave writes during LD', r['ldviol'], '| YM2608 writes too early', r['opviol'], '| YM2413 writes too early', r['olviol'], '| status reads', r['reads'], '| YM2608 status reads', r['opreads'])
     print('tick 0: %d T (%.2f ms) | tick times against F4h: worst tick %.3f ms, worst drift %.3f ms' % (r['first'], r['first'] / Z * 1000, r['worst'], r['drift']))
     if ts:
         w = max(ts, key=lambda x: x[0] / x[2])

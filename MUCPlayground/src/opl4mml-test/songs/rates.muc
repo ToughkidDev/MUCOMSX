@@ -1,0 +1,9 @@
+#title rates
+; Sampling rates that are no round numbers, a loop of 32 samples, the base note written in the tag:
+; the file's own rate goes into the pitch as it is. A cycle of 32 samples at 23,797 Hz is 743.66 Hz,
+; 8.6 cents above o5f+ (the base note given); 64 samples at 21,064 Hz are 329.13 Hz, 2.6 cents
+; under o4e. check.py measures the eight notes against that.
+#opl4wav 1, R23797, rate23797.wav, 100, o5f+
+#opl4wav 2, R21064, rate21064.wav, 100, o4e
+#opl4wav 3, Tuned, rate21064.wav, 100, o4e {D50}
+WAVA t200 v15 o4 l4 @1 c e a >c @2 <c e a >c @3 <c e

@@ -5,7 +5,7 @@ import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS } from './editor-
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
-import { voiceAt, drawVoice, OP_COLORS, ALGS } from './fm-preview.js';
+import { voiceAt, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
 import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
 import { Keyboard } from './keyboard.js';
@@ -28,10 +28,10 @@ import { readScwd, writeScwd, isScwd, mucWaves, waveLine, waveKey, waveShape, im
 import { readPcmBank, putPcm, mucPcms, pcmLine, mucSamples, pcmKey, importPcm, encodeAdpcm, decodeAdpcm, resample, readWav, writeWav, wavFitsCompiler, NATIVE_RATE, SLOTS as PCM_SLOTS, RAM_SIZE } from './pcm-bank.js';
 import { PcmEditor } from './pcm-editor.js';
 import { OplEditor, drawPreview as drawOplPreview } from './opl-editor.js';
-import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers } from './opl-voice.js';
+import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui } from './opl-voice.js';
 import { listenMub } from './opl-listen.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
-import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui } from './opl4-wave.js';
+import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, noteSample } from './opl4-wave.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -4262,6 +4262,7 @@ function ensureKeysAudio() {
   keysReady = keysCtx.audioWorklet.addModule('keys-worklet.js').then(() => {
     keysNode = new AudioWorkletNode(keysCtx, 'keys-synth', { numberOfInputs: 0, outputChannelCount: [2] });
     keysNode.connect(keysCtx.destination);
+    keysSent = new WeakMap();
     setVolume();
   }).catch((e) => { keysReady = null; setStatus(t('audioFailed') + e.message, true); });
   return keysReady;
@@ -4306,6 +4307,15 @@ function inlineVoices() {
     const v = voiceAt(lines, i + 1);
     if (v && !v.problems.length && !found.has(v.id)) found.set(v.id, { fb: v.fb, alg: v.alg, ops: v.ops });
   });
+  // MUCOM88's brace voices too (@n:{ FB,ALG, nine values x 4 [,"name"] }: 38 values; the OP3
+  // rows that play YM2608 voices pick these). 26 or 50 values are an OPL voice: not here.
+  const text = lines.join('\n');
+  for (const m of text.matchAll(/@(\d+)[ \t]*:[ \t]*\{([^}]*)\}/g)) {
+    if (text.slice(text.lastIndexOf('\n', m.index) + 1, m.index).includes(';')) continue;
+    const v = m[2].split('\n').map((l) => l.replace(/"[^"]*"/g, '').split(';')[0]).join(',').split(',').map((x) => x.trim()).filter((x) => x !== '').map(Number);
+    if (v.length !== 38 || v.some((x) => !Number.isInteger(x) || x < 0) || found.has(+m[1])) continue;
+    found.set(+m[1], { fb: v[0], alg: v[1], ops: [0, 1, 2, 3].map((k) => Object.fromEntries(FM_FIELDS.map((f, i) => [f, v[2 + k * 9 + i]]))) });
+  }
   return found;
 }
 
@@ -4342,11 +4352,22 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
     if (!q || !partTokens(q.name).includes(token)) continue;
     for (const m of q.body.split(';')[0].matchAll(/@(\d+)/g)) id = +m[1];
   }
-  // The OPL4 MML rows: the keys have no OPL voice or wave of their own, so an OP3 row sounds with
-  // the YM2608 voice it picks (or the default one), a WAV or ADPB row as a sine, RHTM as noise.
+  // The OPL4 MML rows: an OP3 row sounds with the OPL voice it picks (a sketch of it, as the FM
+  // voices are), or the YM2608 voice of a compat row, or the default one; a WAV row with its
+  // #opl4wav instrument's samples (a ROM tone, or a file that is not there: a sine); ADPB as a
+  // sine and RHTM as noise.
   if (token === 'RHTM') return { inst: { kind: 'noise' }, label: `${token} · ${t('keysNoise')}` };
+  if (token.startsWith('WAV') && id !== null) {
+    const tags = wavTags(code.value);
+    if (tags.some((x) => x.n === id && !x.error)) {
+      const made = wavInstrument(id, tags);
+      if (made.inst.samples.length) return { inst: { kind: 'opl4wav', made }, label: `${token} · @${id}${made.inst.name ? ' ' + made.inst.name : ''}` };
+    }
+  }
   if (token === 'ADPB' || token.startsWith('WAV')) return { inst: { kind: 'sine' }, label: `${token} · ${t('keysSine')}` };
   if (token.startsWith('OP3')) {
+    const opl = id !== null ? oplVoices().get(id) : null;
+    if (opl) return { inst: { kind: 'opl', voice: opl }, label: `${token} · OPL @${id}${opl.name ? ' ' + opl.name : ''}` };
     const voice = id !== null ? voices.get(id) : null;
     return voice ? { inst: { kind: 'fm', voice }, label: `${token} · FM @${id}` } : { inst: { kind: 'fm', voice: INIT_VOICE }, label: `${token} · ${t('keysDefault')}` };
   }
@@ -4361,6 +4382,47 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
   // FM; MSX-MUSIC's built-in voices are not modelled, so they get the default voice too.
   const voice = !token.startsWith('MSX') && id !== null ? voices.get(id) : null;
   return voice ? { inst: { kind: 'fm', voice }, label: `${token} · FM @${id}` } : { inst: { kind: 'fm', voice: INIT_VOICE }, label: `${token} · ${t('keysDefault')}` };
+}
+
+// The song's OPL voices by number: the brace voices written in it, then those of its #opl3voice
+// files (a text of voices, or with a number one Furnace instrument). Kept while the text and
+// the files stay the same.
+let oplMemo = { text: null, files: null, value: new Map() };
+function oplVoices() {
+  const text = code.value;
+  const tags = [...text.matchAll(/^#opl3voice[ \t]+([^;\n]+)/gim)].map((m) => m[1].split(',').map((x) => x.trim().replace(/^"|"$/g, '')));
+  const refs = tags.map((p) => files.get((p.at(-1) || '').split(/[\\/]/).pop().toLowerCase())?.data ?? null);
+  if (oplMemo.text === text && oplMemo.files.length === refs.length && oplMemo.files.every((r, i) => r === refs[i])) return oplMemo.value;
+  const value = new Map(parseOplVoices(text).voices);
+  tags.forEach((p, i) => {
+    if (!refs[i]) return;
+    try {
+      if (p.length > 1) { const n = Number(p[0]); if (Number.isInteger(n) && !value.has(n)) value.set(n, readOplFui(new Uint8Array(refs[i])).voice); }
+      else for (const [n, v] of parseOplVoices(new TextDecoder().decode(refs[i])).voices) if (!value.has(n)) value.set(n, v);
+    } catch { /* a file the compiler will speak of */ }
+  });
+  oplMemo = { text, files: refs, value };
+  return value;
+}
+// A note on the keys' synthesizer. A WAV row's instrument becomes the sample of the note
+// (its key ranges choose), handed to the synthesizer once.
+let keysSent = new WeakMap(), keysSampleId = 0;
+function keysNoteOn(id, midi, inst) {
+  if (inst.kind === 'opl4wav') {
+    const hit = noteSample(inst.made.inst, midi);
+    if (!hit || !hit.sample.data.length) inst = { kind: 'sine' };
+    else {
+      const s = hit.sample;
+      let key = keysSent.get(s.data);
+      if (!key) {
+        key = ++keysSampleId;
+        keysSent.set(s.data, key);
+        keysNode.port.postMessage({ type: 'sample', key, data: Int16Array.from(s.data) });
+      }
+      inst = { kind: 'sample', key, rate: hit.rate, loopStart: s.loopStart ?? -1, loopEnd: s.loopEnd ?? -1, gain: Math.min(1, (inst.made.volume ?? 100) / 100) };
+    }
+  }
+  keysNode.port.postMessage({ type: 'on', id, freq: 440 * 2 ** ((midi - 69) / 12), inst });
 }
 
 let keysInstruments = new Map();
@@ -4384,7 +4446,7 @@ function keyNote(on, midi) {
   if (keysCtx.state !== 'running') keysCtx.resume().catch(() => {});
   if (!on) { keysNode.port.postMessage({ type: 'off', id: midi }); return; }
   const inst = keysInstruments.get(keysSource) || keysInstruments.get('auto');
-  keysNode.port.postMessage({ type: 'on', id: midi, freq: 440 * 2 ** ((midi - 69) / 12), inst });
+  keysNoteOn(midi, midi, inst);
 }
 
 {
@@ -4469,7 +4531,7 @@ function trackerPreview(on, midi, name, fx = false, tap = false) {
   const token = name ? name.replace(/[0-9]/g, '') : 'A';
   const row = tracker.tracks[tracker.cursor.track]?.events[0]?.src.row || 1;
   const inst = fx ? { kind: 'noise' } : partInstrument(token, Math.max(row, linkRow || row), inlineVoices(), songWaves()).inst;
-  keysNode.port.postMessage({ type: 'on', id: 1000 + midi, freq: 440 * 2 ** ((midi - 69) / 12), inst });
+  keysNoteOn(1000 + midi, midi, inst);
 }
 tracker.setFontSize(Number($('fontSize').value) || 13.5);
 let trackerTimer = 0, linkRow = 0;

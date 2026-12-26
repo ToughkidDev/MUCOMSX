@@ -33,15 +33,18 @@ OPL4 시험용 Z80 재생기 시방서
       requirements.txt  Python 패키지 (z80 1.2.0: Ivan Kosarev의 Z80 에뮬레이터)
 
   준비: pasmo와 python3 (venv)가 있어야 합니다.
-    sh test/run.sh                         어셈블만 (test/build/에 두 가지 판)
+    sh test/run.sh                         어셈블만 (test/build/에 세 가지 판)
     sh test/run.sh 곡.mub                  한 곡
     sh test/run.sh 곡.mub --noldwait       LD를 기다리지 않는 판으로 한 곡
+    sh test/run.sh 곡.mub --opnabusy       YM2608의 busy를 읽는 판으로 한 곡
     sh test/run.sh --all MUB폴더           폴더의 모든 곡 (test/results.jsonl, results.txt)
 
-  어셈블한 결과는 두 가지입니다.
+  어셈블한 결과는 세 가지입니다.
     build/player.bin            웨이브 번호를 쓴 뒤 LD를 기다리는 판 (기본, 권장)
     build/player_noldwait.bin   기다리지 않는 판 (pasmo --equ NOLDWAIT=1)
-  둘 다 C000h에 올리는 이미지입니다 (C000h~D01Eh, 4,127바이트. 사이의 빈 곳 포함).
+    build/player_opnabusy.bin   기본 판에서 YM2608의 쓰기만 사이클을 세지 않고 busy(16h의
+                                bit7)를 읽어 기다리는 판 (pasmo --equ OPNABUSY=1. 7.10절)
+  셋 다 C000h에 올리는 이미지입니다 (C000h~D01Eh, 4,127바이트. 사이의 빈 곳 포함).
 
 
 2. 대상 기기와 전제
@@ -357,6 +360,14 @@ test/cost.py가 작은 시험 스트림으로 잰 값입니다 (M1 대기 포함
     채우고(읽고 기다리는 상태 비트 없음), 시뮬레이터가 쓰기마다 확인합니다. 수치는
     MucoMSX의 스트림 재생기 초안(mucomsx/)에서 쓰던 것이며 실기에서 재지 않았습니다.
     R800이나 터보 모드에서는 명령의 길이로 채운 대기가 모자랍니다.
+  - [2026-12-26] busy를 읽는 판 (OPNABUSY): YM2608의 레지스터를 쓰기 전마다 16h의 bit7이
+    내려가기를 기다립니다 (MUBPLAY와 같은 방식). 리듬 키 뒤의 576클럭은 이 판에서도
+    세어서 기다립니다 (26 x 18 T. busy가 그 동안 서 있는지 확인하지 못했음. 시뮬레이터의
+    상태 읽기도 83클럭 뒤에 내려가게 했고 쓰기 검사는 576클럭을 요구함). 3.58 MHz에서
+    가장 무거운 틱은 시험 곡 with-opna가 11.0% → 13.8%, with-compat가 8.7% → 10.0%입니다.
+    시뮬레이터의 CPU 클럭만 두 배로 놓으면(Z80_HZ=7159090) 기본 판은 YM2608에 너무 이른
+    쓰기가 생기고 이 판은 0번입니다 (클럭만 바꾼 계산. 실제 터보 기종을 흉내 낸 것이
+    아님). YM2413의 대기는 이 판에서도 세는 방식이라 빠른 CPU에서는 모자랍니다.
   - 재생 전에 호스트가 할 일: 27h = 30h(타이머 정지), 그리고 헤더 38h, 3Ch의 ADPCM
     블록을 YM2608의 ADPCM RAM에 올리기 (차례는 형식 문서 3.5절). 올리는 루틴은 여기
     없고 걸리는 시간도 재지 않았습니다 (바이트마다 대기가 필요함).

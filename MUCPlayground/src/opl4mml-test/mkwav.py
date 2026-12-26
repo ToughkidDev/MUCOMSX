@@ -35,3 +35,9 @@ plain(out + '/long.wav', 1, 22050, 65535)
 plain(out + '/slow.wav', 1, 8000, 100)
 # A looped tone of an odd length (for ?SB12's remark): 511 samples, the loop its last 63.
 wav(out + '/odd16.wav', 16744, 16, tone[:511], unity=60, loop=(448, 510))
+# Sampling rates that are no round numbers (songs/rates.muc): a 32-sample cycle at 23,797 Hz with the
+# loop its last cycle, 16 bits; a 64-sample cycle at 21,064 Hz, 8 bits. No smpl chunk's note: the tag gives it.
+cyc32 = [0.6 * math.sin(2 * math.pi * i / 32) for i in range(32 * 24)]
+wav(out + '/rate23797.wav', 23797, 16, cyc32, loop=(32 * 23, 32 * 24 - 1))
+cyc64 = [0.6 * math.sin(2 * math.pi * i / 64) for i in range(64 * 12)]
+wav(out + '/rate21064.wav', 21064, 8, cyc64, loop=(64 * 11, 64 * 12 - 1))

@@ -20,6 +20,10 @@
 ; the OPL4's LD bit before the next wave register write (0FFh, the default) or
 ; not (00h, the faster variant the test also measured):
 ;   pasmo --equ NOLDWAIT=1 --bin player.asm player_noldwait.bin
+; OPNABUSY chooses how a YM2608 write waits: by counting cycles (the default: a Z80 at 3.58 MHz,
+; as tested) or by reading the chip's busy flag before every register, as MUBPLAY does (16h,
+; bit 7), which holds on a faster CPU too:
+;   pasmo --equ OPNABUSY=1 --bin player.asm player_opnabusy.bin
 ;
 ; Memory, as the test set it up:
 ;   0C000h-0C277h  this code          (page 3; the slots at 0C000h must be page aligned)
@@ -253,6 +257,46 @@ ps1:    ld e,a
 ;  Register -> data here: CP, LD A,(HL), INC HL = 23 T before the OUT; data -> next
 ;  register: JR, DEC B, DEC B, JR, LD A,(HL), INC HL = 46 T (M1 waits counted). After
 ;  the rhythm key the loop at prhy adds 12 x 18 T. The simulator checks every write.
+        IF DEFINED OPNABUSY      ; pasmo --equ OPNABUSY=1 ...
+;  The busy flag instead of the counted cycles: bit 7 of the status read on port 1 (as
+;  MUBPLAY reads it), before every register. Register -> data is CP, LD A,(HL), INC HL
+;  before the OUT (17 clocks needed: 8 T at 3.58 MHz, 16 T at 7.16 MHz; 23 T here).
+;  Whether the flag stays up for the 576 clocks after the rhythm key was not found out,
+;  so that wait is still counted: 26 x 18 T, enough at 7.16 MHz (the simulator's status
+;  drops after the 83 clocks of any other write, and its check still wants the 576).
+popna0: in a,(OPNA1)
+        rlca
+        jr c,popna0
+        ld a,(hl)
+        inc hl
+        out (OPNA0),a
+        cp 10h
+        ld a,(hl)
+        inc hl
+        out (OPNA0+1),a
+        jr z,prhy
+pop0n:  dec b
+        dec b
+        jr nz,popna0
+        jp next
+prhy:   ld a,26
+prhy1:  dec a
+        jr nz,prhy1
+        jr pop0n
+popna1: in a,(OPNA1)
+        rlca
+        jr c,popna1
+        ld a,(hl)
+        inc hl
+        out (OPNA1),a
+        ld a,(hl)
+        inc hl
+        out (OPNA1+1),a
+        dec b
+        dec b
+        jr nz,popna1
+        jp next
+        ELSE
 popna0: ld a,(hl)
         inc hl
         out (OPNA0),a
@@ -279,6 +323,7 @@ popna1: ld a,(hl)
         dec b
         jr nz,popna1
         jp next
+        ENDIF
 ;  YM2413: 12 of its clocks (3.58 MHz, the Z80's) from register to data, 84 from data to
 ;  the next register: the two EX (SP),HL and two NOP pad the loop to 88 T.
 popll:  ld a,(hl)

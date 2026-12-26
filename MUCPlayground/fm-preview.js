@@ -111,7 +111,7 @@ export function envelope(op, t, off, rks = 0) {
     const ta = ar >= 31 ? 0 : t96(2 * ar) / 4.5;
     if (time < ta) return 96 * (1 - time / ta) ** 3;
     const t1 = time - ta;
-    const td = t96(2 * d1r) * sl / 96;
+    const td = sl === 0 ? 0 : t96(2 * d1r) * sl / 96;     // (no decay to make: D1R 0 would give 0 x infinity)
     if (t1 < td) return (t1 / td) * sl;
     return Math.min(96, sl + ((t1 - td) / t96(2 * d2r)) * 96);
   };

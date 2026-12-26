@@ -278,6 +278,9 @@ PITCH = {   # the notes of the songs that are measured, as MIDI numbers (69 = 44
     'pitch': [60, 64, 69, 72, 76, 81, 81.5, 48],
     # the same tone stored in 16, 12 and 8 bits (?SB)
     'wavbits': [60, 64, 69, 60, 64, 69, 72, 48],
+    # sampling rates that are no round numbers: the cycle's own pitch against the base note of the tag
+    'rates': [n + 12 * math.log2(23797 / 32 / 440) + 69 - 78 for n in (60, 64, 69, 72)] + [n + 12 * math.log2(21064 / 64 / 440) + 69 - 64 for n in (60, 64, 69, 72)]
+             + [n + 12 * math.log2(21064 / 64 / 440) + 69 - 64 + 0.5 for n in (60, 64)],     # (@3: the same wave with {D50})
     # a Furnace instrument's 12-bit sample of o6c, mapped two octaves down, and from o5c a fifth more
     'fuipitch': [60, 64, 69, 65, 69, 74, 74.5, 48],
     # an OP3 row's o5a is 440 Hz, as a YM2608 FM row's; D10 on a is 1050/1040 of its F-number
@@ -478,6 +481,13 @@ with tempfile.TemporaryDirectory() as tmp:
             note += ', Z80 player: writes %s, busy %d, during a header load %d' % ('the same' if r['ok'] else 'DIFFER', r['viol'], r['ldviol'])
             ok = ok and r['ok'] and r['viol'] == 0 and r['ldviol'] == 0
             if r['opviol'] or r['olviol']: note += ', YM2608 writes too early %d, YM2413 %d' % (r['opviol'], r['olviol']); ok = False
+            # The variant that reads the YM2608's busy flag (player.asm, OPNABUSY), for a song that writes to that chip.
+            if any(x[11] for x in r['ticks']) and os.path.exists(os.path.join(player, 'build', 'player_opnabusy.bin')):
+                b = sim.run(mub, opnabusy=True)
+                good = b['ok'] and b['viol'] == 0 and b['opviol'] == 0 and b['opreads'] > 0
+                note += ', with the busy flag read: writes %s, YM2608 writes too early %d, heaviest tick %.0f%%' % (
+                    'the same' if b['ok'] else 'DIFFER', b['opviol'], max(100 * x[0] / x[1] for x in b['ticks']))
+                ok = ok and good
             said = re.search(r'heaviest tick about (\d+)% of a tick', out)
             if said and r['ticks']:
                 est, real = int(said.group(1)), max(100 * x[0] / x[1] for x in r['ticks'])     # of the tick's length

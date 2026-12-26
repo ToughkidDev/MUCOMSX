@@ -1,0 +1,11 @@
+#title same-fm-pages
+; ?VE, ?QF and ?VS on OP3 rows with pages, and ?QF with the reverb R. check.py compares OP3A with
+; OP3B, written to sound the same without them (as same-fm): the voice 8 steps down for ?VE1, q for
+; ?QF (with R the key stays on and the level goes to the reverb's), v4 for where ?VS4 ends.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@3:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,8,0,1,0,0,1,0,0,"Bass, 6 dB down" }
+?VE1={128}
+OP3A0 t200 @1 v12 o4 l%8 ?VE1 c r r r e r r r @1 R8 ?QF3 c d r ?QR c d r RF0 r
+OP3A1 @1 v12 o5 l%8 r r ?QF3 g r r r r r v15 ?VS4 r r a r r r r r
+OP3B0 @3 v12 o4 l%8 c r r r e r r r @1 R8 q5 c d r q0 c d r RF0 r
+OP3B1 @1 v12 o5 l%8 r r q5 g r r r r r v4 r r a r r r r r

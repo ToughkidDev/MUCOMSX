@@ -203,6 +203,14 @@ function parse(s, msx = false, lex = null, own = false) {
       while (/[-+\d,]/.test(peek())) i++;
       continue;
     }
+    // K n and k n move the notes that follow by semitones (the two add up), so the tracker shows
+    // the notes that sound; shift is what an edit takes off again before it writes the note.
+    if (own && (c === 'K' || c === 'k') && /[-+\d]/.test(peek(1))) {
+      i++;
+      if (peek() === '+') i++;
+      top().push({ t: c === 'K' ? 'shiftK' : 'shiftk', v: num() ?? 0 });
+      continue;
+    }
     if (own && c === 'P' && peek(1) === 'O') {
       i += 2;
       if (/[SRL]/.test(peek())) i++;
@@ -363,6 +371,7 @@ function run(nodes, st, out, rep) {
         const ev = { tick: st.tick, len, kind: node.t, src: node.src, rep, oct: st.oct, clock: st.clock, unit: st.compact ? st.unit : 0 };
         if (node.t === 'note') {
           ev.midi = 12 * (st.oct + 1) + node.semi;
+          if (st.shiftK || st.shiftk) { ev.shift = (st.shiftK || 0) + (st.shiftk || 0); ev.midi += ev.shift; }
           ev.inst = node.drum ?? st.inst;
           if (node.drum !== undefined) ev.drumHit = true;   // ?ID: its own mask order
           if (fxTrack(st)) ev.fx = ((node.semi % 12) + 12) % 12;
@@ -394,6 +403,8 @@ function run(nodes, st, out, rep) {
         break;
       }
       case 'porta': run(node.inner, st, out, rep); break;
+      case 'shiftK': st.shiftK = node.v; break;
+      case 'shiftk': st.shiftk = node.v; break;
       case 'up': st.oct = Math.min(8, st.oct + 1); break;
       case 'down': st.oct = Math.max(1, st.oct - 1); break;
       case 'o': if (node.v !== null) st.oct = Math.max(1, Math.min(8, node.v)); break;
@@ -461,7 +472,7 @@ function finish(events) {
 // after it), at the octave the track ends on; on a compact MucoMSX row, in front of its !.
 function tailOf(segs, st, compact) {
   const lastSeg = segs[segs.length - 1];
-  const tail = { row: lastSeg.row, col: lastSeg.end, alone: lastSeg.alone, oct: st.oct, ended: st.ended };
+  const tail = { row: lastSeg.row, col: lastSeg.end, alone: lastSeg.alone, oct: st.oct, shift: (st.shiftK || 0) + (st.shiftk || 0), ended: st.ended };
   if (compact && st.endAt && st.endAt.row === lastSeg.row && st.endAt.col === lastSeg.end - 1) Object.assign(tail, { col: st.endAt.col, before: true, ended: false });
   return tail;
 }

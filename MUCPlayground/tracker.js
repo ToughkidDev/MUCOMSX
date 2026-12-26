@@ -894,19 +894,21 @@ export class Tracker {
     const starts = this.startsIn(track, row);
     const hit = starts.length ? { ev: starts[0] } : this.eventAt(track, tick);
     if (!hit) {
-      if (tick >= tr.end) this.append(tr, tick, action, fx === null ? midi : pitch(tr.tail.oct));
+      if (tick >= tr.end) this.append(tr, tick, action, fx === null ? midi - (tr.tail.shift || 0) : pitch(tr.tail.oct));
       else this.showInfo(null, this.o.t('trkPastEnd'));
       return;
     }
     const ev = hit.ev;
     if (ev.tied || ev.porta || ev.echo) { this.showInfo(null, this.o.t('trkCannot')); return; }
+    // (the note to write for the one asked for: K and k of an OPL4 MML row move what is written)
+    const written = (e) => pitch(e.oct) - (fx === null ? e.shift || 0 : 0);
     const src = ev.src;
     const edits = [];
     const clock = ev.clock || tr.clock || 128, unit = ev.unit || 0;
     if (ev.tick >= tick) {
       // The event starts in this row: change it in place.
       if (action === 'note') {
-        const text = noteText(pitch(ev.oct), ev.oct);
+        const text = noteText(written(ev), ev.oct);
         const [pre, name, post] = splitOctave(text);
         if (post) edits.push({ row: src.row, col: src.col + src.len, len: 0, text: post });
         edits.push({ row: src.row, col: src.col, len: src.letterLen, text: pre + name });
@@ -918,7 +920,7 @@ export class Tracker {
       if (action !== 'note' && ev.kind === 'rest') return;
       const before = tick - ev.tick, after = ev.len - before;
       const head = this.o.sourceText(src.row, src.col, src.letterLen) + lengthText(before, clock, unit);
-      const tail = action === 'note' ? noteText(pitch(ev.oct), ev.oct, lengthText(after, clock, unit)) : 'r' + lengthText(after, clock, unit);
+      const tail = action === 'note' ? noteText(written(ev), ev.oct, lengthText(after, clock, unit)) : 'r' + lengthText(after, clock, unit);
       edits.push({ row: src.row, col: src.col, len: src.len, text: `${head} ${tail}` });
     }
     this.apply(edits);
