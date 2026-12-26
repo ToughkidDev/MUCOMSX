@@ -12,7 +12,6 @@
 
 ; macros (#*n{...} is pasted where *n stands)
 #*1{r o6c+ r}
-#*2{@2 D1678 o1b%11 r96 @1 D19186 b12 r24}
 #*3{o5a *1 a r e8 r g+8. a r%115}
 #*4{MF0 p3 o6c+%21 r32 c+ r d%15 r32}
 #*5{o3a r a r e r e r}
@@ -36,6 +35,6 @@ H *1 <a r a r >d%15 r32 d4 r c+8 r8 c+8 r8. c8. c+8 @42 v118 M1,1,6,4 o2a%109
 
 I C96 l16 vm2 r%60 @41 v113 D4 *4 <b4 [ r >c+ ]3 r <a r g%15 r32 b8 r8. *3
 
-K C96 l16 p3 r8 @1 v62 D19186 [ o1b12 r24 ]3 [ *2 ]7 @2 D1678 b12 @1 D19186 b48
-K b48 b12 r96 b32 [ *2 ]2 @2 D1678 b @1 D19186 b12 r%10 b12 r24 @2 D1678 b%11
+K C96 l12 r8 p3 @2 v62 D20885 [ o1b r24 ]3 [ @1 b%11 r96 @2 b r24 ]7 @1 b @2
+K b48 b48 b r96 b32 [ @1 b%11 r96 @2 b r24 ]2 @1 b16 @2 b r%10 b r24 @1 b%11
 K r96
