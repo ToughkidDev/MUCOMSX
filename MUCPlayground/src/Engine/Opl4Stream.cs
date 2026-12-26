@@ -25,6 +25,30 @@ public static class Opl4Mub
     }
 
     public static bool IsStream(byte[] d) => d != null && d.Length >= HeaderSize && d[0] == 'm' && d[1] == 's' && d[2] == 'P' && d[3] == 's';
+    // A #mucomsx song's stream (0200, NativeStream.cs): the song's own chips, no OPL4. Its tick is the
+    // YM2608's timer B ((256 - NB) x 2,304 clocks), the tempo is the stream's own writes of 26h, and
+    // F7h mm stands for 27h's mode bits.
+    public static bool IsNative(byte[] d) => IsStream(d) && d[4] == '0' && d[5] == '2' && d[6] == '0' && d[7] == '0';
+    // The seconds of a tick for the timer value and divider the stream gives. In a 0200 stream:
+    // timer B's period for the value. div 0 (Play gives it for the header's value of a stream whose
+    // song ran once per screen frame, 08h bit 4): the frame. Such a stream has no write of 26h when
+    // its song's ticks were frames, and then every tick is a frame (the header's 198 is the nearest
+    // timer value, 0.26% slower; docs/MUCOMSX_STREAM_MUB.TXT 5.3 lets a player use either). When the
+    // song's driver set a tempo, its 26h write is in the stream and the ticks are the timer's.
+    public static double TickSeconds(byte[] d, int reg, int div)
+        => !IsNative(d) ? (256 - reg) * div * TimerUnit : div == 0 ? Opl4Converter.VsyncPeriod : (256 - reg) * 2304.0 / MucEngine.OpnaClock;
+    // The YM2608's ADPCM data of a stream: 0102 holds the RAM from address 0 as it is, 0200 a block
+    // with a 16-byte head (control 2, the RAM address and length of the data; docs/MUCOMSX_STREAM_MUB.TXT 4).
+    public static bool AdpcmData(byte[] d, out int at, out int size, out int ramAddress, out int control2)
+    {
+        at = BitConverter.ToInt32(d, 0x38); size = BitConverter.ToInt32(d, 0x3C); ramAddress = 0; control2 = 0;
+        if (!IsStream(d) || at <= 0 || size <= 0 || (long)at + size > d.Length) return false;
+        if (!IsNative(d)) return d[7] >= '2';
+        if (size < 16) return false;
+        control2 = d[at]; ramAddress = BitConverter.ToInt32(d, at + 4); int n = BitConverter.ToInt32(d, at + 8);
+        if (n <= 0 || 16 + (long)n > size || ramAddress < 0 || (long)ramAddress + n > 0x40000) return false;
+        at += 16; size = n; return true;
+    }
 
     // The OPL4 timer-1 register value and the number of its interrupts that make one tick of this length (seconds).
     static void TimerFor(double period, out int reg, out int div)
@@ -42,6 +66,7 @@ public static class Opl4Mub
     {
         public long[] TickAt;           // by tick; ticks past its end are at End
         public long LoopAt = -1, End;   // where the second pass starts, and where the log ends
+        public bool Unroll;             // (tests) see Opl4Playback.Open
     }
 
     // mub: the song compiled as usual. Null and an error when it cannot be played.
@@ -427,13 +452,17 @@ public static class Opl4Mub
     public static int Play(byte[] d, Action<int, int, int, int> write, Action<int, int, int> tempo, Action<int> atLoop, out int ticks, out string error)
     {
         error = null; ticks = 0;
-        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) is not ("0100" or "0101" or "0102")) { error = "Not an msPs 0100, 0101 or 0102 file."; return -1; }
+        if (!IsStream(d) || Encoding.ASCII.GetString(d, 4, 4) is not ("0100" or "0101" or "0102" or "0200")) { error = "Not an msPs 0100, 0101, 0102 or 0200 file."; return -1; }
+        // 0200: a write of 26h (timer B) is the tempo from the tick after it (the timer takes the new
+        // value at its next overflow, which is the next tick); one in tick 0 from tick 0, for the
+        // player starts the timer after tick 0's writes (5.1)
+        bool native = IsNative(d); int nextTimer = -1;
         int stream = BitConverter.ToInt32(d, 0x18), size = BitConverter.ToInt32(d, 0x1C);
         bool loops = (d[0x08] & 1) != 0;
         int loopPos = d[0x14] * SegmentSize + BitConverter.ToUInt16(d, 0x16), loopTick = -1;
         int pos = 0, tick = 0;
         int[] retPos = new int[MaxDepth], left = new int[MaxDepth]; int depth = 0;
-        tempo?.Invoke(0, d[0x0A], d[0x0B]);
+        tempo?.Invoke(0, d[0x0A], IsNative(d) && (d[0x08] & 0x10) != 0 ? 0 : d[0x0B]);
         for (long guard = 0; guard < 50_000_000; guard++)
         {
             if (pos < 0 || pos >= size) { error = $"The stream runs out of its data at {pos}."; return -1; }
@@ -442,12 +471,18 @@ public static class Opl4Mub
             if (c < 0xE0)
             {
                 int port = c >> 4, k = (c & 15) + 1;
-                for (int i = 0; i < k; i++) write(tick, port, d[stream + pos + 1 + i * 2], d[stream + pos + 2 + i * 2]);
+                for (int i = 0; i < k; i++)
+                {
+                    write(tick, port, d[stream + pos + 1 + i * 2], d[stream + pos + 2 + i * 2]);
+                    if (native && port == Opl4Other.PortOpna0 && d[stream + pos + 1 + i * 2] == 0x26) nextTimer = d[stream + pos + 2 + i * 2];
+                }
                 pos += 1 + k * 2; continue;
             }
             if (c <= 0xF0)
             {
-                if (c == 0xF0) { tick += d[stream + pos + 1] + 1; pos += 2; } else { tick += c - 0xE0 + 1; pos++; }
+                int wait = c == 0xF0 ? d[stream + pos + 1] + 1 : c - 0xE0 + 1;
+                if (nextTimer >= 0) { tempo?.Invoke(tick == 0 ? 0 : tick + 1, nextTimer, 1); nextTimer = -1; }
+                tick += wait; pos += c == 0xF0 ? 2 : 1;
                 // A unit is done: the innermost reference counts it, and one that is finished returns
                 // (which is a unit done for the reference around it).
                 while (depth > 0 && --left[depth - 1] == 0) pos = retPos[--depth];
@@ -465,6 +500,7 @@ public static class Opl4Mub
                 case 0xF4: tempo?.Invoke(tick, d[stream + pos + 1], d[stream + pos + 2]); pos += 3; break;
                 case 0xF5: pos = (pos / SegmentSize + 1) * SegmentSize; break;
                 case 0xF6: pos += 2; break;   // the timer's next value (only for a player that runs on the OPL4's timer)
+                case 0xF7 when native: write(tick, Opl4Other.PortOpna0, 0x27, (d[stream + pos + 1] & 0xC0) | 0x2A); pos += 2; break;   // (0200) 27h's mode bits; the timer bits as a player sets them
                 default: error = $"Unknown command {c:X2}h at {pos}."; return -1;
             }
         }
@@ -504,14 +540,15 @@ public static class Opl4Mub
             body.Write(BitConverter.GetBytes(sampleSize + 8)); body.Write(BitConverter.GetBytes(0x200000)); body.Write(BitConverter.GetBytes(0));
             body.Write(d, sampleAt, sampleSize);
         }
-        int adpcmAt = BitConverter.ToInt32(d, 0x38), adpcmSize = BitConverter.ToInt32(d, 0x3C);
-        if (IsStream(d) && d[7] >= '2' && adpcmAt > 0 && adpcmSize > 0 && adpcmAt + adpcmSize <= d.Length)
+        if (AdpcmData(d, out int adpcmAt, out int adpcmSize, out int adpcmRam, out _))
         {
-            // the YM2608's ADPCM RAM (0102), as a VGM data block of its DELTA-T memory
+            // the YM2608's ADPCM RAM (0102, 0200), as a VGM data block of its DELTA-T memory
             body.Write(new byte[] { 0x67, 0x66, 0x81 });
-            body.Write(BitConverter.GetBytes(adpcmSize + 8)); body.Write(BitConverter.GetBytes(0x40000)); body.Write(BitConverter.GetBytes(0));
+            body.Write(BitConverter.GetBytes(adpcmSize + 8)); body.Write(BitConverter.GetBytes(0x40000)); body.Write(BitConverter.GetBytes(adpcmRam));
             body.Write(d, adpcmAt, adpcmSize);
         }
+        // what a 0200 player writes before tick 0: the six FM channels (the stream has no write of 29h)
+        if (IsNative(d) && (d[0x09] & 8) != 0) body.Write(new byte[] { 0x56, 0x29, 0x82 });
         double now = 0, perTick = 0; long written = 0, loopSample = -1, loopOffset = -1; int lastTick = 0;
         void WaitTo(int tick)
         {
@@ -532,7 +569,7 @@ public static class Opl4Mub
                 SccPort(reg, (d[0x08] & 8) != 0, out int vport, out int addr);
                 body.Write(new[] { (byte)0xD2, (byte)vport, (byte)addr, (byte)val });
             }
-        }, (tick, reg, div) => { WaitTo(tick); perTick = (256 - reg) * div * TimerUnit * 44100; },
+        }, (tick, reg, div) => { WaitTo(tick); perTick = TickSeconds(d, reg, div) * 44100; },
         tick => { WaitTo(tick); loopSample = written; loopOffset = body.Length; }, out int ticks, out error);
         if (error != null) return null;
         WaitTo(ticks);
@@ -540,7 +577,7 @@ public static class Opl4Mub
 
         Tags(d, out string title, out string composer);
         MemoryStream text = new();
-        foreach (string f in new[] { title, title, "", "", "MSX (MoonSound)", "", composer, composer, "", "MUCPlayground", "" })
+        foreach (string f in new[] { title, title, "", "", IsNative(d) ? "MSX" : "MSX (MoonSound)", "", composer, composer, "", "MUCPlayground", "" })
         {
             text.Write(Encoding.Unicode.GetBytes(f)); text.Write(new byte[2]);
         }
@@ -553,7 +590,7 @@ public static class Opl4Mub
         U32(0x14, headerSize + b.Length - 0x14); U32(0x18, written);
         if (loopOffset >= 0) { U32(0x1C, headerSize + loopOffset - 0x1C); U32(0x20, written - loopSample); }
         U32(0x34, headerSize - 0x34);
-        U32(0x60, 33868800);
+        if (!IsNative(d)) U32(0x60, 33868800);
         if ((d[0x09] & 4) != 0) U32(0x74, VgmWriter.PsgClock);
         if ((d[0x09] & 8) != 0) U32(0x48, MucEngine.OpnaClock);
         if ((d[0x09] & 0x10) != 0) U32(0x10, VgmWriter.OplClock);

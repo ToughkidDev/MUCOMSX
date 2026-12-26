@@ -253,6 +253,17 @@ export function readFui(bytes) {
 const FUI_VERSION = 246;   // 180-entry sample map, MP flags, LS sample list
 
 // inst -> .fui bytes (FINS, type 28: NA SM MP LS EN, then the SMP2 blocks).
+// The instrument as the chip takes it (and as a .fui holds it): each sample cut at the longest
+// the OPL4 plays, in the bits it is stored with.
+export function forChip(inst) {
+  const x = cloneInstrument(inst);
+  for (const s of x.samples) {
+    if (s.data.length > MAX_SAMPLE) { s.data = s.data.slice(0, MAX_SAMPLE); if (s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1; }
+    s.data = quantize(s.data, s.bits);
+  }
+  return x;
+}
+
 export function writeFui(inst) {
   const out = [];
   const u8 = (x) => out.push(x & 255);

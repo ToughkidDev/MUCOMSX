@@ -350,13 +350,15 @@ internal sealed class Opl4Other
     // The writes that load an ADPCM block (header 38h, 3Ch) into the YM2608's RAM from address 0,
     // as MUCOM88's driver loads its bank (1-bit RAM, 4 bytes an address unit): what a player does
     // before the first tick. Port 1's (register, value) pairs, in the driver's order.
-    public static IEnumerable<(int reg, int val)> AdpcmLoad(byte[] d, int at, int size)
+    // ramAddress, control2: where the data goes and the RAM type (a #mucomsx stream's block; 0 for 0102)
+    public static IEnumerable<(int reg, int val)> AdpcmLoad(byte[] d, int at, int size, int ramAddress = 0, int control2 = 0)
     {
+        int unit = (control2 & 3) == 0 ? 4 : 32, first = ramAddress / unit;
         yield return (0x00, 0x20); yield return (0x00, 0x21); yield return (0x00, 0x00);      // reset
         yield return (0x10, 0x00); yield return (0x10, 0x80);                                  // flags
         yield return (0x00, 0x61); yield return (0x00, 0x68);                                  // memory write
-        yield return (0x01, 0x00);                                                              // 1-bit RAM
-        yield return (0x02, 0x00); yield return (0x03, 0x00);                                  // start address 0
+        yield return (0x01, control2 & 3);                                                      // 1-bit RAM
+        yield return (0x02, first & 255); yield return (0x03, first >> 8);                     // start address
         yield return (0x04, 0xFF); yield return (0x05, 0xFF);                                  // stop address
         yield return (0x0C, 0xFF); yield return (0x0D, 0xFF);                                  // limit address
         for (int i = 0; i < size; i++) yield return (0x08, d[at + i]);

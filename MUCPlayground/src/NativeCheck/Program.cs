@@ -84,6 +84,36 @@ bool opl4Play = Environment.GetEnvironmentVariable("OPL4_PLAY") != null;
         : "");
     Console.WriteLine("chip levels: " + (ChipLevels.Set(spec) is var taken && taken != "" ? taken : "none"));
 }
+// MUCOMSX_MUB=file: the song as the #mucomsx stream MUB (msPs 0200) as MUCPlayground saves it,
+// whether or not it has the tag; MUCOMSX_VGM=file: that stream played back into a VGM;
+// MUCOMSX_TIMES: the stream's tick times when opened against the driver's (NativeStream.TimingCheck).
+if (Environment.GetEnvironmentVariable("MUCOMSX_MUB") is string ownPath && !mubFile)
+{
+    // MUCOMSX_FORM=plain|whole|plainwhole: (tests) with the writes that repeat a value, with the whole bank
+    string form = Environment.GetEnvironmentVariable("MUCOMSX_FORM") ?? "";
+    if (form.Contains("plain")) NativeStream.SaveVariant = "";
+    if (form.Contains("whole")) NativeStream.SavePack = "0";
+    var osw2 = Stopwatch.StartNew();
+    byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out string ownInfo);
+    Console.WriteLine($"mucomsx tag {NativeStream.HasTag(MucEngine.ShiftJis.GetString(File.ReadAllBytes(path)))}, {osw2.ElapsedMilliseconds} ms {ownError}");
+    if (own == null) return 1;
+    Console.WriteLine("  " + ownInfo);
+    File.WriteAllBytes(ownPath, own);
+    if (Environment.GetEnvironmentVariable("MUCOMSX_VGM") is string ownVgm)
+    {
+        byte[] back = Opl4Mub.ToVgm(own, out string backError);
+        Console.WriteLine($"  vgm {back?.Length} bytes {backError}");
+        if (back != null) File.WriteAllBytes(ownVgm, back);
+    }
+    if (Environment.GetEnvironmentVariable("MUCOMSX_TIMES") != null) Console.WriteLine("  " + NativeStream.TimingCheck(r.Mub, Open, own));
+    if (Environment.GetEnvironmentVariable("MUCOMSX_ONLY") != null) return 0;
+    // MUCOMSX_EXACT: what is rendered is the stream, played on the driver's own tick times
+    if (Environment.GetEnvironmentVariable("MUCOMSX_EXACT") != null)
+    {
+        MucPlayer.StreamTimeline = NativeStream.DriverTimeline(r.Mub, Open, own);
+        r = new CompileResult { Mub = own }; mubFile = true;
+    }
+}
 // OPL4_MUB=file: the song as the #opl4 stream MUB (msPs), whether or not it has the tag;
 // OPL4_VGM=file: that stream played back into a VGM.
 if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)

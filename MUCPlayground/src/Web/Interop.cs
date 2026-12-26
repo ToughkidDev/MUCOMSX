@@ -83,7 +83,7 @@ public static partial class Interop
     // An OPL4 MML song wants it when it has a RHTM row, ?GM or ?WT.
     [JSExport]
     public static bool WantsOpl4Rom(string text, byte[] file)
-        => MucEngine.Opl4Rom == null && (file != null && file.Length > 0 ? Opl4Mub.IsStream(file) : Opl4Mub.HasTag(text ?? "") || Opl4Mml.WantsRom(text ?? ""));
+        => MucEngine.Opl4Rom == null && (file != null && file.Length > 0 ? Opl4Mub.IsStream(file) && !Opl4Mub.IsNative(file) : Opl4Mub.HasTag(text ?? "") || Opl4Mml.WantsRom(text ?? ""));
 
     // Compiles for errors and warnings only, while typing. Leaves the playing song alone.
     [JSExport]
@@ -297,6 +297,13 @@ public static partial class Interop
         CompileResult r = MucEngine.Compile(MucEngine.ShiftJis.GetBytes(text ?? ""), Open);
         exportError = r.Ok ? "" : string.Join("\n", r.Errors.Select(e => e.Text));
         if (!r.Ok) return null;
+        if (NativeStream.HasTag(text))
+        {
+            // #mucomsx: the MUB is the register stream of the song's own chips (msPs 0200).
+            byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out _);
+            exportError = ownError ?? "";
+            return own;
+        }
         if (!Opl4Mub.HasTag(text)) return r.Mub;
         // #opl4: the MUB is the register stream for the OPL4, the PSG and the SCC (msPs).
         byte[] stream = Opl4Mub.Build(r.Mub, Open, Opl4Seconds, out string error, out _, MucEngine.ShiftJis.GetBytes(text));

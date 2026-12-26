@@ -87,7 +87,8 @@ function originalMix(action) {
 function startSong(start, score) {
   const opl4 = headroom && (typeof score === 'string'
     ? /^\s*#opl4(?![\p{L}\p{Nd}])/imu.test(score)
-    : String.fromCharCode(...score.subarray(0, 4)) === 'msPs');
+    // (a #mucomsx stream, msPs 0200, plays the song's own chips: mixed as any MUB)
+    : String.fromCharCode(...score.subarray(0, 4)) === 'msPs' && String.fromCharCode(...score.subarray(4, 8)) !== '0200');
   return JSON.parse(opl4 ? originalMix(start) : start());
 }
 

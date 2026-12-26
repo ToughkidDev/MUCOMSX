@@ -613,7 +613,24 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the MUCOM88 bank' if alike else ', writes or samples DIFFER from those of the MUCOM88 bank'
             ok = ok and alike
-        if re.search(r'(?m)^(ADPB[0-9]*|K)[ \t]', open(os.path.join(tmp, f), encoding='latin1').read()):
+        if name == 'adpick-many':
+            # 129 waves chosen, 125 played: the stream and the samples are those of the song without
+            # the four samples it only chooses, and with the whole bank kept the song is refused.
+            full = open(os.path.join(tmp, f)).read()
+            text = re.sub(r'@(?:7|50|99|123) (?=@)', '', full)
+            open(os.path.join(tmp, name + '-twin.muc'), 'w').write(text)
+            out2, twin_mub = compile_song(tmp, name + '-twin')
+            def sound(path):
+                d, h = msps.read(path)
+                return writes_text(path), d[h['samples']:h['samples'] + h['sample_size']]
+            alike = twin_mub is not None and len(full) - len(text) == len('@7 @50 @99 @123 ') and sound(twin_mub) == sound(mub)
+            out3, kept = compile_song(tmp, name, mub=os.path.join(tmp, name + '.whole.mub'), OPL4_WHOLEBANK='1')
+            refused = kept is None and 'RAM waves at most' in out3
+            left = '4 sample(s) of the #pcm bank that ADPB chose and did not play are left out' in out
+            note += (', writes and samples are those of the song without the four unplayed @' if alike else ', writes or samples DIFFER from the song without the four unplayed @') \
+                + (', refused with the whole bank' if refused else ', NOT refused with the whole bank') + ('' if left else ', the compiler does NOT say 4 samples are left out')
+            ok = ok and alike and refused and left
+        elif re.search(r'(?m)^(ADPB[0-9]*|K)[ \t]', open(os.path.join(tmp, f), encoding='latin1').read()):
             said, good = whole(tmp, name, mub, seconds)
             note += said; ok = ok and good
             if name in LESS:

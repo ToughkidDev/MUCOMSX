@@ -5,7 +5,7 @@
 // Furnace .fui instruments (type 28) open and save here; Apply hands the instrument back
 // (the page keeps it as a .fui file the #opl4wav line names).
 
-import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument,
+import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
   noteName, noteNumber, quantize, readFui, sampleFromWav, writeFui } from './opl4-wave.js';
 
 const TEXT = {
@@ -218,14 +218,7 @@ export class Opl4WaveEditor {
   }
 
   // The instrument as the chip gets it: each sample at its depth, at most 65,536 long.
-  forChip() {
-    const x = cloneInstrument(this.inst);
-    for (const s of x.samples) {
-      if (s.data.length > MAX_SAMPLE) { s.data = s.data.slice(0, MAX_SAMPLE); if (s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1; }
-      s.data = quantize(s.data, s.bits);
-    }
-    return x;
-  }
+  forChip() { return forChip(this.inst); }
   result() { return { inst: this.forChip(), volume: this.vol }; }
 
   // ---------- files ----------

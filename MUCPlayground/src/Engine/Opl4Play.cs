@@ -25,12 +25,14 @@ public sealed class Opl4Playback
     public static int MutePorts = 0;
 
     long[] at; int[] write;
+    internal long[] WriteTimes => at;       // (the sample each write is played at: NativeStream.TimingCheck)
     int loopIndex = -1, next;
     long loopAt, end, now;
     bool plus;
     readonly int[][] fm = { new int[256], new int[256] };
     readonly int[] wave = new int[256];
     readonly bool[] keyed = new bool[8]; readonly int[] opllReg = new int[64];
+    bool native;
 
     // The chips play at the emulators' own levels, as the VGM engine plays the song's VGM
     // (rendered both ways, the samples are the same). For measuring: offsets of the OPL4, the
@@ -44,7 +46,7 @@ public sealed class Opl4Playback
     public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error, int[] positions = null)
     {
         Opl4Playback p = new();
-        List<long> at = new(); List<int> write = new();
+        List<long> at = new(); List<int> write = new(), tickOf = new();
         double time = 0, perTick = 0; int lastTick = 0;
         List<(int tick, double time, double perTick)> tempos = new(); int loopTick = -1;
         long At(int tick)
@@ -54,8 +56,8 @@ public sealed class Opl4Playback
             return (long)Math.Round(time);
         }
         long loopTime = -1;
-        Opl4Mub.Play(d, (tick, port, reg, val) => { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); },
-            (tick, reg, div) => { At(tick); perTick = (256 - reg) * div * Opl4Mub.TimerUnit * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); },
+        Opl4Mub.Play(d, (tick, port, reg, val) => { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); tickOf.Add(tick); },
+            (tick, reg, div) => { At(tick); perTick = Opl4Mub.TickSeconds(d, reg, div) * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); },
             tick => { p.loopIndex = write.Count; loopTime = At(tick); loopTick = tick; }, out int ticks, out error);
         if (error != null) return null;
         if (positions != null && timeline == null && tempos.Count > 0)
@@ -74,23 +76,60 @@ public sealed class Opl4Playback
         p.end = timeline != null ? timeline.End : At(ticks);
         p.loopAt = timeline != null ? timeline.LoopAt : loopTime;
         if (p.loopIndex >= 0 && (p.loopAt < 0 || p.end <= p.loopAt)) p.loopIndex = -1;
+        if (timeline != null && timeline.Unroll && p.loopIndex >= 0 && loopTick >= 0 && ticks > loopTick)
+        {
+            // (tests) The passes after the first at the times the timeline has for them, not at the
+            // first pass's times again: tick t of pass n is the timeline's tick t + n x (the loop's ticks).
+            int body = write.Count, period = ticks - loopTick;
+            for (int n = 1; loopTick + n * period < timeline.TickAt.Length; n++)
+                for (int j = p.loopIndex; j < body; j++)
+                {
+                    int tick = tickOf[j] + n * period;
+                    if (tick >= timeline.TickAt.Length) break;
+                    at.Add(timeline.TickAt[tick]); write.Add(write[j]);
+                }
+            p.loopIndex = -1; p.end = timeline.TickAt[^1] + 1;
+        }
         p.at = at.ToArray(); p.write = write.ToArray();
         p.plus = (d[0x08] & 8) != 0; p.RomTones = (d[0x08] & 4) != 0;
         Opl4Mub.Tags(d, out p.Title, out p.Composer);
 
         bool psg = (d[0x09] & 4) != 0, scc = (d[0x09] & 0x20) != 0, opna = (d[0x09] & 8) != 0, opll = (d[0x09] & 0x10) != 0;
+        if (Opl4Mub.IsNative(d))
+        {
+            // A #mucomsx stream names every chip its song's driver wrote to, also the ones the driver
+            // only silences as it starts (and it sets up the MSX-MUSIC's rhythm in songs without an
+            // MSX-MUSIC part too). Here the chips are the ones that sound (a volume above 0, a key
+            // on, a sample started), so that the levels between the chips are the song's own
+            // (ChipLevels: a chip's level can depend on the chips beside it). A chip that has a part
+            // in the song and never sounds is left out by this, which the stream cannot tell from
+            // the first case: the levels of such a song are not the song's (docs/MUCOMSX_TAG_SPEC.TXT 2.3).
+            bool psgOn = false, sccOn = false, opllOn = false, opnaOn = false;
+            foreach (int w in p.write)
+            {
+                int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == 3) psgOn |= reg >= 8 && reg <= 10 && (val & 0x1F) != 0;
+                else if (port == Opl4Other.PortOpna0) opnaOn |= (reg == 0x28 && (val & 0xF0) != 0) || (reg >= 8 && reg <= 10 && (val & 0x1F) != 0) || (reg == 0x10 && (val & 0x80) == 0 && (val & 0x3F) != 0);
+                else if (port == Opl4Other.PortOpna1) opnaOn |= reg == 0 && (val & 0x80) != 0 && (val & 0x01) == 0;
+                else if (port == Opl4Other.PortOpll) opllOn |= (reg >= 0x20 && reg <= 0x28 && (val & 0x10) != 0) || (reg == 0x0E && (val & 0x20) != 0 && (val & 0x1F) != 0);
+                else if (port == 7) { Opl4Mub.SccPort(reg, p.plus, out int vport, out _); sccOn |= vport == 2 && (val & 15) != 0; }
+            }
+            // (a stream in which nothing sounds keeps the chips of its header)
+            if (psgOn || sccOn || opllOn || opnaOn) { psg &= psgOn; scc &= sccOn; opll &= opllOn; opna &= opnaOn; }
+        }
         List<MDSound.MDSound.Chip> chips = new(); List<string> names = new(), list = new();
         MDSound.ymf278b opl4 = new();
         byte[] rom = MucEngine.Opl4Rom;
         p.HasRom = rom != null;
-        chips.Add(new()
+        p.native = Opl4Mub.IsNative(d);        // a #mucomsx stream: the song's own chips, no OPL4
+        if (!p.native) chips.Add(new()
         {
             type = MDSound.MDSound.enmInstrumentType.YMF278B, ID = 0, Instrument = opl4,
             Update = opl4.Update, Start = opl4.Start, Stop = opl4.Stop, Reset = opl4.Reset,
             SamplingRate = MucEngine.SampleRate, Volume = LevelOffset[0], Clock = 33_868_800,
             Option = rom != null ? new object[] { (Func<string, Stream>)(_ => new MemoryStream(rom)) } : null,
         });
-        names.Add("YMF278B (OPL4)"); list.Add("YMF278B:0:33868800");
+        if (!p.native) { names.Add("YMF278B (OPL4)"); list.Add("YMF278B:0:33868800"); }
         if (psg)
         {
             MDSound.ay8910 ay = new(); p.Ay = ay;
@@ -110,6 +149,8 @@ public sealed class Opl4Playback
                 type = MDSound.MDSound.enmInstrumentType.K051649, ID = 0, Instrument = k,
                 Update = k.Update, Start = k.Start, Stop = k.Stop, Reset = k.Reset,
                 SamplingRate = MucEngine.SampleRate, Volume = LevelOffset[2], Clock = 1_789_773,
+                // a #mucomsx stream's SCC is the song's own: set up as the song's driver sets it up
+                Option = p.native ? new object[] { "mucom-exact-clock" } : null,
             });
             names.Add(p.plus ? "SCC+" : "SCC"); list.Add($"K051649:0:{VgmWriter.SccClock}");
         }
@@ -138,9 +179,11 @@ public sealed class Opl4Playback
         }
         p.Mds = new MDSound.MDSound(MucEngine.SampleRate, 2048, null);
         p.Mds.Init(MucEngine.SampleRate, 2048, chips.ToArray());
-        int adpcmAt = BitConverter.ToInt32(d, 0x38), adpcmSize = BitConverter.ToInt32(d, 0x3C);
-        if (opna && adpcmAt > 0 && adpcmSize > 0 && adpcmAt + adpcmSize <= d.Length)
-            foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize)) p.Mds.WriteYM2608(0, 1, (byte)reg, (byte)val);
+        // A #mucomsx stream has no write of 29h: its player sets the six FM channels before tick 0
+        // (docs/MUCOMSX_STREAM_MUB.TXT 5.1).
+        if (opna && p.native) p.Mds.WriteYM2608(0, 0, 0x29, 0x82);
+        if (opna && Opl4Mub.AdpcmData(d, out int adpcmAt, out int adpcmSize, out int adpcmRam, out int adpcmCtl))
+            foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize, adpcmRam, adpcmCtl)) p.Mds.WriteYM2608(0, 1, (byte)reg, (byte)val);
         int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
         if (sampleAt > 0 && sampleSize > 0 && sampleAt + sampleSize <= d.Length)
             p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)sampleSize, d, (uint)sampleAt);
@@ -184,6 +227,7 @@ public sealed class Opl4Playback
             Mixer.After(ChannelMixer.Chip.Opl4, 0, port, reg);
             Log?.Invoke(0xD0, port, reg, val);
         }
+        else if (port == 3 && Ay == null) return;
         else if (port == 3) { Mds.WriteAY8910(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Psg, 0, 0, reg, val)); Log?.Invoke(0xA0, 0, reg, val); }
         else if (port == Opl4Other.PortOpna0 || port == Opl4Other.PortOpna1)
         {
@@ -205,6 +249,7 @@ public sealed class Opl4Playback
         }
         else if (port == 7)
         {
+            if (Scc == null) return;
             Opl4Mub.SccPort(reg, plus, out int vport, out int addr);
             Mds.WriteK051649(0, vport * 2, (byte)addr); Mds.WriteK051649(0, vport * 2 + 1, (byte)Mixer.Adjust(ChannelMixer.Chip.Scc, 0, vport, addr, val));
             Log?.Invoke(0xD2, vport, addr, val);
@@ -217,10 +262,13 @@ public sealed class Opl4Playback
         if (Mds == null) return;
         try
         {
-            Write(0 << 16 | 0xBD << 8 | (fm[0][0xBD] & 0xC0));
-            for (int b = 0; b < 2; b++)
-                for (int c = 0; c < 9; c++) Write(b << 16 | (0xB0 + c) << 8 | (fm[b][0xB0 + c] & ~0x20 & 255));
-            for (int c = 0; c < 24; c++) Write(2 << 16 | (0x68 + c) << 8 | (wave[0x68 + c] & 0x7F) | 0x40);
+            if (!native)
+            {
+                Write(0 << 16 | 0xBD << 8 | (fm[0][0xBD] & 0xC0));
+                for (int b = 0; b < 2; b++)
+                    for (int c = 0; c < 9; c++) Write(b << 16 | (0xB0 + c) << 8 | (fm[b][0xB0 + c] & ~0x20 & 255));
+                for (int c = 0; c < 24; c++) Write(2 << 16 | (0x68 + c) << 8 | (wave[0x68 + c] & 0x7F) | 0x40);
+            }
             for (int c = 0; c < 3; c++) Write(3 << 16 | (8 + c) << 8);
             Write(7 << 16 | 0xAF << 8);
             if (Opna != null)

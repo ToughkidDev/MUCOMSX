@@ -156,6 +156,13 @@ public static class MucEngine
 
         try
         {
+            // #mucomsx (docs/MUCOMSX_TAG_SPEC.TXT): the song's MUB is saved as the stream of its own
+            // chips (NativeStream.cs). It is one stream or the other, so not with #opl4, and an OPL4
+            // MML song already is a stream of its own kind.
+            string whole = Encoding.Latin1.GetString(source);
+            int nativeRow = NativeStream.TagRow(whole);
+            if (nativeRow > 0 && Opl4Mub.HasTag(whole)) { result.Errors.Add(new(nativeRow, 1, "#opl4 and #mucomsx cannot be used together.")); return result; }
+            if (nativeRow > 0 && Opl4Mml.IsSong(whole)) { result.Errors.Add(new(nativeRow, 1, "#mucomsx cannot be used in a song with OP3, WAV, RHTM or ADPB rows or #opl4wav (an OPL4 MML song).")); return result; }
             // OPL4 MML (docs/OPL4_MML.TXT): a song with WAV rows or #opl4wav is compiled here, into
             // a stream MUB (msPs), which is what plays.
             if (Opl4Mml.IsSong(Encoding.Latin1.GetString(source)))
@@ -439,6 +446,9 @@ public sealed class MucPlayer
         return true;
     }
 
+    // (tests) the times the next stream started is played on, in place of its own ticks
+    public static Opl4Mub.Timeline StreamTimeline;
+
     bool Start(byte[] mub, Func<string, Stream> openFile, MmlDatum[] traced)
     {
         MucEngine.Initialize();
@@ -453,7 +463,8 @@ public sealed class MucPlayer
             native?.Dispose();
             native = null; packed = null; driver = null; mds = null; msx = null; mapper = null;
             scope = null; opllChip = null; psgChip = null; sccChip = null;
-            return UseOpl4(mub, null);
+            Opl4Mub.Timeline times = StreamTimeline; StreamTimeline = null;
+            return UseOpl4(mub, times);
         }
         Trace.Clear();
         lastPosition.Clear();
@@ -930,6 +941,42 @@ public sealed class MucPlayer
             // when the last musical part ends. It has no second pass to mark.
             if (loop == 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
         }
+        error = p.Error;
+        return p.vgm.Finish(p.frame, p.Title, p.Composer);
+    }
+
+    // ExportVgm for the #mucomsx stream (NativeStream.cs), with two changes. The log goes on past
+    // the engine's first pass (passEnd: the frame its loop count came to 2) for at least two more
+    // passes and extraSeconds, so that the period the song really repeats with can be found in it.
+    // A song whose MSX parts (MucoMSX's packed score) end without repeating while its YM2608
+    // parts still loop counts the YM2608 loops alone (the engine's count is the smaller of the two
+    // and stays at 0). capped: the song reached maxSeconds without ending or looping.
+    internal static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, out bool capped, out long passEnd)
+    {
+        MucPlayer p = new() { vgm = new VgmWriter() };
+        capped = false; passEnd = -1;
+        if (!p.Start(mub, openFile, null)) { error = p.Error; return null; }
+        long limit = (long)maxSeconds * MucEngine.SampleRate;
+        bool looped = false; long seqAtEnd = -1, loopFrame = -1, stopAt = limit;
+        while (!p.Stopped && p.frame < limit)
+        {
+            p.OneFrame();
+            int loop = p.LoopCount;
+            if (p.packed != null && loop == 0 && p.packed.Ended && p.packed.LoopCounter == 0 && p.msx?.HasOpnaSequence == true && p.native.Sequencer.GetStatus() > 0)
+            {
+                long own = p.native.Sequencer.GetNowLoopCounter();
+                if (seqAtEnd < 0) seqAtEnd = own;
+                loop = (int)(own - seqAtEnd);
+            }
+            if (loop >= 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; loopFrame = p.frame; }
+            if (loop >= 2 && passEnd < 0)
+            {
+                passEnd = p.frame;
+                stopAt = Math.Min(limit, passEnd + Math.Max(2 * (passEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
+            }
+            if (passEnd >= 0 && p.frame >= stopAt) break;
+        }
+        capped = !p.Stopped && !looped && p.frame >= limit;
         error = p.Error;
         return p.vgm.Finish(p.frame, p.Title, p.Composer);
     }

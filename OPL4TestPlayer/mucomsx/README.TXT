@@ -11,7 +11,11 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
                   7.9872 MHz)와 YM2413의 대기(12, 84 클록)를 어긴 쓰기를 세고, 쓴 열을
                   ../test/msps.py(0200과 F7h를 읽음)와 비교. 타이머 B는 넘칠 때마다 26h의
                   값을 다시 읽음.
-  nsproto/        변환기 시제품 (C#). MUCPlayground의 엔진으로 곡을 돌린 칩 로그에서
+  nsproto/        변환기의 명령줄 도구 (C#). 2026-12-26부터 변환기 자체는 MUCPlayground의 엔진
+                  (MUCPlayground/src/Engine/NativeStream.cs)에 있고, 여기의 Program.cs는 곡을
+                  컴파일해 그것을 부르고 파일과 "OK" 줄을 쓰는 일만 합니다 (옮기기 전후의 파일이
+                  50곡에서 바이트 단위로 같음). 아래 설명은 그 변환기의 것입니다.
+                  MUCPlayground의 엔진으로 곡을 돌린 칩 로그에서
                   0200 스트림을 만듭니다. #opl4 변환기(Opl4Stream.cs)의 프레임, 참조,
                   세그먼트 코드를 그대로 쓰고, ADPCM 올리기와 27h, 29h를 빼고 F7h를
                   넣습니다. 세 번째 인수 d5면 같은 값을 다시 쓰는 쓰기를 뺍니다 (키 등은
@@ -51,6 +55,11 @@ docs/MUCOMSX_STREAM_MUB.TXT, 사양은 docs/MUCOMSX_TAG_SPEC.TXT (모두 초안)
                   순서인지, START마다 두 파일에서 읽는 바이트가 같은지(반복하는 곡은 두 바퀴),
                   줄인 데이터에 어느 START도 읽지 않는 바이트가 없는지, 범위 표와 CRC-32.
                   python packcheck.py 곡.whole.mub 곡.mub -> OK / none(블록 없음) / kept(그대로 둠)
+  packtest.py     "뱅크 전체를 그대로 두는 경우"의 시험. 곡의 칩 로그를 변환기 안에서 일부러
+                  고쳐(환경 변수 NSFAULT=1~7. 형식 문서 4.1절의 표) 변환기가 줄이기를 그만두고,
+                  나온 파일이 NSPACK=0으로 만든 파일과 바이트 단위로 같은지 봅니다.
+                  python3 packtest.py <nsproto를 빌드한 폴더> 곡.muc ... -> ok / FAIL / SKIP
+                  (샘플을 시작하는 곡이어야 함. 곡마다 변환 16번)
 
   준비:  pasmo --bin player200.asm build/player200.bin build/player200.sym
          (cd nsproto && dotnet build -c Release -p:Mdp4MacDir=<MDPlayer4Mac> -o out)

@@ -31,7 +31,7 @@ import { OplEditor, drawPreview as drawOplPreview } from './opl-editor.js';
 import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui } from './opl-voice.js';
 import { listenMub } from './opl-listen.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
-import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, noteSample, isNoiseName, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
+import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -190,6 +190,7 @@ const T = {
     op3File: (file, k, count) => ` ${file} · voice ${k} of ${count}`, op3Prev: 'The voice before this one in the file', op3Next: 'The next voice in the file', op3EditTip: 'Edit this voice of the attached file in the OPL voice editor: Apply writes it back into the file',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}-op · ALG ${alg} · FB ${fb} · carriers ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'Edit this OPL voice in the OPL voice editor (Furnace style; Listen plays the OPL4)', oplBroken: ' OPL voice (FB,ALG then 12 values for each of 2 or 4 operators)', oplCount: (n) => `26 values (2 operators) or 50 (4 operators) are needed; this has ${n}.`, oplNumber: (row, x) => `Line ${row}: ${x} is not a number.`,
     wavInfo: (k, name, vol) => ` OPL4 wave · ${k} sample${k === 1 ? '' : 's'} · volume ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'Edit this instrument in the OPL4 wave editor (Furnace MultiPCM style; Listen plays the OPL4)',
+    fuiSave: 'Save .fui', wavFuiTip: 'Save this instrument as a Furnace MultiPCM instrument (.fui), its samples included', oplFuiTip: 'Save this voice as a Furnace OPL instrument (.fui)', fuiSaved: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`,
     wavMissing: (l) => `Not attached: ${l}.`, wavBadFile: (l) => `Cannot read: ${l}.`, wavLineBad: { count: 'Write #opl4wav number, name, file, volume.', number: 'The number is 1 to 128.', volume: 'The volume is 0 to 100.', base: 'The base note is written like o4c.', range: 'The range is written like o1c-o4b.' },
     fmCount: (w, n, need) => `${w}: ${need} values are needed; this has ${n}.`, fmRange: (w, f, v, max) => `${w} ${f} ${v} is outside 0–${max}.`,
     noMessages: 'No messages.', loop: (n) => `loop ${n}`, missing: 'not attached', remove: 'Remove this file from the song\'s attached files (and from this browser)',
@@ -232,6 +233,8 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `Saved ${zipName}: ${mub} without the PCM bank, and ${file}. Keep the two files in the same folder.`,
     exported: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`, exportFailed: 'Could not export: ',
     exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Play, and this MUB opened here, sound as it does.`,
+    exportingMucomsx: 'Writing the #mucomsx stream .mub: the song is played through first, which takes a while…',
+    exportedMucomsx: (name, n, chips, adpcm) => `Saved ${name} (${n.toLocaleString()} bytes): the #mucomsx stream MUB (msPs 0200) for ${chips}, the song's own chip writes tick by tick for a player without a sequencer.` + (adpcm ? ` Its ADPCM block holds the ${adpcm.toLocaleString()} bytes of samples the song plays.` : '') + ' Play still plays the song itself; this MUB opened here plays as the stream does.',
     exportedOpl4Other: (name, n, chips) => `Saved ${name} (${n.toLocaleString()} bytes): a stream MUB (msPs 0102) for the OPL4 together with ${chips}, the chips of the song's other rows. Play, and this MUB opened here, sound as it does.`,
     opl4Ram: (kb) => ` Its samples take ${kb.toLocaleString()} KB of the OPL4's RAM.`, opl4RamBig: (kb) => ` ⚠ Its samples take ${kb.toLocaleString()} KB of the OPL4's RAM, more than 640 KB: a MoonSound with 640 KB or less cannot play it.`,
     followPart: (p) => `Part ${p} and what it plays now. Click: while playing, the text follows this part; click again to follow every part`, hintSuggest: 'suggestions', fontSize: 'Text', fontSizeTip: 'Editor text size',
@@ -398,6 +401,7 @@ const T = {
     op3File: (file, k, count) => ` ${file} · 음색 ${k}/${count}`, op3Prev: '파일의 앞 음색', op3Next: '파일의 다음 음색', op3EditTip: '첨부 파일의 이 음색을 OPL 음색 편집기에서 편집: 적용하면 파일에 다시 씀',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}오퍼레이터 · ALG ${alg} · FB ${fb} · 캐리어 ${car}${name ? ` · ${name}` : ''}`, oplEditTip: '이 OPL 음색을 OPL 음색 편집기에서 편집 (Furnace 방식. 듣기는 OPL4로 울림)', oplBroken: ' OPL 음색 (FB,ALG 다음 오퍼레이터 2개 또는 4개마다 값 12개)', oplCount: (n) => `값이 26개(2오퍼레이터) 또는 50개(4오퍼레이터) 필요한데 ${n}개입니다.`, oplNumber: (row, x) => `${row}행: ${x}은(는) 숫자가 아닙니다.`,
     wavInfo: (k, name, vol) => ` OPL4 웨이브 · 샘플 ${k}개 · 음량 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: '이 악기를 OPL4 웨이브 편집기에서 편집 (Furnace MultiPCM 방식. 듣기는 OPL4로 울림)',
+    fuiSave: '.fui 저장', wavFuiTip: '이 악기를 Furnace의 MultiPCM 악기(.fui)로 저장 (샘플 포함)', oplFuiTip: '이 음색을 Furnace의 OPL 악기(.fui)로 저장', fuiSaved: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`,
     wavMissing: (l) => `첨부되지 않음: ${l}.`, wavBadFile: (l) => `읽을 수 없음: ${l}.`, wavLineBad: { count: '#opl4wav 번호, 이름, 파일, 음량으로 씁니다.', number: '번호는 1~128입니다.', volume: '음량은 0~100입니다.', base: '기준음은 o4c처럼 씁니다.', range: '음역은 o1c-o4b처럼 씁니다.' },
     fmCount: (w, n, need) => `${w}: 값이 ${need}개 필요한데 ${n}개입니다.`, fmRange: (w, f, v, max) => `${w} ${f} ${v}: 0–${max} 범위를 벗어났습니다.`,
     noMessages: '메시지 없음.', loop: (n) => `루프 ${n}`, missing: '첨부 안 됨', remove: '이 파일을 곡의 첨부 파일에서 뺍니다 (이 브라우저에서도 지워짐)',
@@ -440,6 +444,8 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName} 저장: PCM 뱅크를 뺀 ${mub}와 ${file}. 두 파일을 같은 폴더에 두세요.`,
     exported: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`, exportFailed: '내보내지 못했습니다: ',
     exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
+    exportingMucomsx: '#mucomsx 스트림 .mub 만드는 중: 먼저 곡을 끝까지 연주해 보므로 시간이 걸립니다…',
+    exportedMucomsx: (name, n, chips, adpcm) => `${name} 저장 (${n.toLocaleString()} 바이트): ${chips}용 #mucomsx 스트림 MUB(msPs 0200)입니다. 곡이 칩에 쓰는 값을 틱 단위로 담은 것으로, 시퀀서가 없는 재생기용입니다.` + (adpcm ? ` ADPCM 블록에는 곡이 연주하는 샘플 ${adpcm.toLocaleString()} 바이트만 들어 있습니다.` : '') + ' 재생 버튼은 그대로 곡 자체를 연주하고, 이 MUB를 여기서 열면 스트림대로 연주됩니다.',
     exportedOpl4Other: (name, n, chips) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4와, 곡의 다른 줄이 쓰는 ${chips}용 스트림 MUB(msPs 0102)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
     opl4Ram: (kb) => ` 샘플이 OPL4 RAM을 ${kb.toLocaleString()} KB 씁니다.`, opl4RamBig: (kb) => ` ⚠ 샘플이 OPL4 RAM을 ${kb.toLocaleString()} KB 써서 640 KB를 넘습니다: RAM이 640 KB 이하인 MoonSound에서는 재생할 수 없습니다.`,
     followPart: (p) => `${p} 파트와 지금 연주하는 내용. 클릭하면 재생 중 텍스트가 이 파트를 따라가고, 다시 클릭하면 모든 파트를 따라갑니다`, hintSuggest: '명령 제안', fontSize: '글자', fontSizeTip: '에디터 글자 크기',
@@ -606,6 +612,7 @@ const T = {
     op3File: (file, k, count) => ` ${file} · 音色 ${k}/${count}`, op3Prev: 'ファイルの前の音色', op3Next: 'ファイルの次の音色', op3EditTip: '添付ファイルのこの音色をOPL音色エディタで編集：適用するとファイルに書き戻す',
     oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}オペ · ALG ${alg} · FB ${fb} · キャリア ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'このOPL音色をOPL音色エディタで編集（Furnace風。試聴はOPL4で鳴らす）', oplBroken: ' OPL音色（FB,ALGの後に2個または4個の各オペレータの値12個）', oplCount: (n) => `値が26個（2オペ）または50個（4オペ）必要ですが、${n}個です。`, oplNumber: (row, x) => `${row}行: ${x}は数ではありません。`,
     wavInfo: (k, name, vol) => ` OPL4ウェーブ · サンプル${k}個 · 音量 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'この楽器をOPL4ウェーブエディタで編集（Furnace MultiPCM風。試聴はOPL4で鳴らす）',
+    fuiSave: '.fui保存', wavFuiTip: 'この楽器をFurnaceのMultiPCM楽器（.fui）として保存（サンプル込み）', oplFuiTip: 'この音色をFurnaceのOPL楽器（.fui）として保存', fuiSaved: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`,
     wavMissing: (l) => `添付されていません: ${l}。`, wavBadFile: (l) => `読めません: ${l}。`, wavLineBad: { count: '#opl4wav 番号, 名前, ファイル, 音量 と書きます。', number: '番号は1〜128です。', volume: '音量は0〜100です。', base: '基準音はo4cのように書きます。', range: '音域はo1c-o4bのように書きます。' },
     fmCount: (w, n, need) => `${w}: 値が${need}個必要ですが、${n}個です。`, fmRange: (w, f, v, max) => `${w} ${f} ${v}は0–${max}の範囲外です。`,
     noMessages: 'メッセージなし。', loop: (n) => `ループ ${n}`, missing: '未添付', remove: 'このファイルを曲の添付ファイルから外します（このブラウザからも消える）',
@@ -648,6 +655,8 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName}を保存: PCMバンクを除いた${mub}と${file}。2つのファイルを同じフォルダに置いてください。`,
     exported: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`, exportFailed: '書き出せませんでした: ',
     exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
+    exportingMucomsx: '#mucomsxストリーム.mubを作成中：まず曲を最後まで演奏するため時間がかかります…',
+    exportedMucomsx: (name, n, chips, adpcm) => `${name}を保存しました（${n.toLocaleString()}バイト）：${chips}用の#mucomsxストリームMUB（msPs 0200）です。曲がチップに書く値をティック単位で収めたもので、シーケンサーを持たないプレイヤー用です。` + (adpcm ? `ADPCMブロックには曲が演奏するサンプル${adpcm.toLocaleString()}バイトだけが入っています。` : '') + '再生ボタンは曲そのものを演奏し、このMUBをここで開くとストリームのとおりに鳴ります。',
     exportedOpl4Other: (name, n, chips) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4と、曲の他の行が使う${chips}用のストリームMUB（msPs 0102）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
     opl4Ram: (kb) => ` サンプルはOPL4のRAMを${kb.toLocaleString()} KB使います。`, opl4RamBig: (kb) => ` ⚠ サンプルがOPL4のRAMを${kb.toLocaleString()} KB使い、640 KBを超えます：RAMが640 KB以下のMoonSoundでは再生できません。`,
     followPart: (p) => `${p}パートと今演奏している内容。クリックすると再生中テキストがこのパートを追い、もう一度クリックで全パートを追います`, hintSuggest: 'コマンド候補', fontSize: '文字', fontSizeTip: 'エディタの文字サイズ',
@@ -988,7 +997,7 @@ function showOplPreview(box, d) {
     edit.addEventListener('pointerdown', (e) => e.preventDefault());
     edit.addEventListener('mousedown', (e) => e.preventDefault());
     edit.addEventListener('click', () => openOplEditor(d));
-    head.prepend(edit);
+    head.prepend(edit, fuiButton(t('oplFuiTip'), () => ({ name: (v.name || '').replace(/["\x00-\x1f\x7f]/g, '').trim() || `opl3voice_${d.n}`, bytes: writeOplFui(v) })));
     box.querySelector('.wave-note').textContent = '';
   } else {
     head.querySelector('span').textContent = t('oplBroken');
@@ -1056,7 +1065,7 @@ function showOp3FilePreview(box, d) {
   const step = (by) => () => { op3Pick = { key, at: at + by }; showOp3FilePreview(box, d); };
   const edit = button(t('waveEdit'), t('op3EditTip'), () => openOplEditor({ line: d.line, n: hit.n, voice: hit.voice }, { file: d.file, fui: d.fui, n: hit.n }));
   if (d.list.length > 1) head.prepend(button('◀', t('op3Prev'), step(-1), at === 0), button('▶', t('op3Next'), step(1), at === d.list.length - 1));
-  head.prepend(edit);
+  head.prepend(edit, fuiButton(t('oplFuiTip'), () => ({ name: (v.name || '').replace(/["\x00-\x1f\x7f]/g, '').trim() || `opl3voice_${hit.n}`, bytes: writeOplFui(v) })));
   box.querySelector('.wave-note').textContent = '';
   box.hidden = false;
   drawOplPreview(box.querySelector('canvas'), v, {
@@ -1165,6 +1174,23 @@ function wavPreviewAt(row) {
   if (!tag) return null;
   return { tag, made: tag.error ? null : wavInstrument(tag.n, tags) };
 }
+// "Save .fui" beside a preview's Edit: the instrument of the line under the caret as a Furnace
+// instrument file, without opening its editor (the editors' own Save .fui writes the same file).
+function fuiButton(tip, make, off = false) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn small wave-edit'; b.textContent = t('fuiSave'); b.title = tip; b.disabled = off;
+  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', () => {
+    try {
+      const { name, bytes } = make();
+      const file = name.replace(/[\\/:*?"<>|]/g, '_') + '.fui';
+      download(file, bytes, 'application/octet-stream');
+      setStatus(t('fuiSaved', file, bytes.length));
+    } catch (e) { setStatus(t('exportFailed') + (e.message || e), true); }
+  });
+  return b;
+}
 function showWavPreview(box, d) {
   box.classList.remove('fm');
   const head = box.querySelector('.wave-head');
@@ -1187,7 +1213,8 @@ function showWavPreview(box, d) {
     edit.addEventListener('pointerdown', (e) => e.preventDefault());
     edit.addEventListener('mousedown', (e) => e.preventDefault());
     edit.addEventListener('click', () => openWavEditor(d.tag.n, notes.join(' ')));
-    head.prepend(edit);
+    // (as the wave editor's Save .fui: the samples as the chip takes them)
+    head.prepend(edit, fuiButton(t('wavFuiTip'), () => ({ name: inst.name || `opl4wav_${d.tag.n}`, bytes: writeWaveFui(waveForChip(inst)) }), !samples.length || missing.length > 0 || bad.length > 0));
   }
   box.querySelector('.wave-note').textContent = notes.join(' ');
   box.hidden = false;
@@ -2420,7 +2447,7 @@ async function saveAll(kind) {
         if (kind === 'mua') {
           // an #opl4 song's MUB (msPs); a .mub that is one as it is
           const mub = song.kind === 'muc' ? await exportText(job, song, 'mub') : song.kind === 'mub' ? new Uint8Array(song.data) : null;
-          if (!mub || String.fromCharCode(...mub.subarray(0, 4)) !== 'msPs') throw new Error(t('notOpl4Song'));
+          if (!mub || String.fromCharCode(...mub.subarray(0, 4)) !== 'msPs' || mub[5] === 0x32) throw new Error(t('notOpl4Song'));   // (0200: a #mucomsx stream)
           add(`${base}.mub`, mub);
         } else if (kind === 'vgm') {
           if (song.kind === 'muc') add(`${base}.VGM`, await exportText(job, song, 'vgm'));
@@ -2495,7 +2522,8 @@ function exportAs(kind) {
   const id = ++exportId;
   const name = sourceName.replace(/\.[^.]*$/, '') + (kind === 'vgm' ? '.VGM' : '.MUB');
   pendingExports.set(id, name);
-  setStatus(t('exporting', kind));
+  // a #mucomsx song's MUB is made from the song played through (as far as an hour): it takes longer
+  setStatus(kind === 'mub' && /^[ \t]*#mucomsx(?![\p{L}\p{Nd}_])/imu.test(code.value) ? t('exportingMucomsx') : t('exporting', kind));
   worker.postMessage({ type: 'export', id, kind, text: code.value });
 }
 // A .mub of a song with a #pcm tag: the bank inside the MUB (one file, as MucoMSX's MUC2MUB
@@ -2505,6 +2533,16 @@ function exportAs(kind) {
 const STORE_MUB_PCM = 'mucplayground.mubPcm';
 async function saveMub(name, bytes) {
   // 'msPs': a #opl4 song's register stream; its samples are inside, so there is no PCM file to ask about
+  // msPs 0200: a #mucomsx song's stream of its own chips (docs/MUCOMSX_STREAM_MUB.TXT); header 09h
+  // its chips, 08h bit 3 SCC+, 3Ch the size of its ADPCM block (a 16-byte head, the data, the range table)
+  if (bytes.length > 0x40 && String.fromCharCode(...bytes.subarray(0, 8)) === 'msPs0200') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), at = view.getUint32(0x38, true);
+    const adpcm = at && view.getUint32(0x3c, true) >= 16 && at + 16 <= bytes.length ? view.getUint32(at + 8, true) : 0;
+    const chips = [bytes[9] & 8 && 'YM2608 (OPNA)', bytes[9] & 0x10 && 'MSX-MUSIC', bytes[9] & 4 && 'PSG', bytes[9] & 0x20 && (bytes[8] & 8 ? 'SCC+' : 'SCC')].filter(Boolean).join(', ');
+    download(name, bytes, 'application/octet-stream');
+    setStatus(t('exportedMucomsx', name, bytes.length, chips, adpcm));
+    return;
+  }
   if (bytes.length > 4 && bytes[0] === 0x6d && bytes[1] === 0x73 && bytes[2] === 0x50 && bytes[3] === 0x73) {
     // the samples' size (header 24h) is the OPL4 RAM the song needs (docs/OPL4_STREAM_MUB.TXT 4)
     const kb = Math.ceil(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0x24, true) / 1024);

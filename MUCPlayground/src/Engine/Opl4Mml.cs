@@ -160,10 +160,15 @@ public static class Opl4Mml
         return false;
     }
 
-    sealed class Refused : Exception
+    class Refused : Exception
     {
         public readonly int Row, Col;
         public Refused(int row, int col, string text) : base(text) => (Row, Col) = (row, col);
+    }
+    // More than 128 RAM waves when ADPB chose one more sample (Compile then counts the played ones).
+    sealed class TooManyWaves : Refused
+    {
+        public TooManyWaves(int row, int col, string text) : base(row, col, text) { }
     }
 
     struct Ch { public char C; public int Row, Col; }
@@ -275,7 +280,27 @@ public static class Opl4Mml
         try
         {
             Song song = new() { Open = openFile, Result = result };
-            song.Read(source);
+            // (No exception filter and the second compile outside the catch block: with "catch ...
+            // when (PlayedOnly)" and the work inside it the browser's engine, compiled ahead of time,
+            // read the song as having no rows, where the desktop build compiled it.)
+            TooManyWaves over = null;
+            try { song.Read(source); }
+            catch (TooManyWaves e) { over = e; }
+            if (over != null && !PlayedOnly) throw new Refused(over.Row, over.Col, over.Message);
+            if (over != null)
+            {
+                // The samples ADPB chose (@n) and the wav files are more than the 128 RAM waves. A
+                // sample that is chosen and never played is not in the MUB, so it does not count:
+                // the song is played once without the limit to see which samples sound, and compiled
+                // again with those alone (a chosen sample that stays silent gets no wave).
+                Song dry = new() { Open = openFile, Result = new CompileResult(), Dry = true };
+                dry.Read(source);
+                if (dry.Result.Errors.Count == 0) dry.Run();
+                if (dry.Result.Errors.Count > 0) { result.Errors.AddRange(dry.Result.Errors); result.Warnings.AddRange(dry.Result.Warnings); return; }
+                result.Errors.Clear(); result.Warnings.Clear();
+                song = new() { Open = openFile, Result = result, BankKeep = dry.PlayedSamples() };
+                song.Read(source);
+            }
             if (result.Errors.Count > 0) return;
             song.Run();
             if (result.Errors.Count > 0) return;
@@ -298,6 +323,18 @@ public static class Opl4Mml
         // ADPB: the #pcm bank (MUCOM88's: 32 entries of 32 bytes, then the ADPCM), its samples as RAM waves.
         byte[] bank; readonly Dictionary<int, int> bankWave = new();
         public readonly HashSet<int> BankPlayed = new();        // the waves of the bank ADPB started (the pass fills it)
+        // Dry: a compile only to see which samples ADPB plays (no limit on the RAM waves; its stream
+        // is not used). BankKeep: the samples (their numbers in the bank) that get a wave; one that
+        // is not among them is chosen and never played, and has -2 for a wave.
+        public bool Dry; public HashSet<int> BankKeep;
+        public HashSet<int> PlayedSamples() => bankWave.Where(x => BankPlayed.Contains(x.Value)).Select(x => x.Key).ToHashSet();
+        void RoomForBankWave(int row, int col)
+        {
+            if (Dry || waves.Count < Opl4Converter.MaxRamWaves) return;
+            const string text = "A song has 128 RAM waves at most (wav files and the ADPCM samples it plays together).";
+            if (BankKeep == null) throw new TooManyWaves(row, col, text);
+            throw new Refused(row, col, text);
+        }
         int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
         // The song's rows of other chips (the YM2608's A-K, the MSX rows): what their driver writes in each tick.
         public Opl4Other Other;
@@ -781,7 +818,8 @@ public static class Opl4Mml
                 if (n < 1 || n > mda.Count) return -1;
                 int a = mdaData + mda[n - 1].Start * 4, b = mdaData + (mda[n - 1].End + 1) * 4;
                 if (a >= bank.Length) return -1;
-                if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, col, $"A song has {Opl4Converter.MaxRamWaves} RAM waves at most (wav files and ADPCM samples together).");
+                if (BankKeep != null && !BankKeep.Contains(n)) return bankWave[n] = -2;
+                RoomForBankWave(row, col);
                 waves.Add(Opl4Converter.AdpcmWave(bank, a, Math.Min(b, bank.Length), false, int.MaxValue));
                 return bankWave[n] = waves.Count - 1;
             }
@@ -793,7 +831,8 @@ public static class Opl4Mml
             int start = bank[at + 28] | bank[at + 29] << 8, length = bank[at + 30] | bank[at + 31] << 8;
             int from = 0x400 + start * 4, to = 0x400 + (start + (length >> 2) + 1) * 4;
             if (from >= bank.Length) return -1;
-            if (waves.Count >= Opl4Converter.MaxRamWaves) throw new Refused(row, col, $"A song has {Opl4Converter.MaxRamWaves} RAM waves at most (wav files and ADPCM samples together).");
+            if (BankKeep != null && !BankKeep.Contains(n)) return bankWave[n] = -2;
+            RoomForBankWave(row, col);
             waves.Add(Opl4Converter.AdpcmWave(bank, from, Math.Min(to, bank.Length), false, int.MaxValue));
             return bankWave[n] = waves.Count - 1;
         }
@@ -804,7 +843,7 @@ public static class Opl4Mml
         // the number is 80h or more) are written anew. -> how many were taken out.
         int Prune()
         {
-            List<int> gone = bankWave.Values.Where(w => !BankPlayed.Contains(w)).Distinct().OrderBy(w => w).ToList();
+            List<int> gone = bankWave.Values.Where(w => w >= 0 && !BankPlayed.Contains(w)).Distinct().OrderBy(w => w).ToList();
             if (gone.Count == 0) return 0;
             int[] to = new int[waves.Count]; int next = 0;
             for (int w = 0; w < waves.Count; w++) to[w] = gone.Contains(w) ? -1 : next++;
@@ -3140,7 +3179,7 @@ public static class Opl4Mml
             // The wav files are stored as they are given (8 or 16 bits); the ADPCM samples as #opl4bits
             // says (8, 12, or without the tag 8 where the sample loses nothing by it).
             byte[] tagText = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source);
-            int chosenOnly = PlayedOnly ? Prune() : 0;
+            int chosenOnly = (PlayedOnly ? Prune() : 0) + bankWave.Values.Count(w => w == -2);
             byte[] samples = Opl4Mub.SampleBlock(waves, Opl4Mub.WaveBits(tagText), out int eight);
             if (samples.Length > 0x200000)
                 throw new Refused(-1, -1, $"The waves take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM; a song has 2,048 KB.");
@@ -3793,7 +3832,7 @@ public static class Opl4Mml
                     i++;
                     int n = Need("@", 1, 256);
                     int w = song.BankWave(n, s[at].Row, s[at].Col);
-                    if (w < 0) throw Bad(at, $"@{n}: the #pcm bank has no sample {n}.");
+                    if (w == -1) throw Bad(at, $"@{n}: the #pcm bank has no sample {n}.");
                     Add(K.Inst, at, w);
                     return true;
                 }
