@@ -1,0 +1,83 @@
+#mucom88 1.7
+#title Betrayal - Can't believe you!
+#composer D.Takahashi (kid)
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_17
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{y$40,24 y$44,42}
+#*2{y$40,30 y$44,48}
+#*3{g+ a+}
+#*4{@67 v96 MF0 q0 o5c}
+#*5{*10 o3c r}
+#*6{*8 <g r *12}
+#*7{v89 c}
+#*8{@68 v108 M1,1,-51,255}
+#*9{M1,1,-5,255 q1}
+#*10{@66 v108 *9}
+#*11{*4 c *6 c}
+#*12{@67 v96 MF0 >c}
+#*13{M1,1,-51,255 q0}
+#*14{@66 *9 <c}
+#*15{c d+ f r *1 >f r *2 <f r c d+ f r}
+#*16{@68 v108 MF1 <g}
+#*17{@69 v91 MF0 q0 o8c8 *8 o4g *14}
+#*18{M0,1,8,4 a+32 M13,1,6,4}
+#*19{E255,255,62,178,3,1 v9 P1}
+#*20{E228,3,4,0,0,7 v8}
+#*21{r E255,255,3,182,1,15}
+#*22{*1 >d+& y$40,30 y$44,48 d <d+}
+#*23{*1 >d+ r f& y$40,30 y$44,48}
+#*24{r >c+4 r *1 c16& c+16 *2 <c c+ r c+ f c+ g+ c+ *36 *2 <c >c}
+#*25{<e r e r4 *1 b r *2 <b r e}
+#*26{e >e <e *1 >f+& g+ *2 <b r b r4 *1 >f+ r *2 <f+ r b}
+#*27{<b >b <b *1 o5c+& d+ *2}
+#*28{r *12 c *37 *5 *17 *4 *7}
+#*29{[ *5 *11 ]2 *5 *17 *30 c r *4 r}
+#*30{*4 @66 v108 MF1 q1 o3c}
+#*31{M13,1,6,4 q1 o3c f g r g+ r a+ r2 a+%21& D0 *18 >c%21& D0 *38 f g r2.}
+#*32{r1 <a+%21& D0 *18 >d+ d16& c+16 c r1 r1 r}
+#*33{q3 o5c <a+ *3 *39 r *3 d+ *40 f r4}
+#*34{[ *43 *18 a+ *35 / M13,1,6,4 <f g g+ g r g d+ r%108 f g *3 ]2 *44}
+#*35{>d+%21& D0 M0,1,8,4 d+32}
+#*36{>c+ o3g+16& a+16 f >f g f c r <f >f g f c r c a+16& y$40,24 y$44,42 >c16}
+#*37{@68 v108 MF1 <c r *14 c [ *10 c r *11 ]2}
+#*38{M0,1,8,4 c32 M13,1,6,4 d32 d+16. d <a+ f%21& D0 M0,1,8,4 f32 M13,1,6,4 c}
+#*39{r >d+ r q2 g32 q3 g+16. g d+ f c r d+ r%60 g+ g *3 d+ c+ c r <a+ g+ g}
+#*40{r g+ *41 g *42 <c f g g+ r a+ r >c d+ c+ c <a+ r g+ g g+ g r2. f16 g16}
+#*41{g g+ r g+32& a+16. *3 r >c <a+ >d+ r%60 g32& g+16. g a+4 d+ r2. f c f}
+#*42{r g+ r a+ a+32& >c16. <a+ g+ g r g+ g d+ c r%60 f r c r4 d+16 c+16 c r4.}
+#*43{M13,1,6,4 q1 >c r <a+ *35 M13,1,6,4 c+ c <a+%21& D0}
+#*44{M13,1,6,4 >f g *3 r g+ g g+ r g f g r *45 *46 b >c}
+#*45{g d+ r1 r%84 c+ r d+ r f+ r c+ r2. c+16& <b16 a+ r4. f+ r4. g+ r1 r4. f+}
+#*46{r g+ r >d+ r1 r%84 e r2. d16 c16 <b r4 >c16& <b16 a r b r g+ r1 r4. <a r}
+
+A C96 l8 vm2 t195 r%60 @82 *1 v108 D0 o4d+16& q2 f16 *2 <d+ e L [ f *15 / *22
+A ]2 [ *23 <f *15 *22 f *15 ]5 *23 c+ *24 <c+ *24 *25 {a8b} *26 >{e8f+} *27 *25
+A {a8b} *26 >{e8f+} *27 <c r *1 >c *2 <d16& e16 r c r f r <f *1 >{d+32f}& f16.
+A *2 <e >d& e c& d e r <e >e r e r *1 v105 >e r *2 v108 <e *1 v105 >e *2 v108
+A <e <d >d <e >e
+B C96 l16 vm2 @68 v108 D0 *13 o4g g8 c c8 <g g @66 *9 c c *4 *8 <g g8 c <g L [
+B [ *10 c r *11 / *5 c *4 *6 c ]4 *16 c *12 c *10 o3c c @68 *13 >g *12 [ *5 *11
+B / *5 c *4 *6 c ]4 *16 g *14 c @68 *13 >c c *14 c ]3 [ *8 q0 >c *28 [ *5 *11
+B ]3 *5 *17 *4 *7 ]2 [ *8 <c *28 *29 *8 <g r / *12 *7 ]2 <c <g @66 *9 c r *4 *7
+B *6 *7 *16 r c& M0,1,-61,255 <g @66 *9 c *4 *6 *7 *5 @68 *13 >g v101 g *10 <c
+B *30 r *4 r *6 r *29 *6 *7
+C C96 l8 vm2 r1 L r @106 v106 D0 *31 *3 [ v110 >c v106 <c ]2 *32 @107 *33 @106
+C <c f g *3 *34
+D C96 l8 r%84 L [ *19 D-8 o5c& q0 [ c ]7 d4 d d d d d d d+4 [ d+ ]6 f4 f f f f
+D f f ]6 f [ *20 D-8 c r <a+ r4 *3 >c4 c+ c <a+ g+ r a+ r a+ r g+ r D-3 g r D-4
+D *3 r a+ g+ r g r g+ r ]2 [ g+ r g+ r2 f+ r g+ g+ r%60 d+ r d+ r2 c+ r d+ d+
+D r%60 ]2 e r e r4 e r a r a a r a r a *21 g+%55& v9 D-4 g+%26& v11 D-4 g+4.&
+D v13 D-4 g+%14& v15 D-4 g+%49
+E C96 l8 r%84 L [ *19 D-4 o4g+& q0 [ g+ ]7 a+4 [ a+ ]6 D-8 >c4 c c c c c c c4 c
+E c c c c c ]6 c [ *20 D-4 <g+ r g+ r4 f g g+4 a+ g+ g f r g r d+ r d+ r [ d+ r
+E d+ ]3 r d+ r ]2 [ d+ r d+ r2 d+ r d+ d+ r%60 <a+ r a+ r2 a+ r a+ a+ r%60 ]2 b
+E r b r4 b r >e r e e r e r e *21 d+%55& v9 D-4 d+%26& v11 D-4 d+4.& v13 D-4
+E d+%14& v15 D-4 d+%49
+F C96 l8 r%84 L [ *19 D-3 o4g& q0 g [ g g g g g g g4 ]2 g g g g g g a4 a a a a
+F a a ]6 a [ *20 f r f r4 c c+ c+4 f d+ c+ c+ r c+ r c r c r [ c r c ]3 r c r
+F ]2 [ <b r b r2 a+ r b b r%60 f+ r f+ r2 f+ r f+ f+ r%60 ]2 g r g r4 g r >c r
+F c c r c r c *21 <b%55& v9 D-3 b%26& v11 D-3 b4.& v13 D-3 b%14& v15 D-3 b%49
+H C96 l8 vm2 r%114 L r @108 v89 D0 *31 *3 [ v92 >c v89 <c ]2 *32 @109 *33 @108
+H <c f g *3 *34

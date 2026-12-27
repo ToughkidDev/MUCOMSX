@@ -1,0 +1,10 @@
+#mucom88 1.7
+#title Alarm Clock (SE)
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_42
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{c c c c r4}
+
+C C96 l16 vm2 t189 @240 v69 D0 q2 o8c c c c r4 v73 *1 v76 *1 v80 *1 v84 *1 v88
+C *1 v91 *1 v95 *1 v99 *1 v103 *1 v106 *1 v110 *1 [ v114 *1 ]6 L [ c ]8

@@ -1,0 +1,128 @@
+#mucom88 1.7
+#title Village - C.
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPNA (PC-9801, EXIT / Studio Twinkle 1996) GS_27
+#voice GSOPNA.DAT
+#CarrierCorrection Yes
+#pcm GSNA1.BIN
+#*1{x& D5}
+#*2{D10 *10 x& D0}
+#*3{D10 *10 x48 D5}
+#*4{v10 e v7}
+#*5{D5 *13 x& D-5}
+#*6{v7 e v10}
+#*7{d v7}
+#*8{v92 d}
+#*9{v103 d v92}
+#*10{*17 x& D-11}
+#*11{a%50& v10 a& v9}
+#*12{v103 e v92}
+#*13{x& D16 *1 x& D-5 x& D-16}
+#*14{D5 *13 x48 D0}
+#*15{*10 x& D0 x& D10 *10 x48 D5}
+#*16{v92 e v103}
+#*17{x& D21 x& D10 x& D0}
+#*18{v11 g%50& v10 g& v9 g%22 v11}
+#*19{q4 a r q1 a4 e4}
+#*20{e *8 v103 g v92 e *9 g *27 d v92 a v103 e}
+#*21{v11 M25,1,16,3}
+#*22{d v10 g *6 *7 g *4 d v10 a *6 d v7 a *4 d}
+#*23{@140 v103 D0 q1}
+#*24{@15 v89 D-210}
+#*25{@25 v135 D1921}
+#*26{q4 d r q1 d8 c4 <b4 g8 a4 *19}
+#*27{*12 d v103 a *16}
+#*28{*44 *9 b *27 g v92 a}
+#*29{x& D20 x& D27 x& D34 x& D41 x& D48 x& D55 x& D62 x& D69 x& D76 x& D83}
+#*30{x& D13 x& D17 x& D21 x& D25 x& D29 x& D33 x& D37 x& D41 x& D45 x& D48}
+#*31{c& D12 x& D19 x& D26 x& D33 x& D39 x& D45 x& D51 x& D57 x& D63 x& D69}
+#*32{>f& D22 x& D39 x& D56 x& D73 x& D90 *1}
+#*33{*29 *1 e8& [ *2 x& ]17}
+#*34{*45 e4& [ *2 x& ]3 *3 *31 x& D75 *1 d8& [ *2 x& ]7 *3 *46}
+#*35{g8.& [ *2 x& ]7 *3 g& D24 x& D43 x& D62 *47 v94 D5 d4& [ *2 x& ]3}
+#*36{E255,255,23,204,1,98 v11 P1 D4}
+#*37{b& v9 b%22 *38 c16 v10 M25,1,13,3 <b4. r24}
+#*38{v11 M25,1,27,3 >c%50& v10 c& v9}
+#*39{*11 a%22 v11 *11 a4.& v8 a%10}
+#*40{M25,1,13,3 <a+%50& v10 a+%10}
+#*41{v11 e%50& v10 e& v9 e%22 v11 f%50& v10 f& v9}
+#*42{v10 *48 e v10 D12 *7 D6 b *4 D12 d v10 a *6 g}
+#*43{>c%68 v100 <b4. r24 v103}
+#*44{v103 >c v92 <e *9 >c v103 <e *8 v103 b v92 e}
+#*45{d4 c4 c& D18 x& D31 x& D44 x& D57 x& D69 *1 d8.& [ *2 x& ]3 *3}
+#*46{c4& D10 *17 x& D58 <b& D0 >c& D10 *17 x& D58 <b48 D5 b4& D10 *15 *32}
+#*47{x& D81 x& D100 *1 a8. g4 e8.& v90 x& D-10 x& D-24 x& D-38 x& D-52 x48}
+#*48{D7 >c v7 <e v10 D12 *7 D7 >c v10 <e v7 D12 d v10 D6 b v7}
+
+A C96 l16 vm2 t170 L [ @137 v111 D0 q1 o2a4 *19 >{c8d}& d8 *26 {f8g}& g8 q4 g r
+A q1 g8 f4 g4 e8 a4 *19 >{c8d}& d8 *26 {f8g}& g8 q4 g r q1 g8 f4 >{f8g}& g8&
+A <g8 ]3 f%84 g%108 a%84 a+%108 f%84 g%108 g+%84 a+%108
+B C96 l16 vm2 L @138 v103 D0 MF0 q1 o4d r *20 *8 [ [ *28 *9 g v103 *20 *8 ]2
+B *28 *12 g v103 f+ *16 a v92 f+ *12 a v103 f+ *16 b v92 f+ *12 b v103 f *16 >c
+B v92 <f v103 b v92 >c v103 <a v92 b v103 g v92 a v103 f v92 g *12 f *9 e v103
+B c *8 / *9 c v103 *20 *8 ]3 @78 v101 >{d8e}& M13,1,11,3 e2. M25,1,11,3 d2.
+B {e8f}& f4 e4. <b4 >c4 {c8d}& d4. <a+4 g4 {g8a}& a4. >{f16g}& g8. f8 e8 {e8f}&
+B f4. e4 d4. d+4. c4 d8 d+8 f2 {g+8a+}& a+2
+C0 C96 l96 vm2 EXON L [ r1 r1 r%63 ]3 r32 [ EX12 @139 v105 D0 o5d& D8 x& D15 x&
+C0 D22 x& D29 x& D36 x& D43 x& D50 x& D57 x& D64 x& D71 x& D78 x& D0 e8& [ *5
+C0 x& ]17 D5 x& D16 *1 x& D-5 x& q1 D-16 x48 D0 d4 c4 c& D13 x& D26 x& D39 x&
+C0 D52 x& D64 x& D0 d8.& [ *5 x& ]3 *14 e4& [ *5 x& ]3 *14 c& D7 x& D14 x& D21
+C0 x& D28 x& D34 x& D40 x& D46 x& D52 x& D58 x& D64 x& D70 x& D0 d8& [ *5 x& ]7
+C0 *14 c4& D5 x& D16 *1 x& D64 <b& D53 x& D64 *1 >c& D16 *1 x& D64 <b& D53 x48
+C0 D0 b4& D5 *13 x& D-5 *1 *13 x48 D0 >f& D17 x& D34 x& D51 x& D68 x& D85 x& D0
+C0 g8.& [ *5 x& ]7 *14 g& D19 x& D38 x& D57 x& D76 x& D95 x& D0 a8. g4 e8.&
+C0 v101 x& D-15 x& D-29 x& D-43 x& D-57 x48 v105 D0 d4& [ *5 x& ]3 *14 e4& [ *5
+C0 x& ]21 D5 *13 x48 ]2 @41 r8. v89 D5 d& D13 *29 *1 e8& [ *2 x& ]9 *3 d4& [ *2
+C0 x& ]7 *3 e& D9 *30 *1 f8& D10 *15 e4& D10 *15 <b4 >c4 *31 x& D75 *1 d8& [ *2
+C0 x& ]3 *3 <a+4 g4 g& D15 x& D25 x& D35 x& D45 x& D55 x& D65 x& D74 x& D83 x&
+C0 D92 x& D101 x& D110 *1 a8& [ *2 x& ]3 *3 *32 g8. f8 e8 e& D9 *30 *1 f8& [ *2
+C0 x& ]3 *3 e4 d4& D10 *15 d+4& D10 *15 c4 d8 d+8 f4& [ *2 x& ]3 *3 g+& D16 x&
+C0 D26 x& D36 x& D46 x& D56 x& D66 x& D76 x& D86 x& D96 x& D106 x& D116 *1 a+4&
+C0 D10 *10 x48
+C1 C96 l96 vm2 L r8. [ r1 r1 r%63 ]3 r32 EX34 @139 v94 D5 o5d& D13 *33 D10 *17
+C1 x& q1 D-11 x48 D5 *34 *35 *3 e4& [ *2 x& ]21 *3 d& D13 *33 *3 *34 *35 *3 e4&
+C1 [ *2 x& ]18 D10 *10 x48 @41 v85 D0 d16 r16 e16 v74 d16 v85 <a16 v74 >e16 v85
+C1 g16 v74 <a16 v85 >d16 v74 g16 v85 e16 v74 d16 v85 g16 v74 e16 v85 <a16 v74
+C1 >g16 v87 d16 v76 <a16 v87 >e16 v76 d16 v87 <a16 v76 >e16 v87 g16 v76 <a16
+C1 v87 >d16 v76 g16 v87 e16 v76 d16 v87 g16 v76 e16 v87 a16 v76 g16 v89 d16 v78
+C1 a16 v89 e16 v78 d16 v89 <a16 v78 >e16 v89 g16 v78 <a16 v89 >d16 v78 g16 v89
+C1 e16 v78 d16 v89 g16 v78 e16 v89 <a+16 v78 >g16 v91 d16 v80 <a+16 v91 >d+16
+C1 v80 d16 v91 <a+16 v80 >d+16 v91 f16 v80 <a+16 v91 >d16 v80 f16 v91 d+16 v80
+C1 d16 v91 f16 v80 d+16 v91 a+16 v80 f16 v93 d16 v81 a+16 v93 e16 v81 d16 v93
+C1 <a16 v81 >e16 v93 g16 v81 <a16 v93 >d16 v81 g16 v93 e16 v81 d16 v93 g16 v81
+C1 e16 v93 <a16 v81 >g16 v95 d16 v83 <a16 v95 >e16 v83 d16 v95 <a16 v83 >e16
+C1 v95 g16 v83 <a16 v95 >d16 v83 g16 v95 e16 v83 d16 v95 g16 v83 e16 v95 a16
+C1 v83 g16 v97 f16 v85 a16 v97 g16 v85 f16 v97 c16 v85 g16 v97 a+16 v85 c16 v97
+C1 f16 v85 a+16 v97 g16 v85 f16 v97 a+16 v85 g16 v97 c16 v85 a+16 v99 f16 v87
+C1 c16 v99 g16 v87 f16 v99 c16 v87 g16 v99 a+16 v87 c16 v99 f16 v87 a+16 v99
+C1 g16 v87 f16 v99 a+16 v87 g16 v99 >c16 v87 <a+16
+D C96 l8 L [ r24 *36 M25,1,13,3 q1 o4b%50& v10 *37 v11 b%50& v10 b& v9 b%22 *21
+D *11 a16 v11 g4. r24 M25,1,13,3 b%50& v10 *37 *21 g+%50& v10 g+& v9 g+%22 v11
+D *11 a4.& v8 a16 ]3 v11 *39 *18 M25,1,27,3 >c2 *40 *21 *39 *38 c%22 v11 c2 *40
+E C96 l8 L [ r48 *36 M25,1,16,3 q1 o4g%50& v10 g& v9 g%22 v11 *11 a%34 v10 g
+E *18 f%50& v10 f& v9 f4.& v8 f12 r48 *18 *11 a%34 v10 g *41 f3 v10 g ]3 [ *41
+E f4.& v8 f%10 ]3 *18 g+%50& v10 g+& v9 g+%34 v10 g+
+F C96 l16 L E255,255,194,200,4,27 v10 P1 D12 q1 o4d r e v7 *22 [ [ *42 v7 a v10
+F *7 g *4 *22 ]2 *42 v7 a *4 g v10 f+ *6 a v7 f+ *4 a v10 f+ *6 D6 b v7 D12 f+
+F *4 D6 b v10 D12 f *6 D7 >c v7 D12 <f v10 D6 b v7 >c v10 <a v7 b v10 D12 g v7
+F a v10 f v7 g *4 f v10 d *6 c v7 d / v10 *7 c *4 *22 ]3 v1 D7 >d r e v0 d v2
+F <a v0 >e v2 g v0 <a v2 >d v0 g v2 e v0 d v2 g v0 e v2 <a v0 >g v3 d v1 <a v3
+F >e v1 d v3 <a v1 >e v3 g v1 <a v3 >d v1 g v3 e v1 d v3 g v1 e v3 a v1 g v4 d
+F v1 a v4 e v1 d v4 <a v1 >e v4 g v1 <a v4 >d v1 g v4 e v1 d v4 g v1 e v4 D6
+F <a+ v1 >g v5 d v2 <a+ v5 >d+ v2 d v5 <a+ v2 >d+ v5 f v2 <a+ v5 >d v2 f v5 d+
+F v2 d v5 f v2 d+ v5 a+ v2 f v6 d v3 a+ v6 e v3 d v6 <a v3 >e v6 g v3 <a v6 >d
+F v3 g v6 e v3 d v6 g v3 e v6 <a v3 >g v7 d v4 <a v7 >e v4 *7 <a v4 >e v7 g v4
+F <a v7 >d v4 g v7 e v4 *7 g v4 e v7 a v4 g v7 f v5 a v7 g v5 f v7 c v5 g v7 a+
+F v5 c v7 f v5 a+ v7 g v5 f v7 a+ v5 g v7 c v5 a+ v9 f v6 c v9 g v6 f v9 c v6 g
+F v9 a+ v6 c v9 f v6 a+ v9 g v6 f v9 a+ v6 g v9 D12 >c v6 <a+
+G C96 l8 v49,31,28,16,24,28,28 L [ @8 [ [ v16 c v8 c ]2 v24 c v8 c v16 c v8 c
+G ]2 ]16
+H C96 l8 vm2 L [ r24 *23 o4b%84 *43 b%84 a%68 g4. r24 b%84 *43 g+%84 a%104 ]3
+H a%84 a%108 g%84 >c2 <a+%60 a%84 a%108 >c%84 c2 <a+%60
+I C96 l8 vm2 L [ r48 *23 o4g%84 a1 v96 g v103 g%84 f%106 r48 g%84 a1 v96 g v103
+I e%84 f%94 v100 g ]3 v103 [ e%84 f%108 ]3 g%84 g+1 v100 g+
+J C96 l8 vm2 L [ *23 o4e%84 f%108 e%84 d%108 e%84 f%108 c+%84 d2 v100 >c4 <b4.
+J ]3 v103 [ c%84 d%108 ]3 d+%84 f%108
+K C96 l8 L [ *24 p3 q0 o1c4 *25 b2 b *24 c& c c *25 b4. *24 c *25 b @26 b ]12 [
+K @22 b4. b2 b4 b4 b4 b @25 b4 ]4

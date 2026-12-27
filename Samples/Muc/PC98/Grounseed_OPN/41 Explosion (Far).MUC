@@ -1,0 +1,162 @@
+#mucom88 1.7
+#title Explosion (Far)
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_41
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{c& D410 c& D16 c& D-16 c& D-394 c& D350 c& D-22}
+#*2{c& D-48 c& D-122 c& D-448 c& D-336 c& D480 c& D210}
+#*3{D0 c32& v0 D0}
+#*4{c& D-317 c& D-25 c& D-497 c& D476 c& D-176}
+#*5{*22 c& D-162 c& D-337 c& D74}
+#*6{*23 c& D182 c& D-377 c& D362}
+#*7{*24 c& D-442 c& D-138 c& D311}
+#*8{c& D-6 *51 c& D-518 c& D310 c& D-500 c& D-230 c& D-45 c& D-101}
+#*9{c& D-318 c& D-26 c& D-498 c& D476 c& D-178}
+#*10{c& D272 c& D-300 c& D-76 *29}
+#*11{c& D-534 c& D450 c& D280}
+#*12{*30 c& D-352 c& D430 c& D-146}
+#*13{c& D56 c& D42 *53 c& D-180 c& D528 c& D-84 c& D506 c& D106}
+#*14{c& D-14 c& D-486}
+#*15{c& D-320 c& D-228 c& D-44 *28}
+#*16{f+& D46 <a& D22 >c+& D31 <g& D53 >g+& D20}
+#*17{D38 *32 *36 d& D25 d+& D46 a& D48 g+& D42 *37 >a& D30 g& D18}
+#*18{f+& D-182 c+& D27 c+& D-311 c+& D58 g+& D-81}
+#*19{D43 e& D28 g& D13 f& D9 *38 a& D32 g+& D-102 *40 d+& D7 f& D-157 *42}
+#*20{*44 d+& D35 e& D11 >d& D24 c& D25 *48 g& D15 >d+& D37}
+#*21{E255,255,0,255,0,229 v6 P1 D0}
+#*22{c& D133 c& D-154 c& D-143}
+#*23{c& D-217 c& D-309 c& D-305}
+#*24{c& D-362 *50 c& D67 c& D122 c& D110 c& D-50 c& D438 c& D417}
+#*25{c& D22 c& D90 c& D133 c& D498 c& D-151}
+#*26{c& D531 c& D197 c& D-331 *27}
+#*27{c& D-41 c& D339 c& D423}
+#*28{c& D-76 c& D180 c& D-24}
+#*29{c& D230 c& D-18 c& D-242}
+#*30{*52 c& D-242 c& D134 c& D332 c& D-446 c& D460 c& D-196 c& D-498}
+#*31{c& D-370 c& D64 c& D118 c& D90}
+#*32{d+& D9 *33 >a+& D0 c& D32 <b& D31 >f& D29 c& D21 e& D1 g+& D25 c& D38}
+#*33{<a+& D55 a& D10 >d& D12 c+& D4 a+& D24 e& D3 d& D25 g+& D18 <a& D46 *34}
+#*34{g+& D29 a& D44 g+& D26 >g& D40 a& D38 <a& D11 >f& D39 a+& D1 *35 b& D12}
+#*35{e& D33 f+& D35 d& D26 a+& D16 d+& D38 d& D61 <a+& D34 >c+& D51 <g+& D5}
+#*36{d+& D56 <a& D47 >f+& D31 d& D15 a+& D10 e& D17 a& D44 <b& D43 >d+& D11}
+#*37{f+& D54 <g+& D58 a+& D27 >e& D37 <a& D10 >g& D7 <a+& D24 >d+& D36 <a& D5}
+#*38{a& D-5 c+& D-235 c+& D58 g+& D-196 *39 a+& D47 g& D16 c+& D-208 c+& D52}
+#*39{c+& D-242 c+& D-10 c+& D12 d+& D7 a+& D12 a+& D29 a& D3 a+& D-52 c+& D15}
+#*40{c+& D26 f+& D51 f+& D32 g+& D15 d+& D31 g& D25 a& D11 *41 c+& D2 c+& D2}
+#*41{a& D10 d& D9 a& D6 g+& D-225 c+& D-223 c+& D-155 c+& D52 a& D52 g& D-107}
+#*42{c+& D-51 c+& D31 g+& D-179 c+& D9 g+& D-4 c+& D-107 c+& D43 *43 e& D-66}
+#*43{g+& D24 f& D13 d+& D23 g+& D61 a& D52 a& D11 g& D2 f& D25 a+& D25 c+& D7}
+#*44{*45 f+& D55 b& D22 >c& D2 d+& D32 <e& D17 f+& D9 g& D12 >d+& D13 <a& D0}
+#*45{*46 d& D54 <g& D32 >d& D37 <a+& D21 a& D13 e& D3 d& D18 f+& D34 d+& D49}
+#*46{*47 <e& D35 g& D30 >d+& D3 c& D6 <c+& D58 a& D7 >d& D37 <f+& D3 >e& D13}
+#*47{D5 >d+& D16 <f& D22 d+& D0 g& D17 >e& D15 <b& D11 b& D2 a+& D12 >c& D31}
+#*48{d+& D4 <e& D4 *49 c+& D10 b& D7 b& D24 >c+& D10 <f& D10 g+& D35 g+& D50}
+#*49{>d& D47 <g+& D14 b& D21 >e& D26 <b& D23 d& D35 g+& D17 >d+& D48 <g+& D15}
+#*50{c& D-143 c& D-168 c& D448 c& D41 c& D501 c& D160 c& D494 c& D-27 c& D401}
+#*51{*25 c& D341 c& D312 c& D-274 c& D388}
+#*52{c& D60 c& D-360 c& D-66 c& D-70 c& D-182 c& D-110 c& D512 c& D-72 c& D60}
+#*53{*31 c& D-456 c& D232 c& D392 c& D-280 c& D532}
+
+A C192 l96 vm2 t218 @239 v114 D0 o2d& D14 *16 <b& D28 b& D47 g& D15 a+& D19 >a&
+A D32 e& D39 <g+& D44 a+& D24 q2 >e48 v106 D0 d& D14 *16 <b48 v118 D0 >e& D50
+A <a+& D13 >a& D33 <b& D0 a+& D15 >c& D46 f+& D42 f& D2 <b& D30 >g& D51 a& D39
+A g+& D29 a& D9 e& D18 g+& D67 <b& D8 >f+& D11 d+& D28 d+& D47 <a& D4 >g+& D15
+A e& D17 c& D24 d& D23 d+& D26 f+& D28 a& D2 a& D17 f+& D28 g& D54 <b& D11 a&
+A D6 >c+& D20 d+& D38 f+& D60 a& D9 a& D52 <a+& D47 >f+& D6 <a+& D57 >a& D46
+A <a& D40 b& D1 >g& D39 a& D7 f& D25 f& D24 d& D4 <b& D18 >g+& D63 <a+& D31 a+&
+A D59 >a+& D48 f& D9 a+& D58 <a& D30 >f& D6 c& D48 a+& D6 <a+& D47 >f& D31 g&
+A D7 f+& D40 a+& D30 f& D6 <a& D24 >c+& D20 c& D11 d& D13 <b& D46 >g& D26 c&
+A D27 f+& D41 <a& D29 a& D7 >d+& D14 d& D42 a+& D0 a& D36 c& D20 d+& D33 d& D12
+A f& D21 d+& D27 c& D59 a& D47 a& D8 g+& D21 g+& D7 c+& D45 <a& D22 a& D33 >a&
+A D43 f& D21 g& D16 g& D47 g+& D10 <b& D51 >g& D44 g& D19 f& D26 g& D5 g& D54
+A <g+& D47 >g& D18 e& D41 f+& D48 a& D31 <b& D4 a& D2 >c+& D11 c+& D27 <b& D5
+A b& D4 >a+& D7 a& D21 <a& D11 b& D22 >e& D24 g& D17 a& D4 <a+& D48 g+& D43
+A >a+& D38 g& D58 <a+& D58 >g+& D35 <a& D35 >c& D4 c& D20 f+& D23 e& D5 <b& D45
+A g+& D35 >c& D11 <a& D4 >e& D9 <b& D32 >c+& D13 a& D2 <b& D33 a& D52 >a& D11
+A g+& D22 c& D2 a+& D2 f& D56 <a& D18 >e& D30 c& D10 <a+& D52 b& D1 >f+& D6 a+&
+A D13 f& D46 <a+& D8 >e& D54 <b& D13 >c& D39 a& D1 d+& D30 f& D14 a& D38 a+&
+A D37 <a& D14 >d& D27 d+& D64 <a+& D23 b& D35 >a+& [ *17 e& D15 <a+& D8 >a& D35
+A a+& ]2 *17 e48
+B C192 l96 vm2 @239 v114 D5 o1d& D19 *18 c+& D-73 c+& D-295 c+& D-151 c+& D24
+B a& D37 e& D-248 c+& D-122 c+& D29 q2 e48 v106 D5 d& D19 *18 c+48 v118 D5 e&
+B D-227 c+& D56 a& D-132 c+& D-161 c+& D-27 c+& D-12 c+& D1 e& D16 a& D-42 c+&
+B D51 a& D24 c+& D33 f& D28 f& D1 g+& D20 a& D11 f+& D23 f+& D-20 c+& D-255 c+&
+B D-170 c+& D18 g& D-128 c+& D21 a+& D4 d+& D30 f& D-185 c+& D45 g+& D37 d& D20
+B e& D-69 c+& D7 a+& D-87 c+& D22 g& D41 f+& D0 b& D18 f+& D36 g& D-99 c+& D2
+B c+& D31 g+& D51 f+& D53 g& D-133 c+& D26 a+& D17 f& D40 d+& D-203 c+& D26 f+&
+B D26 a+& D-45 c+& D43 d+& D45 f& D-2 c+& D5 f+& D53 g+& D-153 c+& D-6 c+& D30
+B g& D-90 c+& D-124 c+& D10 a& D-145 c+& D-252 c+& D31 c+& D-65 c+& D-199 c+&
+B D-252 c+& D43 f& D24 f+& D1 g& D-64 c+& D9 a& D48 a+& D-236 c+& D25 a& D42
+B g+& D40 f& D38 e& D11 f+& D45 a& D-103 c+& D-86 c+& D47 g& D18 d& D24 e& D-93
+B c+& D8 f+& D-238 c+& D-34 c+& D27 c+& D2 f& D8 g+& D42 g+& D-93 c+& D32 e&
+B D-40 c+& D15 f& D43 e& D-167 c+& D22 d+& D52 a+& D-193 c+& D44 f+& D18 a+&
+B D31 f& D26 f+& D29 g+& D5 f+& D47 f& D21 c+& D40 d+& D40 f+& D0 a& D-190 c+&
+B D-103 c+& D38 d& D35 g& D42 g& D-35 c+& D43 e& D27 d& D19 d+& D26 f+& D-136
+B c+& D13 a& D1 d& D30 a+& D53 g& D9 f+& D34 e& D-48 c+& D21 f+& D41 f+& D9 g&
+B D-217 c+& D-248 c+& D45 a+& D13 f& D-56 c+& D50 g+& D37 e& D32 c+& D18 f&
+B D-30 c+& D-29 c+& D38 g+& D-34 c+& D6 f+& D3 d& D-238 c+& D40 g& D-139 c+&
+B D28 f+& D4 d+& D-15 c+& D-45 c+& D14 d& D37 f& D8 g& D41 f& D17 c+& D30 d+&
+B D16 d& D25 f& D27 f+& D12 a& D41 g+& D0 b& [ *19 c+& D-250 c+& D-68 c+& D36
+B d+& ]2 *19 c+& D-250 c+48
+C C192 l96 vm2 @239 v114 D0 o1a& D67 b& D35 e& D42 g+& D30 c+& D27 >d+& D41
+C <f+& D49 f+& D7 d& D20 f& D8 >e& D55 <a+& D13 d+& D0 f+& D47 a+& D25 f+& D33
+C d+& D2 c+& D3 a+& D9 a& D24 >c+& D53 <g& D67 q2 b48 v119 D0 a& D23 a+& D65 b&
+C D31 >c& D35 <b& D14 c+& D34 b& D25 g+& D22 f+& D10 d+& D34 f& D1 c+& D25 b&
+C D39 >d+& D55 <g+& D60 a& D8 f+& D24 >c& D35 <a& D42 d+& D12 >c& D11 <a+& D29
+C c+& D25 >d& D51 <g& D56 a+& D11 b& D2 >c& D30 c& D7 <a+& D33 c+& D8 d+& D34
+C f& D24 d& D14 >e& D62 <b& D35 e& D4 >c& D45 <a& D4 >d+& D61 <a& D40 f& D32 f&
+C D32 c+& D18 b& D2 g& D32 a+& D47 a+& D42 f+& D35 a+& D22 >d& D54 <a& D36 b&
+C D33 g& D28 c+& D10 >e& D5 <g+& D3 f+& D12 a& D7 f& D22 g+& D8 a& D15 e& D9
+C f+& D17 a& D11 d+& D19 d+& D31 e& D0 d& D29 >d+& D24 c& D8 <a+& D2 e& D29 d&
+C D10 a& D40 f& D43 e& D19 >d& D44 <b& D12 >c& D27 <g& D22 f+& D1 e& D38 f& D26
+C a& D8 >d+& D26 <e& D15 >c+& D30 <c+& D25 a+& D26 g& D11 e& D8 b& D45 f+& D14
+C >c+& D18 c+& D49 <a& D25 a& D54 g+& D5 >e& D40 <a& D25 g& D35 e& D2 >c+& D16
+C d48& D20 c+& D6 <a& D7 a+& D47 f+& D5 d+& D19 >c& D24 <f& D43 d+& D26 e& D50
+C a& D37 c+& D40 g+& D18 >c+& D11 <f& D44 a& D15 g+& D18 a+& D38 >d& D45 <f&
+C D34 g& D19 >c& D14 <c+& D30 b& D28 d+& D34 g& D13 >d& D22 <c+& D26 >d& D37
+C <a+& D10 >d& D22 <a& D32 >d+& D21 <c+& D46 a& D16 d+& D50 a& D33 d& D44 g+&
+C D61 b& D43 g+& D29 >c& D13 c& D11 <d& D23 g& D18 f& D20 c+& D11 f+& D6 a+&
+C D45 g+& D51 b& D18 d& D16 >e& D10 d& D15 <e& D26 f& D65 b& D32 d+& D36 b& D26
+C >c& D40 <f& D11 >d& D30 <d& D22 >d+& D30 <a+& [ *20 <c+& D33 f48& D30 a+& ]2
+C *20 <c+48
+D C192 l96 *21 o1c& D273 *4 q2 c48 v7 D0 c& D273 *4 c48 v8 D0 c& D273 *4 c48 v9
+D D0 *5 c& D501 *6 c& v8 D-41 *7 c& D-452 *1 c& v7 D-187 *8 c& D352 *26 *22 c&
+D v6 D-162 c& D-337 c& D74 c& D501 *6 c& D-41 *24 c& v5 D-442 c& D-138 c& D311
+D c& D-452 *1 c& D-187 *8 c& v4 D352 *26 *5 c& v3 D501 *6 c& D-41 *7 c& v2
+D D-452 *1 c& D-187 *8 c& D352 c& D531 c& D197 c& v1 D-331 *27 *5 c& D501 *23
+D c& v0 D182 c& D-377 c& D362 c& D-41 *7 c& D-452 *1 c& D-187 c& D-6 *25 c& v8
+D v9 D532 c& D-518 c& D-66 c& D-81 c& D-419 c& D-201 c& D9 c& D-483 c& D303 c&
+D D478 c& D522 c& D-80 c& D153 c& D428 c& v8 D-462 c& D-289 c& D-364 c& D-375
+D c& D-308 c& D-78 c& D-13 c& D-238 c& D353 c& D-358 c& D488 c& D-328 c& D-106
+D c& D494 c& D-329 c& D91 c& D312 c& D477 c& D-334 c& D251 c& D-261 c& D223 c&
+D D365 c& D-432 c& D-352 c& D443 c& D-123 c& v7 D-507 c& D438 c& D-435 c& D-18
+D c& D-253 c& D-57 c& D245 c& D160 c& D442 c& D302 c& D-500 c& D534 c& D-354 c&
+D D457 c& D-140 c& D246 c& D-374 c& D296 c& D368 c& D-31 c& D-39 c& D144 c&
+D D252 c& D-356 c& D25 c& D-343 c& D403 c& v6 D522 c& D90 c& D-506 c& D340 c&
+D D-199 c& D-36 c& D501 c& D289 c& D-209 c& D-115 c& D-411 c& D320 c& D484 c&
+D D96 c& D50 c& D401 c& D18 c& D116 c& D-7 c& D-313 c& D185 c& D64 c& D138 c&
+D D11 c& D347 c& D-54 c& D-148 c48
+E C192 l96 *21 o2c& D274 *9 q2 c48 v7 D0 c& D274 *9 c48 v8 D0 c& D274 *9 c48 v9
+E D0 *28 c& D494 *10 *11 c& v8 D-354 *12 c& D292 *2 c& v7 D284 *13 c& D-122 *14
+E c& D-420 *15 c& v6 D494 *10 *11 c& D-354 *30 c& v5 D-352 c& D430 c& D-146 c&
+E D292 *2 c& D284 *13 c& v4 D-122 *14 c& D-420 *15 c& D494 c& D272 c& D-300 c&
+E v3 D-76 *29 *11 c& D-354 *12 c& v2 D292 *2 c& D284 *13 c& D-122 *14 c& v1
+E D-420 *15 c& D494 *10 c& v0 D-534 c& D450 c& D280 c& D-354 *12 c& D292 *2 c&
+E D284 c& D56 c& D42 *31 c& v8 v9 D474 c& D-510 c& D-464 c& D68 c& D426 c& D42
+E c& D-14 c& D-172 c& D70 c& D362 c& D-14 c& D148 c& D58 c& D380 c& v8 D166 c&
+E D-362 c& D-398 c& D22 c& D258 c& D-366 c& D404 c& D30 c& D66 c& D40 c& D-352
+E c& D466 c& D-182 c& D136 c& D58 c& D6 c& D164 c& D-118 c& D74 c& D-424 c&
+E D498 c& D-172 c& D22 c& D356 c& D-162 c& D-150 c& D-198 c& v7 D28 c& D-332 c&
+E D38 c& D18 c& D422 c& D-302 c& D98 c& D-134 c& D-286 c& D-138 c& D-88 c&
+E D-180 c& D152 c& D-208 c& D-452 c& D472 c& D260 c& D418 c& D-70 c& D-194 c&
+E D92 c& D-412 c& D-322 c& D-262 c& D-98 c& D-356 c& D304 c& v6 D-114 c& D-304
+E c& D470 c& D14 c& D-494 c& D-240 c& D-212 c& D-38 c& D-90 c& D-308 c& D180 c&
+E D256 c& D506 c& D222 c& D118 c& D-140 c& D356 c& D-126 c& D-208 c& D42 c&
+E D-320 c& D426 c& D416 c& D-198 c& D-202 c& D516 c& D-274 c48
+F C192 l24 E255,255,0,255,0,229 v0 P2 w31 D0 o4c16& c16& c16& c96& v2 D0 c%10&
+F c%10& v8 *3 c48& v3 D0 c16.& v0 D0 c%22& v3 D0 c6& v0 D0 c%14& v3 D0 c12& v6
+F D0 c& v1 D0 c& v4 D0 c%10& v2 D0 c8& v6 D0 c%10& v1 D0 c%20& v5 *3 c%22& v5
+F *3 c%100& v4 D0 q2 c& v1 D0 c%20& v3 *3 c%38& v3 D0 c16.& v0 D0 c%118& v3 D0
+F c%30& v0 D0 c%126& v3 D0 c32& v1 D0 c%14

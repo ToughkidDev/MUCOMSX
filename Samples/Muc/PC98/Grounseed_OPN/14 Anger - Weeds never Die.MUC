@@ -1,0 +1,55 @@
+#mucom88 1.7
+#title Anger - Weeds never Die
+#composer Tatsuya Komoro
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_14
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{e v8 e48 v10}
+#*2{f+ v8 f+48 v10}
+#*3{M1,1,64,255 >c+4 e4}
+#*4{b48 v94 >d24 v87 d48 v94 f24 v87 f48 v94 g+24 v87 g+24 v79 g+24 v72 g+24}
+#*5{v87 c48 v94 d+24 v87 d+48 v94 f+24 v87 f+48}
+#*6{>d v5 d48 v7 f v5 f48 v7 g+ v5 g+ v3 g+ v1 g+ v0 g+48}
+#*7{v5 c48 v7 d+ v5 d+48 v7 f+ v5 f+48}
+#*8{r16 [ r16 *1 r8 *1 r8. *1 r16 [ *1 r8 ]2 ]2 *2 r16 [ *2 r8 ]4 *2 r16}
+#*9{E255,255,1,0,0,28 v9 P1}
+#*10{M1,1,32,255 >c+4 e4 f+4 b4}
+#*11{@53 v112 M1,1,-281,255 b}
+#*12{[ [ *11 @26 v97 MF0 a+ ]16 ]2}
+
+A C96 l16 vm2 t191 L [ @90 v97 D0 M42,2,15,2 q1 o5b%66 v86 q0 >f+32 v93 g32 v97
+A a4 q1 g+4. e4. / <b4 >c%84& q1 c1 v93 d c ]2 b4 >c1& q1 c1 [ [ [ @91 v94 q0
+A o4b24 v87 *4 v64 g+48 v94 <b24 v87 *4 v64 g+48 / v94 c24 *5 v94 a24 v87 a48
+A ]2 v94 <a24 v87 a48 v94 >c24 *5 ]2 ]2 @92 v97 <{e8f+}& f+2.& M0,2,-15,2 e
+A M42,2,15,2 d e1 e2 e8. f+8. g8 {e8f+}& f+4& e d e8. d8. c+8 [ <b a b >d8. ]2
+A <b >d {d16e}& d e1 e2 e8. f+8. g8 {e8f+}& f+4& e d c+8. <b8. a+8
+B C96 l16 vm2 L [ @93 v107 D0 q0 o4f+1 v100 f+1 v107 e1 v100 e1 ]2 [ [ [ @94
+B v97 q5 <b [ b b b q0 b8 q5 b ]2 b / q0 >c8 ]2 q0 <a8 ]2 ]2 [ [ v94 q3 b a b
+B >d8. ]3 q5 <b b b q2 b8. q3 b a b >d e4 [ q5 c+ c+ c+ c+ q0 c+8 ]2 q2 c+ c+
+B c+ c+ [ <f+ e f+ >c+8. ]2 <f+ e >c+8 ]2
+C C96 l16 vm2 L [ [ @29 v112 D0 q0 o3b4 e f+ a f+ b4 e f+ a f+ ]2 [ a4 e8. g a4
+C e e g e ]2 ]2 [ [ b4. b4. >c4 <b4. b4. a4 ]2 ]2 [ b8 a8 b r8 b8 b a8 b8 b8
+C >c8 <b8 >c r8 c8 c <a+8 >c8 c8 c+4 <g8. >c+8 c+ <g8 b8 >c+8 <f+8 e8 f+ r8 f+8
+C f+ c+8 e8 f+8 ]2
+D C96 l24 L [ E255,255,0,255,0,255 v8 P1 D-3 M42,1,12,4 q1 o4f+2. D-8 >f+4 e4.
+D <b4. D-3 f+4 / g1& q1 g1 ]2 M42,1,24,4 >g1& q1 g1 [ [ [ v7 D-28 q0 o7b v5 b48
+D v7 D-56 *6 v7 <b v5 b48 v7 *6 / v7 c *7 v7 a v5 a48 ]2 v7 D-28 <a v5 a48 v7
+D >c *7 ]2 ]2 E255,255,0,255,0,22 v10 r96 E255,255,0,255,0,255 r%11
+D E255,255,51,204,0,24 D-8 o5f+ [ v8 f+48 v10 r8 f+ ]4 v8 f+48 v10 *8 [ r8 *2
+D ]5 *8
+E C96 l16 L [ *9 D-3 MF0 q0 o4d1 v7 d%50& v6 D-3 d%46 v9 c1 v7 c%50& v6 D-3
+E c%46 ]2 E255,255,0,255,0,255 v7 b2& {b2>b}& b1& b2.& b1& {b4<<b} M1,1,16,255
+E b4 *10 *3 D-8 f+4 M1,1,40,2 <{b4>c+} M1,1,80,2 {c+4e} {e4f+} {f+4b} {b4>c+}
+E D-14 M1,1,160,2 {c+4e} {e4f+} r4 [ r8 E255,255,51,204,0,24 v9 D-8 MF0 <d [ r8
+E d ]4 r8 c r8 c r8. c r c r8 c r8. c+ r8 c+ r8. c+ r c+ r8 c+ r8 c+ r [ c+ r8
+E ]4 c+ r ]2
+F C96 l16 L [ *9 D-2 MF0 q0 o3b1 v7 b%50& v6 D-2 b%46 v9 a1 v7 a%50& v6 D-2
+F a%46 ]2 E255,255,0,255,0,255 b2& {b2>b}& b1& b2.& b1& {b4<<b} v5 r8. D18
+F M1,1,16,255 >b4 D36 *10 D71 *3 f+4 D36 M1,1,32,255 <b4 D71 *3 f+ [
+F E255,255,51,204,0,24 v12 P3 D18 M1,1,-160,255 o3a ]16 [ E255,255,51,204,0,3
+F v9 P2 w20 D0 MF0 a8 r8 E255,255,51,204,0,22 r E255,255,51,204,0,24 P1 D-3 >b
+F r8 b r8 b r8 b r [ r g r8 g r8. g r g r8 g r8 ]2 / b r b r8 b r8 a+ r8 a+ r8
+F a+ r ]2 [ v12 P3 w0 D-2 M1,1,-160,255 <a ]16
+H C96 l8 vm2 L [ [ @53 v112 D0 M1,1,-281,255 q0 o5b @26 v97 MF0 a+ ]15 *11 [
+H M1,1,-281,255 b16 ]2 ]2 *12 *12

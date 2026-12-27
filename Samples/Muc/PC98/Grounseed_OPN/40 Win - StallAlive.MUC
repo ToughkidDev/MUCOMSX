@@ -1,0 +1,25 @@
+#mucom88 1.7
+#title Win - StallAlive
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_40
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{a e d}
+#*2{E255,255,126,216,0,56 v13 P1}
+#*3{o1a8 @11 v114 MF0 o7c}
+#*4{v117 M1,1,-108,255}
+#*5{q1 o3a *6 *6 >d e d e g *1 <a e d}
+#*6{>d e d e a e a >d <a}
+#*7{q1 o4e4. M13,1,8,5 a}
+
+A C96 l4 vm2 t200 @236 v109 D0 q1 o2a%60 g {b8>c}& c1
+B C96 l16 vm2 @198 v117 D0 M1,1,-102,255 q0 *3 v103 c @13 v119 M1,1,-108,255
+B o4g8 @198 v117 M1,1,-102,255 *3 @15 *4 o4g @13 v119 g @199 M1,1,-122,255 d
+B M1,1,-115,255 <b8 @122 *4 >g%60 r2
+C C96 l24 vm2 @237 v109 D0 *5 v98 *1 v94 *1 v90 *1 v87 *1 v83 *1 v79 *1
+D C96 l4 *2 D-3 M13,1,14,4 *7 D-8 M13,1,16,5 >d {f8g}& M1,1,12,4 g%62& v12 g%34
+E C96 l4 *2 D2 M13,1,8,4 q1 o3b4. M13,1,12,4 >e a >{d8e}& D7 M1,1,16,4 e%62&
+E v12 e%34
+F C96 l4 *2 D12 M13,1,12,4 *7 D7 M13,1,16,5 >d {f8g}& M1,1,16,4 g%62& v12 g%34
+H C96 l24 vm2 r16. @238 v104 D5 *5 v92 *1 v89 *1 v85 *1 v81 *1 v77 *1 v74 a32

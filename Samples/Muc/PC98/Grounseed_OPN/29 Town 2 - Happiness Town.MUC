@@ -1,0 +1,94 @@
+#mucom88 1.7
+#title Town 2 - Happiness Town
+#composer M.Kajihara
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_29
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{*13 <c}
+#*2{*17 >g}
+#*3{e v90 e v102}
+#*4{v10 M13,1,10,4}
+#*5{@22 v109 MF0 o6f+}
+#*6{a%44& v11 a6}
+#*7{@98 v106 MF0 o6c}
+#*8{@21 v105 MF1 o3c}
+#*9{a v7 a v10}
+#*10{c+ v7 c+ v10}
+#*11{a a v90 a}
+#*12{v102 a4 v98 a a a}
+#*13{@21 v105 M1,1,-72,255}
+#*14{d%44& v11 d6}
+#*15{>c+ v90 c+ v102}
+#*16{a4 a b >c+}
+#*17{@23 v114 M1,1,-71,255}
+#*18{c+ <a g+ a}
+#*19{d f+ a >c+}
+#*20{b v7 b v10}
+#*21{f+ v90 f+ v102}
+#*22{d4 v98 d d d}
+#*23{*7 *17 o4g *1 *7 *8}
+#*24{g *1 *5 *17 o4g}
+#*25{E255,255,46,208,2,21 v1 P1}
+#*26{E255,255,47,208,0,21 v9}
+#*27{E255,255,46,208,2,21 v10}
+#*28{v10 M13,1,14,4}
+#*29{e%44& v11 e6}
+#*30{f+%44& v11 f+6}
+#*31{c+%44& v11 c+6}
+#*32{a4 g+ f+ e f+ e c+ *3 c+ d e f+ *3 a4 g+ f+ g+}
+#*33{<a v90 a v102 >f+4 e d <b *15 <b *16 d+ <b v90 b v102}
+#*34{M1,1,-71,255 f M1,1,-69,255 <a [ *13 o3c *23 *2 *5 ]3 *13 o3c}
+#*35{*2 [ *1 *23 *2 *5 ]3 @23 v114 MF1 o4g g}
+#*36{[ *1 *7 *17 o4g *1 *5 *8 *2 *5 ]3}
+#*37{e r e4 e f+ g+ f+ >f+ c+ <f+4 f+& e c+ d a r >d4}
+#*38{d <a r >d4 <b a f+ a r >a e r e d c+ <b f+ r b4}
+#*39{f+ e f+ a4 f+ *9 b *20 a4 b M13,1,20,4 >c+4}
+#*40{*6 v10 *9 a M13,1,20,4 >c+4 <a >c+4}
+#*41{e v7 e *28 *29 v10 e c+ e e4 e f+ v7 f+ v10 f+ f+ v7}
+#*42{f+ f+ v7 f+ v10 *30 v10 e v7 e v10 e a4 e a4 a *9 b4}
+#*43{*31 v10 c+ D-2 <a >c+ c+4 c+ *10 d d v7 d v10 d4 d}
+#*44{v7 d v10 *14 v10 *10 c+ e4 c+ e4 f+ f+ v7 f+ *4 f+4}
+#*45{M13,1,14,4 f%44& v11 f6}
+#*46{e4 e d c+ c+ <b a *15 <a b >c+ d c+ v90 c+ v102 f+4 e d e}
+#*47{*21 >d4 <b a *11 v102 g+ e4 e f+ g+ b *21}
+
+A C96 l8 vm2 t198 L @188 v102 D0 q2 o5f+ v75 f+ v79 f+ v83 f+ v87 e v90 e v94 e
+A v98 e v102 c+ *3 M13,1,6,4 *32 f+ *21 e2 r c+ *3 *32 *11 v102 a2 r @189 d *33
+A >f+4 e d+ f+ e2 d4 <b4 >d *33 >d+4 e f+ g+ *11 v102 a%60 [ [ @188 v102 <b b
+A v90 b *12 v102 g+ g+ v90 g+ *12 ]2 [ v102 >e *3 *22 v102 c+ c+ v90 c+ / v102
+A *22 ]2 / v102 *22 ]2 v102 f4 v98 f v94 f v98 f
+B C96 l8 vm2 L @21 v105 D0 M1,1,-72,255 q0 o3c *23 *7 @24 c [ *8 *7 c @22 v109
+B f+4 / @98 v106 c c c ]4 *8 *2 *1 [ *13 c *7 c @22 v109 f+4 @98 v106 c c / c
+B ]3 *8 *2 g4 g *1 @8 v106 M1,1,-70,255 <b *34 [ *2 g *1 ]2 *35 *1 *2 *5 @8
+B v106 M1,1,-70,255 o2b *34 *2 *24 *1 *35 *24 g g *36 *13 o3c *2 *24 *1 *2 *36
+B @23 v114 MF1 o4g g g *1 *5 *8 *2 g
+C C96 l8 vm2 L r2. @166 y$42,15 v112 D0 M1,1,-26,255 q0 o4e4 MF0 <a *37 d& c+
+C <a b f+ r e4 e f+ g+ a *37 e& d <b a a r *16 *38 b >c+ d+ e >e& <b& g+ e& d
+C <b >e *38 >e& d <b a >a& e <a4 e a4 a b r >a4 e *18 r a4 a e g+ a b r >e4 d
+C *18 r *16 d e r <d4 *19 d r f+4 e d c+ d e r <a4 *19 d r f4 d c <b a b >e a4
+C e *18 >e <a4 a e g+ a b >c+ e4 d *18 e *16 d e& f+ <d4 *19 d& e f+4 e d c+ d
+C e& d <a4 *19 d e d& M1,1,-13,255 d2
+D C96 l8 L *25 D-3 M13,1,10,4 q2 o4b v2 b v3 b v5 b v6 b v7 b v8 b v10 b a *9
+D D-4 g+%44& v11 g+6 v10 *39 D-8 d d4 d v7 d v10 <b >d4 <a a v7 a *4 g+%44& v11
+D g+6 v10 D-3 *39 c+ *10 c+4 [ q0 >g+96 a96 ]18 q2 o4b b v7 b *4 *40 D-8 d+ d+
+D v7 d+ v10 d+4 d+ d+4 e4 d v7 d v10 d M13,1,10,4 <b4. b *20 *40 d+ d+ v7 d+
+D v10 d+4 d d4 e e v7 e v10 e4 [ q0 >g+96 a96 ]18 [ *4 q2 o4b4. *6 v10 g+4. *6
+D ]2 [ v10 M13,1,20,4 >e4. *14 v10 c+4. / *14 ]2 *14 [ *26 M13,1,10,4 <b4. a%60
+D g+4. a%60 ]2 [ M13,1,20,4 >e4. d%60 c+4. / d%60 ]2 *27 *14
+E C96 l8 L *25 D-4 M13,1,10,4 q2 o4g+ v2 g+ v3 g+ v5 g+ v6 g+ v7 g+ v8 g+ v10
+E g+ e *41 f+ *4 f+4 f+ f+4 b a4 *20 g+ b4 e *41 f+ *4 f+4 g+ g+4 a *9 a4 a a4
+E *42 a b4 b4 *20 b g+4. *42 b b4 >c+ *10 M13,1,20,4 c+4 c+4. [ *28 <e4. *29
+E v10 e4. *29 ]2 [ *4 a4. *6 v10 a4. / *6 ]2 *6 [ *26 M13,1,14,4 e4. e%60 e4.
+E e%60 ]2 [ M13,1,10,4 a4. a%60 a4. / a%60 ]2 *27 *6
+F C96 l8 L *25 D-3 M13,1,14,4 q2 o4d v2 d v3 d v5 d v6 d v7 d v8 d v10 d c+ *10
+F *43 d4 f+ M13,1,10,4 f+4 D-4 g+ v7 g+ v10 e g+4 c+ *10 M13,1,14,4 *43 d4 D-3
+F e e v7 e v10 e4 e e4 d d *44 f+ f+4 D-4 g+4 g+ v7 g+ v10 g+ M13,1,14,4 e4. d
+F d *44 g+ g+4 a *9 a4 a4. [ *28 c+4. *31 v10 c+4. *31 ]2 [ *4 f+4. *30 v10
+F f+4. / *30 ]2 *45 [ *26 [ c+4. c+%60 ]2 ]2 [ M13,1,10,4 f+4. f+%60 f+4. /
+F f+%60 ]2 *27 *45
+H C96 l8 vm2 L @190 v102 D0 q2 o5d v75 d v79 d v83 d v87 d v90 d v94 d v98 d
+H v102 <a *15 M13,1,6,4 *46 d d v90 d v102 d2 r <a *15 *46 e *3 e2 r @191 <a
+H *47 >d+4 <b b a b2 b4 g+4 a *47 b4 b >d e e *3 e%60 [ [ @190 v102 <e *3 e4
+H v98 e e e v102 e *3 e4 v98 e e e ]2 [ v102 *11 *12 v102 *11 / *12 ]2 / *12 ]2
+H v102 >d4 v98 d v94 d v98 d

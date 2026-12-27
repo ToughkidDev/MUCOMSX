@@ -1,0 +1,83 @@
+#mucom88 1.7
+#title Memories - DoU
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPNA (PC-9801, EXIT / Studio Twinkle 1996) GS_06
+#voice GSOPNA.DAT
+#CarrierCorrection Yes
+#pcm GSNA1.BIN
+#*1{*10 *9 x& D-6}
+#*2{*17 x& D-8 x& D-1}
+#*3{v10 c v7}
+#*4{v101 c v89}
+#*5{v7 c v10}
+#*6{v89 c v101}
+#*7{v101 <b v89}
+#*8{v101 >d}
+#*9{x& D-13}
+#*10{*15 x& D0}
+#*11{D-6 x& D6}
+#*12{D13 x& D0}
+#*13{@34 v105 D0 q1}
+#*14{v101 >e v89 <b v101}
+#*15{D6 x& D13}
+#*16{D-13 x& D-6}
+#*17{*18 x& D5}
+#*18{D11 x& D18}
+#*19{a2. b4 a4. r96 >d%33 r48 <b4 a2. b4 a4. r96}
+#*20{v10 <b v7}
+#*21{v10 D7 >e v7 D4 <b v10}
+#*22{D-1 x& D11}
+#*23{D-8 x& D-1}
+#*24{E255,255,238,200,5,54 v10 P1}
+#*25{e *5 b v7 e *3 b v10 d *5 a v7 d v10}
+#*26{d2. e4 d4. r96}
+#*27{*28 c v89 a v101 d v89 c}
+#*28{e *6 b v89 e *4 b v101 d *6 a v89 d v101}
+#*29{*4 <f v101 >e *6 <f v89 >e}
+#*30{v101 <a v89 f *8 v89 <a v101}
+#*31{x48 D0 c4& [ *10 x& D56 <b& D63 x& ]7 D6 >c& D0}
+#*32{x48 D5 c4& [ *17 x& D61 <b& D68 x& ]7 D11 >c& D5}
+#*33{[ g2. g4 g4. r96 b%34 r96 g4 ]2 f2. g4 f4. r96 a%34 r96 g4 f2. g4 f4.}
+#*34{v7 D7 >e v10 D4 <b v7}
+#*35{v10 D4 <a v7 f v10 >d v7 <a v10}
+
+A C96 l16 vm2 t150 L *13 o5c8 c1 c2 e2 <a1 g2 >e2 <f1 f1 g1 b2 >d4.
+B C96 l16 vm2 @32 v101 D0 q1 o5c r *27 L v101 g v89 d *4 g v101 *28 g v89 a
+B v101 <a v89 >g *7 a *14 a v89 >e *7 a *8 v89 <b v101 a v89 >d *7 a *14 g v89
+B >e *4 <g v101 >g *6 <g v89 >g *4 <g *8 *6 g v89 d v101 <f v89 >g *29 *30 f
+B v89 >d *29 *4 <f *8 *6 <f v89 >d *30 >g v89 d v101 <g v89 >g *7 g *14 g v89
+B >e *7 g *8 v89 <b v101 g v89 >d *7 g *14 b v89 >e *4 <b v101 >g *6 <b v89 >g
+B *4 <b *8 *6 g v89 d *4 g v101 *27
+C0 C96 l96 vm2 EXON L r1 r1 r%63 r1 r%33 EX12 @30 v105 D0 o5g4& [ *1 x& ]33 *1
+C0 x& [ *1 x& ]25 *10 x& q1 D-13 x48 D0 d4& [ *1 x& ]6 *1 *31 g4& [ *1 x& ]14
+C0 D6 x48 D0 a+& D23 x& D46 x& D68 x& D90 x& D112 x& D0 >c16 <b8 g4.& [ *1 x&
+C0 ]2 D6 x48 D0 e4& [ *1 x& ]18 *1 x48 D0 d4& [ *1 x& ]2 D6 *31 g4& [ *1 x& ]46
+C0 *1 x& [ *1 x& ]3 *10 *9 x& v104 *11 x& v103 *12 x& v102 *16 x& v101 *10 *9
+C0 x& v100 *11 x& v99 *12 x& v98 *16 x& v97 *15 x& v96 D0 *9 x& v95 *11 x& v94
+C0 *12 x& v93 *16 x& v92 *15 x& v91 D0 *9 x& v90 *11 x& v89 *12 x& v88 *16 x&
+C0 v87 *15 x& v86 D0 *9 x& v85 *11 x& v84 *12 x& v83 D-13 x48
+C1 C96 l96 vm2 L r6 r1 r1 r%63 r1 r%33 EX34 @30 v98 D5 o5g4& [ *2 x& ]33 *2 x&
+C1 [ *2 x& ]25 *17 x& q1 D-8 x48 D5 d4& [ *2 x& ]6 *2 *32 g4& [ *2 x& ]14 D11
+C1 x48 D5 a+& D28 x& D51 x& D73 x& D95 x& D117 x& D5 >c16 <b8 g4.& [ *2 x& ]2
+C1 D11 x48 D5 e4& [ *2 x& ]18 *2 x48 D5 d4& [ *2 x& ]2 D11 *32 g4& [ *2 x& ]46
+C1 *2 x& [ *2 x& ]3 *17 x& D-8 x& v97 *22 x& v96 D18 x& D5 x& v95 *23 x& v94
+C1 *18 x& v93 D5 x& D-8 x& v92 *22 x& v91 D18 x& D5 x& v90 *23 x& v89 *18 x&
+C1 v88 D5 x& D-8 x& v87 *22 x& v86 D18 x& D5 x& v85 *23 x& v84 *18 x& v83 D5
+C1 x48
+D C96 l16 L r48 *24 D4 q1 o4b4 *19 D7 >e%21 v9 d8 r48 v10 D4 <b4 *19 D7 >e%21
+D v9 d8
+E C96 l16 L r96 *24 D4 q1 o4g4 *33 r96 b%34
+F C96 l16 *24 D7 q1 o5c r *25 c v7 a v10 d v7 c L v10 g v7 d *3 g v10 *25 g v7
+F a v10 D4 <a v7 >g *20 a *21 a *34 a v10 >d v7 <b v10 a v7 >d *20 a *21 g v7
+F D7 >e *3 <g v10 >g *5 <g v7 >g *3 <g v10 >d *5 g v7 d v10 <f v7 >g *3 <f v10
+F >e *5 <f v7 >e *35 f v7 >d *3 <f v10 D7 >e *5 <f v7 >e *3 <f v10 >d *5 <f v7
+F >d *35 >g v7 d v10 <g v7 >g *20 g *21 g *34 g v10 >d v7 <b v10 g v7 >d *20 g
+F *21 b v7 D7 >e *3 D4 <b v10 >g *5 <b v7 >g *3 <b v10 >d *5 g v7 d *3 g v10 D7
+F *25 c v7 a v10 d v7 c
+G C96 l1 v49,31,28,16,24,28,28 L r4 [ @4 c c4. @32 c%60 ]3 @4 c c4. @32 c4.
+H C96 l16 vm2 L r48 *13 o5b4 *19 >e%21 v101 d8 r48 v105 <b4 *19 >e%21 v101 d8
+I C96 l16 vm2 L r96 *13 o5g4 *33 r96 b%34
+J C96 l16 vm2 L *13 o5e4 [ *26 g%35 e4 ]2 *26 f%35 e4 *26 f%35
+K C96 l16 L [ [ r4 ]6 r8 @12 v54 D1921 p3 q0 o1b v30 b v19 b v7 b r r [ r4 ]6
+K r8 v54 b v30 b v19 b v7 b @26 v135 D-210 a8 ]2
