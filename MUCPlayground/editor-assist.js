@@ -25,8 +25,8 @@ const MACRO_DEF = /^#\s*\*(\d+)\s*\{/;
 const VOICE_DEF = /^[ \t]+@(%?\d+)/;
 // A voice in the @n:{ … } form may start its line (OPL voices of OPL4 MML).
 const VOICE_HEAD = /^@(\d+)(?=[ \t]*:[ \t]*\{)/;
-// The lines under a voice's first: numbers, the last with the name and the } that ends it.
-const VOICE_ROW = /^[ \t]*(?=[\d}"\-])[\d,\s\-]*(?:"[^"]*"?)?\s*\}?\s*(;.*)?$/;
+// The lines under a voice's first: numbers ($ hexadecimal), the last with the name and the } that ends it.
+const VOICE_ROW = /^[ \t]*(?=[\d$}"\-])(?:\$[\dA-Fa-f]+(?![\dA-Fa-f])|[\d,\s\-])*(?:"[^"]*"?\s*)?(?:\}\s*)?(;.*)?$/;
 // MucoMSX global resources, at the start of a line: ?WD0={…} SCC wave, ?WS1,2,1 bank wave,
 // ?IU0={…} OPLL voice, ?IT0={…} drum kit, ?KT0={…} pitch table, ?IM0={…} instrument program.
 // OPL4 MML: ?VE1={…} volume, ?KE1={…} pitch and ?PE1={…} pan table.
@@ -94,8 +94,39 @@ function commentSplit(text) {
   return k < 0 ? [text, ''] : [text.slice(0, k), text.slice(k)];
 }
 
-export function highlightLine(line) {
+// The lines that carry on a macro (#*n{ … ) or a table (?VEn={ … ) begun on a line above, up to the
+// one with the } that closes it: OPL4 MML's compiler reads both over several lines (Opl4Mml.cs).
+// A slide { } inside a macro is the macro's. One that is not closed before the next line that starts
+// a definition of its own (being typed, say) has no such lines, so what follows keeps its colours.
+const TABLE_DEF = /^\?[A-Z]{2}\s*\d+[^{};]*\{/;
+export function bodyLines(lines) {
+  const inside = new Uint8Array(lines.length);
+  for (let i = 0; i < lines.length; i++) {
+    const c = lines[i][0];
+    if (c !== '#' && c !== '?') continue;
+    const macro = c === '#', head = (macro ? MACRO_DEF : TABLE_DEF).exec(lines[i]);
+    if (!head) continue;
+    let depth = 1, k = i;
+    for (let at = head[0].length; k < lines.length; k++, at = 0) {
+      const l = lines[k];
+      if (k > i && (l[0] === '#' || (!macro && (l[0] === '?' || PART_LINE.test(l) || OPL4_LINE.test(l))))) { depth = 1; break; }
+      for (; at < l.length && l[at] !== ';' && depth; at++) {
+        if (l[at] === '{') depth++;
+        else if (l[at] === '}') depth--;
+      }
+      if (!depth) break;
+    }
+    if (depth) continue;
+    inside.fill(1, i + 1, k + 1);
+    i = k;
+  }
+  return inside;
+}
+
+// body: the line carries on a macro or a table (bodyLines).
+export function highlightLine(line, body = false) {
   if (!line) return '';
+  if (body) return mml(line);
   if (line[0] === ';') return span('t-com', line);
   if (line[0] === '#') {
     const m = MACRO_DEF.exec(line);
@@ -131,16 +162,22 @@ export function highlightLine(line) {
   return esc(line);
 }
 
+export function highlightText(text) {
+  const lines = text.split('\n'), inside = bodyLines(lines);
+  return lines.map((l, i) => highlightLine(l, !!inside[i])).join('\n');
+}
+
 // Re-colours only the lines that changed since last time.
 export class Highlighter {
   constructor(target) { this.target = target; this.cache = new Map(); }
   render(text) {
     const lines = text.split('\n');
-    const next = new Map();
-    const html = lines.map((l) => {
-      let h = this.cache.get(l);
-      if (h === undefined) h = highlightLine(l);
-      next.set(l, h);
+    const next = new Map(), inside = bodyLines(lines);
+    const html = lines.map((l, i) => {
+      const key = inside[i] ? '\n' + l : l;         // the same text is coloured otherwise in a body
+      let h = this.cache.get(key);
+      if (h === undefined) h = highlightLine(l, !!inside[i]);
+      next.set(key, h);
       return h;
     });
     this.cache = next;
@@ -198,37 +235,40 @@ export function suggestionsAt(text, caret, language, force) {
   const lineStart = text.lastIndexOf('\n', caret - 1) + 1;
   const before = text.slice(lineStart, caret);
   const describe = (e) => e[language] || e.en;
+  const lines = text.split('\n');
+  const inBody = !!bodyLines(lines)[text.slice(0, lineStart).split('\n').length - 1];
 
-  if (/^#[^\s]*$/.test(before)) {
-    return { prefix: before, items: TAGS.filter((e) => e.label.toLowerCase().startsWith(before.toLowerCase())).map((e) => ({ ...e, desc: describe(e) })) };
-  }
-  if (/^\?[A-Z]{0,2}$/.test(before)) return { prefix: before, items: [...resourceItems(before, language), ...tableItems(before, language)] };
-  // A ? on a row of OPL4 MML: the commands of its kind.
-  const own = OPL4_LINE.exec(before);
-  if (own) {
-    const typed = /\?[A-Za-z]{0,2}$/.exec(before);
-    if (!typed || before.includes(';') || !/^(OP3|WAV)/.test(own[2])) return null;
-    return { prefix: typed[0], items: rowItems(typed[0].toUpperCase(), own[2].slice(0, 3), language) };
-  }
-  if (/^[A-Z]*$/.test(before) && (before || force)) {
-    return { prefix: before, items: PARTS.filter((e) => e.label.startsWith(before)).map((e) => ({ ...e, insert: e.label + ' ', desc: describe(e) })) };
-  }
-  if (/^[ \t]+@?$/.test(before)) {
-    if (!force && !before.endsWith('@')) return null;
-    const indent = before.replace(/@$/, '');
-    return { prefix: before, items: [{ ...VOICE_TEMPLATE, insert: indent ? VOICE_TEMPLATE.insert.replace(/^  /, indent) : VOICE_TEMPLATE.insert, desc: describe(VOICE_TEMPLATE) }] };
+  if (!inBody) {
+    if (/^#[^\s]*$/.test(before)) {
+      return { prefix: before, items: TAGS.filter((e) => e.label.toLowerCase().startsWith(before.toLowerCase())).map((e) => ({ ...e, desc: describe(e) })) };
+    }
+    if (/^\?[A-Z]{0,2}$/.test(before)) return { prefix: before, items: [...resourceItems(before, language), ...tableItems(before, language)] };
+    // A ? on a row of OPL4 MML: the commands of its kind.
+    const own = OPL4_LINE.exec(before);
+    if (own) {
+      const typed = /\?[A-Za-z]{0,2}$/.exec(before);
+      if (!typed || before.includes(';') || !/^(OP3|WAV)/.test(own[2])) return null;
+      return { prefix: typed[0], items: rowItems(typed[0].toUpperCase(), own[2].slice(0, 3), language) };
+    }
+    if (/^[A-Z]*$/.test(before) && (before || force)) {
+      return { prefix: before, items: PARTS.filter((e) => e.label.startsWith(before)).map((e) => ({ ...e, insert: e.label + ' ', desc: describe(e) })) };
+    }
+    if (/^[ \t]+@?$/.test(before)) {
+      if (!force && !before.endsWith('@')) return null;
+      const indent = before.replace(/@$/, '');
+      return { prefix: before, items: [{ ...VOICE_TEMPLATE, insert: indent ? VOICE_TEMPLATE.insert.replace(/^  /, indent) : VOICE_TEMPLATE.insert, desc: describe(VOICE_TEMPLATE) }] };
+    }
   }
 
   let kind = null;
-  const p = PART_LINE.exec(before);
+  const p = inBody ? null : PART_LINE.exec(before);
   if (p) kind = partKind(p[1]);
-  else if (MACRO_DEF.test(before)) kind = 'any';
+  else if (inBody || MACRO_DEF.test(before)) kind = 'any';
   if (!kind) return null;
   const [body] = commentSplit(before.slice(p ? p[1].length : 0));
   if (body.length < before.length - (p ? p[1].length : 0)) return null;     // inside a comment
 
   const prefix = /[@*?]?[A-Za-z]*$/.exec(body)[0];
-  const lines = text.split('\n');
   if (prefix.startsWith('?')) {
     const chips = p && msxChips(p[1]);
     if (!chips && kind !== 'any') return null;

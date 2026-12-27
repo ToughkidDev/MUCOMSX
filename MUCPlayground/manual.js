@@ -4,7 +4,7 @@
 // Each entry shows the command, its form, what it does, and an example drawn with the
 // editor's colours that "Insert" puts into the song.
 import { BOOKS } from './manual-data.js';
-import { highlightLine } from './editor-assist.js';
+import { highlightText } from './editor-assist.js?v=20261227r';
 
 const UI = {
   en: { search: 'Search commands…', insert: 'Insert', insertTip: 'Put this example into the editor (whole lines go below the caret\'s line)',
@@ -228,7 +228,7 @@ export class Manual {
     h += `<p class="man-d">${esc(pick(e.d, this.lang))}</p>`;
     if (e.n) h += `<p class="man-n">${esc(pick(e.n, this.lang))}</p>`;
     if (e.x) {
-      h += `<div class="man-ex" data-text="${esc(e.x)}"><pre>${e.x.split('\n').map(highlightLine).join('\n')}</pre>` +
+      h += `<div class="man-ex" data-text="${esc(e.x)}"><pre>${highlightText(e.x)}</pre>` +
         `<button type="button" class="btn small man-insert" title="${esc(ui.insertTip)}">${esc(ui.insert)}</button></div>`;
     }
     return h + '</article>';
