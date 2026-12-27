@@ -75,6 +75,8 @@ public static class Opl4Mub
         public long[] TickAt;           // by tick; ticks past its end are at End
         public long LoopAt = -1, End;   // where the second pass starts, and where the log ends
         public bool Unroll;             // (tests) see Opl4Playback.Open
+        internal List<ChannelScope.Opl4Row> Rows;     // the song's parts on the OPL4 (for the oscilloscope)
+        public bool SsgOnPsg;           // the PSG plays the YM2608's SSG part (D E F)
     }
 
     // mub: the song compiled as usual. Null and an error when it cannot be played.
@@ -100,6 +102,7 @@ public static class Opl4Mub
         timeline = new Timeline { TickAt = ticks.Select(t => t.At).ToArray(), LoopAt = loopAt, End = end };
         Opl4Converter cv = new() { Opna = BitConverter.ToUInt32(log, 0x48) != 0 };
         List<int> restore = cv.Run(ticks, loopTick);
+        timeline.Rows = cv.ScopeRows(); timeline.SsgOnPsg = cv.SsgOnPsg;
 
         byte[] tags = TagBlock(mub, source);
         byte[] samples = SampleBlock(cv.Waves, WaveBits(tags), out int waves8);

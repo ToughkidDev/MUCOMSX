@@ -16,9 +16,9 @@
 //             a VGM file, whose channels the scope cannot read
 const RATE = 22050;
 const RING = 1 << 16;                 // samples kept per channel (about 3 s)
-const FLOOR = { FM: 2000, SSG: 300, PSG: 300, RHY: 2000, ADPCM: 2000, OPLL: 1200, DRUM: 1200, SCC: 2000 };
+const FLOOR = { FM: 2000, SSG: 300, PSG: 300, RHY: 2000, ADPCM: 2000, OPLL: 1200, DRUM: 1200, SCC: 2000, OPL3: 1500, OPL4: 1500 };
 // A channel's full output, as the engine reads it (see ChannelScope.cs), for the meters.
-const FULL = { FM: 32768, SSG: 1400, PSG: 1400, RHY: 32768, ADPCM: 32768, OPLL: 8192, DRUM: 16384, SCC: 30720 };
+const FULL = { FM: 32768, SSG: 1400, PSG: 1400, RHY: 32768, ADPCM: 32768, OPLL: 8192, DRUM: 16384, SCC: 30720, OPL3: 32768, OPL4: 32768 };
 const STORE_WINDOW = 'mucplayground.scopeWindow', STORE_ALL = 'mucplayground.scopeAll', STORE_METERS = 'mucplayground.scopeMeters', STORE_MIX = 'mucplayground.scopeMix';
 
 

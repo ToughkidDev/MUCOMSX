@@ -123,6 +123,24 @@ public sealed class Opl4Converter
     bool opllRhythm;
     // What the song uses (found before converting): which chips' channels need an OPL channel.
     readonly bool[] usedFm = new bool[6], usedOpll = new bool[9], hasH = new bool[6];
+    // The song's parts and the OPL4's channels they play on, as the parts are named on the page: the
+    // YM2608's A B C H I J, G and K, and the MSX-MUSIC's MSXA-MSXC, MSXH-MSXJ and MSXG.
+    internal List<ChannelScope.Opl4Row> ScopeRows()
+    {
+        List<ChannelScope.Opl4Row> rows = new();
+        int[] none = Array.Empty<int>();
+        for (int c = 0; c < 6; c++)
+        {
+            int k = c / 3 * 9 + c % 3;
+            if (usedFm[c]) rows.Add(new("ABCHIJ"[c].ToString(), "OPL3", hasH[c] ? new[] { k, k + 3, k + 6 } : new[] { k, k + 3 }, none));
+        }
+        for (int j = 0; j < 9; j++) if (oplOf[j] >= 0) rows.Add(new(j < 6 ? "MSX" + "ABCHIJ"[j] : "MSXG" + (j - 5), "OPL3", new[] { (oplOf[j] >> 4) * 9 + (oplOf[j] & 15) }, none));
+        if (opllRhythm) rows.Add(new("MSXG", "DRUM", new[] { 6, 7, 8 }, none));
+        if (UsesRhythm) rows.Add(new("G", "RHY", none, Enumerable.Range(RhythmChannel, 6).ToArray()));
+        if (UsesAdpcm) rows.Add(new("K", "ADPCM", none, new[] { AdpcmChannel }));
+        return rows;
+    }
+    public bool SsgOnPsg => ssgPlays;
     readonly bool[] lkey = new bool[9];
     readonly int[] needH = new int[6], scanAlg = new int[6];        // how much a channel's voices want its helper: 0, 1, 2
     bool nativePsg, ssgPlays;

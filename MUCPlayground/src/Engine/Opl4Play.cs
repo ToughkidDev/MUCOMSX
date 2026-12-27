@@ -9,7 +9,7 @@ public sealed class Opl4Playback
 {
     public MDSound.MDSound Mds { get; private set; }
     public string Chips { get; private set; } = "";
-    public MDSound.ay8910 Ay; public MDSound.K051649 Scc;   // for the oscilloscope
+    public MDSound.ymf278b Opl4; public MDSound.ay8910 Ay; public MDSound.K051649 Scc;   // for the oscilloscope
     // An OPL4 MML song with rows of other chips (0102): the YM2608 and the MSX-MUSIC they play on.
     public MDSound.ym2608 Opna; public MDSound.emu2413 Opll;
     public readonly int[] OpnaAlgo = new int[6];
@@ -169,7 +169,7 @@ public sealed class Opl4Playback
             SamplingRate = MucEngine.SampleRate, Volume = LevelOffset[0], Clock = 33_868_800,
             Option = rom != null ? new object[] { (Func<string, Stream>)(_ => new MemoryStream(rom)) } : null,
         });
-        if (!p.native) { names.Add("YMF278B (OPL4)"); list.Add("YMF278B:0:33868800"); }
+        if (!p.native) { p.Opl4 = opl4; names.Add("YMF278B (OPL4)"); list.Add("YMF278B:0:33868800"); }
         if (psg)
         {
             MDSound.ay8910 ay = new(); p.Ay = ay;
@@ -301,6 +301,49 @@ public sealed class Opl4Playback
             Out(ChannelMixer.Chip.Scc, vport, addr, val);
             Log?.Invoke(0xD2, vport, addr, val);
         }
+    }
+
+    // The rows of an OPL4 MML song (Opl4Mml.cs) by the numbers of their position marks (Track.TraceKey:
+    // 7000 OP3, 8000 WAV, 9000 RHTM, 9010 ADPB, + letter * 10 + page), and the wave channels no row
+    // is named after that the song plays all the same (?PY), as WAV rows. Null without such rows.
+    internal List<ChannelScope.Opl4Row> MmlRows(int[] positions)
+    {
+        SortedSet<int> keys = new();
+        for (int k = 1; positions != null && k < positions.Length; k += 5) if (positions[k] is >= 7000 and < 10000) keys.Add(positions[k] / 10);
+        if (keys.Count == 0) return null;
+        List<ChannelScope.Opl4Row> rows = new();
+        bool[] owned = new bool[24], keyedWaves = KeyedWaves();
+        foreach (int key in keys)
+        {
+            int part = key % 100;
+            if (key < 800)
+            {
+                if (part >= 12) continue;
+                int bank = part % 6 / 3 * 9, c = part % 3;
+                // OP3A-OP3F: a pair, and the channel beside it that helps YM2608 voices when it is no row
+                int[] fm = part >= 6 ? new[] { bank + 6 + c } : keys.Contains(706 + part) ? new[] { bank + c, bank + c + 3 } : new[] { bank + c, bank + c + 3, bank + c + 6 };
+                rows.Add(new("OP3" + (char)('A' + part), "OPL3", fm, Array.Empty<int>()));
+            }
+            else if (key == 900)
+            {
+                rows.Add(new("RHTM", "RHY", Array.Empty<int>(), Enumerable.Range(Opl4Converter.RhythmChannel, 6).ToArray()));
+                for (int n = 0; n < 6; n++) owned[Opl4Converter.RhythmChannel + n] = true;
+            }
+            else if (key == 901) { rows.Add(new("ADPB", "ADPCM", Array.Empty<int>(), new[] { Opl4Converter.AdpcmChannel })); owned[Opl4Converter.AdpcmChannel] = true; }
+            else if (part < 24) { rows.Add(WaveRow(part)); owned[part] = true; }
+        }
+        for (int n = 0; n < 24; n++) if (!owned[n] && keyedWaves[n]) rows.Add(WaveRow(n));
+        int Place(ChannelScope.Opl4Row r) => r.Name[0] switch { 'O' => r.Name[3] - 'A', 'W' => 100 + r.Name[3] - 'A', 'R' => 200, _ => 201 };
+        return rows.OrderBy(Place).ToList();
+    }
+    static ChannelScope.Opl4Row WaveRow(int n) => new("WAV" + (char)('A' + n), "OPL4", Array.Empty<int>(), new[] { n });
+
+    // The wave channels a key-on of the stream goes to.
+    bool[] KeyedWaves()
+    {
+        bool[] on = new bool[24];
+        foreach (int w in write) if (w >> 16 == 2 && (w >> 8 & 255) is >= 0x68 and < 0x80 && (w & 0x80) != 0) on[(w >> 8 & 255) - 0x68] = true;
+        return on;
     }
 
     // Every note off (the song ended or was stopped).

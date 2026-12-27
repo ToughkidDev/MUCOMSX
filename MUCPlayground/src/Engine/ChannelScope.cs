@@ -9,6 +9,9 @@
 //   YM2608 ADPCM   the ADPCM-B output
 //   YM2413         emu2413's ch_out (melody channels; the rhythm channels summed)
 //   K051649 (SCC)  the wave RAM at the channel's counter, times its volume
+//   YMF278B (OPL4) FM: the YMF262 core's chanout (both halves of a 4-operator channel);
+//                  wave: the slot's two samples at its step, at its level (envelope, tremolo,
+//                  total level, pan) and the wave part's mix level
 // and, for VGM files (MDPlayer's own VGM path, the same MDSound cores):
 //   YM2203 / YM2610 FM, SSG and ADPCM-B as on the YM2608 (fmgen OPN / OPNB)
 //   YM2151         fmgen OPM's carriers
@@ -213,6 +216,68 @@ sealed class ChannelScope
         }
     }
 
+    // ---------- YMF278B (OPL4) ----------
+    // What sounds on one trace: FM channels (0-17) and wave channels (0-23).
+    public sealed record Opl4Row(string Name, string Chip, int[] Fm, int[] Wave);
+
+    // rows: the song's own parts and the chip's channels they play on. Null: the chip's channels
+    // as the channel view numbers them (FM1-FM18, RHY for the FM part's rhythm mode, WAV1-WAV24).
+    // The values are what the channel gives to the chip's output, times 4: a wave at full level,
+    // or an operator of the FM part at full level mixed 0 dB down, is near 16 bits' full scale.
+    public void AddOpl4(MDSound.ymf278b instrument, int id = 0, IReadOnlyList<Opl4Row> rows = null, string prefix = "")
+    {
+        if (Get(instrument, "YMF278BData") is not MDSound.ymf278b.YMF278BChip[] chips || id >= chips.Length || chips[id] is not { } chip) return;
+        if (Get(instrument, "pan_left") is not int[] panL || Get(instrument, "pan_right") is not int[] panR
+            || Get(instrument, "mix_level") is not int[] mix || Get(instrument, "am_depth") is not int[] am) return;
+        MDSound.ymf262.OPL3 opl = chip.fmchip;
+        long fmLevel = 0;               // the FM part's mix level, once per sample (16.16)
+        prepare.Add(() => fmLevel = (long)(chip.volume[mix[Math.Min(chip.fm_l, chip.fm_r)] - 8] * 0xB5 >> 7) << 3);
+        int Fm(int c)
+        {
+            int v = opl.chanout[c], at = c * 4;
+            return v == 0 || (opl.pan[at] | opl.pan[at + 1]) == 0 ? 0 : (int)(v * fmLevel >> 16);
+        }
+        int Wave(int n)
+        {
+            var s = chip.slots[n];
+            if (s.active == 0 || s.Muted != 0) return 0;
+            int att = s.TL + (s.env_vol >> 2) + Math.Min(panL[s.pan] + mix[chip.pcm_l], panR[s.pan] + mix[chip.pcm_r]);
+            if (s.lfo_active != 0 && s.AM != 0) att += ((s.lfo_step << 8) / s.lfo_max) * am[s.AM] >> 12;
+            int sample = (short)((s.sample1 * (0x10000 - s.stepptr) + s.sample2 * s.stepptr) >> 16);
+            return (int)((long)sample * chip.volume[att & 0x3FF] >> 15);
+        }
+        if (rows != null)
+        {
+            foreach (var row in rows)
+            {
+                int[] fm = row.Fm, wave = row.Wave;
+                Probes.Add(new(row.Name, row.Chip, () =>
+                {
+                    int sum = 0;
+                    foreach (int c in fm) sum += Fm(c);
+                    foreach (int n in wave) sum += Wave(n);
+                    return sum;
+                }));
+            }
+            return;
+        }
+        for (int c = 0; c < 18; c++)
+        {
+            // the second channel of a pair sounds with the first while they are one of 4 operators
+            int k = c, first = k % 9 is >= 3 and < 6 ? k - 3 : -1, second = k % 9 < 3 ? k + 3 : -1;
+            bool drums = k is >= 6 and < 9;
+            Probes.Add(new($"{prefix}FM{k + 1}", "OPL3", () =>
+                first >= 0 && opl.P_CH[first].extended != 0 || drums && (opl.rhythm & 0x20) != 0 ? 0
+                : Fm(k) + (second >= 0 && opl.P_CH[k].extended != 0 ? Fm(second) : 0)));
+        }
+        Probes.Add(new(prefix + "RHY", "RHY", () => (opl.rhythm & 0x20) != 0 ? Fm(6) + Fm(7) + Fm(8) : 0));
+        for (int n = 0; n < 24; n++)
+        {
+            int k = n;
+            Probes.Add(new($"{prefix}WAV{k + 1}", "OPL4", () => Wave(k)));
+        }
+    }
+
     // ---------- VGM files: chips the MUC engine does not use ----------
     // The algorithm of an fmgen channel, read now and then (it changes with $B0 writes).
     static readonly FieldInfo AlgoField = typeof(Channel4).GetField("algo_", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -317,6 +382,7 @@ sealed class ChannelScope
                     case MDSound.sn76489 dcsg: AddSn76489(dcsg, id, prefix); break;
                     case MDSound.ay8910 ay: AddAy8910(ay, id, new[] { prefix + "PSG1", prefix + "PSG2", prefix + "PSG3" }); break;
                     case MDSound.emu2413 opll: AddOpll(opll, id, Enumerable.Range(1, 9).Select((n) => $"{prefix}FM{n}").Append(prefix + "RHY").ToArray()); break;
+                    case MDSound.ymf278b opl4: AddOpl4(opl4, id, null, prefix); break;
                     case MDSound.K051649 scc: AddScc(scc, id, Enumerable.Range(1, 5).Select((n) => $"{prefix}SCC{n}").ToArray()); break;
                 }
             }
@@ -335,11 +401,12 @@ sealed class ChannelScope
         MDSound.MDSound.enmInstrumentType.AY8910 => "PSG",
         MDSound.MDSound.enmInstrumentType.YM2413emu => "OPLL",
         MDSound.MDSound.enmInstrumentType.K051649 => "SCC",
+        MDSound.MDSound.enmInstrumentType.YMF278B => "OPL4",
         _ => null,
     };
     // FM first, then PSG-type chips, then wave / PCM (as the channel view stacks them).
     static int Order(MDSound.MDSound.enmInstrumentType t) => Kind(t) switch
     {
-        "OPM" => 0, "OPN2" => 1, "OPLL" => 2, "OPN" => 3, "OPNA" => 4, "OPNB" => 5, "DCSG" => 6, "PSG" => 7, "SCC" => 8, _ => 9,
+        "OPM" => 0, "OPN2" => 1, "OPLL" => 2, "OPN" => 3, "OPNA" => 4, "OPNB" => 5, "OPL4" => 6, "DCSG" => 7, "PSG" => 8, "SCC" => 9, _ => 10,
     };
 }

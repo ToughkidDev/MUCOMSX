@@ -176,11 +176,12 @@ while (done < total && !player.Stopped)
     }
 }
 double ms = sw.Elapsed.TotalMilliseconds;
-// SCOPE=1: each oscilloscope channel's peak and its rising zero crossings per second.
+// SCOPE=1: each oscilloscope channel's peak and its rising zero crossings per second (SCOPE_RAW=file: the samples, 16-bit, one per channel).
 if (player.ScopeOn)
 {
     short[] sc = player.TakeScope(out long first);
     string[] names = player.ScopeNames, kinds = player.ScopeChips;
+    if (Environment.GetEnvironmentVariable("SCOPE_RAW") is string rawScope) File.WriteAllBytes(rawScope, System.Runtime.InteropServices.MemoryMarshal.AsBytes(sc.AsSpan()).ToArray());
     int n = names.Length, len = n == 0 ? 0 : sc.Length / n;
     for (int c = 0; c < n; c++)
     {

@@ -3214,8 +3214,10 @@ function onEngineMessage(m, source) {
       break;
     case 'scopeChannels':
       if (source === active && m.session === traceSession) {
-        // A VGM file's channels are named by chip (FM1, OPNA SSG2 …): coloured one by one.
-        scopeColors = new Map(source === 'vgm' ? (m.channels || []).map((c, i) => [c.name, PART_COLORS[i % PART_COLORS.length]]) : []);
+        // A VGM file's channels, and the OPL4's in a stream .mub on its own, are named by chip
+        // (FM1, OPNA SSG2, WAV3 …): coloured one by one.
+        scopeColors = new Map((m.channels || []).map((c, i) => [c.name, PART_COLORS[i % PART_COLORS.length]])
+          .filter(([name]) => source === 'vgm' || /^(FM|WAV)\d+$|^RHY$/.test(name)));
         if (m.channels?.length) scopeView.setChannels(m.channels); else scopeView.setUnsupported();
       }
       break;
@@ -5340,8 +5342,14 @@ const scopeView = new ScopeView($('scopeView'), {
     return { data: mixData, rate: ctx.sampleRate };
   },
   noteOf: (name) => {
-    for (const [key, p] of positions) if (partInfo(key).label === name) return tokenAt(p).text.trim();
-    return '';
+    // (the pages of a part, A1 or OP3A1, sound on the part's own channel)
+    let page = null;
+    for (const [key, p] of positions) {
+      const { label } = partInfo(key);
+      if (label === name) return tokenAt(p).text.trim();
+      if (key % 10 && label.slice(0, -1) === name) page ??= p;
+    }
+    return page ? tokenAt(page).text.trim() : '';
   },
 });
 $('scopeToggle').addEventListener('click', () => setSplit(splitMode === 'scope' ? 'off' : 'scope'));

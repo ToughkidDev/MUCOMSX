@@ -462,7 +462,16 @@ public sealed class MucPlayer
         ChipList = p.ChipList;
         visChips.Clear();
         scope = new ChannelScope();
-        try { if (p.Opna != null) scope.AddOpna(p.Opna, 0, p.OpnaAlgo, ""); if (p.Opll != null) scope.AddOpll(p.Opll); if (p.Ay != null) scope.AddAy8910(p.Ay); if (p.Scc != null) scope.AddScc(p.Scc); } catch { }
+        try
+        {
+            if (p.Opna != null) scope.AddOpna(p.Opna, 0, p.OpnaAlgo, "");
+            // The parts of the song are named as in its text; those of a stream on its own by the chip's channels.
+            if (p.Opl4 != null) scope.AddOpl4(p.Opl4, 0, timeline?.Rows ?? p.MmlRows(opl4Positions));
+            if (p.Opll != null) scope.AddOpll(p.Opll);
+            if (p.Ay != null) scope.AddAy8910(p.Ay, 0, timeline?.SsgOnPsg == true ? new[] { "D", "E", "F" } : null);
+            if (p.Scc != null) scope.AddScc(p.Scc);
+        }
+        catch { /* no scope for chips whose insides are not as expected */ }
         if (driver == null && native == null) { Title = p.Title; Composer = p.Composer; }
         return true;
     }
