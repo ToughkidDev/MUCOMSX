@@ -263,7 +263,10 @@ SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. �
   다른 일).
 
 6.2 칩
-  - Makoto(YM2608)가 필요합니다 (지금의 MUBPLAY와 같은 검사, 같은 문구).
+  - Makoto(YM2608)가 필요합니다 (지금의 MUBPLAY와 같은 검사, 같은 문구). [2026-12-27] 지금의
+    MUBPLAY(v1.6.1의 설명서)는 Makoto가 없으면 "Makoto (OPNA) not detected."를 보이고 연주를
+    계속합니다. 이 형식은 박자를 Makoto의 타이머 B로 세므로(6.4절) Makoto가 없을 때 어떻게
+    할지는 따로 정해야 합니다 (결정 필요).
   - 칩 비트 bit4면 MSX-MUSIC, bit5면 SCC(SCC+ 플래그에 따라), bit2면 PSG. 찾는 법과 없을
     때의 문구는 지금 msPb 곡에서 하는 그대로입니다.
   - MoonSound는 필요 없습니다.
