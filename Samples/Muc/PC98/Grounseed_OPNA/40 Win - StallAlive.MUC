@@ -1,0 +1,33 @@
+#mucom88 1.7
+#title Win - StallAlive
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPNA (PC-9801, EXIT / Studio Twinkle 1996) GS_40
+#voice GSOPNA.DAT
+#CarrierCorrection Yes
+#pcm GSNA1.BIN
+#*1{a e d}
+#*2{E255,255,126,216,0,56 v13 P1}
+#*3{v16 c v8}
+#*4{q1 o3a *5 *5 >d e d e g *1 <a e d}
+#*5{>d e d e a e a >d <a}
+#*6{q1 o4e4. M13,1,8,5 a}
+#*7{M25,1,8,5 q1 o4e4. a >d}
+
+A C96 l4 vm2 t200 @117 v111 D0 q1 o2a%60 g {b8>c}& c1
+B C96 l4 vm2 @117 v111 D5 q1 o2a%60 g {b8>c}& c1
+C0 C96 l24 vm2 EXON EX12 @115 v111 D0 *4 v100 *1 v96 *1 v92 *1 v88 *1 v84 *1
+C0 v81 *1
+C1 C96 l24 vm2 r16. EX34 @115 v105 D5 *4 v94 *1 v90 *1 v86 *1 v82 *1 v79 *1 v75
+C1 a32
+D C96 l4 *2 D-3 M13,1,14,4 *6 D-8 M13,1,16,5 >d {f8g}& M1,1,12,4 g%62& v12 g%34
+E C96 l4 *2 D2 M13,1,8,4 q1 o3b4. M13,1,12,4 >e a >{d8e}& D7 M1,1,16,4 e%62&
+E v12 e%34
+F C96 l4 *2 D12 M13,1,12,4 *6 D7 M13,1,16,5 >d {f8g}& M1,1,16,4 g%62& v12 g%34
+G C96 l16 v49,31,28,16,24,28,28 @8 [ *3 c ]2 v24 [ c v8 c v16 ]2 c @2 v20 @8 v8
+G @10 c @8 *3 c @2 v28 @8 v24 @10 c @8 v8 c *3 c%102
+H C96 l4 vm2 @78 v105 p2 D-5 *7 {f8g}& g1
+I C96 l4 vm2 @78 v105 p1 D5 *7 {f8g}& g1
+J C96 l4 vm2 @78 v105 D0 M25,1,8,5 q1 o3b4. >e a >{d8e}& e1
+K C96 l16 @15 v89 D-210 p3 q0 o1c8 @2 a @3 a @16 v112 f+8 @15 v89 c8 @2 a @6 a
+K @16 v112 f+ @29 v123 g e8 @19 v112 c%108

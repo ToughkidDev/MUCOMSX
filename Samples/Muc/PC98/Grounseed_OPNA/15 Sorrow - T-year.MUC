@@ -1,0 +1,61 @@
+#mucom88 1.7
+#title Sorrow - T-year
+#composer Ryu Takami
+#author ToughkidCST
+#comment GROUNSEED OPNA (PC-9801, EXIT / Studio Twinkle 1996) GS_15
+#voice GSOPNA.DAT
+#CarrierCorrection Yes
+#pcm GSNA1.BIN
+#*1{*3 x& D-13 x& D-6}
+#*2{*4 x& D-8 x& D-1}
+#*3{D6 x& D13 x& D0}
+#*4{D11 x& D18 x& D5}
+#*5{r d g%60 f+2}
+#*6{g%60 >c+ d}
+#*7{E255,255,26,232,3,106 v10 P1}
+#*8{r%27 v10 d%57}
+#*9{v16 c v8 c v16 @40 c @8 v8 c v24 c v8 c v16}
+#*10{@66 v103 D0 q1}
+#*11{r%27 v103 d%57}
+#*12{c+8 d4 <b4& [ *1 x& ]4 *3 x48 >a4}
+#*13{*14 a4 b4 f+4& [ *1 x& ]4 *3 x48}
+#*14{g4& [ *1 x& ]2 D6 x48 D0}
+#*15{c+8 d4 <b4& [ *2 x& ]4 *4 x48 >a4}
+#*16{*17 a4 b4 f+4& [ *2 x& ]4 *4 x48}
+#*17{g4& [ *2 x& ]2 D11 x48 D5}
+#*18{f+%60 e2. f+ e4 r f+ f+%60 e4.}
+#*19{g+4. a g+%60 r%26 a%58 g+4. r48}
+#*20{<b%108 r%27 >c+%57 <b4. r32}
+#*21{b4 @25 b2 b @22 b b @26 b @25 b4. @22 b @25}
+
+A C96 l8 vm2 t150 L [ @66 v108 D0 q1 o2b2. a b1 a b2. a b%84 f+4 ]2 [ *6 <f+%84
+A d4 / *6 <f+1 a ]2 *6 <f+1 a
+B C96 l1 vm2 [ r r r%63 ]6 r16 L @67 v113 D0 o2b& b%63& b& q1 b%93 f+4. b& b&
+B b%60& q1 b f+4. [ g%84 f+%108 ]3 e%84 f+%108
+C0 C96 l96 vm2 EXON L r4 EX12 @31 v105 q1 D0 o5d4 *12 g+4 f+4& [ *1 x& ]35 *3
+C0 x& D-13 x48 r4 D0 d4 *12 g+8 a8 >d4& [ *1 x& ]14 D6 x48 D0 c+4& [ *1 x& ]9
+C0 D6 x& D13 x48 D0 <a4 f+8 *13 c+4 d4 a8 *14 f+4 g8 a8 f+4& [ *1 x& ]9 D6 x&
+C0 D13 x48 D0 c+4 d8 *13 e4 d4 f+8 e4& [ *1 x& ]6 *1 x48 D0 d8 e8 f+4& [ *1 x&
+C0 ]16 *3 x48
+C1 C96 l96 vm2 L r16. r4 EX34 @31 v90 q1 D5 o5d4 *15 g+4 f+4& [ *2 x& ]35 *4 x&
+C1 D-8 x48 r4 D5 d4 *15 g+8 a8 >d4& [ *2 x& ]14 D11 x48 D5 c+4& [ *2 x& ]9 D11
+C1 x& D18 x48 D5 <a4 f+8 *16 c+4 d4 a8 *17 f+4 g8 a8 f+4& [ *2 x& ]9 D11 x& D18
+C1 x48 D5 c+4 d8 *16 e4 d4 f+8 e4& [ *2 x& ]6 *2 x48 D5 d8 e8 f+4& [ *2 x& ]14
+C1 *4 x& D-8 x48
+D C96 l8 L [ r *7 D4 q1 o4f+ *18 v9 a4. a4. ]2 [ r v10 d g%60 f+%108 / *5 a%60
+D ]2 *5 f+%60
+E C96 l8 L [ r%26 *7 D4 q1 o4a%58 *19 v9 >c+%34 v8 <b4. ]2 [ r%26 v10 b%58 b2
+E v9 a%60 / r%26 v10 b%58 b2 r48 v9 >c+%58 ]2 r%26 v10 <b%58 b2 a+%60
+F C96 l8 L [ r%27 *7 D7 q1 o5c+%57 D4 *20 v9 D7 >e%33 v8 d4. ]2 [ *8 d2 v9
+F c+%60 / *8 d2 r32 v9 e%57 ]2 *8 c+2 c+%60
+G0 C96 l8 v49,31,28,16,24,28,28 [ @8 *9 c v8 c ]8 [ *9 c v8 c ]8 L [ [ *9 @40 c
+G0 @8 v8 c ]8 ]2
+G1 C96 l4 r @4 [ c1 ]15 c2. L r [ c1 ]15 c2.
+H C96 l8 vm2 L [ r *10 o3f+ *18 v100 a4. a4. ]2 [ r v103 d g%60 f+%108 / *5
+H a%60 ]2 *5 f+%60
+I C96 l8 vm2 L [ r%26 *10 o3a%58 *19 v100 >c+%34 v96 <b4. ]2 [ r%26 v103 b%58
+I b2 v100 a%60 / r%26 v103 b%58 b2 r48 v100 >c+%58 ]2 r%26 v103 <b%58 b2 a+%60
+J C96 l8 vm2 L [ r%27 *10 o4c+%57 *20 v100 >e%33 v96 d4. ]2 [ *11 d2 v100 c+%60
+J / *11 d2 r32 v100 e%57 ]2 *11 c+2 c+%60
+K C96 l8 [ r4 @25 v135 D1921 p3 q0 o1b%25 [ r%23 r4 r4 b%25 ]3 r%23 @26 D-210
+K b4 ]4 L [ @22 D1921 *21 b4 @22 *21 b @26 D-210 b ]4
