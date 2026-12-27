@@ -1,16 +1,50 @@
 // The envelope tables of OPL4 MML (docs/OPL4_MML.TXT 6.9): ?KEn[,speed,depth]={…} pitch in
-// cents, ?VEn={…} volume 0-255, ?PEn={…} pan -7 to 7. Reads the one the caret is in, runs it
-// clock by clock as the compiler does (Opl4Mml.cs, class Env), writes it back keeping the
-// layout and comments of what did not change, and draws it. The editor is opl4-table-editor.js.
+// cents, ?VEn={…} volume 0-255, ?PEn={…} pan -7 to 7, and ?KTn={…}, the tuning table: cents a
+// note. Reads the one the caret is in, runs it clock by clock as the compiler does (Opl4Mml.cs,
+// class Env), writes it back keeping the layout and comments of what did not change, and draws
+// it. The editors are opl4-table-editor.js and, for ?KT, opl4-steps-editor.js.
 //
 // A table: { kind, n, speed, depth, main: [{ v, n }], loop: index in main | -1, rel: [{ v, n }] }
 // (v the value gone to, n the clocks it takes; 0, ?KE only: the value is the next part's start).
+// A ?KT table is the same with every n 1, no L and no /: a value a semitone.
 
-export const RANGE = { KE: [-4800, 4800], VE: [0, 255], PE: [-7, 7] };
+export const RANGE = { KE: [-4800, 4800], VE: [0, 255], PE: [-7, 7], KT: [-1200, 1200] };
 export const MAX_CLOCKS = 65535;
-const HEAD = /^(\?(VE|KE|PE)[ \t]*(\d+)[ \t]*)(,[^={};]*)?(=[ \t]*\{)/;
+const HEAD = /^(\?(VE|KE|PE|KT)[ \t]*(\d+)[ \t]*)(,[^={};]*)?(=[ \t]*\{)/;
 const BODY = /^[\s\d,%L/$+\-A-Fa-f]*$/;      // a line with nothing but a table's body on it
 const bare = (line) => { const at = line.indexOf(';'); return at < 0 ? line : line.slice(0, at) + ' '.repeat(line.length - at); };
+
+// ?KTn is a name of the MSX rows too, where it holds periods or F-numbers: whether this song's
+// ?KTn is one of cents (KtUse in Opl4Mml.cs: a WAV row or an #opl4wav line takes it; taken
+// nowhere, it is the WAV rows' in a song that has rows of OPL4 MML).
+const WAV_ROW = /^[ \t]*WAV(?:[A-X][0-9]*)+(?=[ \t;]|$)/, WAV_TAG = /^#opl4wav(?![A-Za-z0-9_])/i;
+const OPL4_ROW = /^[ \t]*(?:WAV(?:[A-X][0-9]*)+|OP3(?:[A-L][0-9]*)+|(?:RHTM|ADPB)[0-9]*)(?=[ \t;]|$)/;
+const ktTaken = (line) => [...bare(line).matchAll(/\?KT[ \t]*(\d+)(?:[ \t]*,[ \t]*(\d+))?/g)].map((m) => ({ n: +m[1], start: +(m[2] || 0) }));
+export function centsTable(lines, n) {
+  let msx = false, own = false;
+  for (const l of lines) {
+    if (WAV_ROW.test(l) || WAV_TAG.test(l)) { own = true; if (ktTaken(l).some((x) => x.n === n)) return true; continue; }
+    if (OPL4_ROW.test(l)) { own = true; continue; }
+    if (!l || /^[?#; \t]/.test(l)) continue;
+    if (ktTaken(l).some((x) => x.n === n)) msx = true;
+  }
+  return own && !msx;
+}
+// The starts the song takes ?KTn with (?KTn,start), the first use first.
+export function ktStarts(lines, n) {
+  const out = [];
+  for (const l of lines) if (!HEAD.test(l)) for (const x of ktTaken(l)) if (x.n === n && x.start <= 103 && !out.includes(x.start)) out.push(x.start);
+  return out;
+}
+// The note of the entry i, as MML: a table of 12 is c to b of every octave, a longer one starts
+// at o1c + start.
+export const NOTES = ['c', 'c+', 'd', 'd+', 'e', 'f', 'f+', 'g', 'g+', 'a', 'a+', 'b'];
+export const isBlack = (k) => [1, 3, 6, 8, 10].includes(k % 12);
+export const entryNote = (count, i, start) => (count === 12 ? i : i + start);
+export const noteName = (count, i, start) => {
+  const k = entryNote(count, i, start);
+  return (count === 12 ? '' : `o${Math.floor(k / 12) + 1}`) + NOTES[k % 12];
+};
 
 // The table the caret (row 1-based, col 0-based or undefined) is in, or null:
 // { kind, n, table, row, endRow, col, focus, problems: [{ key, … }], fixed, … }.
@@ -25,7 +59,7 @@ export function tableAt(lines, row, col) {
     if (!BODY.test(body)) return null;
   }
   const m = HEAD.exec(bare(lines[r - 1] ?? ''));
-  if (!m) return null;
+  if (!m || (m[2] === 'KT' && !centsTable(lines, +m[3]))) return null;
   let end = r, close = -1;
   for (; end <= lines.length; end++) {
     const l = bare(lines[end - 1]), from = end === r ? m[0].length : 0;
@@ -42,7 +76,8 @@ export function tableAt(lines, row, col) {
   const stop = open ? text.length : starts[end - r] + close;
   const kind = m[2], n = +m[3], problems = [];
   const table = { kind, n, speed: 100, depth: 100, main: [], loop: -1, rel: [] };
-  if (n > 255) problems.push({ key: 'number' });
+  const top = kind === 'KT' ? 15 : 255;
+  if (n > top) problems.push({ key: 'number', high: top });
   if (m[4] !== undefined) {
     const given = m[4].split(',').slice(1).map((x) => x.trim());
     const good = kind === 'KE' && given.length <= 2
@@ -57,7 +92,7 @@ export function tableAt(lines, row, col) {
   const num = /[+-]?(?:\$[0-9A-Fa-f]+|\d+)/y;
   while (i < stop) {
     if (/[\s,]/.test(text[i])) { i++; continue; }
-    const from = i, c = text[i];
+    const from = i, c = kind === 'KT' ? '' : text[i];
     if (c === 'L') {
       i++;
       if (slash) problems.push({ key: 'loopAfter', fatal: true });
@@ -89,12 +124,17 @@ export function tableAt(lines, row, col) {
       continue;
     }
     let k = 1;
-    if (text[i] === '%') {
+    if (text[i] === '%' && kind !== 'KT') {
       i++;
       const given = /[+-]/.test(text[i] ?? '') ? null : read();
       if (given === null) { problems.push({ key: 'bad', text: text.slice(from, i), fatal: true }); continue; }
       k = given;
       if (k < (kind === 'KE' ? 0 : 1) || k > MAX_CLOCKS) problems.push({ key: 'clocks', value: k, low: kind === 'KE' ? 0 : 1 });
+    }
+    if (kind === 'KT' && i < stop && !/[\s,+-]/.test(text[i])) {
+      while (i < stop && !/[\s,]/.test(text[i])) i++;
+      problems.push({ key: 'bad', text: text.slice(from, i), fatal: true });
+      continue;
     }
     if (v < low || v > high) problems.push({ key: 'range', value: v, low, high });
     last++;
@@ -104,6 +144,7 @@ export function tableAt(lines, row, col) {
   }
   if (open) problems.push({ key: 'open', fatal: true });
   if (!table.main.length) problems.push({ key: 'empty', fatal: !slash && table.loop < 0 ? false : true });
+  else if (kind === 'KT' && table.main.length !== 12 && (table.main.length < 13 || table.main.length > 128)) problems.push({ key: 'count', count: table.main.length });
   else if (table.loop >= table.main.length) problems.push({ key: 'loopEmpty', fatal: true });
   else if (table.loop >= 0 && table.main.slice(table.loop).every((x) => !x.n)) problems.push({ key: 'loopStill' });
   if (slash && !table.rel.length) problems.push({ key: 'slashEmpty', fatal: true });
@@ -122,15 +163,17 @@ function keysOf(t) {
   return out;
 }
 const written = (key) => key.replace(/%1$/, '');
-const gap = (a, b) => (a === 'L' || a === '/' || b === '/' ? ' ' : ', ');
+const gapOf = (comma) => (a, b) => (a === 'L' || a === '/' || b === '/' ? ' ' : comma);
 
 // The definition's lines with the table t in it. Values changed in place leave everything
-// else as it is; with values added, taken out or L and / moved, the body is laid out anew in
+// else as it is (unless a line gets longer than 78 columns); with values added, taken out or L and / moved, the body is laid out anew in
 // lines of 78 columns (only where a comment is in it, what is around the change stays).
 export function writeTable(def, t) {
   const { src, text, tokens, head } = def;
   const base = t.depth !== 100 ? `,${t.speed},${t.depth}` : t.speed !== 100 ? `,${t.speed}` : '';
   const top = t.speed === def.table.speed && t.depth === def.table.depth ? head[0] : head[1].trimEnd() + base + head[5];
+  // (values packed as 1,2,3 stay packed)
+  const comma = /,[^\s,]/.test(text.slice(head[0].length)) && !/,[ \t]+\S/.test(text.slice(head[0].length)) ? ',' : ', ', gap = gapOf(comma);
   const from = head[0].length, want = keysOf(t), had = tokens.map((x) => x.key);
   const kindOf = (k) => (k === 'L' || k === '/' ? k : 'v');
   let body;
@@ -138,7 +181,12 @@ export function writeTable(def, t) {
     let out = '', at = from;
     tokens.forEach((x, i) => { out += src.slice(at, x.from) + (want[i] === x.key ? src.slice(x.from, x.to) : written(want[i])); at = x.to; });
     body = out + src.slice(at);
-  } else if (def.comments && tokens.length) {
+    // (longer values can make a line too long: then laid out anew)
+    const long = (s) => Math.max(...s.split('\n').map((l) => l.length));
+    if (!def.comments && long(top + body) > Math.max(78, long(src))) body = undefined;
+  }
+  if (body !== undefined) return (top + body).split('\n');
+  if (def.comments && tokens.length) {
     let p = 0, s = 0;
     while (p < had.length && p < want.length && had[p] === want[p]) p++;
     while (s < had.length - p && s < want.length - p && had[had.length - 1 - s] === want[want.length - 1 - s]) s++;
@@ -151,9 +199,9 @@ export function writeTable(def, t) {
     } else if (p) { a = b = tokens[p - 1].to; put = gap(had[p - 1], want[p]) + mid; }
     else { a = b = tokens[0].from; put = mid + gap(want[want.length - s - 1], had[0]); }
     // (a value after a value has its comma, also where an L between them went)
-    const before = want[want.length - s - 1], lone = s && before && gap(before, had[had.length - s]) === ', ' && !/,/.test(text.slice(cut ? (mid ? b : tokens[p - 1].to) : b, tokens[had.length - s].from));
+    const before = want[want.length - s - 1], lone = s && before && gap(before, had[had.length - s]) === comma && !/,/.test(text.slice(cut ? (mid ? b : tokens[p - 1].to) : b, tokens[had.length - s].from));
     if (lone && mid) put += ',';
-    body = src.slice(from, a).replace(/[ \t]*$/, (x) => (lone && !mid ? ', ' : x)) + put + src.slice(b);
+    body = src.slice(from, a).replace(/[ \t]*$/, (x) => (lone && !mid ? comma : x)) + put + src.slice(b);
   } else {
     const first = tokens[0], end = tokens[tokens.length - 1];
     const lead = first ? src.slice(from, first.from) : '', tail = src.slice(end ? end.to : from);
@@ -368,4 +416,56 @@ export function drawTable(canvas, t, colors, opts = {}) {
   if (map.loopX >= 0) g.fillText('L ⟲', Math.min(X(map.loopX) + 2, W - 30), 9);
   if (t.rel.length) { g.fillStyle = colors.muted; g.fillText('/ key off', Math.min(X(map.off) + 2, W - 62), 9); }
   return { map, x: X, y: Y, clock: (px) => ((px - left) / w) * total, value: (py) => hi - ((py - top) / h) * (hi - lo), range: [lo, hi], total };
+}
+
+// A ?KT table as a bar a note over the piano's keys: { x(i), y(v), index(px), value(px), range }.
+// opts: { start, focus, handles, range, play (the entry sounding) }.
+export function drawSteps(canvas, t, colors, opts = {}) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.font = '11px ui-monospace, Menlo, Consolas, monospace';
+  const vals = t.main.map((x) => x.v), n = vals.length, start = opts.start || 0;
+  const most = Math.max(0, ...vals), least = Math.min(0, ...vals), pad = Math.max(3, (most - least) * 0.12);
+  let [lo, hi] = opts.range || [least - pad, most + pad];
+  if (!opts.range && hi - lo < 20) { const more = (20 - hi + lo) / 2; lo -= more; hi += more; }
+  const left = 42, right = 10, top = 16, bottom = 34, w = W - left - right, h = H - top - bottom, cell = w / n;
+  const X = (i) => left + i * cell, Y = (v) => top + ((hi - v) / (hi - lo)) * h;
+  // the keys: the black ones darker, down to the names
+  for (let i = 0; i < n; i++) {
+    const k = entryNote(n, i, start);
+    if (isBlack(k)) { g.fillStyle = colors.key; g.fillRect(X(i), top, cell, h + 14); }
+    if (i && k % 12 === 0) { g.strokeStyle = colors.muted; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(X(i)) + .5, top); g.lineTo(Math.round(X(i)) + .5, top + h + 14); g.stroke(); }
+  }
+  const step = nice([1, 2, 5, 10, 25, 50, 100, 200, 400], (hi - lo) / (h / 22));
+  g.textBaseline = 'middle'; g.textAlign = 'right'; g.lineWidth = 1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const y = Math.round(Y(v)) + .5;
+    g.strokeStyle = v ? colors.grid : colors.muted;
+    g.beginPath(); g.moveTo(left, y); g.lineTo(W - right, y); g.stroke();
+    g.fillStyle = colors.muted; g.fillText(v > 0 ? `+${v}` : String(v), left - 5, y);
+  }
+  g.save();
+  g.beginPath(); g.rect(left, top - 4, w, h + 8); g.clip();
+  const gap = cell > 5 ? 1 : 0;
+  vals.forEach((v, i) => {
+    const on = i === opts.focus, sounding = i === opts.play, y0 = Y(0), y = Y(v), x = X(i) + gap;
+    if (on || sounding) { g.fillStyle = colors.loop; g.fillRect(X(i), top, cell, h); }
+    g.fillStyle = sounding || on ? colors.accent : colors.line;
+    if (v) g.fillRect(x, Math.min(y, y0), cell - gap * 2, Math.abs(y - y0));
+    g.fillRect(x, y - 1, cell - gap * 2, 2.5);
+  });
+  g.restore();
+  // names: every note where they fit, else each c; the octaves below
+  g.textAlign = 'center';
+  let last = -99;
+  for (let i = 0; i < n; i++) {
+    const k = entryNote(n, i, start), x = X(i) + cell / 2;
+    if (cell >= 17 || (cell >= 9 && !isBlack(k))) { g.fillStyle = i === opts.focus ? colors.accent : colors.muted; g.fillText(NOTES[k % 12], x, top + h + 8); }
+    if (n !== 12 && (k % 12 === 0 || (i === 0 && k % 12 < 9)) && x - last > 24) { g.fillStyle = colors.muted; g.textAlign = 'left'; g.fillText(`o${Math.floor(k / 12) + 1}`, X(i) + 1, H - 8); g.textAlign = 'center'; last = x; }
+    if (opts.handles && cell >= 26 && vals[i]) { g.fillStyle = colors.muted; g.fillText(vals[i] > 0 ? `+${vals[i]}` : String(vals[i]), x, vals[i] > 0 ? Math.max(8, Y(vals[i]) - 8) : Math.min(top + h - 4, Y(vals[i]) + 9)); }
+  }
+  return { x: (i) => X(i) + cell / 2, y: Y, index: (px) => Math.max(0, Math.min(n - 1, Math.floor((px - left) / cell))), value: (py) => hi - ((py - top) / h) * (hi - lo), range: [lo, hi] };
 }

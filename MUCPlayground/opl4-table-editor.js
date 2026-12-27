@@ -6,7 +6,7 @@
 import { RANGE, MAX_CLOCKS, TableRun, clockMs, copyTable, drawTable, howUsed, layout, tableAt, valueRange, writeTable } from './opl4-table.js';
 
 const TEXT = {
-  title: { en: { KE: 'pitch envelope (cents)', VE: 'volume envelope (0-255)', PE: 'pan envelope (-7 left, 7 right)' }, ko: { KE: '피치 엔벨로프 (센트)', VE: '음량 엔벨로프 (0~255)', PE: '팬 엔벨로프 (-7 왼쪽, 7 오른쪽)' }, ja: { KE: 'ピッチエンベロープ（セント）', VE: '音量エンベロープ（0〜255）', PE: 'パンエンベロープ（-7左、7右）' } },
+  title: { en: { KE: 'pitch envelope (cents)', VE: 'volume envelope (0-255)', PE: 'pan envelope (-7 left, 7 right)', KT: 'tuning table (cents a note)' }, ko: { KE: '피치 엔벨로프 (센트)', VE: '음량 엔벨로프 (0~255)', PE: '팬 엔벨로프 (-7 왼쪽, 7 오른쪽)', KT: '음높이 표 (음마다 센트)' }, ja: { KE: 'ピッチエンベロープ（セント）', VE: '音量エンベロープ（0〜255）', PE: 'パンエンベロープ（-7左、7右）', KT: '音高の表（音ごとのセント）' } },
   undo: { en: 'Undo', ko: '되돌리기', ja: '元に戻す' },
   redo: { en: 'Redo', ko: '다시 하기', ja: 'やり直し' },
   listen: { en: '▶ Listen', ko: '▶ 듣기', ja: '▶ 試聴' },
@@ -61,7 +61,8 @@ const TEXT = {
   mml: { en: 'In the song', ko: '곡에 쓰이는 형태', ja: '曲に書かれる形' },
   textTip: { en: 'Edit the text directly, then leave the box', ko: '글을 직접 고치고 칸을 벗어나면 반영됩니다', ja: '直接編集して欄を離れると反映されます' },
   // what is wrong with a table (shown by the preview too)
-  number: { en: 'The number is 0 to 255.', ko: '번호는 0~255입니다.', ja: '番号は0〜255です。' },
+  number: { en: (p) => `The number is 0 to ${p.high}.`, ko: (p) => `번호는 0~${p.high}입니다.`, ja: (p) => `番号は0〜${p.high}です。` },
+  count: { en: (p) => `${p.count} value${p.count === 1 ? '' : 's'}: a table has 12 (c to b, for every octave) or 13 to 128 (a value a semitone).`, ko: (p) => `값이 ${p.count}개입니다: 12개(c~b, 옥타브마다 되풀이)나 13~128개(반음마다 하나)여야 합니다.`, ja: (p) => `値が${p.count}個です: 12個（c〜b、オクターブごとに繰り返し）か13〜128個（半音ごとに1つ）です。` },
   bases: { en: 'Only ?KE takes base values: speed, depth, each 1 to 9999.', ko: '기준값은 ?KE에만, 속도와 깊이 둘까지, 각각 1~9999입니다.', ja: '基準値は?KEだけ、速度と深さの2つまで、各1〜9999です。' },
   bad: { en: (p) => `"${p.text}" is not a value.`, ko: (p) => `"${p.text}"는 값이 아닙니다.`, ja: (p) => `「${p.text}」は値ではありません。` },
   range: { en: (p) => `${p.value} is out of range (${p.low} to ${p.high}).`, ko: (p) => `${p.value}은(는) 범위(${p.low}~${p.high})를 벗어났습니다.`, ja: (p) => `${p.value}は範囲（${p.low}〜${p.high}）の外です。` },

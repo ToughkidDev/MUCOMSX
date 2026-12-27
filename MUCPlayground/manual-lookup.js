@@ -217,7 +217,8 @@ export function targetAt(lines, row, col) {
   if (own) return opl4Target(own[1], line.slice(own[1].length), col - own[1].length);
   const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*(?:,[ \t\d,]*)?=/.exec(line);
   if (table) return OPL4('?' + table[1]);
-  const within = tableAt(lines, row);          // a table's later lines
+  // (a table's later lines, and ?KT where it is one of cents)
+  const within = tableAt(lines, row);
   if (within) return OPL4('?' + within.kind);
   // (the lines inside the braces of a YM2608 voice as its first one)
   const braced = voiceAt(lines, row)?.format === 'brace';
