@@ -431,7 +431,7 @@ public sealed class MucPlayer
 
     bool StartOpl4(byte[] mub, Func<string, Stream> openFile, byte[] source)
     {
-        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline, source, thorough: false);
+        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline, source);
         if (stream == null) { Fail(error ?? "#opl4: the song cannot be converted."); return false; }
         return UseOpl4(stream, timeline);
     }
@@ -968,9 +968,20 @@ public sealed class MucPlayer
             // A surviving tempo track can already have repeated many times
             // when the last musical part ends. It has no second pass to mark.
             if (loop == 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; }
+            p.SkipIdle(limit);
         }
         error = p.Error;
         return p.vgm.Finish(p.frame, p.Title, p.Composer);
+    }
+
+    // For the logs: passes over the samples before `until` in which the driver has nothing to do, so that
+    // OneFrame is called for the ticks alone (a song's ticks are some hundred samples apart). The next
+    // tick comes in the very sample it would have.
+    void SkipIdle(long until)
+    {
+        if (Stopped || opl4 != null || until <= frame) return;
+        int max = (int)Math.Min(until - frame, int.MaxValue);
+        frame += native != null ? native.Idle(max) : driver?.Idle(max) ?? 0;
     }
 
     // ExportVgm for the streams (NativeStream.cs, Opl4Stream.cs), with three changes. The log goes on
@@ -1009,7 +1020,9 @@ public sealed class MucPlayer
             if (!started) return null;
             while (!p.Stopped && p.frame < limit)
             {
-                if (PassEnd >= 0 && p.frame >= PassEnd + Math.Max(passes * (PassEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate)) break;
+                long stopAt = PassEnd < 0 ? limit : Math.Min(limit, PassEnd + Math.Max(passes * (PassEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
+                p.SkipIdle(stopAt);
+                if (p.frame >= stopAt) break;
                 p.OneFrame();
                 int loop = p.LoopCount;
                 if (p.packed != null && loop == 0 && p.packed.Ended && p.packed.LoopCounter == 0 && p.msx?.HasOpnaSequence == true && p.native.Sequencer.GetStatus() > 0)
@@ -1095,6 +1108,7 @@ public sealed class MucPlayer
                 long pass = f > loopFrame ? f - loopFrame : f;
                 stopAt = Math.Min(limit, f + Math.Max(2 * pass, extraSeconds * (long)MucEngine.SampleRate));
             }
+            p.SkipIdle(stopAt);
         }
         log.Ended = p.Stopped && p.Error == "";
         error = p.Error == "" ? null : p.Error;

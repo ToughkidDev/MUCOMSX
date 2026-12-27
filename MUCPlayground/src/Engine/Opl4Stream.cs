@@ -82,7 +82,7 @@ public static class Opl4Mub
         => Build(mub, openFile, maxSeconds, out error, out info, out _, source);
 
     // source: the song's MUC text (Shift-JIS), for the tags of a MUB that does not carry them all.
-    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null, bool thorough = true)
+    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null)
     {
         info = ""; timeline = null;
         // The chips the song plays on show in a short run already.
@@ -93,7 +93,7 @@ public static class Opl4Mub
             error = "#opl4: songs for a second YM2608, a YM2610 or a YM2151 cannot be converted.";
             return null;
         }
-        List<Opl4Converter.Tick> ticks = PlaySong(mub, openFile, maxSeconds, thorough, out log, out int loopTick, out int endTicks, out long loopAt, out long end, out error);
+        List<Opl4Converter.Tick> ticks = PlaySong(mub, openFile, maxSeconds, out log, out int loopTick, out int endTicks, out long loopAt, out long end, out error);
         if (ticks == null) return null;
         bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
@@ -133,10 +133,9 @@ public static class Opl4Mub
     // not repeat with it (Detana!! TwinBee 09: 2,863 ticks counted, 2,880 played), or it comes to 2 in
     // the tick it came to 1 (a part ends that lasted longer than two loops of another): then the period
     // is looked for in a longer log, taken further until it has one: 300, 600, 900, 1,200 s more and
-    // maxSeconds of it. That takes long (in the browser a minute for 600 s), so it is done when a file is
-    // made (thorough); the editor's playback looks in the log it has. A song whose log has none keeps the
-    // engine's pass.
-    static List<Opl4Converter.Tick> PlaySong(byte[] mub, Func<string, Stream> openFile, int maxSeconds, bool thorough, out byte[] log, out int loopTick, out int endTicks, out long loopAt, out long end, out string error)
+    // maxSeconds of it. (The log is quick to make: SkipIdle in MucEngine.cs.) A song whose log has none
+    // keeps the engine's pass.
+    static List<Opl4Converter.Tick> PlaySong(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out byte[] log, out int loopTick, out int endTicks, out long loopAt, out long end, out string error)
     {
         loopTick = -1; endTicks = 1; loopAt = end = -1;
         MucPlayer.LongLog run = new(mub, openFile, maxSeconds, 1);
@@ -165,7 +164,7 @@ public static class Opl4Mub
                     return full.GetRange(0, total + later);
                 }
             }
-            foreach (int more in thorough ? new[] { 300, 600, 900, 1200, maxSeconds } : Array.Empty<int>())
+            foreach (int more in new[] { 300, 600, 900, 1200, maxSeconds })
             {
                 if (run.Over || Take(full, out _, out _)) break;
                 byte[] longer = run.Until(more);

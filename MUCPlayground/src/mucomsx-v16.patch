@@ -80,7 +80,7 @@ index 2d810dd..d3f30b9 100644
          }
 
 diff --git a/macos/MucoNative/NativeMucomSession.cs b/macos/MucoNative/NativeMucomSession.cs
-index 8595f18..441f007 100644
+index 8595f18..31a7ad5 100644
 --- a/macos/MucoNative/NativeMucomSession.cs
 +++ b/macos/MucoNative/NativeMucomSession.cs
 @@ -24,5 +24,16 @@ public sealed class NativeMucomSession : IDisposable
@@ -127,6 +127,24 @@ index 8595f18..441f007 100644
 +
      private void Emit(NativeChip chip, int port, int address, int value)
          => write(new(chip,port,address,value));
+@@ -92,4 +110,17 @@ public sealed class NativeMucomSession : IDisposable
+     }
+
++    // As so many calls of AdvanceSample (up to max) in which neither score has a tick: -> how many
++    public int Idle(int max)
++    {
++        if(disposed || Samples==0) return 0;
++        bool own=packed!=null && !packed.Ended;
++        if(own) max=(int)Math.Min(max,((long)packedThreshold*renderingRate-1-packedElapsed)/44100);
++        if(max<=0) return 0;
++        int n=packed==null || Profile.HasOpnaSequence && Sequencer.GetStatus()>0 ? Sequencer.Idle(max) : own ? max : 0;
++        if(own) packedElapsed+=44100L*n;
++        Samples+=n;
++        return n;
++    }
++
+     public void AdvanceSample()
+     {
 diff --git a/macos/MucoNative/PackedCycleTracker.cs b/macos/MucoNative/PackedCycleTracker.cs
 index 912cde4..07fca4c 100644
 --- a/macos/MucoNative/PackedCycleTracker.cs
@@ -290,8 +308,20 @@ index 3ce4270..6aad4ac 100644
 +                int jump=score.ReadWord(ref p);score.CodePointer(jump);TrackJump(c,start,jump);p=jump;return;
              case 0xfe:
                  int type=score.Read(ref p);if(type==0){c.W[31]=c.W[42]=c.W[43]=0;return;}if(type!=1&&(type!=64||c.Index!=14))throw new FormatException("OPLL type must be 1, or 64 on MSXG.");
+diff --git a/macos/MucomDriver/driver.cs b/macos/MucomDriver/driver.cs
+index 1441fff..dce9923 100644
+--- a/macos/MucomDriver/driver.cs
++++ b/macos/MucomDriver/driver.cs
+@@ -539,4 +539,7 @@ namespace mucomDotNET.Driver
+         }
+
++        // -> how many samples from here (up to max) have been passed over because no tick is due in them
++        public int Idle(int max) => work.Status < 0 || music2 == null ? 0 : music2.Idle(max);
++
+         public void Rendering()
+         {
 diff --git a/macos/MucomDriver/music2.cs b/macos/MucomDriver/music2.cs
-index 764f5f9..39d61b7 100644
+index 764f5f9..2d4d4d3 100644
 --- a/macos/MucomDriver/music2.cs
 +++ b/macos/MucomDriver/music2.cs
 @@ -23,4 +23,25 @@ namespace mucomDotNET.Driver
@@ -320,7 +350,7 @@ index 764f5f9..39d61b7 100644
 +        private readonly ChipDatum[] initialKeys = new ChipDatum[7];
          // Preserve the actual chip mode across timer acknowledgement writes.
          // Raw y27 commands do not select the driver's S-command detune mode.
-@@ -58,8 +79,15 @@ namespace mucomDotNET.Driver
+@@ -58,8 +79,16 @@ namespace mucomDotNET.Driver
              {
 
 +                Array.Clear(initialKeys, 0, initialKeys.Length);
@@ -330,13 +360,66 @@ index 764f5f9..39d61b7 100644
                  SSGOFF();
                  WORKINIT();
 +                markedPages.Clear();
++                timersRun = false;
 +                completedPasses = work.nowLoopCounter = 0;
 +                loopingPages = work.soundWork.CHDAT.SelectMany(chip => chip)
 +                    .Where(channel => channel != null)
 +                    .Sum(channel => channel.PGDAT.Count(page => page.dataTopAddress >= 0));
 
                  CHK();//added
-@@ -957,4 +985,15 @@ namespace mucomDotNET.Driver
+@@ -140,4 +169,32 @@ namespace mucomDotNET.Driver
+         }
+
++        // The samples (up to max) in which no tick is due are taken at once: only the timers run
++        // that are running, one sample at a time, so that their counts stay the same to the last
++        // bit. When one of them is due the timers have run for the next Rendering, which plays it.
++        private bool timersRun;
++
++        public int Idle(int max)
++        {
++            lock (work.SystemInterrupt)
++            {
++                if (work.Status == 0 || work.resetPlaySync || timersRun) return 0;
++                FMTimer[] all = { work.timerOPNA1, work.timerOPNA2, work.timerOPNB1, work.timerOPNB2, work.timerOPM };
++                if (work.currentTimer < 0 || work.currentTimer >= all.Length) return 0;
++                FMTimer due = all[work.currentTimer];
++                if ((due.StatReg & 3) != 0) return 0;
++                FMTimer[] running = all.Where(t => (t.TimerReg & 3) != 0).ToArray();
++                if (!running.Contains(due)) return 0;
++                int n = 0;
++                while (n < max)
++                {
++                    foreach (FMTimer t in running) t.timer();
++                    if ((due.StatReg & 3) != 0) { timersRun = true; break; }
++                    n++;
++                }
++                work.timeCounter += (ulong)n;
++                return n;
++            }
++        }
++
+         public void Rendering()
+         {
+@@ -155,9 +212,13 @@ namespace mucomDotNET.Driver
+                 }
+
+-                work.timerOPNA1.timer();
+-                work.timerOPNA2.timer();
+-                work.timerOPNB1.timer();
+-                work.timerOPNB2.timer();
+-                work.timerOPM.timer();
++                if (timersRun) timersRun = false;
++                else
++                {
++                    work.timerOPNA1.timer();
++                    work.timerOPNA2.timer();
++                    work.timerOPNB1.timer();
++                    work.timerOPNB2.timer();
++                    work.timerOPM.timer();
++                }
+
+                 //Console.WriteLine("CurrentTimer:{0}", work.currentTimer);
+@@ -957,4 +1018,15 @@ namespace mucomDotNET.Driver
 
              DRIVE();
 +            if (primeFm)
@@ -352,7 +435,7 @@ index 764f5f9..39d61b7 100644
 +            }
              //FDOUT();
 
-@@ -1112,5 +1151,7 @@ namespace mucomDotNET.Driver
+@@ -1112,5 +1184,7 @@ namespace mucomDotNET.Driver
                  if (nowLoopCounter != int.MaxValue)
                  {
 -                    work.nowLoopCounter = nowLoopCounter;
@@ -361,7 +444,7 @@ index 764f5f9..39d61b7 100644
 +                    work.nowLoopCounter = Math.Min(nowLoopCounter, completedPasses);
                  }
              }
-@@ -1668,6 +1709,5 @@ namespace mucomDotNET.Driver
+@@ -1668,6 +1742,5 @@ namespace mucomDotNET.Driver
                      hl = (uint)work.pg.dataTopAddress;
                      a = (byte)work.pg.mData[hl].dat;// GET FLAG & LENGTH
 -                    work.pg.loopCounter++;
@@ -369,7 +452,7 @@ index 764f5f9..39d61b7 100644
 +                    PageLooped();
                      nrFlg = true;
                  }
-@@ -2385,5 +2425,13 @@ namespace mucomDotNET.Driver
+@@ -2385,5 +2458,13 @@ namespace mucomDotNET.Driver
              //KEYON2:
              a += (byte)work.pg.channelNumber;
 -            PSGOUT(0x28, a);//KEY-ON
@@ -384,7 +467,7 @@ index 764f5f9..39d61b7 100644
 +            else PSGOUT(0x28, a);
              work.pg.useKeyOn = true;
 
-@@ -4607,4 +4655,24 @@ namespace mucomDotNET.Driver
+@@ -4607,4 +4688,24 @@ namespace mucomDotNET.Driver
          }
 
 +        // Portamento.asm PO_Advance uses a rational phase and floors the
@@ -409,7 +492,7 @@ index 764f5f9..39d61b7 100644
 +
          public void prcCTPRO1_FM()
          {
-@@ -4618,11 +4686,5 @@ namespace mucomDotNET.Driver
+@@ -4618,11 +4719,5 @@ namespace mucomDotNET.Driver
              int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -422,7 +505,7 @@ index 764f5f9..39d61b7 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4653,15 +4715,5 @@ namespace mucomDotNET.Driver
+@@ -4653,15 +4748,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -439,7 +522,7 @@ index 764f5f9..39d61b7 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              int num;
              short dlt = (short)(ushort)delta;
-@@ -4696,11 +4748,5 @@ namespace mucomDotNET.Driver
+@@ -4696,11 +4781,5 @@ namespace mucomDotNET.Driver
              int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -452,7 +535,7 @@ index 764f5f9..39d61b7 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4728,15 +4774,5 @@ namespace mucomDotNET.Driver
+@@ -4728,15 +4807,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -469,7 +552,7 @@ index 764f5f9..39d61b7 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              delta += work.pg.fnum;
              work.pg.beforeCode = bsOct << 4;
-@@ -4770,12 +4806,5 @@ namespace mucomDotNET.Driver
+@@ -4770,12 +4839,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -483,7 +566,7 @@ index 764f5f9..39d61b7 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4811,15 +4840,5 @@ namespace mucomDotNET.Driver
+@@ -4811,15 +4873,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -500,7 +583,7 @@ index 764f5f9..39d61b7 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              delta += work.pg.fnum;
              work.pg.beforeCode = bsOct << 4;
-@@ -5033,6 +5052,5 @@ namespace mucomDotNET.Driver
+@@ -5033,6 +5085,5 @@ namespace mucomDotNET.Driver
                      work.hl = (uint)work.pg.dataTopAddress;
                      a = (byte)work.pg.mData[work.hl].dat;// GET FLAG & LENGTH
 -                    work.pg.loopCounter++;

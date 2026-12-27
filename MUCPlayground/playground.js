@@ -233,7 +233,6 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `Saved ${zipName}: ${mub} without the PCM bank, and ${file}. Keep the two files in the same folder.`,
     exported: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`, exportFailed: 'Could not export: ',
     exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Play, and this MUB opened here, sound as it does.`,
-    exportingOpl4: 'Writing the OPL4 stream .mub: the song is played through first to find where it repeats. This takes seconds, or a few minutes for a song whose parts repeat at different lengths…',
     exportingMucomsx: 'Writing the #mucomsx stream .mub: the song is played through first, which takes a while…',
     exportedMucomsx: (name, n, chips, adpcm) => `Saved ${name} (${n.toLocaleString()} bytes): the #mucomsx stream MUB (msPs 0200) for ${chips}, the song's own chip writes tick by tick for a player without a sequencer.` + (adpcm ? ` Its ADPCM block holds the ${adpcm.toLocaleString()} bytes of samples the song plays.` : '') + ' Play still plays the song itself; this MUB opened here plays as the stream does.',
     exportedOpl4Other: (name, n, chips) => `Saved ${name} (${n.toLocaleString()} bytes): a stream MUB (msPs 0102) for the OPL4 together with ${chips}, the chips of the song's other rows. Play, and this MUB opened here, sound as it does.`,
@@ -447,7 +446,6 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName} 저장: PCM 뱅크를 뺀 ${mub}와 ${file}. 두 파일을 같은 폴더에 두세요.`,
     exported: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`, exportFailed: '내보내지 못했습니다: ',
     exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
-    exportingOpl4: 'OPL4 스트림 .mub 만드는 중: 먼저 곡을 끝까지 연주해 반복하는 곳을 찾습니다. 보통 몇 초, 파트마다 반복 길이가 다른 곡은 몇 분이 걸립니다…',
     exportingMucomsx: '#mucomsx 스트림 .mub 만드는 중: 먼저 곡을 끝까지 연주해 보므로 시간이 걸립니다…',
     exportedMucomsx: (name, n, chips, adpcm) => `${name} 저장 (${n.toLocaleString()} 바이트): ${chips}용 #mucomsx 스트림 MUB(msPs 0200)입니다. 곡이 칩에 쓰는 값을 틱 단위로 담은 것으로, 시퀀서가 없는 재생기용입니다.` + (adpcm ? ` ADPCM 블록에는 곡이 연주하는 샘플 ${adpcm.toLocaleString()} 바이트만 들어 있습니다.` : '') + ' 재생 버튼은 그대로 곡 자체를 연주하고, 이 MUB를 여기서 열면 스트림대로 연주됩니다.',
     exportedOpl4Other: (name, n, chips) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4와, 곡의 다른 줄이 쓰는 ${chips}용 스트림 MUB(msPs 0102)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
@@ -661,7 +659,6 @@ const T = {
     mubPcmZipped: (zipName, mub, file) => `${zipName}を保存: PCMバンクを除いた${mub}と${file}。2つのファイルを同じフォルダに置いてください。`,
     exported: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`, exportFailed: '書き出せませんでした: ',
     exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
-    exportingOpl4: 'OPL4ストリーム.mubを作成中：まず曲を最後まで演奏して繰り返しの場所を探します。通常は数秒、パートごとに繰り返しの長さが違う曲は数分かかります…',
     exportingMucomsx: '#mucomsxストリーム.mubを作成中：まず曲を最後まで演奏するため時間がかかります…',
     exportedMucomsx: (name, n, chips, adpcm) => `${name}を保存しました（${n.toLocaleString()}バイト）：${chips}用の#mucomsxストリームMUB（msPs 0200）です。曲がチップに書く値をティック単位で収めたもので、シーケンサーを持たないプレイヤー用です。` + (adpcm ? `ADPCMブロックには曲が演奏するサンプル${adpcm.toLocaleString()}バイトだけが入っています。` : '') + '再生ボタンは曲そのものを演奏し、このMUBをここで開くとストリームのとおりに鳴ります。',
     exportedOpl4Other: (name, n, chips) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4と、曲の他の行が使う${chips}用のストリームMUB（msPs 0102）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
@@ -2533,7 +2530,7 @@ function exportAs(kind) {
   pendingExports.set(id, name);
   // a #mucomsx song's MUB is made from the song played through (as far as an hour): it takes longer
   const text = kind === 'mub' ? code.value.split('\x1a')[0] : '';
-  setStatus(/^[ \t]*#mucomsx(?![\p{L}\p{Nd}_])/imu.test(text) ? t('exportingMucomsx') : /^[ \t]*#opl4(?![\p{L}\p{Nd}])/imu.test(text) ? t('exportingOpl4') : t('exporting', kind));
+  setStatus(/^[ \t]*#mucomsx(?![\p{L}\p{Nd}_])/imu.test(text) ? t('exportingMucomsx') : t('exporting', kind));
   worker.postMessage({ type: 'export', id, kind, text: code.value });
 }
 // A .mub of a song with a #pcm tag: the bank inside the MUB (one file, as MucoMSX's MUC2MUB
