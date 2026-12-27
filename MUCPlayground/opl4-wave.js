@@ -455,9 +455,9 @@ export function wavTags(text) {
     const e = { line: i + 1, n: Number(parts[0]), name: parts[1] ?? '', file: (parts[2] ?? '').replace(/^"|"$/g, ''),
       volume: parts[3] === undefined || parts[3] === '' ? 100 : Number(parts[3]), base: null, lo: null, hi: null,
       block: brace < 0 ? '' : text.slice(brace).trim() };
-    if (/^@\d{1,3}$/.test(e.file)) e.pack = +e.file.slice(1);
+    if (/^@\d{1,4}$/.test(e.file)) e.pack = +e.file.slice(1);
     if (parts.length < 3 || !e.file) e.error = 'count';
-    else if (!Number.isInteger(e.n) || e.n < 1 || e.n > 128) e.error = 'number';
+    else if (!Number.isInteger(e.n) || e.n < 1 || e.n > 1024) e.error = 'number';
     else if (!(e.volume >= 0 && e.volume <= 100)) e.error = 'volume';
     if (!e.error && parts[4]) { e.base = noteNumber(parts[4]); if (e.base === null) e.error = 'base'; }
     if (!e.error && parts[5]) {

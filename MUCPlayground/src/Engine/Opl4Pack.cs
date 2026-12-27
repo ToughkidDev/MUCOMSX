@@ -6,26 +6,30 @@ namespace MucPlayground;
 // (opl4-pack.js) writes it. Numbers are little endian, names UTF-8 filled with zeros.
 //
 //   header, 64 bytes
-//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00)
-//     06h  instruments (0-128)         07h  samples (0-128)          08h  ranges, 2 bytes
+//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00, 0200h: 2.00)
+//     06h  1.00: instruments (0-128)   07h  samples (0-128)          08h  ranges, 2 bytes
+//          2.00: samples, 2 bytes (0-1024)     0Ah  places for instruments, 2 bytes (0-1024)
 //     0Ch  where the instruments are   10h  the ranges   14h  the samples   18h  the sound data
 //     1Ch  the file's size             20h  the package's name, 32 bytes
-//   instruments: 128 places of 64 bytes, @1 first; an empty one has 0 in its first byte
+//   instruments: 128 places (2.00: as many as 0Ah says) of 64 bytes, @1 first; an empty one has 0
+//     in its first byte
 //     00h  bit 0: in use, 1: damp, 2: pseudo reverb, 3: LFO held off, 4: level changes at once
 //     01h  volume 0-100   02h  ranges (1-255)   03h  the sample of the notes outside them (for the editors)
 //     04h  its first range, 2 bytes    06h  AR D1R   07h  DL D2R   08h  RC RR   09h  LFO VIB   0Ah  AM
 //          (the OPL4's registers 98h, B0h, C8h, 80h, E0h)          10h  name, 32 bytes
+//     0Bh  2.00: the high byte of 03h
 //   ranges, 8 bytes each: lowest and highest note (MIDI; FFh: a sample no note plays), sample,
-//     volume 0-100, semitones added to the note (signed), 3 zeros
+//     volume 0-100, semitones added to the note (signed), 2.00: the high byte of the sample, 2 zeros
 //   samples, 64 bytes each
 //     00h  bits 8, 12, 16   01h  bit 0: loops   02h  base note (MIDI)   04h  rate in Hz
 //     08h  length in samples   0Ch  loop start   10h  loop end (the sample after its last)
 //     14h  where its data are  18h  their bytes                        20h  name, 32 bytes
 //   sound data as the OPL4's memory holds them: 8 bits signed; 16 bits high byte first; 12 bits
 //   two samples in three bytes. Samples with the same data share them.
+// What 1.00 can hold is written as 1.00.
 static class Opl4Pack
 {
-    public const int Slots = 128, MaxSamples = 128;
+    public const int Slots = 1024, MaxSamples = 1024;
 
     public sealed class Sound
     {
@@ -76,11 +80,13 @@ static class Opl4Pack
         if (b.Length < 4 || Encoding.ASCII.GetString(b, 0, 4) != "O4WV") { error = "it is not a package of OPL4 waves (.o4w)"; return null; }
         const string cut = "the file is cut short or damaged";
         if (b.Length < 64) { error = cut; return null; }
-        if (b[5] != 1) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads version 1"; return null; }
-        int samples = b[7], ranges = U16(b, 8);
+        if (b[5] is not (1 or 2)) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads versions 1 and 2"; return null; }
+        bool wide = b[5] == 2;                              // more than 128 of something
+        int samples = wide ? U16(b, 6) : b[7], ranges = U16(b, 8), slots = wide ? U16(b, 0x0A) : 128;
         long insAt = U32(b, 0x0C), rangeAt = U32(b, 0x10), sampleAt = U32(b, 0x14);
         if (samples > MaxSamples) { error = $"it says it holds {samples} samples; a package holds {MaxSamples} at most"; return null; }
-        if (insAt + Slots * 64 > b.Length || rangeAt + ranges * 8L > b.Length || sampleAt + samples * 64L > b.Length || U32(b, 0x1C) > b.Length) { error = cut; return null; }
+        if (slots > Slots) { error = $"it has places for {slots} instruments; a package holds {Slots} at most"; return null; }
+        if (insAt + slots * 64L > b.Length || rangeAt + ranges * 8L > b.Length || sampleAt + samples * 64L > b.Length || U32(b, 0x1C) > b.Length) { error = cut; return null; }
         Pack p = new() { Name = Text(b, 0x20), File = b };
         for (int k = 0; k < samples; k++)
         {
@@ -98,22 +104,23 @@ static class Opl4Pack
             }
             p.Samples.Add(s);
         }
-        for (int n = 1; n <= Slots; n++)
+        for (int n = 1; n <= slots; n++)
         {
             int at = (int)insAt + (n - 1) * 64;
             if ((b[at] & 1) == 0) continue;
             Ins x = new() { Damp = (b[at] & 2) != 0, Reverb = (b[at] & 4) != 0, LfoOff = (b[at] & 8) != 0, Direct = (b[at] & 16) != 0,
-                Volume = Math.Min(100, (int)b[at + 1]), Outside = b[at + 3], Name = Text(b, at + 16) };
+                Volume = Math.Min(100, (int)b[at + 1]), Outside = b[at + 3] | (wide ? b[at + 11] << 8 : 0), Name = Text(b, at + 16) };
             x.Env[0] = (byte)(b[at + 9] & 0x3F); x.Env[1] = b[at + 6]; x.Env[2] = b[at + 7]; x.Env[3] = b[at + 8]; x.Env[4] = (byte)(b[at + 10] & 7);
             int count = b[at + 2], first = U16(b, at + 4);
             if (first + count > ranges) { error = cut + $" (instrument {n})"; return null; }
             for (int k = 0; k < count; k++)
             {
                 int q = (int)rangeAt + (first + k) * 8;
-                if (b[q + 2] >= samples) { error = $"its instrument {n} names sample {b[q + 2] + 1}, which it does not hold"; return null; }
+                int sample = b[q + 2] | (wide ? b[q + 5] << 8 : 0);
+                if (sample >= samples) { error = $"its instrument {n} names sample {sample + 1}, which it does not hold"; return null; }
                 if (b[q] > 127) continue;                   // a sample no note plays
                 if (b[q + 1] > 127 || b[q + 1] < b[q]) { error = cut + $" (instrument {n})"; return null; }
-                x.Ranges.Add((b[q], b[q + 1], b[q + 2], Math.Min(100, (int)b[q + 3]), (sbyte)b[q + 4]));
+                x.Ranges.Add((b[q], b[q + 1], sample, Math.Min(100, (int)b[q + 3]), (sbyte)b[q + 4]));
             }
             x.Ranges.Sort((l, r) => l.Low.CompareTo(r.Low));
             for (int k = 1; k < x.Ranges.Count; k++)

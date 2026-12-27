@@ -15,7 +15,7 @@
 // after a colon (kick.wav:BassDrum) is the instrument's.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
-import { newPack, readPack, writePack, importWaves, instrumentFile, instrumentSize, bundleSong, unbundleSong, PACK_SLOTS } from '../opl4-pack.js';
+import { newPack, readPack, writePack, importWaves, instrumentFile, instrumentSize, bundleSong, unbundleSong, packSamples, PACK_SLOTS } from '../opl4-pack.js';
 import { noteName } from '../opl4-wave.js';
 import { takeSamplesOut, putSamplesIn } from '../mub-outside.js';
 
@@ -56,7 +56,7 @@ if (what === 'pack') {
   let bytes;
   try { bytes = writePack(pack); } catch (e) { stop(e.message); }
   writeFileSync(file, bytes);
-  console.log(`${file}: ${pack.instruments.size} instruments, ${bytes[7]} samples, ${bytes.length} bytes${slower ? `; ${slower} sample(s) too long for the OPL4 made slower (a lower rate) to fit` : ''}`);
+  console.log(`${file}: ${pack.instruments.size} instruments, ${packSamples(bytes)} samples, ${bytes.length} bytes${slower ? `; ${slower} sample(s) too long for the OPL4 made slower (a lower rate) to fit` : ''}`);
 } else if (what === 'bundle') {
   const out = rest[0];
   if (!out) stop('bundle song.muc out.muc');

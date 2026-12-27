@@ -389,7 +389,7 @@ public static class Opl4Mml
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
 
         // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
-        const int RomWaveKey = 1000, RomToneKey = 2000;
+        const int RomWaveKey = 10000, RomToneKey = 20000;      // (past the numbers of @)
         public bool UsesRom;
         public bool Invert, PcmInvert;          // #invert, #pcminvert
         public int RomWave(int n)
@@ -1680,7 +1680,7 @@ public static class Opl4Mml
             }
             string[] f = text.Split(',').Select(x => x.Trim()).ToArray();
             if (f.Length < 4 || f.Length > 6) throw new Refused(row, 1, "#opl4wav takes: number, name, file, volume[, base note[, range]] [{commands}].");
-            if (!int.TryParse(f[0], out int number) || number < 1 || number > 128) throw new Refused(row, 1, "#opl4wav: the number is 1 to 128.");
+            if (!int.TryParse(f[0], out int number) || number < 1 || number > Opl4Pack.Slots) throw new Refused(row, 1, $"#opl4wav: the number is 1 to {Opl4Pack.Slots}.");
             if (f[2].Length == 0) throw new Refused(row, 1, "#opl4wav: the file name is missing.");
             if (!int.TryParse(f[3], out int volume) || volume < 0 || volume > 100) throw new Refused(row, 1, "#opl4wav: the volume is 0 to 100.");
             int level = Level(volume);
@@ -1697,7 +1697,7 @@ public static class Opl4Mml
                 return;
             }
             // "@12" in the file's place: instrument 12 of the package of #opl4wavs.
-            Match packed = Regex.Match(f[2], @"^@([0-9]{1,3})$", RegexOptions.CultureInvariant);
+            Match packed = Regex.Match(f[2], @"^@([0-9]{1,4})$", RegexOptions.CultureInvariant);
             if (packed.Success && f.Skip(4).All(x => x.Length == 0))
             {
                 if (storeBits != 0) throw new Refused(row, 1, "#opl4wav: ?SB is for wav files (a package's samples have their own bits).");
@@ -1771,7 +1771,9 @@ public static class Opl4Mml
             using (Stream s = Open?.Invoke(name))
             {
                 if (s == null) throw new Refused(row, 1, $"#opl4wavs: the file '{name}' is not there.");
-                using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray();
+                // (a package can be 100 MB: no more copies of it than one)
+                if (s.CanSeek) s.ReadExactly(d = new byte[s.Length - s.Position]);
+                else { using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray(); }
             }
             pack = Opl4Pack.Read(d, out string error);
             if (pack == null) throw new Refused(row, 1, $"#opl4wavs: '{name}': {error}.");
@@ -4759,7 +4761,7 @@ public static class Opl4Mml
                 case '@':
                 {
                     i++;
-                    int n = Need("@", 1, 128);
+                    int n = Need("@", 1, Opl4Pack.Slots);
                     if (!song.HasInstrument(n)) throw Bad(at, song.NoInstrument(n));
                     Add(K.Inst, at, n);
                     return true;

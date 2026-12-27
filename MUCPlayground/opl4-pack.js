@@ -1,5 +1,6 @@
-// Packages of OPL4 wave instruments (.o4w) for #opl4wavs (docs/OPL4_MML.TXT 3.5): up to 128
-// instruments, which the song's WAV rows pick as @1 to @128, made from up to 128 samples.
+// Packages of OPL4 wave instruments (.o4w) for #opl4wavs (docs/OPL4_MML.TXT 3.5): up to 1024
+// instruments, which the song's WAV rows pick as @1 to @1024, made from up to 1024 samples. (A song
+// plays 128 of them at most: the wave headers in the OPL4's RAM. Only the played ones count.)
 // The bytes are described in the document and in src/Engine/Opl4Pack.cs, the compiler's reader.
 //
 // A package is { name, instruments: Map(n -> instrument) }; the instruments are those of
@@ -13,7 +14,8 @@ import { ENV_FIELDS, LFO_FIELDS, LIMIT, newInstrument, cloneInstrument, quantize
   wavTags, wavTagLine, instrumentFromTags } from './opl4-wave.js';
 import { resample } from './pcm-bank.js';
 
-export const PACK_SLOTS = 128, PACK_SAMPLES = 128;
+export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
+const SLOTS_1 = 128, SAMPLES_1 = 128;      // what format 1.00 holds; more is written as 2.00
 export const PACK_EXT = '.o4w';
 const HEADER = 64, INS = 64, RANGE = 8, SAMPLE = 64, NAME = 32;
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8');
@@ -21,6 +23,8 @@ const fail = (code, message, extra = {}) => Object.assign(new Error(message), { 
 
 export const newPack = (name = '') => ({ name, instruments: new Map() });
 export const isPack = (b) => b?.length >= 4 && b[0] === 0x4f && b[1] === 0x34 && b[2] === 0x57 && b[3] === 0x56;   // "O4WV"
+// How many samples a package's bytes hold.
+export const packSamples = (b) => (b[5] === 2 ? b[6] | (b[7] << 8) : b[7]);
 
 // ---------------------------------------------------------------- reading
 
@@ -30,12 +34,12 @@ export function readPack(bytes) {
   if (!isPack(b)) throw fail('format', 'not a package of OPL4 waves (.o4w)');
   const cut = (where = '') => fail('cut', `the file is cut short or damaged${where}`);
   if (b.length < HEADER) throw cut();
-  if (b[5] !== 1) throw fail('version', `format version ${b[5]}`);
+  if (b[5] !== 1 && b[5] !== 2) throw fail('version', `format version ${b[5]}`);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const u16 = (at) => dv.getUint16(at, true), u32 = (at) => dv.getUint32(at, true);
   const text = (at) => { let e = at; while (e < at + NAME && b[e]) e++; return dec.decode(b.subarray(at, e)); };
-  const samples = b[7], ranges = u16(8), insAt = u32(0x0c), rangeAt = u32(0x10), sampleAt = u32(0x14);
-  if (samples > PACK_SAMPLES || insAt + PACK_SLOTS * INS > b.length || rangeAt + ranges * RANGE > b.length || sampleAt + samples * SAMPLE > b.length || u32(0x1c) > b.length) throw cut();
+  const wide = b[5] === 2, samples = packSamples(b), slots = wide ? u16(0x0a) : SLOTS_1, ranges = u16(8), insAt = u32(0x0c), rangeAt = u32(0x10), sampleAt = u32(0x14);
+  if (samples > PACK_SAMPLES || slots > PACK_SLOTS || insAt + slots * INS > b.length || rangeAt + ranges * RANGE > b.length || sampleAt + samples * SAMPLE > b.length || u32(0x1c) > b.length) throw cut();
   const list = [];
   for (let k = 0; k < samples; k++) {
     const at = sampleAt + k * SAMPLE, bits = b[at], base = b[at + 2], rate = u32(at + 4), length = u32(at + 8), data = u32(at + 20), stored = u32(at + 24);
@@ -56,7 +60,7 @@ export function readPack(bytes) {
     list.push({ name: text(at + 32), bits, data: pcm, fileRate: rate, unity: base, rate: rate * 2 ** ((60 - base) / 12), loopStart: loops ? loopStart : -1, loopEnd: loops ? loopEnd : -1 });
   }
   const pack = newPack(text(0x20));
-  for (let n = 1; n <= PACK_SLOTS; n++) {
+  for (let n = 1; n <= slots; n++) {
     const at = insAt + (n - 1) * INS;
     if (!(b[at] & 1)) continue;
     const inst = { ...newInstrument(text(at + 16)), volume: Math.min(100, b[at + 1]), damp: !!(b[at] & 2), reverb: !!(b[at] & 4), lfoReset: !!(b[at] & 8), levelDirect: !!(b[at] & 16) };
@@ -71,12 +75,12 @@ export function readPack(bytes) {
       return mine.get(k);
     };
     for (let k = 0; k < count; k++) {
-      const q = rangeAt + (first + k) * RANGE, sample = own(b[q + 2]);
+      const q = rangeAt + (first + k) * RANGE, sample = own(b[q + 2] | (wide ? b[q + 5] << 8 : 0));
       if (b[q] > 127) continue;
       if (b[q + 1] > 127 || b[q + 1] < b[q]) throw cut(` (instrument ${n})`);
       map.push({ lo: b[q], hi: b[q + 1], sample, shift: (b[q + 4] << 24) >> 24, ...(b[q + 3] < 100 ? { volume: b[q + 3] } : {}) });
     }
-    if (count) inst.init = own(b[at + 3]);
+    if (count) inst.init = own(b[at + 3] | (wide ? b[at + 11] << 8 : 0));
     const r = map[0];
     inst.map = map.length && !(map.length === 1 && r.lo === 0 && r.hi === 127 && !r.shift && r.volume === undefined && r.sample === inst.init) ? map : null;
     pack.instruments.set(n, inst);
@@ -126,15 +130,17 @@ function rangesOf(inst) {
   return out;
 }
 
-// package -> bytes. Throws 'samples' (.count) when it has more than 128 different samples.
+// package -> bytes. Throws 'samples' (.count) when it has more than 1024 different samples.
 export function writePack(pack) {
-  const samples = [], ranges = [];
+  const samples = [], ranges = [], byHash = new Map();
   // The sample's place in the file, and the semitones its base note there differs from its own.
   const place = (s) => {
     const loop = s.loopStart >= 0 && s.loopEnd > s.loopStart, e = body(s), { rate, base } = rateOf(s);
-    const at = samples.findIndex((x) => x.e.hash === e.hash && x.e.bits === e.bits && x.rate === rate && x.length === s.data.length
-      && x.loopStart === (loop ? s.loopStart : -1) && x.loopEnd === (loop ? s.loopEnd : -1) && same(x.e.body, e.body));
-    if (at >= 0) return { at, shift: samples[at].base - base };
+    const alike = byHash.get(e.hash) || byHash.set(e.hash, []).get(e.hash);
+    const at = alike.find((i) => { const x = samples[i]; return x.e.bits === e.bits && x.rate === rate && x.length === s.data.length
+      && x.loopStart === (loop ? s.loopStart : -1) && x.loopEnd === (loop ? s.loopEnd : -1) && same(x.e.body, e.body); });
+    if (at !== undefined) return { at, shift: samples[at].base - base };
+    alike.push(samples.length);
     samples.push({ e, rate, base, name: s.name || '', length: s.data.length, loopStart: loop ? s.loopStart : -1, loopEnd: loop ? s.loopEnd : -1 });
     return { at: samples.length - 1, shift: 0 };
   };
@@ -153,32 +159,35 @@ export function writePack(pack) {
     return { n, inst, first, count: ranges.length - first, outside: inst.samples.length ? place(inst.samples[inst.init] || inst.samples[0]).at : 0 };
   });
   if (samples.length > PACK_SAMPLES) throw fail('samples', `${samples.length} samples (at most ${PACK_SAMPLES})`, { count: samples.length });
+  if (ranges.length > 65535) throw fail('ranges', `${ranges.length} ranges of notes (at most 65535)`);
+  const last = list.at(-1)?.[0] || 0, wide = last > SLOTS_1 || samples.length > SAMPLES_1, slots = wide ? last : SLOTS_1;
   // Sound data: once for samples that have the same (a loop, a rate or a base note of their own).
-  const bodies = [];
-  const insAt = HEADER, rangeAt = insAt + PACK_SLOTS * INS, sampleAt = rangeAt + ranges.length * RANGE, dataAt = sampleAt + samples.length * SAMPLE;
+  const bodies = [], stored = new Map();
+  const insAt = HEADER, rangeAt = insAt + slots * INS, sampleAt = rangeAt + ranges.length * RANGE, dataAt = sampleAt + samples.length * SAMPLE;
   let size = dataAt;
   for (const s of samples) {
-    const have = bodies.find((x) => x.e === s.e || (x.e.hash === s.e.hash && same(x.e.body, s.e.body)));
+    const alike = stored.get(s.e.hash) || stored.set(s.e.hash, []).get(s.e.hash), have = alike.find((x) => same(x.e.body, s.e.body));
     if (have) { s.at = have.at; continue; }
-    s.at = size; bodies.push({ e: s.e, at: size });
+    s.at = size; alike.push({ e: s.e, at: size }); bodies.push(alike.at(-1));
     size += (s.e.body.length + 3) & ~3;
   }
   const b = new Uint8Array(size), dv = new DataView(b.buffer);
   const u32 = (at, v) => dv.setUint32(at, v, true), u16 = (at, v) => dv.setUint16(at, v, true);
   const text = (at, s) => b.set(cutName(s), at);
-  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, 0x01, list.length, samples.length], 0);
+  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, wide ? 2 : 1, list.length, samples.length], 0);
+  if (wide) { u16(6, samples.length); u16(0x0a, slots); }
   u16(8, ranges.length); u32(0x0c, insAt); u32(0x10, rangeAt); u32(0x14, sampleAt); u32(0x18, dataAt); u32(0x1c, size);
   text(0x20, pack.name);
   for (const { n, inst, first, count, outside } of heads) {
     const at = insAt + (n - 1) * INS, v = (f) => Math.max(0, Math.min(LIMIT[f], (ENV_FIELDS.includes(f) ? inst.env : inst.lfo)[f] | 0));
     if (count > 255) throw fail('ranges', `instrument ${n} has ${count} ranges`);
     b[at] = 1 | (inst.damp ? 2 : 0) | (inst.reverb ? 4 : 0) | (inst.lfoReset ? 8 : 0) | (inst.levelDirect ? 16 : 0);
-    b[at + 1] = Math.max(0, Math.min(100, Math.round(inst.volume ?? 100))); b[at + 2] = count; b[at + 3] = outside; u16(at + 4, first);
+    b[at + 1] = Math.max(0, Math.min(100, Math.round(inst.volume ?? 100))); b[at + 2] = count; b[at + 3] = outside; u16(at + 4, first); b[at + 11] = outside >> 8;
     b[at + 6] = (v('AR') << 4) | v('D1R'); b[at + 7] = (v('DL') << 4) | v('D2R'); b[at + 8] = (v('RC') << 4) | v('RR');
     b[at + 9] = (v('LFO') << 3) | v('VIB'); b[at + 10] = v('AM');
     text(at + 16, inst.name);
   }
-  ranges.forEach((r, i) => b.set(r, rangeAt + i * RANGE));
+  ranges.forEach((r, i) => { b.set(r, rangeAt + i * RANGE); b[rangeAt + i * RANGE + 5] = r[2] >> 8; });
   samples.forEach((s, i) => {
     const at = sampleAt + i * SAMPLE, loop = s.loopStart >= 0;
     b[at] = s.e.bits; b[at + 1] = loop ? 1 : 0; b[at + 2] = s.base;

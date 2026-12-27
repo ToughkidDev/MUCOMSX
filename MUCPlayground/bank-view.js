@@ -12,6 +12,7 @@
 //   fileNote() (shown after the file name);
 //   file() -> { name, bytes | null }; setFile(bytes | null, { name, link });
 //   read(bytes) -> [{ n, data, name }]; put(bytes, n, data | null, name) -> bytes | null;
+//   putAll(bytes, [{ n, data, name }]) where many at once are quicker than one by one;
 //   validFile(bytes); muc() -> [{ n, data, row, endRow, editable }]; key(data);
 //   usage() -> Map(n | name -> notes); describe(data); drawMini(canvas, data);
 //   preview(data); initData(); removeMuc(entry); addMuc(n, data, name); editMuc(entry);
@@ -238,6 +239,18 @@ export class BankView {
     this.info();
   }
 
+  // The numbers of entries (in order) as text; of many, runs as @1–@40.
+  marks(list) {
+    const m = this.k.mark, ns = list.map((x) => x.n);
+    if (ns.length <= 12) return ns.map((n) => m + n).join(' ');
+    const out = [];
+    for (let i = 0, j; i < ns.length; i = j) {
+      for (j = i + 1; j < ns.length && ns[j] === ns[j - 1] + 1;) j++;
+      out.push(j - i > 2 ? `${m}${ns[i]}–${m}${ns[j - 1]}` : ns.slice(i, j).map((n) => m + n).join(' '));
+    }
+    return out.length > 40 ? `${out.slice(0, 40).join(' ')} …` : out.join(' ');
+  }
+
   markPicked(scroll = true) {
     const s = this.s;
     for (const r of this.root.querySelectorAll('.bank-row')) {
@@ -258,7 +271,7 @@ export class BankView {
     const T = this.o.t;
     const list = this.pickedEntries();
     if (list.length > 1) {
-      p.textContent = T('bankPicked', list.length, list.map((x) => this.k.mark + x.n).join(' '), list.filter((x) => x.uses).length) + (this.k.pick ? ` · ${this.k.pick(list)}` : '');
+      p.textContent = T('bankPicked', list.length, this.marks(list), list.filter((x) => x.uses).length) + (this.k.pick ? ` · ${this.k.pick(list)}` : '');
       return;
     }
     const e = this.entry(this.selected);
@@ -337,14 +350,32 @@ export class BankView {
     return list.length;
   }
 
+  // Puts entries [{ n, data, name }] (data null: takes n out) into the file's bytes, as one change
+  // where the kind can (putAll: a package is written once, not once for each of 1,024 waves). One
+  // the file refuses stays out, the others go in. -> { bytes, bad: [{ item, err }] }
+  putList(bytes, list) {
+    const k = this.k, bad = [];
+    const put = (items) => {
+      if (!items.length) return;
+      try {
+        bytes = items.length === 1 || !k.putAll ? items.reduce((b, x) => k.put(b, x.n, x.data, x.name), bytes) : k.putAll(bytes, items);
+      } catch (err) {
+        if (items.length === 1) { bad.push({ item: items[0], err }); return; }
+        const half = items.length >> 1;
+        put(items.slice(0, half)); put(items.slice(half));
+      }
+    };
+    put(list);
+    return { bytes, bad };
+  }
+
   // Moves MUC entries into the file under their numbers: the file is written first (it can
   // refuse an entry), then the definitions go, bottom up so the rows above stay put.
   moveToFile(list) {
-    const k = this.k, s = this.s;
-    let bytes = s.fileIgnored ? null : s.fileBytes;
+    const s = this.s;
     const link = !s.fileBytes;
-    try { for (const x of list) bytes = k.put(bytes, x.n, x.muc.data, x.name || `muc${x.n}`.slice(0, 6)); }
-    catch (err) { this.info(String(err.message || err)); return false; }
+    const { bytes, bad } = this.putList(s.fileIgnored ? null : s.fileBytes, list.map((x) => ({ n: x.n, data: x.muc.data, name: x.name || `muc${x.n}`.slice(0, 6) })));
+    if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return false; }
     this.dropMuc(list.map((x) => x.muc), true);
     this.writeFile(bytes, link);
     return true;
@@ -361,7 +392,7 @@ export class BankView {
     const T = this.o.t, k = this.k, s = this.s;
     const e = this.entry(this.selected);
     const list = this.pickedEntries();
-    const marks = (xs) => xs.map((x) => k.mark + x.n).join(' ');
+    const marks = (xs) => this.marks(xs);
     switch (what) {
       case 'add': {
         const n = this.freeNumber(new Set(this.entries.map((x) => x.n)));
@@ -386,9 +417,8 @@ export class BankView {
         if (muc.length) this.dropMuc(muc.map((x) => x.muc));
         const fileOnly = list.filter((x) => !x.muc && x.file);
         if (fileOnly.length) {
-          let bytes = s.fileBytes;
-          try { for (const x of fileOnly) bytes = k.put(bytes, x.n, null); }
-          catch (err) { this.info(String(err.message || err)); return; }
+          const { bytes, bad } = this.putList(s.fileBytes, fileOnly.map((x) => ({ n: x.n, data: null })));
+          if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
           this.writeFile(bytes);
         }
         s.picked = new Set();
@@ -425,11 +455,9 @@ export class BankView {
         if (to === e.n) return;
         // The two change places when the number is taken in the file.
         const other = this.entry(to)?.file || null;
-        try {
-          let bytes = k.put(s.fileBytes, to, e.file.data, e.file.name);
-          bytes = k.put(bytes, e.n, other ? other.data : null, other?.name);
-          this.writeFile(bytes);
-        } catch (err) { this.info(String(err.message || err)); return; }
+        const { bytes, bad } = this.putList(s.fileBytes, [{ n: to, data: e.file.data, name: e.file.name }, { n: e.n, data: other ? other.data : null, name: other?.name }]);
+        if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
+        this.writeFile(bytes);
         const from = e.n;
         s.selected = to; s.picked = new Set([to]); s.anchor = to;
         this.refresh();
@@ -518,9 +546,8 @@ export class BankView {
       case 'save': {
         if (s.fileBytes) { this.o.download(s.fileName || k.defaultFile, s.fileBytes); return; }
         // No file yet: one made from the MUC's entries (same numbers).
-        let bytes = null;
-        try { for (const x of this.entries) if (x.muc) bytes = k.put(bytes, x.n, x.muc.data, x.name || `muc${x.n}`.slice(0, 6)); }
-        catch (err) { this.info(String(err.message || err)); return; }
+        const { bytes, bad } = this.putList(null, this.entries.filter((x) => x.muc).map((x) => ({ n: x.n, data: x.muc.data, name: x.name || `muc${x.n}`.slice(0, 6) })));
+        if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
         if (!bytes) { this.info(T('bankEmpty_' + k.id)); return; }
         this.o.download(k.defaultFile, bytes);
         this.info(T('bankSavedFromMuc'));
@@ -575,7 +602,7 @@ export class BankView {
     const none = [], notes = [];
     let bytes = s.fileBytes;
     const link = !bytes;
-    const toMuc = [];
+    const toMuc = [], toFile = [];
     const copied = s.target === 'muc' ? this.keepFileInMuc() : 0;
     const fresh = [];
     for (const file of fileList) {
@@ -589,17 +616,20 @@ export class BankView {
         if (have.has(key)) { same++; continue; }
         const n = v.n && !taken.has(v.n) ? v.n : this.freeNumber(taken);
         if (n < 0) { noRoom++; continue; }
-        if (s.target === 'dat') {
-          try { bytes = k.put(bytes, n, v.data, v.name); }
-          catch (err) { noRoom++; notes.push(String(err.message || err)); continue; }
-        } else toMuc.push([n, v.data, v.name]);
+        if (s.target === 'dat') toFile.push({ n, data: v.data, name: v.name });
+        else toMuc.push([n, v.data, v.name]);
         have.add(key);
         taken.add(n);
         fresh.push(n);
         added++;
       }
     }
-    if (s.target === 'dat' && added) this.writeFile(bytes, link);
+    if (toFile.length) {
+      const made = this.putList(bytes, toFile);
+      for (const { item, err } of made.bad) { noRoom++; added--; fresh.splice(fresh.indexOf(item.n), 1); notes.push(String(err.message || err)); }
+      bytes = made.bytes;
+      if (added) this.writeFile(bytes, link);
+    }
     for (const [n, data, name] of toMuc) k.addMuc(n, data, name);
     // The new ones come out picked, so they can be moved or removed together.
     if (fresh.length) { s.picked = new Set(fresh); s.selected = fresh[0]; s.anchor = fresh[0]; }

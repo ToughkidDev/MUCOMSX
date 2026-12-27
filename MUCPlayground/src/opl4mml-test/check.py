@@ -113,7 +113,7 @@ LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')     
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'pack-thousand': 'pack-thousand-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -831,7 +831,7 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the song with %s' % swap[1] if alike else ', writes or samples DIFFER from those of the song with %s' % swap[1]
             ok = ok and alike
-        if name in ('pack', 'pack-many', 'pack-adpb'):
+        if name in ('pack', 'pack-many', 'pack-adpb', 'pack-thousand'):
             tag = re.search(r'(?m)^#opl4wavs[ \t]+(\S+)', open(os.path.join(tmp, f), encoding='latin1').read()).group(1)
             r = subprocess.run(['node', os.path.join(here, 'outside.mjs'), mub, os.path.join(tmp, tag)], capture_output=True, text=True)
             note += ', the same with its samples left in the .o4w and put back' if r.returncode == 0 else ', samples left in the .o4w: ' + (r.stdout + r.stderr).strip()

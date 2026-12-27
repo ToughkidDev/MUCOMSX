@@ -43,10 +43,10 @@ const KINDS = {
 
 // The sound data of a package: [{ at, bytes, bits }], or null when these are not a package's bytes.
 function wavesOf(pack) {
-  if (pack.length < 64 || text(pack, 0, 4) !== 'O4WV' || pack[5] !== 1) return null;
-  const v = view(pack), table = v.getUint32(0x14, true), out = [];
-  if (table + pack[7] * 64 > pack.length) return null;
-  for (let k = 0; k < pack[7]; k++) {
+  if (pack.length < 64 || text(pack, 0, 4) !== 'O4WV' || (pack[5] !== 1 && pack[5] !== 2)) return null;
+  const v = view(pack), table = v.getUint32(0x14, true), count = pack[5] === 2 ? v.getUint16(6, true) : pack[7], out = [];
+  if (table + count * 64 > pack.length) return null;
+  for (let k = 0; k < count; k++) {
     const p = table + k * 64, at = v.getUint32(p + 0x14, true), bytes = v.getUint32(p + 0x18, true);
     if (at + bytes <= pack.length) out.push({ at, bytes, bits: pack[p] });
   }

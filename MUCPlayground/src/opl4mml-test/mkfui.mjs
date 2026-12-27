@@ -87,11 +87,28 @@ writeFileSync(out + '/test.o4w', writePack(test));
 const many = newPack('Many');
 for (let n = 1; n <= 128; n++) many.instruments.set(n, plainInstrument({ name: `t${n}`, bits: 8, rate: 16744, fileRate: 16744, loopStart: 0, loopEnd: 32, data: Int16Array.from({ length: 32 }, (_, i) => Math.round((n / 2 + 60) * Math.sin(2 * Math.PI * i / 32)) * 256) }));
 writeFileSync(out + '/many.o4w', writePack(many));
+// More than format 1.00 holds: 1024 instruments of a sample each (2.00), 20 of them of two, the upper one the
+// next instrument's, so that a sample past 256 is in a range and as the one outside them.
+const thousand = newPack('Thousand'), small = (n) => ({ name: `s${n}`, bits: 8, rate: 16744, fileRate: 16744, loopStart: 0, loopEnd: 32,
+  data: Int16Array.from({ length: 32 }, (_, i) => (Math.round((40 + n % 80) * Math.sin(2 * Math.PI * i / 32)) + (i === 0 ? n % 13 : i === 1 ? n >> 7 : 0)) * 256) });
+for (let n = 1; n <= 1024; n++) {
+  const x = plainInstrument(small(n), `Inst${n}`);
+  if (n > 1000 && n <= 1020) { x.samples.push(small(n + 1)); x.map = [{ lo: 0, hi: 71, sample: 0, shift: 0 }, { lo: 72, hi: 127, sample: 1, shift: -12, volume: 50 }]; x.init = 1; }
+  thousand.instruments.set(n, x);
+}
+writeFileSync(out + '/thousand.o4w', writePack(thousand));
+// The instruments of a song that plays some of them (thousand.muc), under low numbers in a package of 1.00.
+const few = newPack('Few');
+[1, 128, 129, 256, 257, 1000, 1001, 1020, 1024].forEach((n, i) => few.instruments.set(i + 1, thousand.instruments.get(n)));
+writeFileSync(out + '/few.o4w', writePack(few));
 // Damaged ones: cut short, a sample that is not there, a format of the future, an instrument without samples.
 const whole = writePack(test), hurt = (name, fn) => { const x = whole.slice(); writeFileSync(out + '/' + name, fn(x) || x); };
 hurt('cut.o4w', (x) => x.subarray(0, x.length - 100));
 hurt('head.o4w', (x) => x.subarray(0, 40));
 hurt('lost.o4w', (x) => { x[64 + 128 * 64 + 2] = 99; });
-hurt('later.o4w', (x) => { x[5] = 2; });
+hurt('later.o4w', (x) => { x[5] = 3; });
+const wide = writePack(thousand);
+wide[64 + 1024 * 64 + 5] = 7; writeFileSync(out + '/lost2.o4w', wide);
+const places = writePack(thousand); places[0x0b] = 5; writeFileSync(out + '/places.o4w', places);
 const bare = newPack('None'); bare.instruments.set(1, { ...newInstrument('Empty'), volume: 100 });
 writeFileSync(out + '/none.o4w', writePack(bare));

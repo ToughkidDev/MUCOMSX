@@ -1,0 +1,8 @@
+#title pack-thousand
+#opl4wavs few.o4w
+#opl4wav 900, Own, @7, 70 {?PA3}
+; A package of 1024 instruments (format 2.00): the song plays ten of them, and ROM wave 24
+; (which is not @1024). pack-thousand-plain: the same instruments in a package of 1.00.
+WAVA t150 v12 o4 l8 @1 c g @2 c g @3 c g @4 c g @5 c g @6 c g @7 c g @8 c g @9 c g @900 c g
+WAVB v10 o5 l8 r2 @900 e @9 e @8 e @7 e @6 e @5 e @4 e @3 e @2 e @1 e
+WAVC v12 o4 l4 @1 c ?WT24 a
