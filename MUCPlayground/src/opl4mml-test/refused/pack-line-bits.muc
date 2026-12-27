@@ -1,0 +1,4 @@
+; expect: ?SB is for wav files (a package's samples have their own bits)
+#opl4wavs test.o4w
+#opl4wav 1, X, @3, 100 {?SB8}
+WAVA @1 c

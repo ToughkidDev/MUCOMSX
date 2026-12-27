@@ -33,6 +33,9 @@ songs/spreadback   the moving of writes at the tick a repeat goes back to: nothi
 songs/page-delay   ?QD on a row with pages: the same stream as page-delay-hand.
 songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its commands, and ?QD through repeats: the
                same streams as the songs named -plain.
+songs/pack     #opl4wavs: the instruments of a package (.o4w), and #opl4wav lines that name them, against the
+               same song with wavs and .fui files (pack-plain). pack-adpb: its waves and ADPB's together.
+               (packs.py: every song here with its #opl4wav lines moved into a package.)
 songs/unroll-* three rounds against the song with its repeat written out: the OPL4's FM and wave registers
                after every tick, and the keys struck.
 songs/round-*  one round of the stream against the same (rows whose repeats never meet: the stream is the length
@@ -102,7 +105,7 @@ LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')     
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -211,7 +214,7 @@ def others(folder, name, mub, one_pass=False, packed=True):
     ports 3 to 7 against the other rows' own driver, the K part's samples packed as pack() has it.
     packed=False: the block must be the whole bank as the driver loads it, and the addresses the driver's."""
     text = open(os.path.join(folder, name + '.muc'), 'rb').read().decode('latin1')
-    rest = '\n'.join('' if re.match(r'[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[ \t]|#[ \t]*(opl4wav|opl3voice)|# \*2\{', l) else l for l in text.split('\n'))
+    rest = '\n'.join('' if re.match(r'[ \t]*(WAV[A-X]+|OP3[A-L]+|RHTM|ADPB)[ \t]|#[ \t]*(opl4wavs?|opl3voice)|# \*2\{', l) else l for l in text.split('\n'))
     open(os.path.join(folder, name + '.rest.muc'), 'wb').write(rest.encode('latin1'))
     dump = os.path.join(folder, name + '.rest.txt')
     subprocess.run(['dotnet', tool, os.path.join(folder, name + '.rest.muc'), os.path.join(folder, 'rest.out.wav')],
@@ -837,7 +840,13 @@ with tempfile.TemporaryDirectory() as tmp:
             note += (', writes and samples are those of the song without the four unplayed @' if alike else ', writes or samples DIFFER from the song without the four unplayed @') \
                 + (', refused with the whole bank' if refused else ', NOT refused with the whole bank') + ('' if left else ', the compiler does NOT say 4 samples are left out')
             ok = ok and alike and refused and left
-        elif re.search(r'(?m)^(ADPB[0-9]*|K)[ \t]', open(os.path.join(tmp, f), encoding='latin1').read()):
+        elif name == 'pack':
+            # (the waves have other numbers: compared by what they hold, packs.py)
+            shutil.copy(os.path.join(here, 'songs', 'pack-plain.muc'), tmp)
+            r = subprocess.run([sys.executable, os.path.join(here, 'packs.py'), sys.argv[1], tmp, 'pack-plain.muc=pack.muc'], capture_output=True, text=True)
+            note += ', writes and waves are those of the song with wavs and .fui files' if r.returncode == 0 else ', NOT the song with wavs and .fui files: ' + (r.stdout + r.stderr).strip()
+            ok = ok and r.returncode == 0
+        elif name != 'pack-adpb' and re.search(r'(?m)^(ADPB[0-9]*|K)[ \t]', open(os.path.join(tmp, f), encoding='latin1').read()):
             said, good = whole(tmp, name, mub, seconds)
             note += said; ok = ok and good
             if name in LESS:

@@ -1,0 +1,3 @@
+; expect: @9: there is no #opl4wav 9, and the package 'test.o4w' has no instrument 9
+#opl4wavs test.o4w
+WAVA @9 c

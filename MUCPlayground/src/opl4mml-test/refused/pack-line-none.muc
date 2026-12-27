@@ -1,0 +1,3 @@
+; expect: and the song has no #opl4wavs
+#opl4wav 1, X, @9, 100
+WAVA @1 c

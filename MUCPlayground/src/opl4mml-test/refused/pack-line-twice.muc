@@ -1,0 +1,5 @@
+; expect: @2 is the whole instrument; the number has another line
+#opl4wavs test.o4w
+#opl4wav 1, X, @2, 100
+#opl4wav 1, Y, tone16.wav, 100
+WAVA @1 c

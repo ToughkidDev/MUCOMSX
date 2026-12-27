@@ -21,6 +21,8 @@ export const ENV_FIELDS = ['AR', 'D1R', 'DL', 'D2R', 'RR', 'RC'];
 export const LFO_FIELDS = ['LFO', 'VIB', 'AM'];
 export const LIMIT = { AR: 15, D1R: 15, DL: 15, D2R: 15, RR: 15, RC: 15, LFO: 7, VIB: 7, AM: 7 };
 export const MAX_SAMPLE = 65535;       // the last sample at most 65534: at 65535 the OPL4's 16-bit position runs over to 0 before it meets the end
+// One that plays once ends on a silent sample of its own, so it is one shorter.
+export const sampleLimit = (s) => (s.loopStart >= 0 && s.loopEnd > s.loopStart ? MAX_SAMPLE : MAX_SAMPLE - 1);
 export const LFO_HZ = [0.168, 2.019, 3.196, 4.206, 5.215, 5.888, 6.224, 7.066];
 export const VIB_CENTS = [0, 3.4, 5.1, 6.8, 10.1, 20.2, 40.1, 79.3];
 export const AM_DB = [0, 1.78, 2.91, 3.66, 4.41, 5.91, 7.41, 11.91];
@@ -44,8 +46,11 @@ export function noteSample(inst, midi) {
   const s = inst.samples[index];
   if (!s) return null;
   const note = midi + (r ? r.shift : 0);
-  return { index, sample: s, rate: s.rate * 2 ** ((note - 60) / 12) };
+  return { index, sample: s, rate: s.rate * 2 ** ((note - 60) / 12), volume: r?.volume ?? 100 };
 }
+
+// A volume of 0-100 as total level steps of 0.375 dB (Opl4Mml.cs Level).
+export const volumeTl = (volume) => (volume <= 0 ? 127 : Math.min(127, Math.round((-20 * Math.log10(Math.min(100, volume) / 100)) / 0.375)));
 
 // OPL4 wave pitch: rate = 22050 x 2^OCT x (1024 + FN) / 1024, OCT -7..7 (OCT 1, FN 0 is
 // 44.1 kHz; so openMSX, ymfm and MDSound compute it, and Opl4Convert.cs writes it).
@@ -58,11 +63,14 @@ export function pitchRegs(rate) {
   return { oct, fn };
 }
 
-// Keeps the precision the sample is stored at.
+// Keeps the precision the sample is stored at: to the nearest step, as the compiler does it
+// (Opl4Stream.cs To8, To12). Values that are at a step already stay as they are.
 export function quantize(data, bits) {
-  const mask = bits === 8 ? 0xff00 : bits === 12 ? 0xfff0 : 0xffff;
+  if (bits !== 8 && bits !== 12) return Int16Array.from(data);
+  const step = bits === 8 ? 256 : 16, top = 32768 - step;
   const out = new Int16Array(data.length);
-  for (let i = 0; i < data.length; i++) out[i] = data[i] & mask;
+  // (8 bits: a half goes away from zero, as there.)
+  for (let i = 0; i < data.length; i++) out[i] = Math.min(top, (data[i] + step / 2 - (bits === 8 && data[i] < 0 ? 1 : 0)) & -step);
   return out;
 }
 
@@ -130,7 +138,7 @@ const fail = (code, message, extra = {}) => Object.assign(new Error(message), { 
 // Furnace's 12-bit layout (DIV_SAMPLE_DEPTH_12BIT): per pair of samples a, b
 //   byte 0 = a bits 15-8, byte 1 = a bits 7-4 (low nibble) | b bits 7-4 (high nibble), byte 2 = b bits 15-8
 // which is also how openMSX and ymfm read the OPL4's 12-bit waves.
-function unpack12(d, n) {
+export function unpack12(d, n) {
   const out = new Int16Array(n);
   for (let i = 0, j = 0; i < n; i += 2, j += 3) {
     out[i] = (d[j] << 8) | ((d[j + 1] << 4) & 0xf0);
@@ -138,7 +146,7 @@ function unpack12(d, n) {
   }
   return out;
 }
-function pack12(s) {
+export function pack12(s) {
   const out = new Uint8Array(((s.length * 3) + 1) >> 1);
   for (let i = 0, j = 0; i < s.length; i += 2, j += 3) {
     out[j] = (s[i] >> 8) & 255;
@@ -174,7 +182,8 @@ function readSmp2(b, dv, p) {
 // warnings: { kind: 'loop', sample, mode } (backward / ping-pong loops play forward),
 //           { kind: 'long', sample, length } (cut to 65,536 samples),
 //           { kind: 'ignored', features }
-export function readFui(bytes) {
+// whole: leaves a long sample as it is (no 'long' warning).
+export function readFui(bytes, { whole = false } = {}) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const magic = String.fromCharCode(...b.subarray(0, 4));
@@ -223,7 +232,7 @@ export function readFui(bytes) {
     const s = readSmp2(b, dv, at);
     if (s.loopMode) warnings.push({ kind: 'loop', sample: inst.samples.length, mode: s.loopMode });
     delete s.loopMode;
-    if (s.data.length > MAX_SAMPLE) {
+    if (!whole && s.data.length > MAX_SAMPLE) {
       warnings.push({ kind: 'long', sample: inst.samples.length, length: s.data.length });
       s.data = s.data.slice(0, MAX_SAMPLE);
       if (s.loopEnd > MAX_SAMPLE) s.loopEnd = MAX_SAMPLE;
@@ -258,7 +267,8 @@ const FUI_VERSION = 246;   // 180-entry sample map, MP flags, LS sample list
 export function forChip(inst) {
   const x = cloneInstrument(inst);
   for (const s of x.samples) {
-    if (s.data.length > MAX_SAMPLE) { s.data = s.data.slice(0, MAX_SAMPLE); if (s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1; }
+    if (s.loopStart >= 0 && s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1;
+    if (s.data.length > sampleLimit(s)) s.data = s.data.slice(0, sampleLimit(s));
     s.data = quantize(s.data, s.bits);
   }
   return x;
@@ -374,7 +384,7 @@ export function listenWaveMub(inst, notes, { tl = 0, pan = 0, tail = 1500 } = {}
         [2, 0x08 + ch, wave & 255],
         [2, 0x80 + ch, (inst.lfo.LFO << 3) | inst.lfo.VIB], [2, 0x98 + ch, (inst.env.AR << 4) | inst.env.D1R],
         [2, 0xb0 + ch, (inst.env.DL << 4) | inst.env.D2R], [2, 0xc8 + ch, (inst.env.RC << 4) | inst.env.RR],
-        [2, 0xe0 + ch, inst.lfo.AM], [2, 0x50 + ch, (tl << 1) | (inst.levelDirect ? 1 : 0)],
+        [2, 0xe0 + ch, inst.lfo.AM], [2, 0x50 + ch, (Math.min(127, tl + volumeTl(hit.volume)) << 1) | (inst.levelDirect ? 1 : 0)],
         [2, 0x68 + ch, 0x80 | (inst.lfoReset ? 0x20 : 0) | (pan & 15)]);
       off.push([2, 0x68 + ch, (inst.damp ? 0x40 : 0) | (pan & 15)]);
     });
@@ -432,16 +442,20 @@ export function noteNumber(s) {
 }
 
 // The #opl4wav lines of a text: [{ n, name, file, volume, base, lo, hi, line, error }]
-//   #opl4wav 번호, 이름, 파일, 음량[, 기준음[, 음역]]   (음역: o1c-o4b)
-// error: 'count' | 'number' | 'volume' | 'base' | 'range'.
+//   #opl4wav 번호, 이름, 파일, 음량[, 기준음[, 음역]] [{명령}]   (음역: o1c-o4b)
+// block: its {commands}, braces and all ('': none). pack: n when the file is "@n", instrument n
+// of the package of #opl4wavs. error: 'count' | 'number' | 'volume' | 'base' | 'range'.
 export function wavTags(text) {
   const out = [];
   String(text).replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
     const m = /^#opl4wav[ \t]+(.*)$/i.exec(raw);
     if (!m) return;
-    const parts = m[1].split(';')[0].split(',').map((x) => x.trim());
+    const text = m[1].split(';')[0], brace = text.indexOf('{');
+    const parts = (brace < 0 ? text : text.slice(0, brace)).split(',').map((x) => x.trim());
     const e = { line: i + 1, n: Number(parts[0]), name: parts[1] ?? '', file: (parts[2] ?? '').replace(/^"|"$/g, ''),
-      volume: parts[3] === undefined || parts[3] === '' ? 100 : Number(parts[3]), base: null, lo: null, hi: null };
+      volume: parts[3] === undefined || parts[3] === '' ? 100 : Number(parts[3]), base: null, lo: null, hi: null,
+      block: brace < 0 ? '' : text.slice(brace).trim() };
+    if (/^@\d{1,3}$/.test(e.file)) e.pack = +e.file.slice(1);
     if (parts.length < 3 || !e.file) e.error = 'count';
     else if (!Number.isInteger(e.n) || e.n < 1 || e.n > 128) e.error = 'number';
     else if (!(e.volume >= 0 && e.volume <= 100)) e.error = 'volume';
@@ -457,15 +471,13 @@ export function wavTags(text) {
 }
 
 // One #opl4wav line.
-export function wavTagLine(n, name, file, volume = 100, base = null, lo = null, hi = null) {
+export function wavTagLine(n, name, file, volume = 100, base = null, lo = null, hi = null, block = '') {
   let s = `#opl4wav ${n}, ${name || ''}, ${file}, ${volume}`;
   if (base !== null || lo !== null) s += `, ${base !== null ? noteName(base) : ''}`;
   if (lo !== null) s += `, ${noteName(lo)}-${noteName(hi)}`;
-  return s;
+  return block ? s + ' ' + block : s;
 }
 
-// The instrument the lines of number n make. getFile(name) -> Uint8Array | null.
-// Returns { inst, volume, missing: [file], bad: [file], fui: file | null }.
 // "*noise" in place of a wav file's name: white noise the compiler makes itself (Opl4Mml.cs
 // NoiseWav: the same samples, from the same numbers). 32,768 samples of 8 bits at 44,100 Hz,
 // played round and round, its unity note o4c.
@@ -491,11 +503,26 @@ export function noiseWav() {
   return (noiseBytes = b);
 }
 
-export function instrumentFromTags(tags, n, getFile) {
+// The instrument the lines of number n make; without a line of its own, instrument n of the
+// package. getFile(name) -> Uint8Array | null; getPack(n) -> instrument n of the package of
+// #opl4wavs or null. perRange: lines of different volumes keep them, as the volumes of the ranges
+// (else the first line's is the instrument's, as a .fui has one).
+// Returns { inst, volume, missing: [file], bad: [file], fui: file | null, pack: n | null }.
+export function instrumentFromTags(tags, n, getFile, { getPack = () => null, perRange = false } = {}) {
   const mine = tags.filter((t) => t.n === n && !t.error);
   const theirs = getFile;
   getFile = (name) => (isNoiseName(name) ? noiseWav() : theirs(name));
-  const res = { inst: newInstrument(mine[0]?.name || ''), volume: mine[0]?.volume ?? 100, missing: [], bad: [], fui: null };
+  const res = { inst: newInstrument(mine[0]?.name || ''), volume: mine[0]?.volume ?? 100, missing: [], bad: [], fui: null, pack: null };
+  if (!mine.length || (mine.length === 1 && mine[0].pack !== undefined && mine[0].base === null && mine[0].lo === null)) {
+    const k = mine.length ? mine[0].pack : n, x = getPack(k);
+    if (!x) { if (mine.length) res.missing.push(mine[0].file); return res; }
+    res.pack = k;
+    res.inst = cloneInstrument(x);
+    res.volume = Math.round((res.volume * (x.volume ?? 100)) / 100);
+    delete res.inst.volume;
+    if (mine[0]?.name) res.inst.name = mine[0].name;
+    return res;
+  }
   if (mine.length === 1 && /\.fui$/i.test(mine[0].file)) {
     const bytes = getFile(mine[0].file);
     res.fui = mine[0].file;
@@ -503,19 +530,39 @@ export function instrumentFromTags(tags, n, getFile) {
     try { res.inst = readFui(bytes).inst; if (mine[0].name) res.inst.name = mine[0].name; } catch { res.bad.push(mine[0].file); }
     return res;
   }
-  const ranges = [];
+  // (The compiler plays a wav's instrument with level changes as the chip glides them.)
+  res.inst.levelDirect = false;
+  const ranges = [], volumes = [];
   for (const t of mine) {
-    const bytes = getFile(t.file);
-    if (!bytes) { res.missing.push(t.file); continue; }
-    const s = sampleFromWav(bytes, t.file.replace(/\.[^.]*$/, ''), { base: t.base ?? 60 });
-    if (!s) { res.bad.push(t.file); continue; }
+    let s, volume = t.volume;
+    if (t.pack !== undefined) {
+      // One sample of the package, with the base note the line gives.
+      const x = getPack(t.pack);
+      if (!x) { res.missing.push(t.file); continue; }
+      if (x.map?.length > 1 || !x.samples.length) { res.bad.push(t.file); continue; }
+      const r = x.map?.[0];
+      s = cloneSample(x.samples[r ? r.sample : x.init] || x.samples[0]);
+      if (r?.shift) s.rate *= 2 ** (r.shift / 12);
+      volume = Math.round((volume * (x.volume ?? 100) * (r?.volume ?? 100)) / 10000);
+      if (!res.inst.samples.length) Object.assign(res.inst, { env: { ...x.env }, lfo: { ...x.lfo }, damp: x.damp, reverb: x.reverb, lfoReset: x.lfoReset, levelDirect: x.levelDirect });
+    } else {
+      const bytes = getFile(t.file);
+      if (!bytes) { res.missing.push(t.file); continue; }
+      s = sampleFromWav(bytes, t.file.replace(/\.[^.]*$/, ''), { base: t.base ?? 60 });
+      if (!s) { res.bad.push(t.file); continue; }
+      const store = /\?SB[ \t]*(8|12)\b/.exec(t.block || '');
+      if (store && +store[1] < s.bits) { s.bits = +store[1]; s.data = quantize(s.data, s.bits); }
+    }
     // a base note written on the line wins over the file's own unity note
-    if (t.base !== null) s.rate = s.fileRate * 2 ** ((60 - t.base) / 12);
-    if (s.data.length > MAX_SAMPLE) { s.data = s.data.slice(0, MAX_SAMPLE); if (s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1; }
+    if (t.base !== null) s.rate = (s.fileRate || s.rate) * 2 ** ((60 - t.base) / 12);
+    if (s.loopStart >= 0 && s.loopEnd > MAX_SAMPLE) s.loopStart = s.loopEnd = -1;
+    if (s.data.length > sampleLimit(s)) s.data = s.data.slice(0, sampleLimit(s));
     const index = res.inst.samples.length;
     res.inst.samples.push(s);
+    volumes.push(volume);
     if (t.lo !== null) ranges.push({ lo: t.lo, hi: t.hi, sample: index, shift: 0 });
   }
+  if (volumes.length) res.volume = volumes[0];
   if (ranges.length) {
     // Notes no line covers play the nearest range's wav: the ranges grow to meet halfway.
     ranges.sort((a, b) => a.lo - b.lo);
@@ -524,6 +571,10 @@ export function instrumentFromTags(tags, n, getFile) {
     for (let i = 1; i < ranges.length; i++) {
       const a = ranges[i - 1], b = ranges[i];
       if (b.lo > a.hi + 1) { const mid = Math.floor((a.hi + b.lo) / 2); a.hi = mid; b.lo = mid + 1; }
+    }
+    if (perRange && ranges.some((r) => volumes[r.sample] !== volumes[0])) {
+      for (const r of ranges) r.volume = volumes[r.sample];
+      res.volume = 100;
     }
     res.inst.map = ranges;
     res.inst.init = ranges[0].sample;

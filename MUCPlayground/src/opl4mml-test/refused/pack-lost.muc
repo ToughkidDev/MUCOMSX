@@ -1,0 +1,3 @@
+; expect: names sample 100, which it does not hold
+#opl4wavs lost.o4w
+WAVA @1 c

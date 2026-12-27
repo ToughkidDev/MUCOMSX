@@ -177,7 +177,7 @@ public static class MucEngine
             string whole = Encoding.Latin1.GetString(source);
             int nativeRow = NativeStream.TagRow(whole);
             if (nativeRow > 0 && Opl4Mub.HasTag(whole)) { result.Errors.Add(new(nativeRow, 1, "#opl4 and #mucomsx cannot be used together.")); return result; }
-            if (nativeRow > 0 && Opl4Mml.IsSong(whole)) { result.Errors.Add(new(nativeRow, 1, "#mucomsx cannot be used in a song with OP3, WAV, RHTM or ADPB rows or #opl4wav (an OPL4 MML song).")); return result; }
+            if (nativeRow > 0 && Opl4Mml.IsSong(whole)) { result.Errors.Add(new(nativeRow, 1, "#mucomsx cannot be used in a song with OP3, WAV, RHTM or ADPB rows, #opl4wav or #opl4wavs (an OPL4 MML song).")); return result; }
             bool mml = Opl4Mml.IsSong(whole); int bitsRow = mml || Opl4Mub.HasTag(whole) ? Opl4Mub.BadBits(whole) : 0;
             void Bits() { if (bitsRow > 0) result.Warnings.Add(new(bitsRow, 1, "#opl4bits is 8, 12 or auto: the bits are chosen for each sample, as without it.")); }
             if (!mml) Bits();

@@ -1,0 +1,3 @@
+; expect: instrument 1 has no sample to play
+#opl4wavs none.o4w
+WAVA @1 c

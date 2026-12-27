@@ -1,0 +1,11 @@
+#title pack
+#opl4wavs test.o4w
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+#opl4wav 5, Keys, @3, 80, o4c, o1c-o4b
+#opl4wav 5, Keys, @1, 100, , o5c-o8b {?PA-3 ?HE15,2,1,1,15,10}
+#opl4wav 6, Lead, @2, 90 {?PA4}
+; A package of waves (3.5): @1 is the song's own line, @2, @3 and @128 are the package's, @5 is made of
+; two of its samples and @6 is its instrument 2 with commands. The package's @7 is chosen and not
+; played. pack-plain is the same song with wavs and .fui files: the same stream.
+WAVA t200 @1 v12 o4 l8 c d @2 c >c >c >c < @3 v15 c e @7 @128 v14 o4 c >c
+WAVB @5 v13 o4 l8 c g >c e @6 o4 c >c

@@ -128,7 +128,7 @@ public static class Opl4Mml
     static readonly Regex PcmTag = new(@"^#pcm(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex VoiceHead = new(@"^[ \t]*@[ \t]*([0-9]+)[ \t]*:[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex OldVoice = new(@"^ [ \t]@[%Mm]?[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
-    static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    static readonly Regex OwnTag = new(@"^#(opl4wavs?|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex KtTaken = new(@"\?KT[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
     // #opl4psg n, #opl4scc n: the MSX PSG's and the SCC's rows n dB quieter in the stream.
@@ -179,7 +179,8 @@ public static class Opl4Mml
     // ---- instruments -----------------------------------------------------------------------------
     sealed class Sample                         // one wav file: one RAM wave
     {
-        public int Wave;                        // 0-127: wave number 384 + this
+        public int Wave;                        // 0-127: wave number 384 + this; -1: Waiting has none yet
+        public Opl4Converter.RamWave Waiting;   // a package's sample: it gets its RAM wave when a note plays it
         public int Rom = -1;                    // 0-383: a wave of the ROM (?WT, ?GM), which has no Wave
         public int Number => Rom >= 0 ? Rom : Opl4Converter.FirstRamWave + Wave;
         public double Rate;                     // of the file
@@ -191,6 +192,7 @@ public static class Opl4Mml
     {
         public Sample Sample;
         public int Tl;                          // from the volume argument, 0.375 dB steps
+        public double Volume = 100;             // of a package's instrument, before a #opl4wav line's comes to it
         public int Base, Low = 0, High = 127;
         public int Scale = 100;                 // % of a key's step in pitch (a ROM tone's key scaling; 0: one pitch)
         public int Pan = Unset;                 // a ROM tone's own
@@ -292,12 +294,13 @@ public static class Opl4Mml
             // when (PlayedOnly)" and the work inside it the browser's engine, compiled ahead of time,
             // read the song as having no rows, where the desktop build compiled it.)
             TooManyWaves over = null;
-            try { song.Read(source); }
+            try { song.Read(source); if (result.Errors.Count == 0) song.Run(); }
             catch (TooManyWaves e) { over = e; }
             if (over != null && !PlayedOnly) throw new Refused(over.Row, over.Col, over.Message);
             if (over != null)
             {
-                // The samples ADPB chose (@n) and the wav files are more than the 128 RAM waves. A
+                // The samples ADPB chose (@n), the wav files and the package's samples that play are
+                // more than the 128 RAM waves. A
                 // sample that is chosen and never played is not in the MUB, so it does not count:
                 // the song is played once without the limit to see which samples sound, and compiled
                 // again with those alone (a chosen sample that stays silent gets no wave).
@@ -308,9 +311,8 @@ public static class Opl4Mml
                 result.Errors.Clear(); result.Warnings.Clear();
                 song = new() { Open = openFile, Result = result, BankKeep = dry.PlayedSamples() };
                 song.Read(source);
+                if (result.Errors.Count == 0) song.Run();
             }
-            if (result.Errors.Count > 0) return;
-            song.Run();
             if (result.Errors.Count > 0) return;
             song.Write(source);
         }
@@ -339,10 +341,22 @@ public static class Opl4Mml
         void RoomForBankWave(int row, int col)
         {
             if (Dry || waves.Count < Opl4Converter.MaxRamWaves) return;
-            const string text = "A song has 128 RAM waves at most (wav files and the ADPCM samples it plays together).";
-            if (BankKeep == null) throw new TooManyWaves(row, col, text);
+            string text = pack == null ? "A song has 128 RAM waves at most (wav files and the ADPCM samples it plays together)."
+                : "A song has 128 RAM waves at most (wav files, and the samples of the package and of ADPB it plays, together).";
+            if (BankKeep == null && bankWave.Count > 0) throw new TooManyWaves(row, col, text);
             throw new Refused(row, col, text);
         }
+        // A sample of the package of #opl4wavs gets its RAM wave here, at the first note that plays
+        // it: what no note plays is not in the MUB and does not count.
+        public void Place(Sample s, int row, int col)
+        {
+            if (s.Waiting == null || s.Wave >= 0) return;
+            RoomForBankWave(row, col);
+            waves.Add(s.Waiting); s.Wave = waves.Count - 1; packPlayed++;
+        }
+        Opl4Pack.Pack pack; string packName; int packRow, packPlayed;
+        readonly Dictionary<int, Instrument> packMade = new();
+        readonly Dictionary<string, Sample> packSamples = new();
         int headroom; double need = -99;        // the FM part down by 3 dB steps for RHTM and ADPB
         // The song's rows of other chips (the YM2608's A-K, the MSX rows): what their driver writes in each tick.
         public Opl4Other Other;
@@ -420,7 +434,17 @@ public static class Opl4Mml
         }
 
         public void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
-        public bool HasInstrument(int number) => instruments.ContainsKey(number);
+        // @n of a WAV row: the song's own #opl4wav n, or else instrument n of the package.
+        public bool HasInstrument(int number)
+        {
+            if (instruments.ContainsKey(number)) return true;
+            Instrument of = FromPack(packRow, number);
+            if (of == null) return false;
+            instruments[number] = of;
+            return true;
+        }
+        public string NoInstrument(int number) => pack == null ? $"@{number}: there is no #opl4wav {number}."
+            : $"@{number}: there is no #opl4wav {number}, and the package '{packName}' has no instrument {number}.";
         public Patch PatchOf(int number) => patches.TryGetValue(number, out Patch p) ? p : null;
 
         // ---- the source ----------------------------------------------------------------------------
@@ -500,8 +524,9 @@ public static class Opl4Mml
                     if (tag.Success)
                     {
                         mine[i] = true;
-                        (tag.Groups[1].Value.ToLowerInvariant() == "opl3voice" ? voiceFiles : tags)
-                            .Add((row, MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(tag.Length)))));
+                        string which = tag.Groups[1].Value.ToLowerInvariant(), rest = MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(line.Substring(tag.Length)));
+                        if (which == "opl4wavs") ReadPack(row, rest);
+                        else (which == "opl3voice" ? voiceFiles : tags).Add((row, rest));
                     }
                     continue;
                 }
@@ -1502,7 +1527,7 @@ public static class Opl4Mml
             if (!int.TryParse(f[0], out int number) || number < 1 || number > 128) throw new Refused(row, 1, "#opl4wav: the number is 1 to 128.");
             if (f[2].Length == 0) throw new Refused(row, 1, "#opl4wav: the file name is missing.");
             if (!int.TryParse(f[3], out int volume) || volume < 0 || volume > 100) throw new Refused(row, 1, "#opl4wav: the volume is 0 to 100.");
-            int level = volume == 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(volume / 100.0) / 0.375));
+            int level = Level(volume);
             if (f[2].EndsWith(".fui", StringComparison.OrdinalIgnoreCase))
             {
                 // A Furnace MultiPCM instrument: its samples, their ranges of notes, its envelope and LFO.
@@ -1511,14 +1536,38 @@ public static class Opl4Mml
                 if (storeBits != 0) throw new Refused(row, 1, "#opl4wav: ?SB is for wav files (a Furnace instrument's samples have their own bits).");
                 if (instruments.ContainsKey(number)) throw new Refused(row, 1, $"#opl4wav {number}: a Furnace instrument (.fui) is the whole instrument; the number has another line.");
                 Instrument whole = instruments[number] = LoadFui(row, f[2], level);
-                fuiInstruments.Add(number);
+                wholeInstruments[number] = "a Furnace instrument (.fui)";
                 if (blockText != null) Block(row, number, whole, blockText);
                 return;
             }
-            if (fuiInstruments.Contains(number)) throw new Refused(row, 1, $"#opl4wav {number}: a Furnace instrument (.fui) is the whole instrument; the number has another line.");
-            Sample sample = Load(row, f[2], storeBits);
-            Zone zone = new() { Sample = sample, Row = row, Base = sample.Unity >= 0 ? sample.Unity : 60 };
-            zone.Tl = level;
+            // "@12" in the file's place: instrument 12 of the package of #opl4wavs.
+            Match packed = Regex.Match(f[2], @"^@([0-9]{1,3})$", RegexOptions.CultureInvariant);
+            if (packed.Success && f.Skip(4).All(x => x.Length == 0))
+            {
+                if (storeBits != 0) throw new Refused(row, 1, "#opl4wav: ?SB is for wav files (a package's samples have their own bits).");
+                Instrument of = Packed(row, packed);
+                if (instruments.ContainsKey(number)) throw new Refused(row, 1, $"#opl4wav {number}: {f[2]} is the whole instrument; the number has another line.");
+                Instrument whole = instruments[number] = new Instrument { Damp = of.Damp, Reverb = of.Reverb, Direct = of.Direct, LfoOff = of.LfoOff };
+                foreach (Zone z in of.Zones) whole.Zones.Add(new Zone { Sample = z.Sample, Row = row, Base = z.Base, Low = z.Low, High = z.High, Tl = Level(z.Volume * volume / 100.0) });
+                wholeInstruments[number] = f[2];
+                if (blockText != null) Block(row, number, whole, blockText);
+                return;
+            }
+            if (wholeInstruments.TryGetValue(number, out string kind)) throw new Refused(row, 1, $"#opl4wav {number}: {kind} is the whole instrument; the number has another line.");
+            Zone zone; Instrument from = null;
+            if (packed.Success)
+            {
+                // Its sample alone, for the notes and with the base note the line gives.
+                from = Packed(row, packed);
+                if (from.Zones.Count != 1) throw new Refused(row, 1, $"#opl4wav: {f[2]} has {from.Zones.Count} ranges of its own, so the line gives no base note and no range: number, name, {f[2]}, volume [{{commands}}].");
+                if (storeBits != 0) throw new Refused(row, 1, "#opl4wav: ?SB is for wav files (a package's samples have their own bits).");
+                zone = new() { Sample = from.Zones[0].Sample, Row = row, Base = from.Zones[0].Base, Tl = Level(from.Zones[0].Volume * volume / 100.0) };
+            }
+            else
+            {
+                Sample sample = Load(row, f[2], storeBits);
+                zone = new() { Sample = sample, Row = row, Base = sample.Unity >= 0 ? sample.Unity : 60, Tl = level };
+            }
             if (f.Length > 4 && f[4].Length > 0)
             {
                 Match m = NoteName.Match(f[4]);
@@ -1533,7 +1582,8 @@ public static class Opl4Mml
                 zone.High = Midi(m.Groups[4].Value, m.Groups[5].Value, m.Groups[6].Value);
                 if (zone.High < zone.Low) throw new Refused(row, 1, "#opl4wav: the range ends below where it starts.");
             }
-            if (!instruments.TryGetValue(number, out Instrument ins)) instruments[number] = ins = new Instrument();
+            if (!instruments.TryGetValue(number, out Instrument ins))
+                instruments[number] = ins = from == null ? new Instrument() : new Instrument { Damp = from.Damp, Reverb = from.Reverb, Direct = from.Direct, LfoOff = from.LfoOff };
             ins.Zones.Add(zone);
             if (blockText != null) Block(row, number, ins, blockText);
         }
@@ -1549,7 +1599,73 @@ public static class Opl4Mml
             ins.Block = t.Events; ins.BlockRow = row;
         }
 
-        readonly HashSet<int> fuiInstruments = new();
+        // The numbers whose one line is the whole instrument (a .fui, or an instrument of the package).
+        readonly Dictionary<int, string> wholeInstruments = new();
+        // A volume of 0 to 100 (a percentage of the level) as total level steps of 0.375 dB.
+        static int Level(double volume) => volume <= 0 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(volume / 100.0) / 0.375));
+
+        // ---- #opl4wavs: a package of instruments (.o4w, Opl4Pack.cs; section 3.5 of the document) ----
+        void ReadPack(int row, string text)
+        {
+            if (pack != null) throw new Refused(row, 1, $"#opl4wavs is written twice (row {packRow}): a song takes one package.");
+            string name = text.Split(';')[0].Trim();
+            if (name.Length > 1 && name[0] == '"' && name[^1] == '"') name = name.Substring(1, name.Length - 2);
+            if (name.Length == 0) throw new Refused(row, 1, "#opl4wavs takes the file of a package of OPL4 waves (.o4w).");
+            byte[] d;
+            using (Stream s = Open?.Invoke(name))
+            {
+                if (s == null) throw new Refused(row, 1, $"#opl4wavs: the file '{name}' is not there.");
+                using MemoryStream m = new(); s.CopyTo(m); d = m.ToArray();
+            }
+            pack = Opl4Pack.Read(d, out string error);
+            if (pack == null) throw new Refused(row, 1, $"#opl4wavs: '{name}': {error}.");
+            packName = name; packRow = row;
+        }
+
+        // Instrument n of the package, or null. row: where it is asked for (the errors' row).
+        Instrument FromPack(int row, int n)
+        {
+            if (pack == null || n < 1 || n > Opl4Pack.Slots || pack.Instruments[n] == null) return null;
+            if (packMade.TryGetValue(n, out Instrument have)) return have;
+            Opl4Pack.Ins x = pack.Instruments[n];
+            if (x.Ranges.Count == 0) throw new Refused(row, 1, $"#opl4wavs: '{packName}': instrument {n} has no sample to play.");
+            Instrument ins = new() { Damp = x.Damp, Reverb = x.Reverb, Direct = x.Direct, LfoOff = x.LfoOff };
+            foreach (var (low, high, sample, volume, shift) in x.Ranges)
+                ins.Zones.Add(new Zone { Sample = PackSample(row, sample, x.Env), Row = row, Low = low, High = high, Base = pack.Samples[sample].Base - shift, Volume = x.Volume * volume / 100.0, Tl = Level(x.Volume * volume / 100.0) });
+            return packMade[n] = ins;
+        }
+
+        // Its instrument for a #opl4wav line that names it (@n).
+        Instrument Packed(int row, Match name)
+        {
+            if (pack == null) throw new Refused(row, 1, $"#opl4wav: {name.Value} is an instrument of the package of #opl4wavs, and the song has no #opl4wavs.");
+            return FromPack(row, int.Parse(name.Groups[1].Value)) ?? throw new Refused(row, 1, $"#opl4wav: the package '{packName}' has no instrument {name.Groups[1].Value}.");
+        }
+
+        // Sample k of the package with an envelope: a wave header, so the same data with another
+        // envelope is another wave (its sound data are stored once).
+        Sample PackSample(int row, int k, byte[] env)
+        {
+            string key = k + ":" + Convert.ToHexString(env);
+            if (packSamples.TryGetValue(key, out Sample have)) return have;
+            Opl4Pack.Sound s = pack.Samples[k];
+            string which = $"#opl4wavs: '{packName}': sample {k + 1}{(s.Name.Length > 0 ? $" ({s.Name})" : "")}";
+            bool loops = s.LoopStart >= 0;
+            int n = loops ? s.LoopEnd : s.Length, limit = loops ? 65535 : 65534;
+            if (n == 0) throw new Refused(row, 1, $"{which} has no sound data.");
+            if (s.Rate <= 0) throw new Refused(row, 1, $"{which} has no rate.");
+            if (n > limit) throw new Refused(row, 1, $"{which} has {n} samples; a wave holds {limit} at most{(loops ? "" : " when it plays once")}.");
+            // (The silent sample at the end, and 12 bits by twos: as LoadFui has them.)
+            int bits = s.Bits == 12 && loops && n % 2 != 0 ? 16 : s.Bits;
+            short[] pcm = new short[loops ? n : bits == 12 && n % 2 == 0 ? n + 2 : n + 1];
+            Array.Copy(pack.Pcm(s, n), pcm, n);
+            return packSamples[key] = new Sample
+            {
+                Wave = -1, Waiting = new Opl4Converter.RamWave { Pcm = pcm, Loop = loops ? s.LoopStart : n, Bits = bits, Env = env },
+                Rate = s.Rate, Unity = s.Base, Length = n, Loops = loops,
+            };
+        }
+
         readonly Dictionary<string, Instrument> fuiFiles = new(StringComparer.OrdinalIgnoreCase);
 
         // A Furnace MultiPCM instrument (docs/OPL4_MML.TXT 3.4): each sample a RAM wave with the
@@ -2871,7 +2987,7 @@ public static class Opl4Mml
                                 t = v.Cur = Take(v);
                                 t.Bend = 0; v.Lf.Reset(); v.Lf.Reset2();
                                 t.Env = v.Env; t.EnvPhase = v.Env != null ? 1 : 0; t.EnvCnt = v.Env != null ? v.Env[0] : 0;
-                                t.Zone = ZoneFor(v.Ins, e.A);
+                                t.Zone = ZoneFor(v.Ins, e.A); song.Place(t.Zone.Sample, e.Row, e.Col);
                                 t.Start = t.Key = true; t.Releasing = t.Silent = false; t.Age = 0; t.OnTick = tick; t.Mute = !v.Es;
                                 t.Ve = v.Env != null ? null : Run(song.volumeTables, v.Ve, v.InsVe);
                                 t.Ke = Run(song.bendTables, v.Ke, v.InsKe);
@@ -2885,7 +3001,7 @@ public static class Opl4Mml
                             {
                                 // After &: the pitch moves and the key stays as it is (the wave too).
                                 t = v.Cur ??= v.Tones[0];
-                                if (t.Zone == null) { t.Zone = ZoneFor(v.Ins, e.A); t.Silent = false; }
+                                if (t.Zone == null) { t.Zone = ZoneFor(v.Ins, e.A); song.Place(t.Zone.Sample, e.Row, e.Col); t.Silent = false; }
                                 if (t.Note != e.A) { t.Bend = 0; v.Lf.Reset2(); }
                                 if (v.Tones.Length == 1) { t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick); }
                             }
@@ -3679,6 +3795,7 @@ public static class Opl4Mml
             if (SpreadWrites) Spread(out moved, out movedTicks);
             if (moved > 0) remarks.Add($"{moved} update(s) of sounding WAV notes moved to the next tick in {movedTicks} tick(s) that held too many writes");
             facts.Moved = moved; facts.MovedTicks = movedTicks;
+            if (pack != null) remarks.Add($"{packPlayed} wave(s) of the package {packName} ({pack.Instruments.Count(x => x != null)} instruments, {pack.Samples.Count} samples) are played and stored");
             if (chosenOnly > 0) remarks.Add($"{chosenOnly} sample(s) of the #pcm bank that ADPB chose and did not play are left out");
             byte[] file = Opl4Mub.Assemble(new Opl4Mub.Parts
             {
@@ -4410,7 +4527,7 @@ public static class Opl4Mml
                 {
                     i++;
                     int n = Need("@", 1, 128);
-                    if (!song.HasInstrument(n)) throw Bad(at, $"@{n}: there is no #opl4wav {n}.");
+                    if (!song.HasInstrument(n)) throw Bad(at, song.NoInstrument(n));
                     Add(K.Inst, at, n);
                     return true;
                 }

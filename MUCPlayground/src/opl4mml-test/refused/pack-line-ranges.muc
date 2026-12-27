@@ -1,0 +1,4 @@
+; expect: @2 has 3 ranges of its own, so the line gives no base note and no range
+#opl4wavs test.o4w
+#opl4wav 1, X, @2, 100, o4c
+WAVA @1 c

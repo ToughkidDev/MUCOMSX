@@ -83,7 +83,7 @@ const TAGS = {
   '#date': M88('#composer'), '#comment': M88('#composer'), '#voice': M88('#voice'), '#pcm': M88('#pcm'),
   '#driver': EXT('#driver'), '#carriercorrection': EXT('#CarrierCorrection'), '#opna1rhythmmute': EXT('#OPNA1RhythmMute'),
   '#ssgextend': EXT('#SSGExtend'), '#pcminvert': EXT('#PCMInvert'), '#sccvoice': EXT('@W'),
-  '#opl4wav': OPL4('#opl4wav'), '#opl3voice': OPL4('#opl3voice'), '#opl4bits': OPL4('#opl4bits'),
+  '#opl4wav': OPL4('#opl4wav'), '#opl4wavs': OPL4('#opl4wavs'), '#opl3voice': OPL4('#opl3voice'), '#opl4bits': OPL4('#opl4bits'),
   '#opl4psg': OPL4('#opl4psg'), '#opl4scc': OPL4('#opl4scc'),
 };
 

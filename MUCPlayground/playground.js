@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227g';
+import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227h';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -31,7 +31,8 @@ import { OplEditor, drawPreview as drawOplPreview } from './opl-editor.js';
 import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui } from './opl-voice.js';
 import { listenMub } from './opl-listen.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
-import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
+import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
+import { newPack, readPack, writePack, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -74,7 +75,7 @@ const T = {
     loopRandomTip: 'Random: the playlist\'s songs one after another in random order, each once (1+1). A single song plays once. Click for Once.',
     play: '▶ Play', pause: '❚❚ Pause', resume: '▶ Resume', stop: '■ Stop', volume: 'Volume', speed: 'Speed', examples: 'Examples', open: 'Open…',
     addFiles: 'Add voice / PCM', save: 'Save', saveTip: 'Save the song to your computer as .muc, .mub, .vgm, .mp3 or .wav (Ctrl+S saves the .muc at once)', saveTitle: (n) => `Save “${n}” as`, saveAsMuc: 'The MML text (Shift-JIS), for MUCOM88, MUCOMSX and this page (this song only)', saveAsMub: 'The compiled song with its voices, for MDPlayer and other MUCOM88 players (this song only)', saveAsVgm: 'What the song writes to the chips, for any VGM player (1+1 for a song with a loop, up to 60 minutes)', saveAsMp3: 'The sound, compressed, for any music player (1+1 and a fade-out for a song with a loop, up to 60 minutes)', saveAsWav: 'The sound as it is, 44.1 kHz 16-bit stereo (about 10 MB a minute; this song only)', mp3Title: 'MP3 quality', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: 'Constant bitrate: good quality, about 1.4 MB a minute', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: 'Constant bitrate: the best, about 2.3 MB a minute', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: 'Constant bitrate: smaller, about 0.9 MB a minute', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: 'Variable bitrate, highest quality (about 245 kbps on average)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: 'Variable bitrate, standard (about 190 kbps on average)', audioTitle: (n) => `Making ${n}`, audioStarting: 'Starting the engine…', audioProgress: (time, loop) => `Rendering: ${time}${loop ? ` (loop ${loop})` : ''}`, audioEncoding: (time) => `Finishing the file (${time})…`, audioSaved: (n, mb, time, looped, capped) => `Saved ${n}: ${time}, ${mb} MB${looped ? ' (1+1 with a fade-out)' : ''}${capped ? ', cut at 60 minutes' : ''}.`, audioCancelled: (n) => `${n}: cancelled.`, audioFileFailed: (n) => `${n} could not be made: `, saveScopeTitle: (k) => `Save as ${k}: which songs`, saveScopeOne: 'This song', saveScopeOneD: (n) => `${n}, as it is in the editor`, saveScopeAlbum: (n) => `The whole playlist as one OPL4 album (${n} songs)`, saveScopeAlbumD: 'The #opl4 stream MUBs in one .mua file, each wave several songs load kept once (this page opens it as a playlist, each song the .mub it was)', notOpl4Song: 'not an #opl4 song', albumSaved: (z, n, mb, less) => `Saved ${z}: ${n} songs, ${mb} (${less} less than the .mub files).`, saveScopeAll: (n) => `The whole playlist (${n} songs)`, saveScopeAllD: 'Every song of the playlist with its voice and PCM files, in one ZIP', batchTitle: (k, n) => `Saving ${n} songs as ${k}`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `Putting ${n} files in the ZIP…`, batchSaved: (z, n, mb) => `Saved ${z}: ${n} files, ${mb} MB.`, batchSkipped: (n, list) => `Left out (${n}): ${list}.`, batchNothing: (k) => `No song of the playlist could be saved as ${k}.`, batchUnreadable: 'not readable', batchSongs: (n) => `${n} songs`, nowPlaying: 'Now playing', messages: 'Compiler messages',
-    files: 'Voice / PCM files', filesHint: 'Files named by #voice, #sccvoice, #pcm or #@pcm. Add them with the button, or drop them on the page. FM / SCC / PCM bank show and edit their voices, waves and samples.',
+    files: 'Voice / PCM files', filesHint: 'Files named by #voice, #sccvoice, #pcm, #@pcm, #opl4wav or #opl4wavs. Add them with the button, or drop them on the page. The bank buttons show and edit their voices, waves and samples.',
     share: 'Share', shareTip: 'Make a link to this song that opens it ready to play',
     docLink: 'Guide', docLinkTip: 'The user\'s guide: how to use MUCPlayground, the full MML reference and the messages explained (opens in a new tab)',
     playerMode: 'Player mode', playerModeTip: 'Player mode: MDPlayer4Web in place of the editor; the rest of the page is off until you press this again',
@@ -115,6 +116,18 @@ const T = {
     waveBad: 'Some samples are not numbers (shown in red).', waveOpen: 'The closing } is missing.', waveTail: 'Only a comment may follow the closing }.', waveEdit: '✎ Edit', waveEditTip: 'Edit this wave in the wave editor (Furnace style)', fmEditTip: 'Edit this voice in the FM voice editor (Furnace style)',
     bankTitle: 'Voice bank', bankTip: 'FM voice bank: the song\'s FM voices (voice file and MUC) next to the text', bankTo: 'To',
     bankFmButton: 'FM bank', bankSccButton: 'SCC bank', bankSccTip: 'SCC wave bank: the song\'s SCC waves (wave file and MUC) next to the text',
+    bankWavButton: 'OPL4 waves', bankWavTip: 'OPL4 wave package: the instruments of the song\'s WAV rows (#opl4wavs .o4w package and #opl4wav lines) next to the text',
+    bankFile_wav: (name, n) => `${name} · ${n} of 128 instruments`, bankNoFile_wav: 'no wave package (.o4w)',
+    bankEmpty_wav: 'No OPL4 waves yet: Import .wav / .fui files or Add a folder of them to make a package (.o4w), or Load one.', bankNotDat_wav: (name) => `${name} is not a package of OPL4 waves (.o4w)`,
+    bankLoaded_wav: (name, n) => `${name}: ${n} instruments`, bankImported_wav: (n, to) => `${n} instruments added to the ${to}`, bankImportNone_wav: (names) => `no sound this can read in ${names}`,
+    bankFolderNone_wav: 'No .wav or .fui file in that folder.',
+    bankRenumber: 'No.', bankFolder: 'Folder', bankTakeOut: 'Take out', bankNewFile: 'New',
+    bankRenumberFileOnly: (file) => `Only entries of the ${file} change their number here (a MUC definition: in the text)`, bankRenumberPrompt: (n, a, b) => `New number for ${n} (${a}-${b}). If it is taken, the two change places. The @ in the song stay as they are.`,
+    bankRenumberBad: (a, b) => `The number is ${a} to ${b}`, bankRenumbered: (a, b) => `${a} is now ${b}`, bankSwapped: (a, b) => `${a} and ${b} changed places`,
+    bankNewFilePrompt: 'Name of the new package', bankNewFileKeeps: (name) => `(${name} stays among the attached files.)`, bankNewFileTaken: (name) => `${name} is attached already. Empty it?`, bankNewFileMade: (name) => `${name}: a new, empty package`,
+    o4wNote: (samples, kb) => ` · ${samples}/128 samples · ${kb} KB`, o4wPick: (samples, kb) => `${samples} sample${samples === 1 ? '' : 's'}, ${kb} KB`, o4wFull: (n) => `The package would have ${n} different samples; it holds 128.`,
+    o4wSlower: (n) => `${n} sample${n === 1 ? '' : 's'} longer than the OPL4 takes: made to fit at a lower rate`, o4wInPack: (n) => `@${n} is an instrument of the package already`,
+    o4wLine: (n) => `@${n} has a #opl4wav line that is not right`, o4wTaken: (name) => `Saved ${name}`, o4wPackTitle: (name) => `in ${name}`, o4wLoop: 'loop',
     bankPcmButton: 'PCM bank', bankPcmTip: 'ADPCM sample bank: the song\'s PCM samples (#pcm bank file or #@pcm WAVs in the MUC) next to the text',
     bankFile_pcm: (name, n) => `${name} · ${n} samples`, bankNoFile_pcm: 'no PCM bank file', bankFileIgnored: (name) => `${name}: not used (the MUC's #@pcm lines replace it)`,
     bankEmpty_pcm: 'No PCM samples yet: Import a .wav (or a bank, .mub, .vgm), or Load a bank file (mucompcm.bin).', bankNotDat_pcm: (name) => `${name} is not a MUCOM88 PCM bank`,
@@ -135,8 +148,8 @@ const T = {
     bankDelMany: (n, list, used) => `Delete these ${n}?\n${list}` + (used ? `\n${used} of them are used in the song.` : ''),
     bankDeletedN: (n) => `${n} deleted`, bankKeptDat: (n, file) => `${n} of them still in the ${file} (only the MUC definitions went)`,
     bankMovedN: (n, name) => `${n} moved into ${name}`, bankCopiedN: (n) => `${n} copied into the MUC`, bankTargetNow: (to) => `New entries now go to the ${to}`,
-    bankKeys: (file) => `Keys: ↑↓ move · Shift+↑↓ / Shift+click pick a range · Ctrl/⌘+click pick more · Ctrl/⌘+A all · Esc one again · Space/P listen · Enter/E edit · Insert/N add · Delete del · F2/R name · D →${file} · M →MUC · I import · L load · S save · U or Ctrl/⌘+Z undo · T To · B empty slots · @ write @n in the text · 1 2 3 tabs · F6 text ⇄ bank`,
-    bankFormText: 'This voice is written in the @% form: edit it in the text', bankRenameDatOnly: 'Only voice-file voices have names', bankRenamePrompt: 'Name (up to six letters or digits)',
+    bankKeys: (file) => `Keys: ↑↓ move · Shift+↑↓ / Shift+click pick a range · Ctrl/⌘+click pick more · Ctrl/⌘+A all · Esc one again · Space/P listen · Enter/E edit · Insert/N add · Delete del · F2/R name · D →${file} · M →MUC · I import · L load · S save · U or Ctrl/⌘+Z undo · T To · B empty slots · @ write @n in the text · 1 2 3 4 tabs · in the OPL4 package: G number · F folder · X take out · C new · F6 text ⇄ bank`,
+    bankFormText: 'This voice is written in the @% form: edit it in the text', bankRenameDatOnly: 'Only voice-file voices have names', bankRenamePrompt: (room) => `Name (${room || 'up to six letters or digits'})`, bankRoom_wav: 'up to 32 bytes', bankRoom_pcm: 'up to 16 characters',
     bankToDatNeedsMuc: 'Pick a voice defined in the MUC', bankToMucNeedsDat: 'Pick a voice from the voice file', bankAlreadyMuc: 'The MUC already defines this number',
     bankMovedToDat: (n, name) => `${n} moved into ${name}`, bankCopiedToMuc: (n) => `${n} copied into the MUC`, bankNotDat_fm: (name) => `${name} is not a voice file`, bankNotDat_scc: (name) => `${name} is not an SCC wave file (SCWD)`,
     bankLoaded_fm: (name, n) => `${name}: ${n} voices`, bankLoaded_scc: (name, n) => `${name}: ${n} waves`, bankSavedFromMuc: 'Saved a voice file made from the MUC\'s voices', bankNothingToUndo: 'Nothing to undo',
@@ -287,7 +300,7 @@ const T = {
     loopRandomTip: '랜덤: 플레이리스트의 곡을 무작위 순서로 하나씩, 각각 한 번(1+1) 연주합니다. 곡이 하나뿐이면 한 번만. 누르면 한 번.',
     play: '▶ 재생', pause: '❚❚ 일시정지', resume: '▶ 계속', stop: '■ 정지', volume: '음량', speed: '속도', examples: '예제', open: '열기…',
     addFiles: '음색 / PCM 추가', save: '저장', saveTip: '곡을 내 컴퓨터에 .muc, .mub, .vgm, .mp3, .wav 중 하나로 저장 (Ctrl+S는 바로 .muc로 저장)', saveTitle: (n) => `“${n}” 저장 형식`, saveAsMuc: 'MML 텍스트(Shift-JIS). MUCOM88, MUCOMSX, 이 페이지에서 엽니다 (지금 곡만)', saveAsMub: '음색을 포함한 컴파일된 곡. MDPlayer 등 MUCOM88 플레이어용 (지금 곡만)', saveAsVgm: '곡이 칩에 쓰는 레지스터 기록. 어떤 VGM 플레이어로도 재생 (루프가 있으면 1+1, 최대 60분)', saveAsMp3: '압축한 소리. 어떤 음악 플레이어로도 재생 (루프가 있으면 1+1 후 페이드아웃, 최대 60분)', saveAsWav: '압축하지 않은 소리, 44.1 kHz 16비트 스테레오 (1분에 약 10 MB, 지금 곡만)', mp3Title: 'MP3 음질', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '고정 비트레이트: 좋은 음질, 1분에 약 1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '고정 비트레이트: 최고 음질, 1분에 약 2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '고정 비트레이트: 작은 파일, 1분에 약 0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '가변 비트레이트, 최고 음질 (평균 약 245 kbps)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '가변 비트레이트, 표준 (평균 약 190 kbps)', audioTitle: (n) => `${n} 만드는 중`, audioStarting: '엔진을 준비하는 중…', audioProgress: (time, loop) => `렌더링: ${time}${loop ? ` (루프 ${loop})` : ''}`, audioEncoding: (time) => `파일 마무리 중 (${time})…`, audioSaved: (n, mb, time, looped, capped) => `${n} 저장: ${time}, ${mb} MB${looped ? ' (1+1 후 페이드아웃)' : ''}${capped ? ', 60분에서 자름' : ''}.`, audioCancelled: (n) => `${n}: 취소했습니다.`, audioFileFailed: (n) => `${n}을(를) 만들지 못했습니다: `, saveScopeTitle: (k) => `${k} 저장: 어떤 곡을`, saveScopeOne: '지금 곡만', saveScopeOneD: (n) => `${n}, 편집기에 있는 그대로`, saveScopeAlbum: (n) => `플레이리스트 전체를 OPL4 앨범 하나로 (${n}곡)`, saveScopeAlbumD: '#opl4 스트림 MUB를 .mua 파일 하나에. 여러 곡이 올리는 같은 웨이브는 한 번만 넣습니다 (이 페이지에서 열면 플레이리스트가 되고, 곡마다 원래의 .mub 그대로)', notOpl4Song: '#opl4 곡이 아님', albumSaved: (z, n, mb, less) => `${z} 저장: ${n}곡, ${mb} (.mub 파일들보다 ${less} 작음).`, saveScopeAll: (n) => `플레이리스트 전체 (${n}곡)`, saveScopeAllD: '플레이리스트의 모든 곡을 각자의 음색·PCM 파일과 함께 변환해 ZIP 하나로', batchTitle: (k, n) => `${n}곡을 ${k}로 저장하는 중`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `파일 ${n}개를 ZIP으로 묶는 중…`, batchSaved: (z, n, mb) => `${z} 저장: 파일 ${n}개, ${mb} MB.`, batchSkipped: (n, list) => `빠진 곡 (${n}): ${list}.`, batchNothing: (k) => `플레이리스트에서 ${k}로 저장할 수 있는 곡이 없습니다.`, batchUnreadable: '읽을 수 없음', batchSongs: (n) => `${n}곡`, nowPlaying: '재생 중', messages: '컴파일 메시지',
-    files: '음색 / PCM 파일', filesHint: '#voice, #sccvoice, #pcm, #@pcm으로 지정한 파일입니다. 버튼으로 추가하거나 페이지에 끌어다 놓으세요. FM / SCC / PCM 뱅크에서 음색·파형·샘플을 보고 편집합니다.',
+    files: '음색 / PCM 파일', filesHint: '#voice, #sccvoice, #pcm, #@pcm, #opl4wav, #opl4wavs로 지정한 파일입니다. 버튼으로 추가하거나 페이지에 끌어다 놓으세요. 뱅크 버튼에서 음색·파형·샘플을 보고 편집합니다.',
     share: '공유', shareTip: '이 곡을 바로 재생할 수 있는 링크로 만듭니다',
     docLink: '사용 설명서', docLinkTip: '사용 설명서: MUCPlayground 사용법, MML 문법 레퍼런스 전체, 메시지 설명 (새 탭으로 열림)',
     playerMode: '플레이어 모드', playerModeTip: '플레이어 모드: 편집기 자리에 MDPlayer4Web을 띄웁니다. 다시 누를 때까지 나머지 화면은 꺼집니다',
@@ -328,6 +341,18 @@ const T = {
     waveBad: '숫자가 아닌 샘플이 있습니다(빨간색).', waveOpen: '닫는 }가 없습니다.', waveTail: '닫는 } 뒤에는 주석만 올 수 있습니다.', waveEdit: '✎ 편집', waveEditTip: '이 파형을 파형 편집기에서 편집 (Furnace 방식)', fmEditTip: '이 음색을 FM 음색 편집기에서 편집 (Furnace 방식)',
     bankTitle: '음색 뱅크', bankTip: 'FM 음색 뱅크: 곡의 FM 음색(음색 파일과 MUC)을 텍스트 옆에 표시', bankTo: '대상',
     bankFmButton: 'FM 뱅크', bankSccButton: 'SCC 뱅크', bankSccTip: 'SCC 파형 뱅크: 곡의 SCC 파형(파형 파일과 MUC)을 텍스트 옆에 표시',
+    bankWavButton: 'OPL4 웨이브', bankWavTip: 'OPL4 웨이브 패키지: 곡의 WAV 줄이 쓰는 악기(#opl4wavs의 .o4w 패키지와 #opl4wav 줄)를 텍스트 옆에 표시',
+    bankFile_wav: (name, n) => `${name} · 악기 ${n}/128`, bankNoFile_wav: '웨이브 패키지(.o4w) 없음',
+    bankEmpty_wav: '아직 OPL4 웨이브가 없습니다. .wav / .fui를 가져오거나 폴더째 추가하면 패키지(.o4w)가 만들어집니다. 있는 패키지는 로드하세요.', bankNotDat_wav: (name) => `${name}은 OPL4 웨이브 패키지(.o4w)가 아닙니다`,
+    bankLoaded_wav: (name, n) => `${name}: 악기 ${n}개`, bankImported_wav: (n, to) => `${to}에 악기 ${n}개 추가`, bankImportNone_wav: (names) => `${names}에 읽을 수 있는 소리 없음`,
+    bankFolderNone_wav: '그 폴더에 .wav나 .fui 파일이 없습니다.',
+    bankRenumber: '번호', bankFolder: '폴더', bankTakeOut: '꺼내기', bankNewFile: '새로',
+    bankRenumberFileOnly: (file) => `번호는 ${file}에 든 것만 여기서 바꿉니다 (MUC 정의는 텍스트에서)`, bankRenumberPrompt: (n, a, b) => `${n}의 새 번호 (${a}~${b}). 이미 쓰는 번호면 둘이 자리를 바꿉니다. 곡의 @는 그대로 둡니다.`,
+    bankRenumberBad: (a, b) => `번호는 ${a}~${b}입니다`, bankRenumbered: (a, b) => `${a} → ${b}`, bankSwapped: (a, b) => `${a}와 ${b}의 자리를 바꿈`,
+    bankNewFilePrompt: '새 패키지의 이름', bankNewFileKeeps: (name) => `(${name}은 첨부 파일에 그대로 남습니다.)`, bankNewFileTaken: (name) => `${name}이 이미 첨부되어 있습니다. 비우고 새로 만들까요?`, bankNewFileMade: (name) => `${name}: 빈 패키지를 만들었습니다`,
+    o4wNote: (samples, kb) => ` · 샘플 ${samples}/128 · ${kb} KB`, o4wPick: (samples, kb) => `샘플 ${samples}개, ${kb} KB`, o4wFull: (n) => `서로 다른 샘플이 ${n}개가 됩니다. 패키지에는 128개까지 들어갑니다.`,
+    o4wSlower: (n) => `OPL4가 받는 길이보다 긴 샘플 ${n}개는 레이트를 낮춰 맞춤`, o4wInPack: (n) => `@${n}은 이미 패키지의 악기입니다`,
+    o4wLine: (n) => `@${n}의 #opl4wav 줄에 고칠 것이 있습니다`, o4wTaken: (name) => `${name} 저장`, o4wPackTitle: (name) => `${name}에 있음`, o4wLoop: '루프',
     bankPcmButton: 'PCM 뱅크', bankPcmTip: 'ADPCM 샘플 뱅크: 곡의 PCM 샘플(#pcm 뱅크 파일 또는 MUC의 #@pcm WAV)을 텍스트 옆에 표시',
     bankFile_pcm: (name, n) => `${name} · 샘플 ${n}개`, bankNoFile_pcm: 'PCM 뱅크 파일 없음', bankFileIgnored: (name) => `${name}: 사용 안 됨 (MUC의 #@pcm이 대신함)`,
     bankEmpty_pcm: '아직 PCM 샘플이 없습니다. .wav(또는 뱅크, .mub, .vgm)를 가져오거나, 뱅크 파일(mucompcm.bin)을 로드하세요.', bankNotDat_pcm: (name) => `${name}은 MUCOM88 PCM 뱅크가 아닙니다`,
@@ -348,8 +373,8 @@ const T = {
     bankDelMany: (n, list, used) => `이 ${n}개를 삭제할까요?\n${list}` + (used ? `\n그중 ${used}개는 곡에서 사용 중입니다.` : ''),
     bankDeletedN: (n) => `${n}개 삭제`, bankKeptDat: (n, file) => `그중 ${n}개는 ${file}에 남아 있음 (MUC 정의만 삭제)`,
     bankMovedN: (n, name) => `${n}개를 ${name}로 옮김`, bankCopiedN: (n) => `${n}개를 MUC로 복사`, bankTargetNow: (to) => `이제 새 항목은 ${to}에 들어갑니다`,
-    bankKeys: (file) => `단축키: ↑↓ 이동 · Shift+↑↓ / Shift+클릭 범위 선택 · Ctrl/⌘+클릭 추가 선택 · Ctrl/⌘+A 전체 · Esc 하나만 · Space/P 듣기 · Enter/E 편집 · Insert/N 추가 · Delete 삭제 · F2/R 이름 · D →${file} · M →MUC · I 가져오기 · L 로드 · S 저장 · U 또는 Ctrl/⌘+Z 되돌리기 · T 대상 전환 · B 빈 칸 · @ 텍스트에 @n 쓰기 · 1 2 3 탭 · F6 텍스트 ⇄ 뱅크`,
-    bankFormText: '이 음색은 @% 형식이라 텍스트에서 편집하세요', bankRenameDatOnly: '이름은 음색 파일의 음색에만 있습니다', bankRenamePrompt: '이름 (영문·숫자 6자까지)',
+    bankKeys: (file) => `단축키: ↑↓ 이동 · Shift+↑↓ / Shift+클릭 범위 선택 · Ctrl/⌘+클릭 추가 선택 · Ctrl/⌘+A 전체 · Esc 하나만 · Space/P 듣기 · Enter/E 편집 · Insert/N 추가 · Delete 삭제 · F2/R 이름 · D →${file} · M →MUC · I 가져오기 · L 로드 · S 저장 · U 또는 Ctrl/⌘+Z 되돌리기 · T 대상 전환 · B 빈 칸 · @ 텍스트에 @n 쓰기 · 1 2 3 4 탭 · OPL4 패키지에서: G 번호 · F 폴더 · X 꺼내기 · C 새로 · F6 텍스트 ⇄ 뱅크`,
+    bankFormText: '이 음색은 @% 형식이라 텍스트에서 편집하세요', bankRenameDatOnly: '이름은 음색 파일의 음색에만 있습니다', bankRenamePrompt: (room) => `이름 (${room || '영문·숫자 6자까지'})`, bankRoom_wav: '32바이트까지, 한글은 10자까지', bankRoom_pcm: '16자까지',
     bankToDatNeedsMuc: 'MUC에 정의된 음색을 고르세요', bankToMucNeedsDat: '음색 파일의 음색을 고르세요', bankAlreadyMuc: 'MUC에 이미 이 번호가 정의되어 있습니다',
     bankMovedToDat: (n, name) => `${n}을 ${name}로 옮김`, bankCopiedToMuc: (n) => `${n}을 MUC로 복사`, bankNotDat_fm: (name) => `${name}은 음색 파일이 아닙니다`, bankNotDat_scc: (name) => `${name}은 SCC 파형 파일(SCWD)이 아닙니다`,
     bankLoaded_fm: (name, n) => `${name}: 음색 ${n}개`, bankLoaded_scc: (name, n) => `${name}: 파형 ${n}개`, bankSavedFromMuc: 'MUC 음색으로 만든 음색 파일을 저장했습니다', bankNothingToUndo: '되돌릴 것이 없습니다',
@@ -500,7 +525,7 @@ const T = {
     loopRandomTip: 'ランダム: プレイリストの曲をランダムな順で1曲ずつ、それぞれ1回（1+1）演奏します。1曲だけなら1回。押すと1回。',
     play: '▶ 再生', pause: '❚❚ 一時停止', resume: '▶ 再開', stop: '■ 停止', volume: '音量', speed: '速度', examples: 'サンプル', open: '開く…',
     addFiles: '音色 / PCMを追加', save: '保存', saveTip: '曲を自分のパソコンに.muc・.mub・.vgm・.mp3・.wavのいずれかで保存（Ctrl+Sはすぐに.mucで保存）', saveTitle: (n) => `「${n}」の保存形式`, saveAsMuc: 'MMLテキスト（Shift-JIS）。MUCOM88・MUCOMSX・このページで開きます（この曲だけ）', saveAsMub: '音色を含むコンパイル済みの曲。MDPlayerなどMUCOM88プレイヤー用（この曲だけ）', saveAsVgm: '曲がチップに書くレジスタの記録。どのVGMプレイヤーでも再生（ループがあれば1+1、最大60分）', saveAsMp3: '圧縮した音。どの音楽プレイヤーでも再生（ループがあれば1+1のあとフェードアウト、最大60分）', saveAsWav: '圧縮しない音、44.1 kHz 16ビットステレオ（1分で約10 MB、この曲だけ）', mp3Title: 'MP3の音質', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '固定ビットレート: 良い音質、1分で約1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '固定ビットレート: 最高音質、1分で約2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '固定ビットレート: 小さいファイル、1分で約0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '可変ビットレート、最高音質（平均約245 kbps）', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '可変ビットレート、標準（平均約190 kbps）', audioTitle: (n) => `${n}を作成中`, audioStarting: 'エンジンを準備中…', audioProgress: (time, loop) => `レンダリング: ${time}${loop ? `（ループ${loop}）` : ''}`, audioEncoding: (time) => `ファイルを仕上げ中（${time}）…`, audioSaved: (n, mb, time, looped, capped) => `${n}を保存: ${time}、${mb} MB${looped ? '（1+1のあとフェードアウト）' : ''}${capped ? '、60分で切りました' : ''}。`, audioCancelled: (n) => `${n}: キャンセルしました。`, audioFileFailed: (n) => `${n}を作成できませんでした: `, saveScopeTitle: (k) => `${k}で保存: どの曲を`, saveScopeOne: 'この曲だけ', saveScopeOneD: (n) => `${n}、エディタにあるとおり`, saveScopeAlbum: (n) => `プレイリスト全体を OPL4 アルバム1つに（${n}曲）`, saveScopeAlbumD: '#opl4ストリームMUBを.muaファイル1つに。複数の曲が読み込む同じウェーブは一度だけ入れます（このページで開くとプレイリストになり、各曲は元の.mubのまま）', notOpl4Song: '#opl4の曲ではありません', albumSaved: (z, n, mb, less) => `${z}を保存: ${n}曲、${mb}（.mubファイルより${less}小さい）。`, saveScopeAll: (n) => `プレイリスト全体（${n}曲）`, saveScopeAllD: 'プレイリストのすべての曲をそれぞれの音色・PCMファイルとともに変換し、ZIP1つに', batchTitle: (k, n) => `${n}曲を${k}で保存中`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `${n}個のファイルをZIPにまとめています…`, batchSaved: (z, n, mb) => `${z}を保存: ${n}ファイル、${mb} MB。`, batchSkipped: (n, list) => `除外した曲（${n}）: ${list}。`, batchNothing: (k) => `プレイリストに${k}で保存できる曲がありません。`, batchUnreadable: '読み込めません', batchSongs: (n) => `${n}曲`, nowPlaying: '再生中', messages: 'コンパイルメッセージ',
-    files: '音色 / PCMファイル', filesHint: '#voice・#sccvoice・#pcm・#@pcmで指定したファイルです。ボタンで追加するか、ページにドロップしてください。FM / SCC / PCMバンクで音色・波形・サンプルを表示・編集します。',
+    files: '音色 / PCMファイル', filesHint: '#voice・#sccvoice・#pcm・#@pcm・#opl4wav・#opl4wavsで指定したファイルです。ボタンで追加するか、ページにドロップしてください。バンクのボタンで音色・波形・サンプルを表示・編集します。',
     share: '共有', shareTip: 'この曲をすぐ再生できるリンクにします',
     docLink: 'ガイド', docLinkTip: 'ユーザーガイド: MUCPlaygroundの使い方、MML文法リファレンス全体、メッセージの説明（新しいタブで開きます）',
     playerMode: 'プレイヤーモード', playerModeTip: 'プレイヤーモード: エディタの場所にMDPlayer4Webを表示します。もう一度押すまでほかの部分は使えません',
@@ -541,6 +566,18 @@ const T = {
     waveBad: '数でないサンプルがあります（赤）。', waveOpen: '閉じる}がありません。', waveTail: '閉じる}の後にはコメントしか書けません。', waveEdit: '✎ 編集', waveEditTip: 'この波形を波形エディタで編集（Furnace風）', fmEditTip: 'この音色をFM音色エディタで編集（Furnace風）',
     bankTitle: '音色バンク', bankTip: 'FM音色バンク: 曲のFM音色（音色ファイルとMUC）をテキストの横に表示', bankTo: '追加先',
     bankFmButton: 'FMバンク', bankSccButton: 'SCCバンク', bankSccTip: 'SCC波形バンク: 曲のSCC波形（波形ファイルとMUC）をテキストの横に表示',
+    bankWavButton: 'OPL4ウェーブ', bankWavTip: 'OPL4ウェーブパッケージ: 曲のWAV行が使う楽器（#opl4wavsの.o4wパッケージと#opl4wav行）をテキストの横に表示',
+    bankFile_wav: (name, n) => `${name} · 楽器${n}/128`, bankNoFile_wav: 'ウェーブパッケージ（.o4w）なし',
+    bankEmpty_wav: 'OPL4ウェーブがまだありません。.wav / .fuiをインポートするかフォルダごと追加するとパッケージ（.o4w）ができます。あるものはロードしてください。', bankNotDat_wav: (name) => `${name}はOPL4ウェーブのパッケージ（.o4w）ではありません`,
+    bankLoaded_wav: (name, n) => `${name}: 楽器${n}個`, bankImported_wav: (n, to) => `${to}に楽器${n}個を追加`, bankImportNone_wav: (names) => `${names}に読める音がありません`,
+    bankFolderNone_wav: 'そのフォルダに.wavや.fuiがありません。',
+    bankRenumber: '番号', bankFolder: 'フォルダ', bankTakeOut: '取り出し', bankNewFile: '新規',
+    bankRenumberFileOnly: (file) => `番号をここで変えられるのは${file}のものだけです（MUCの定義はテキストで）`, bankRenumberPrompt: (n, a, b) => `${n}の新しい番号（${a}〜${b}）。使用中の番号なら入れ替えます。曲の@はそのままです。`,
+    bankRenumberBad: (a, b) => `番号は${a}〜${b}です`, bankRenumbered: (a, b) => `${a} → ${b}`, bankSwapped: (a, b) => `${a}と${b}を入れ替え`,
+    bankNewFilePrompt: '新しいパッケージの名前', bankNewFileKeeps: (name) => `（${name}は添付ファイルに残ります。）`, bankNewFileTaken: (name) => `${name}は既に添付されています。空にして作り直しますか？`, bankNewFileMade: (name) => `${name}: 空のパッケージを作りました`,
+    o4wNote: (samples, kb) => ` · サンプル${samples}/128 · ${kb} KB`, o4wPick: (samples, kb) => `サンプル${samples}個、${kb} KB`, o4wFull: (n) => `異なるサンプルが${n}個になります。パッケージは128個までです。`,
+    o4wSlower: (n) => `OPL4の上限より長いサンプル${n}個はレートを下げて収めました`, o4wInPack: (n) => `@${n}は既にパッケージの楽器です`,
+    o4wLine: (n) => `@${n}の#opl4wav行に直すところがあります`, o4wTaken: (name) => `${name}を保存`, o4wPackTitle: (name) => `${name}にあり`, o4wLoop: 'ループ',
     bankPcmButton: 'PCMバンク', bankPcmTip: 'ADPCMサンプルバンク: 曲のPCMサンプル（#pcmバンクファイルまたはMUCの#@pcm WAV）をテキストの横に表示',
     bankFile_pcm: (name, n) => `${name} · ${n}サンプル`, bankNoFile_pcm: 'PCMバンクファイルなし', bankFileIgnored: (name) => `${name}: 未使用（MUCの#@pcmが代わりに使われる）`,
     bankEmpty_pcm: 'PCMサンプルがまだありません。.wav（またはバンク、.mub、.vgm）をインポートするか、バンクファイル（mucompcm.bin）をロードしてください。', bankNotDat_pcm: (name) => `${name}はMUCOM88 PCMバンクではありません`,
@@ -561,8 +598,8 @@ const T = {
     bankDelMany: (n, list, used) => `この${n}個を削除しますか？\n${list}` + (used ? `\nうち${used}個は曲で使われています。` : ''),
     bankDeletedN: (n) => `${n}個を削除`, bankKeptDat: (n, file) => `うち${n}個は${file}に残っています（MUCの定義だけ削除）`,
     bankMovedN: (n, name) => `${n}個を${name}へ移動`, bankCopiedN: (n) => `${n}個をMUCへコピー`, bankTargetNow: (to) => `新しい項目は${to}に入ります`,
-    bankKeys: (file) => `キー: ↑↓ 移動 · Shift+↑↓ / Shift+クリック 範囲選択 · Ctrl/⌘+クリック 追加選択 · Ctrl/⌘+A 全部 · Esc 1つに戻す · Space/P 試聴 · Enter/E 編集 · Insert/N 追加 · Delete 削除 · F2/R 名前 · D →${file} · M →MUC · I インポート · L ロード · S 保存 · U または Ctrl/⌘+Z 元に戻す · T 追加先切替 · B 空き番号 · @ テキストに@nを書く · 1 2 3 タブ · F6 テキスト ⇄ バンク`,
-    bankFormText: 'この音色は@%形式なのでテキストで編集してください', bankRenameDatOnly: '名前は音色ファイルの音色にだけあります', bankRenamePrompt: '名前（英数字6文字まで）',
+    bankKeys: (file) => `キー: ↑↓ 移動 · Shift+↑↓ / Shift+クリック 範囲選択 · Ctrl/⌘+クリック 追加選択 · Ctrl/⌘+A 全部 · Esc 1つに戻す · Space/P 試聴 · Enter/E 編集 · Insert/N 追加 · Delete 削除 · F2/R 名前 · D →${file} · M →MUC · I インポート · L ロード · S 保存 · U または Ctrl/⌘+Z 元に戻す · T 追加先切替 · B 空き番号 · @ テキストに@nを書く · 1 2 3 4 タブ · OPL4パッケージ: G 番号 · F フォルダ · X 取り出し · C 新規 · F6 テキスト ⇄ バンク`,
+    bankFormText: 'この音色は@%形式なのでテキストで編集してください', bankRenameDatOnly: '名前は音色ファイルの音色にだけあります', bankRenamePrompt: (room) => `名前（${room || '英数字6文字まで'}）`, bankRoom_wav: '32バイトまで、かな・漢字は10文字まで', bankRoom_pcm: '16文字まで',
     bankToDatNeedsMuc: 'MUCで定義された音色を選んでください', bankToMucNeedsDat: '音色ファイルの音色を選んでください', bankAlreadyMuc: 'MUCにすでにこの番号の定義があります',
     bankMovedToDat: (n, name) => `${n}を${name}へ移動`, bankCopiedToMuc: (n) => `${n}をMUCへコピー`, bankNotDat_fm: (name) => `${name}は音色ファイルではありません`, bankNotDat_scc: (name) => `${name}はSCC波形ファイル（SCWD）ではありません`,
     bankLoaded_fm: (name, n) => `${name}: ${n}音色`, bankLoaded_scc: (name, n) => `${name}: ${n}波形`, bankSavedFromMuc: 'MUCの音色から作った音色ファイルを保存しました', bankNothingToUndo: '元に戻すものがありません',
@@ -1137,9 +1174,6 @@ let oplListenWorker = null, oplListenQueue = Promise.resolve();
 const oplListen = (voice, notes) => renderListen(() => listenMub(voice, notes));
 // The OPL4 wave editor's notes; the #opl4wav volume as the wave's TL (0.375 dB a step).
 const wavListen = (inst, notes, volume) => renderListen(() => listenWaveMub(inst, notes, { tl: volumeTl(volume) }));
-function volumeTl(volume) {
-  return volume <= 0 ? 127 : Math.min(127, Math.round((-20 * Math.log10(Math.min(100, volume) / 100)) / 0.375));
-}
 function renderListen(make) {
   const job = oplListenQueue.then(async () => {
     if (!oplListenWorker) {
@@ -1161,15 +1195,29 @@ function renderListen(make) {
 }
 
 // ---------- OPL4 wave instruments (#opl4wav lines, docs/OPL4_MML.TXT 3.2) ----------
+// The song's package (#opl4wavs, 3.5): { tagged, name, file }.
+function packFile() {
+  const m = /^#opl4wavs[ \t]+([^;\n]*)/im.exec(code.value);
+  const name = (m ? m[1].trim().replace(/^"|"$/g, '') : '').split(/[\\/]/).pop();
+  return { tagged: !!m, name, file: name ? files.get(name.toLowerCase()) : undefined };
+}
+// What is in a package's bytes, read once (a package is not changed in place). null: not one.
+const packsRead = new WeakMap();   // ArrayBuffer -> package | null
+function packOf(data) {
+  if (!packsRead.has(data)) { let p = null; try { p = readPack(new Uint8Array(data)); } catch { /* the compiler says what is wrong */ } packsRead.set(data, p); }
+  return packsRead.get(data);
+}
+const getPack = (n) => { const f = packFile().file; return (f && packOf(f.data)?.instruments.get(n)) || null; };
+const wavFile = (name) => { const f = files.get(name.split(/[\\/]/).pop().toLowerCase()); return f ? new Uint8Array(f.data) : null; };
 // The instrument of the #opl4wav line under the caret, made from its attached files.
 let wavMemo = { key: null, refs: [], value: null };
 function wavInstrument(n, tags) {
   const mine = tags.filter((x) => x.n === n && !x.error);
-  const refs = mine.map((x) => files.get(x.file.split(/[\\/]/).pop().toLowerCase())?.data ?? null);
+  const refs = [...mine.map((x) => files.get(x.file.split(/[\\/]/).pop().toLowerCase())?.data ?? null), packFile().file?.data ?? null];
   const key = n + '\n' + mine.map((x) => [x.name, x.file, x.volume, x.base, x.lo, x.hi].join(',')).join('\n');
   if (wavMemo.key === key && wavMemo.refs.length === refs.length && wavMemo.refs.every((r, i) => r === refs[i])) return wavMemo.value;
   const getFile = (name) => { const f = files.get(name.split(/[\\/]/).pop().toLowerCase()); return f ? new Uint8Array(f.data) : null; };
-  const value = instrumentFromTags(tags, n, getFile);
+  const value = instrumentFromTags(tags, n, getFile, { getPack, perRange: true });
   wavMemo = { key, refs, value };
   return value;
 }
@@ -1208,7 +1256,7 @@ function showWavPreview(box, d) {
   else {
     const { inst, volume, missing, bad } = d.made;
     samples = inst.samples;
-    head.querySelector('span').textContent = t('wavInfo', samples.length, inst.name, volume);
+    head.querySelector('span').textContent = t('wavInfo', samples.length, inst.name, inst.map?.some((r) => r.volume !== undefined) ? d.tag.volume : volume);
     if (missing.length) notes.push(t('wavMissing', missing.join(', ')));
     if (bad.length) notes.push(t('wavBadFile', bad.join(', ')));
     const edit = document.createElement('button');
@@ -1220,7 +1268,7 @@ function showWavPreview(box, d) {
     edit.addEventListener('mousedown', (e) => e.preventDefault());
     edit.addEventListener('click', () => openWavEditor(d.tag.n, notes.join(' ')));
     // (as the wave editor's Save .fui: the samples as the chip takes them)
-    head.prepend(edit, fuiButton(t('wavFuiTip'), () => ({ name: inst.name || `opl4wav_${d.tag.n}`, bytes: writeWaveFui(waveForChip(inst)) }), !samples.length || missing.length > 0 || bad.length > 0));
+    head.prepend(edit, fuiButton(t('wavFuiTip'), () => ({ name: inst.name || `opl4wav_${d.tag.n}`, bytes: writeWaveFui(waveForChip(quieterRanges(inst).inst)) }), !samples.length || missing.length > 0 || bad.length > 0));
   }
   box.querySelector('.wave-note').textContent = notes.join(' ');
   box.hidden = false;
@@ -1254,6 +1302,8 @@ function openWavEditor(n, message) {
   const first = tags.find((x) => x.n === n && !x.error);
   if (!first) return;
   const made = wavInstrument(n, tags);
+  // (a line that names an instrument of the package: the package's is edited)
+  if (made.pack !== null) { bankEditPack(made.pack); return; }
   startEdit({ row: first.line }, false);
   waveEdit.wav = { n };
   wavEditor.open({ n, inst: made.inst, volume: made.volume, message });
@@ -1261,26 +1311,28 @@ function openWavEditor(n, message) {
 }
 // The instrument becomes a .fui file of the song (attached), and the number's #opl4wav
 // lines become one line naming it.
+// The .fui an edited instrument of number n is written to: another number's file of that name stays.
+function editedFile(file, n) {
+  const others = new Set(wavTags(code.value).filter((x) => x.n !== n).map((x) => x.file.split(/[\\/]/).pop().toLowerCase()));
+  return others.has(file.toLowerCase()) ? file.replace(/\.fui$/i, `_${n}.fui`) : file;
+}
 function writeWavInstrument({ inst, volume }) {
+  if (waveEdit?.pack !== undefined) { bankWritePack(waveEdit.pack, { ...inst, volume }); return; }
   const n = waveEdit?.wav?.n;
   if (!n) return;
   const tags = wavTags(code.value).filter((x) => x.n === n && !x.error);
   if (!tags.length) return;
-  const safe = (inst.name || '').replace(/[\\/:*?"<>|,;\s]+/g, '_').replace(/^_+|_+$/g, '');
-  let file = tags.length === 1 && /\.fui$/i.test(tags[0].file) ? tags[0].file.split(/[\\/]/).pop() : `${safe || `opl4wav${n}`}.fui`;
-  // another instrument's file of the same name stays
-  const others = new Set(wavTags(code.value).filter((x) => x.n !== n).map((x) => x.file.split(/[\\/]/).pop().toLowerCase()));
-  if (others.has(file.toLowerCase())) file = file.replace(/\.fui$/i, `_${n}.fui`);
-  const bytes = writeWaveFui(inst);
-  attach(file, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  // (one .fui; a line and a .wav for each range when the ranges have volumes of their own)
+  const keep = tags.length === 1 && /\.fui$/i.test(tags[0].file) ? tags[0].file.split(/[\\/]/).pop() : '';
+  const made = instrumentLines(n, { ...inst, volume }, (ext, bytes, sample) => (sample ? waveFileName(n, sample.name || inst.name, ext, bytes) : editedFile(keep || `${fileSafe(inst.name) || `opl4wav${n}`}.fui`, n)), { block: keptBlock(tags), fui: true });
+  for (const f of made.files) attach(f.name, f.bytes.slice().buffer);
   wavMemo = { key: null, refs: [], value: null };
-  const name = (inst.name || '').replace(/[,;]/g, ' ').trim();
   const first = tags[0].line, last = tags.at(-1).line;
   const drop = new Set(tags.slice(1).map((x) => x.line));
   const comment = /;.*$/.exec(lines[first - 1])?.[0];
   const put = [];
   for (let r = first; r <= last; r++) {
-    if (r === first) put.push(wavTagLine(n, name, file, volume) + (comment ? ' ' + comment : ''));
+    if (r === first) put.push(made.lines[0] + (comment ? ' ' + comment : ''), ...made.lines.slice(1));
     else if (!drop.has(r)) put.push(lines[r - 1]);
   }
   const starts = [0];
@@ -1598,7 +1650,9 @@ function referencedFiles(text = code.value) {
   // OPL4 (docs/OPL4_MML.TXT 3.1, 3.2): #opl3voice [n,] file and the file of each #opl4wav line
   const op3 = /^#opl3voice[ \t]+([^;\n]+)/gim;
   while ((m = op3.exec(text))) { const f = m[1].split(',').pop().trim().replace(/^"|"$/g, ''); if (f) names.push(f); }
-  for (const w of wavTags(text)) if (w.file && !isNoiseName(w.file)) names.push(w.file);
+  for (const w of wavTags(text)) if (w.file && w.pack === undefined && !isNoiseName(w.file)) names.push(w.file);
+  const packs = /^#opl4wavs[ \t]+([^;\n]+)/gim;
+  while ((m = packs.exec(text))) { const f = m[1].trim().replace(/^"|"$/g, ''); if (f) names.push(f); }
   return names;
 }
 
@@ -4237,7 +4291,7 @@ function writeEdit() {
   if (!waveEdit) return;
   if (waveEdit.pcm) writePcm(pcmEditor.result());
   else if (waveEdit.opl) writeOplVoice(oplEditor.voice);
-  else if (waveEdit.wav) writeWavInstrument(wavEditor.result());
+  else if (waveEdit.wav || waveEdit.pack !== undefined) writeWavInstrument(wavEditor.result());
   else if (waveEdit.fm) writeVoice(fmEditor.voice);
   else writeWave(waveEditor.values.slice());
 }
@@ -4286,7 +4340,7 @@ function writeWave(values) {
 
 function closeWaveEditor() {
   if (!waveEdit) return;
-  const row = waveEdit.row, wasDat = !!waveEdit.dat || waveEdit.scc !== undefined || !!waveEdit.pcm;
+  const row = waveEdit.row, wasDat = !!waveEdit.dat || waveEdit.scc !== undefined || !!waveEdit.pcm || waveEdit.pack !== undefined;
   waveEdit = null;
   if (waveEditor.isOpen) waveEditor.close();
   if (fmEditor.isOpen) fmEditor.close();
@@ -4510,7 +4564,7 @@ function partInstrument(token, at, voices, waves) {  // The last @n this part us
   if (token === 'RHTM') return { inst: { kind: 'noise' }, label: `${token} · ${t('keysNoise')}` };
   if (token.startsWith('WAV') && id !== null) {
     const tags = wavTags(code.value);
-    if (tags.some((x) => x.n === id && !x.error)) {
+    if (tags.some((x) => x.n === id && !x.error) || getPack(id)) {
       const made = wavInstrument(id, tags);
       if (made.inst.samples.length) return { inst: { kind: 'opl4wav', made }, label: `${token} · @${id}${made.inst.name ? ' ' + made.inst.name : ''}` };
     }
@@ -5285,6 +5339,91 @@ function bankWriteWave(n, values) {
   bank.put(n, values.slice());
   bank.refresh();
 }
+// ---------- the package of OPL4 waves (#opl4wavs, .o4w) ----------
+const PACK_DEFAULT = 'waves' + PACK_EXT;
+function bankWritePack(n, inst) {
+  bank.kind = 'wav';
+  try { bank.put(n, inst, inst.name); bank.info(''); } catch (err) { bank.info(String(err.message || err)); wavEditor.say(String(err.message || err)); }
+  bank.refresh();
+}
+// The wave editor on instrument n of the package.
+function bankEditPack(n) {
+  const inst = getPack(n);
+  if (!inst) return;
+  startEdit({ row: 0 }, false);
+  waveEdit.pack = n;
+  wavEditor.open({ n, inst, volume: inst.volume, message: '', pack: packFile().name });
+  $('wavEditor').querySelector('.we-bar button')?.focus?.();
+}
+// The numbers the song's #opl4wav lines define, each with the instrument its lines make.
+function mucWaveInstruments() {
+  const tags = wavTags(code.value), out = [];
+  for (const n of new Set(tags.map((x) => x.n))) {
+    const mine = tags.filter((x) => x.n === n);
+    if (!(n >= 1 && n <= PACK_SLOTS)) continue;
+    const made = wavInstrument2(n, tags), bad = mine.find((x) => x.error);
+    out.push({ n, row: mine[0].line, endRow: mine[0].line, rows: mine.map((x) => x.line), tags: mine, name: mine[0].name, editable: !bad && !made.missing.length,
+      pack: made.pack, data: { ...made.inst, volume: made.volume, problem: bad ? t('o4wLine', n) : made.missing.length ? t('wavMissing', made.missing.join(', ')) : made.bad.length ? t('wavBadFile', made.bad.join(', ')) : '' } });
+  }
+  return out;
+}
+// (As wavInstrument, for all of them: each kept while its lines and files stay the same.)
+const wavMemos = new Map();
+function wavInstrument2(n, tags) {
+  wavMemo = wavMemos.get(n) || { key: null, refs: [], value: null };
+  const value = wavInstrument(n, tags);
+  wavMemos.set(n, wavMemo);
+  return value;
+}
+function drawInstMini(canvas, inst) {
+  const g = setupMini(canvas), w = 44, h = 20, s = inst.samples[inst.init] || inst.samples[0];
+  g.strokeStyle = cssColor('--line');
+  g.beginPath(); g.moveTo(0, h / 2 + .5); g.lineTo(w, h / 2 + .5); g.stroke();
+  if (!s) return;
+  const n = s.data.length;
+  if (s.loopStart >= 0) { g.fillStyle = cssColor('--accent', 0.2); g.fillRect((s.loopStart / n) * w, 0, Math.max(1, ((s.loopEnd - s.loopStart) / n) * w), h); }
+  g.fillStyle = cssColor('--accent2');
+  const step = Math.max(1, Math.floor(n / (w * 64)));
+  for (let x = 0; x < w; x++) {
+    const from = Math.floor((x / w) * n), to = Math.max(from + 1, Math.floor(((x + 1) / w) * n));
+    let peak = 0;
+    for (let i = from; i < to && i < n; i += step) peak = Math.max(peak, Math.abs(s.data[i]));
+    const y = Math.max(0.5, (peak / 32768) * (h / 2 - 1));
+    g.fillRect(x, h / 2 - y, 1, y * 2);
+  }
+}
+// A note of the instrument: the one its first sample was made for (within the sample's range).
+async function previewWave(inst) {
+  const s = inst.samples[inst.init] || inst.samples[0];
+  if (!s) return;
+  await ensureKeysAudio();
+  if (!keysNode) return;
+  keysCtx.resume().catch(() => {});
+  let midi = Math.max(24, Math.min(108, Math.round(60 - 12 * Math.log2(s.rate / (s.fileRate || s.rate)))));
+  const r = inst.map?.find((x) => inst.samples[x.sample] === s);
+  if (r) midi = Math.max(r.lo, Math.min(r.hi, midi - r.shift));
+  keysNode.port.postMessage({ type: 'off', id: 2000 });
+  keysNoteOn(2000, midi, { kind: 'opl4wav', made: { inst, volume: inst.volume ?? 100 } });
+  clearTimeout(previewWave.timer);
+  previewWave.timer = setTimeout(() => keysNode.port.postMessage({ type: 'off', id: 2000 }), Math.min(1500, Math.max(300, (1000 * s.data.length) / (s.fileRate || s.rate))));
+}
+const kb = (bytes) => (bytes / 1024 < 100 ? (bytes / 1024).toFixed(1) : String(Math.round(bytes / 1024)));
+const fileSafe = (name) => String(name || '').replace(/[\\/:*?"<>|,;\s]+/g, '_').replace(/^_+|_+$/g, '');
+// The file for an instrument's sound: an attached one that holds the same, else a name no file or
+// line has.
+function waveFileName(n, title, ext, bytes) {
+  for (const f of files.values()) if (f.name.toLowerCase().endsWith(ext) && f.data.byteLength === bytes.length && new Uint8Array(f.data).every((x, i) => x === bytes[i])) return f.name;
+  const base = fileSafe(title) || `opl4wav${n}`;
+  const taken = new Set(wavTags(code.value).map((x) => x.file.split(/[\\/]/).pop().toLowerCase()));
+  for (let k = 1; ; k++) {
+    const name = (k > 1 ? `${base}_${k}` : base) + ext;
+    if (!files.has(name.toLowerCase()) && !taken.has(name.toLowerCase())) return name;
+  }
+}
+// #opl4wav lines for an instrument, its files attached.
+function ownWaveLines(n, inst, block = '') {
+  return instrumentLines(n, inst, (ext, bytes, sample) => { const f = waveFileName(n, sample?.name || inst.name, ext, bytes); attach(f, bytes.slice().buffer); return f; }, { block }).lines;
+}
 const bank = new BankView($('bank'), {
   t,
   insertAt: (text) => {
@@ -5368,7 +5507,7 @@ const bank = new BankView($('bank'), {
       importFile: async (name, bytes) => (await importWaves(name, bytes)).waves.map((x) => ({ data: x.wave })),
     },
     pcm: {
-      id: 'pcm', label: 'PCM', first: 1, last: PCM_SLOTS, mark: '@', hasNames: true, whole: true, fileLabel: 'BIN', defaultFile: 'mucompcm.bin',
+      id: 'pcm', label: 'PCM', first: 1, last: PCM_SLOTS, mark: '@', hasNames: true, get nameRoom() { return t('bankRoom_pcm'); }, whole: true, fileLabel: 'BIN', defaultFile: 'mucompcm.bin',
       accept: '.wav,.bin,.pcm,.mub,.vgm,.vgz,.mp3,.ogg,.flac,.aif,.aiff,.m4a', loadAccept: '.bin,.pcm',
       file: () => {
         const f = attachedTagFile('pcm', 'mucompcm.bin');
@@ -5425,6 +5564,87 @@ const bank = new BankView($('bank'), {
         return { data: pcmEntry(samples, rate, PCM_FILE_VOLUME), name: x.name.slice(0, 16) };
       }),
     },
+    // The OPL4's waves: the package of #opl4wavs, and the song's #opl4wav lines (they win).
+    wav: {
+      id: 'wav', label: 'OPL4', first: 1, last: PACK_SLOTS, mark: '@', hasNames: true, get nameRoom() { return t('bankRoom_wav'); }, renumber: true, toFile: true, fileLabel: 'O4W',
+      // (a new package leaves another song's of that name alone)
+      get defaultFile() { for (let k = 1; ; k++) { const name = `waves${k > 1 ? k : ''}${PACK_EXT}`; if (!files.has(name)) return name; } },
+      accept: '.wav,.fui,.o4w,.mp3,.ogg,.flac,.aif,.aiff,.m4a', loadAccept: '.o4w', folder: /\.(wav|fui)$/i,
+      file: () => {
+        const f = packFile();
+        return { name: f.name, bytes: f.file && packOf(f.file.data) ? new Uint8Array(f.file.data) : null };
+      },
+      setFile: (bytes, { name, link }) => {
+        const file = fileSafe(name) || PACK_DEFAULT;
+        attach(file, bytes.length === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer);
+        if (link || packFile().name.toLowerCase() !== file.toLowerCase()) setPackTag(file);
+        scheduleCheck();
+      },
+      fileNameOf: (name) => (fileSafe(name.replace(/\.o4w$/i, '')) || 'waves') + PACK_EXT,
+      taken: (name) => files.has(name.toLowerCase()),
+      newFile: (name) => writePack(newPack(name.replace(/\.o4w$/i, ''))),
+      fileNote: (bytes) => t('o4wNote', bytes[7], kb(Math.max(0, bytes.length - new DataView(bytes.buffer, bytes.byteOffset).getUint32(0x18, true)))),
+      read: (bytes) => [...(packOf(bytes.buffer)?.instruments || [])].map(([n, inst]) => ({ n, name: inst.name, data: inst })),
+      put: (bytes, n, d, name) => {
+        if (d?.problem) throw new Error(d.problem);
+        const old = bytes && packOf(bytes.buffer), pack = old ? { ...old, instruments: new Map(old.instruments) } : newPack(PACK_DEFAULT.replace(PACK_EXT, ''));
+        if (d) pack.instruments.set(n, { ...d, name: name ?? d.name }); else pack.instruments.delete(n);
+        let made;
+        try { made = writePack(pack); } catch (err) { throw err.code === 'samples' ? new Error(t('o4wFull', err.count)) : err; }
+        packsRead.set(made.buffer, pack);
+        return made;
+      },
+      validFile: (b) => isPack(b) && !!packOf(b.buffer),
+      muc: mucWaveInstruments,
+      key: instrumentKey,
+      usage: () => usageFor(/^WAV[A-X][0-9]?$/),
+      describe: (x) => {
+        if (x.problem) return `⚠ ${x.problem}`;
+        const s = x.samples[x.init] || x.samples[0];
+        if (!s) return '—';
+        return x.samples.length > 1 ? t('o4wPick', x.samples.length, kb(instrumentSize(x).bytes)) : `${(s.data.length / (s.fileRate || s.rate)).toFixed(2)}s ${kb(instrumentSize(x).bytes)}K ${s.bits}b${s.loopStart >= 0 ? ` ${t('o4wLoop')}` : ''}`;
+      },
+      pick: (list) => { let samples = 0, bytes = 0; for (const x of list) { const z = instrumentSize(x.data); samples += z.samples; bytes += z.bytes; } return t('o4wPick', samples, kb(bytes)); },
+      drawMini: drawInstMini,
+      preview: previewWave,
+      initData: () => {
+        // A short sine that falls (Import brings real samples).
+        const rate = 22050, n = Math.round(rate * 0.3);
+        return plainInstrument({ name: 'sine', bits: 8, rate, fileRate: rate, loopStart: -1, loopEnd: -1, data: Int16Array.from({ length: n }, (_, i) => Math.round(90 * Math.exp((-4 * i) / n) * Math.sin((2 * Math.PI * 440 * i) / rate)) * 256) });
+      },
+      // A number's lines go; one with {commands} stays as a line that names the package's instrument.
+      dropMuc: (list, moved) => {
+        const drop = new Set(), put = new Map();
+        for (const m of list) {
+          const block = moved ? keptBlock(m.tags) : '';
+          m.rows.forEach((r, i) => { if (!i && block) put.set(r, wavTagLine(m.n, m.name, `@${m.n}`, 100, null, null, null, block)); else drop.add(r); });
+        }
+        const rows = [...drop, ...put.keys()], from = Math.min(...rows), to = Math.max(...rows), text = [];
+        for (let r = from; r <= to; r++) if (put.has(r)) text.push(put.get(r)); else if (!drop.has(r)) text.push(lines[r - 1]);
+        replaceRows(from, to, text.length ? text : null);
+      },
+      addMuc: (n, inst, name) => {
+        addDefinition(ownWaveLines(n, { ...inst, name: name || inst.name }), wavTags(code.value).map((w) => ({ endRow: w.line })), true);
+      },
+      namesFile: (m) => m.pack !== null,
+      ownMuc: (m) => replaceRows(m.row, m.row, ownWaveLines(m.n, m.data, keptBlock(m.tags))),
+      editMuc: (m) => openWavEditor(m.n, ''),
+      editFile: (n) => bankEditPack(n),
+      importFile: async (name, bytes) => {
+        const got = await importWaveInstruments(name, bytes, decodeAudioFile);
+        const list = got.list.map((x) => ({ n: x.n, data: x.inst, name: x.name }));
+        if (got.slower) list.note = `${name}: ${t('o4wSlower', got.slower)}`;
+        return list;
+      },
+      takeOut: (list) => {
+        const out = list.filter((x) => x.data.samples.length).map((x) => { const { ext, bytes } = instrumentFile({ ...x.data, name: x.name || x.data.name }); return { name: `${String(x.n).padStart(3, '0')}_${fileSafe(x.name || x.data.name) || 'wave'}${ext}`, data: bytes }; });
+        if (!out.length) return '';
+        if (out.length === 1) { download(out[0].name, out[0].data, 'application/octet-stream'); return t('o4wTaken', out[0].name); }
+        const name = (packFile().name.replace(/\.o4w$/i, '') || 'waves') + '.zip';
+        download(name, zip(out), 'application/zip');
+        return t('o4wTaken', `${name} (${out.length})`);
+      },
+    },
   },
 });
 bankReady = true;
@@ -5480,6 +5700,15 @@ function setFileTag(tag, name) {
   code.setRangeText(`#${tag} ${name}\n`, at, at, 'preserve');
   code.dispatchEvent(new Event('input'));
 }
+// #opl4wavs: as setFileTag, with a name that may hold blanks when it is written by hand.
+function setPackTag(name) {
+  const m = /^#opl4wavs(?![A-Za-z0-9_])([ \t]*)([^;\n]*)/im.exec(code.value);
+  if (!m) { setFileTag('opl4wavs', name); return; }
+  const from = m.index + '#opl4wavs'.length, to = m.index + m[0].trimEnd().length, text = ' ' + name;
+  if (code.value.slice(from, Math.max(from, to)) === text) return;
+  code.setRangeText(text, from, Math.max(from, to), 'preserve');
+  code.dispatchEvent(new Event('input'));
+}
 function removeFileTag(tag) {
   const m = new RegExp(`^#${tag}[ \\t]+[^\\n]*\\n?`, 'im').exec(code.value);
   if (!m) return;
@@ -5489,9 +5718,9 @@ function removeFileTag(tag) {
 // FM bank / SCC bank, in the voice / PCM files card: each opens the bank on its tab (and
 // closes it when that tab is showing); from the channel view it goes back to the editor.
 function markBankButtons() {
-  for (const id of ['bankToggle', 'sccBankToggle', 'pcmBankToggle']) $(id).setAttribute('aria-pressed', String(splitMode === 'bank' && bank.kind === $(id).dataset.kind));
+  for (const id of ['bankToggle', 'sccBankToggle', 'pcmBankToggle', 'wavBankToggle']) $(id).setAttribute('aria-pressed', String(splitMode === 'bank' && bank.kind === $(id).dataset.kind));
 }
-for (const id of ['bankToggle', 'sccBankToggle', 'pcmBankToggle']) {
+for (const id of ['bankToggle', 'sccBankToggle', 'pcmBankToggle', 'wavBankToggle']) {
   $(id).addEventListener('click', () => {
     const kind = $(id).dataset.kind;
     if (splitMode === 'bank' && bank.kind === kind) { setSplit('off'); return; }

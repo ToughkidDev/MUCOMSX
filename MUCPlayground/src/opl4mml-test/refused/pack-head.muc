@@ -1,0 +1,3 @@
+; expect: 'head.o4w': the file is cut short or damaged
+#opl4wavs head.o4w
+WAVA @1 c

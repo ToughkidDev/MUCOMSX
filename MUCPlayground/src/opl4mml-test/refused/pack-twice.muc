@@ -1,0 +1,4 @@
+; expect: #opl4wavs is written twice (row 2)
+#opl4wavs test.o4w
+#opl4wavs many.o4w
+WAVA @1 c

@@ -3,10 +3,13 @@
 // the LFO, the switches) with its Sample tab (the sample map) and a view of each sample
 // (loop, depth, base note). Listen plays the instrument on the OPL4 the page emulates.
 // Furnace .fui instruments (type 28) open and save here; Apply hands the instrument back
-// (the page keeps it as a .fui file the #opl4wav line names).
+// (the page keeps it as a .fui file the #opl4wav line names, or in the song's package, .o4w).
+// Each range of the sample map has a volume of its own (.fui has no place for it: the page then
+// writes a line and a .wav for each range).
 
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
   noteName, noteNumber, quantize, readFui, sampleFromWav, writeFui } from './opl4-wave.js';
+import { quieterRanges } from './opl4-pack.js';
 
 const TEXT = {
   title: { en: 'OPL4 wave instrument (WAV channels)', ko: 'OPL4 웨이브 악기 (WAV 채널)', ja: 'OPL4ウェーブ楽器（WAVチャンネル）' },
@@ -30,6 +33,8 @@ const TEXT = {
   apply: { en: 'Apply', ko: '적용', ja: '適用' },
   applyTip: { en: 'Keep the instrument as a .fui file of the song and point the #opl4wav line at it; keep editing', ko: '악기를 곡의 .fui 파일로 두고 #opl4wav 줄이 그 파일을 가리키게 함. 계속 편집', ja: '楽器を曲の.fuiファイルとして置き、#opl4wav行がそれを指すようにする。編集を続ける' },
   done: { en: 'Done', ko: '완료', ja: '完了' },
+  applyPackTip: { en: 'Keep the instrument in the package (.o4w); keep editing', ko: '악기를 패키지(.o4w)에 넣고 계속 편집', ja: '楽器をパッケージ（.o4w）に入れて編集を続ける' },
+  volumePackTip: { en: 'The volume of the instrument in the package (0-100). A #opl4wav line that names it multiplies its own', ko: '패키지 안에서의 악기 음량 (0~100). 이 악기를 쓰는 #opl4wav 줄의 음량이 곱해집니다', ja: 'パッケージ内の楽器の音量（0〜100）。これを使う#opl4wav行の音量が掛かる' },
   doneTip: { en: 'Apply and return to the text', ko: '적용하고 텍스트로 돌아가기', ja: '適用してテキストに戻る' },
   cancel: { en: 'Cancel', ko: '취소', ja: 'キャンセル' },
   cancelTip: { en: 'Return without applying (changes already applied stay)', ko: '적용하지 않고 돌아가기 (이미 적용한 것은 남음)', ja: '適用せずに戻る（適用済みの変更は残る）' },
@@ -126,7 +131,7 @@ export class Opl4WaveEditor {
 
   get isOpen() { return !this.root.hidden; }
 
-  // def: { n, inst, volume, message }
+  // def: { n, inst, volume, message, pack } (pack: the name of the package the instrument is in)
   open(def) {
     this.def = def;
     this.n = def.n;
@@ -260,7 +265,7 @@ export class Opl4WaveEditor {
     this.say(bad.join(' '));
   }
   saveFui() {
-    const bytes = writeFui(this.forChip());
+    const bytes = writeFui(quieterRanges(this.forChip()).inst);
     const name = (this.inst.name || `opl4wav_${this.n}`).replace(/[\\/:*?"<>|]/g, '_') + '.fui';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
@@ -288,14 +293,14 @@ export class Opl4WaveEditor {
         <button type="button" class="btn small" data-act="save" title="${T('saveFuiTip')}">${T('saveFui')}</button>
         <input type="file" accept=".fui" hidden data-file="fui"><input type="file" accept=".wav,audio/wav" multiple hidden data-file="wav">
         <span class="spacer"></span>
-        <button type="button" class="btn small" data-act="apply" title="${T('applyTip')}">${T('apply')}</button>
+        <button type="button" class="btn small" data-act="apply" title="${T(this.def.pack ? 'applyPackTip' : 'applyTip')}">${T('apply')}</button>
         <button type="button" class="btn small primary" data-act="done" title="${T('doneTip')}">${T('done')}</button>
         <button type="button" class="btn small" data-act="cancel" title="${T('cancelTip')}">${T('cancel')}</button>
       </div>
       <div class="fe-main">
         <div class="ow-head">
           <label class="fe-fb">${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false"></label>
-          <label class="fe-fb" title="${T('volumeTip')}">${T('volume')} <input type="number" min="0" max="100" class="ow-vol"></label>
+          <label class="fe-fb" title="${T(this.def.pack ? 'volumePackTip' : 'volumeTip')}">${T('volume')} <input type="number" min="0" max="100" class="ow-vol"></label>
           <p class="we-note oe-status" aria-live="polite"></p>
         </div>
         <div class="ow-grid">
@@ -325,7 +330,7 @@ export class Opl4WaveEditor {
           <section class="ow-box ow-map">
             <header><b title="${T('mapTip')}">${T('map')}</b><span class="spacer"></span><button type="button" class="btn small" data-act="range">${T('addRange')}</button></header>
             <label class="fe-fb">${T('init')} <select class="ow-init"></select></label>
-            <table class="ow-table"><thead><tr><th>${T('lo')}</th><th>${T('hi')}</th><th>${T('samples')}</th><th>${T('shift')}</th><th></th></tr></thead><tbody></tbody></table>
+            <table class="ow-table"><thead><tr><th>${T('lo')}</th><th>${T('hi')}</th><th>${T('samples')}</th><th>${T('shift')}</th><th>${T('volume')}</th><th></th></tr></thead><tbody></tbody></table>
           </section>
         </div>
       </div>`;
@@ -399,6 +404,7 @@ export class Opl4WaveEditor {
         if (key === 'lo' || key === 'hi') { const m = noteNumber(e.target.value); if (m !== null) row[key] = m; if (row.lo > row.hi) [row.lo, row.hi] = [row.hi, row.lo]; }
         else if (key === 'sample') row.sample = +e.target.value;
         else if (key === 'shift') row.shift = clampTo(e.target.value, 48, -48);
+        else if (key === 'volume') row.volume = clampTo(e.target.value, 100, 0);
       });
     });
     q('.ow-table').addEventListener('click', (e) => {
@@ -449,7 +455,7 @@ export class Opl4WaveEditor {
     const q = (s) => this.root.querySelector(s);
     const all = (s) => this.root.querySelectorAll(s);
     const x = this.inst, s = x.samples[this.sel];
-    q('.we-title').textContent = `@${this.n} · ${this.t('title')}`;
+    q('.we-title').textContent = `@${this.n} · ${this.def.pack ? this.def.pack + ' · ' : ''}${this.t('title')}`;
     q('[data-act="undo"]').disabled = !this.history.length;
     q('[data-act="redo"]').disabled = !this.future.length;
     const busy = document.activeElement;
@@ -487,7 +493,7 @@ export class Opl4WaveEditor {
     q('.ow-init').innerHTML = sampleOptions(x.init);
     q('.ow-table tbody').innerHTML = (x.map || []).map((r, i) => `<tr data-r="${i}">
       <td><input type="text" size="5" data-k="lo" value="${noteName(r.lo)}"></td><td><input type="text" size="5" data-k="hi" value="${noteName(r.hi)}"></td>
-      <td><select data-k="sample">${sampleOptions(r.sample)}</select></td><td><input type="number" min="-48" max="48" data-k="shift" value="${r.shift}"></td>
+      <td><select data-k="sample">${sampleOptions(r.sample)}</select></td><td><input type="number" min="-48" max="48" data-k="shift" value="${r.shift}"></td><td><input type="number" min="0" max="100" data-k="volume" value="${r.volume ?? 100}"></td>
       <td><button type="button" class="btn small" data-del="${i}">×</button></td></tr>`).join('');
     this.renderListen();
     this.draw();

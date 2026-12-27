@@ -1,0 +1,3 @@
+; expect: #opl4wavs: the file 'nowhere.o4w' is not there
+#opl4wavs nowhere.o4w
+WAVA @1 c

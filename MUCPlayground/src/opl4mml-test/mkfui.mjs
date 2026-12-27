@@ -1,8 +1,9 @@
 // node mkfui.mjs <folder>: the Furnace instrument files the songs here use, written by the
 // page's own writers (opl4-wave.js, opl-voice.js: what its editors save), from formulas.
-import { writeFileSync } from 'node:fs';
-import { writeFui as writeWave, newInstrument, noiseWav, wavTags, instrumentFromTags, forChip } from '../../opl4-wave.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFui as writeWave, newInstrument, noiseWav, wavTags, instrumentFromTags, forChip, sampleFromWav } from '../../opl4-wave.js';
 import { writeFui as writeVoice, newVoice } from '../../opl-voice.js';
+import { newPack, writePack, plainInstrument } from '../../opl4-pack.js';
 const out = process.argv[2];
 const tone = (n, period, bits) => Int16Array.from({ length: n }, (_, i) => Math.round(12000 * Math.sin(2 * Math.PI * i / period)) & (bits === 8 ? ~255 : bits === 12 ? ~15 : ~0));
 const fall = (n, period) => Int16Array.from({ length: n }, (_, i) => Math.round(14000 * Math.exp(-4 * i / n) * Math.sin(2 * Math.PI * i / period)) & ~255);
@@ -68,3 +69,29 @@ writeFileSync(out + '/high.fui', writeWave(high));
 // The page's noise as a wav file, and a "*noise" instrument as its Save .fui writes it.
 writeFileSync(out + '/pnoise.wav', noiseWav());
 writeFileSync(out + '/n2.fui', writeWave(forChip((await instrumentFromTags(wavTags('#opl4wav 2, N2, *noise, 60\n'), 2, async () => null)).inst)));
+
+// Packages of waves (.o4w) for #opl4wavs, by the page's own writer (opl4-pack.js).
+const wavOf = (name) => sampleFromWav(new Uint8Array(readFileSync(out + '/' + name)), name.replace(/\.wav$/, ''));
+const test = newPack('Test');
+const put = (n, inst, volume = 100) => test.instruments.set(n, { ...inst, volume });
+put(1, plainInstrument(wavOf('pluck8.wav'), 'Pluck'));
+put(2, lead, 70);
+put(3, plainInstrument(wavOf('tone16.wav'), 'Tone'), 50);
+put(7, bell);
+const two = plainInstrument(wavOf('tone16.wav'), 'Two');          // two samples, the upper one quieter; @3's sample again
+two.samples.push(wavOf('tone16hi.wav'));
+two.map = [{ lo: 0, hi: 65, sample: 0, shift: 0 }, { lo: 66, hi: 127, sample: 1, shift: 0, volume: 60 }];
+put(128, two);
+writeFileSync(out + '/test.o4w', writePack(test));
+// 128 instruments of a sample each: 32 samples a cycle, each a little louder than the one before.
+const many = newPack('Many');
+for (let n = 1; n <= 128; n++) many.instruments.set(n, plainInstrument({ name: `t${n}`, bits: 8, rate: 16744, fileRate: 16744, loopStart: 0, loopEnd: 32, data: Int16Array.from({ length: 32 }, (_, i) => Math.round((n / 2 + 60) * Math.sin(2 * Math.PI * i / 32)) * 256) }));
+writeFileSync(out + '/many.o4w', writePack(many));
+// Damaged ones: cut short, a sample that is not there, a format of the future, an instrument without samples.
+const whole = writePack(test), hurt = (name, fn) => { const x = whole.slice(); writeFileSync(out + '/' + name, fn(x) || x); };
+hurt('cut.o4w', (x) => x.subarray(0, x.length - 100));
+hurt('head.o4w', (x) => x.subarray(0, 40));
+hurt('lost.o4w', (x) => { x[64 + 128 * 64 + 2] = 99; });
+hurt('later.o4w', (x) => { x[5] = 2; });
+const bare = newPack('None'); bare.instruments.set(1, { ...newInstrument('Empty'), volume: 100 });
+writeFileSync(out + '/none.o4w', writePack(bare));

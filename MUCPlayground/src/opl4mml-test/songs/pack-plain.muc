@@ -1,0 +1,11 @@
+#title pack-plain
+#opl4wav 1, Tone, tone16.wav, 100, o4c
+#opl4wav 2, Lead, lead.fui, 70
+#opl4wav 3, Tone, tone16.wav, 50
+#opl4wav 128, Two, tone16.wav, 100, , o1c-o4f
+#opl4wav 128, Two, tone16hi.wav, 60, , o4f+-o8b
+#opl4wav 5, Keys, tone16.wav, 40, o4c, o1c-o4b
+#opl4wav 5, Keys, pluck8.wav, 100, , o5c-o8b {?PA-3 ?HE15,2,1,1,15,10}
+#opl4wav 6, Lead, lead.fui, 63 {?PA4}
+WAVA t200 @1 v12 o4 l8 c d @2 c >c >c >c < @3 v15 c e @128 v14 o4 c >c
+WAVB @5 v13 o4 l8 c g >c e @6 o4 c >c

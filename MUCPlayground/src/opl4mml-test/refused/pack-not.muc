@@ -1,0 +1,3 @@
+; expect: 'tone16.wav': it is not a package of OPL4 waves (.o4w)
+#opl4wavs tone16.wav
+WAVA @1 c

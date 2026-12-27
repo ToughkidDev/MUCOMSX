@@ -1,0 +1,4 @@
+; expect: #opl4wav or #opl4wavs (an OPL4 MML song)
+#mucomsx
+#opl4wavs test.o4w
+MSXD c

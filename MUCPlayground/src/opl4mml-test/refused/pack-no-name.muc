@@ -1,0 +1,3 @@
+; expect: #opl4wavs takes the file of a package of OPL4 waves (.o4w)
+#opl4wavs ; test.o4w
+WAVA @1 c

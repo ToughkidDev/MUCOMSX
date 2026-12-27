@@ -1,0 +1,4 @@
+; expect: #opl4 cannot be used
+#opl4
+#opl4wavs test.o4w
+A t150 @1 v12 o4 c
