@@ -40,7 +40,7 @@
   0, -1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 1}
 ?VE1={255 / 0%66}
 ?PE1={7%19, 4}
-?KE1={12}
+; Pitch shapes: ?KEn,speed,depth,start (256 = as written)
 
 @112:{
   6,  2
@@ -64,26 +64,22 @@ A e16.e16. o4 er8.e16.f16.f+16. o4 gr8.g16.g16.g16.gr8.g16.a16.g16.f+r8. o4
 A f+16.f+16.f+16.f+r8.f+16.g16.f+16.fr8. o4 f16.f16.f16.fr8.f16.f+16.f16.er8.
 A e16.e16. o4 e16.er8.e16.f16.f+16.
 ; FM 1
-OP3A C256 l16 vm2
-OP3A r%617
-OP3A L @112 v91 p3 ?KE1 o4 b2^8.>ad<b>dad<b32^2. o4 b16.>e16.b16.d2^8. o6 c<fdf
-OP3A >c<fd2 v89 p2 o3 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.<a32.>c32.d32. v91
+OP3A C256 l16 vm2 r%617
+OP3A L @112 v91 p3 ?DT12 o4 b2^8.>ad<b>dad<b32^2. o4 b16.>e16.b16.d2^8. o6 c<fd
+OP3A f>c<fd2 v89 p2 o3 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.<a32.>c32.d32. v91
 OP3A p3 <b2^8. o5 ad<b>dad<b32^2. o4 b16.>e16.b16.d2^8. o6 c<fdf>c<fd1^16
 ; FM 2
-OP3B C256 l16 vm2
-OP3B r%617
+OP3B C256 l16 vm2 r%617
 OP3B L @112 v91 p3 o5 d2^8.ad<b>dade32^2. o4 b16.>e16.b16.f2^8. o6 c<fdf>c<fg2
 OP3B v89 p2 o4 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.<a32.>c32.d32. v91 p3 <
 OP3B d2^8. o5 ad<b>dade32^2. o4 b16.>e16.b16.f2^8. o6 c<fdf>c<fg1^16
 ; FM 3
-OP3C C256 l16 vm2
-OP3C r%617
-OP3C L @112 v91 p3 ?KE1 o5 a2^8.ad<b>dadb32^2. o4 b16.>e16.b16.>c2^8. o6 c<fdf>
-OP3C c<f>d2 v89 p2 o5 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.<a32.>c32.d32. v91
+OP3C C256 l16 vm2 r%617
+OP3C L @112 v91 p3 ?DT12 o5 a2^8.ad<b>dadb32^2. o4 b16.>e16.b16.>c2^8. o6 c<fdf
+OP3C >c<f>d2 v89 p2 o5 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.<a32.>c32.d32. v91
 OP3C p3 o5 a2^8. o5 ad<b>dadb32^2. o4 b16.>e16.b16.>c2^8. o6 c<fdf>c<f>d1^16
 ; FM 4
-OP3D C256 l16 vm2
-OP3D r%617
+OP3D C256 l16 vm2 r%617
 OP3D L r8. @112 v87 p3 o4 b8. v85 b8. v84 b8r8 v89 >ad<b>dad o4 b8 v87 b8 v85
 OP3D b8 v84 b4^32r8. v89 b16.>ebd8. v87 o5 d8. v85 d8.r8 v89 >c<fdf>c<fd8 v87
 OP3D d8 v85 o5 d8r8^64 v87 p1 o3 d32.e32.a32.>c32.d32.e32.a32.>c32.d32.r8. p3
@@ -91,17 +87,15 @@ OP3D o4 b8. v85 b8. v84 b8r8 v89 >ad<b>dad<b8 v87 o4 b8 v85 b8 v84 b4^32r8. v89
 OP3D b16.>ebd8. v87 d8. v85 o5 d8.r8 v89 >c<fdf>c<fd8 v87 d8 v85 d8 v84 o5
 OP3D d2^16
 ; FM 5
-OP3E C256 l16 vm2
-OP3E r%617
-OP3E L r8. @112 v87 p3 ?KE1 o5 d8. v85 d8. v84 d8r8 v89 ad<b>dad o5 e8 v87 e8
+OP3E C256 l16 vm2 r%617
+OP3E L r8. @112 v87 p3 ?DT12 o5 d8. v85 d8. v84 d8r8 v89 ad<b>dad o5 e8 v87 e8
 OP3E v85 e8 v84 e4^32r8. v89 <b16.>ebf8. v87 o5 f8. v85 f8.r8 v89 >c<fdf>c<fg8
 OP3E v87 g8 v85 o5 g8r8^64 v87 p1 <d32.e32.a32.>c32.d32.e32.a32.>c32.d32.r8. p3
 OP3E o5 d8. v85 d8. v84 d8r8 v89 ad<b>dade8 v87 o5 e8 v85 e8 v84 e4^32r8. v89 <
 OP3E b16.>ebf8. v87 f8. v85 o5 f8.r8 v89 >c<fdf>c<fg8 v87 g8 v85 g8 v84 o5
 OP3E g2^16
 ; FM 6
-OP3F C256 l16 vm2
-OP3F r%617
+OP3F C256 l16 vm2 r%617
 OP3F L r8. @112 v87 p3 o5 a8. v85 a8. v84 a8r8 v89 ad<b>dad o5 b8 v87 b8 v85 b8
 OP3F v84 b4^32r8. v89 <b16.>eb>c8. v87 o6 c8. v85 c8.r8 v89 c<fdf>c<f>d8 v87 d8
 OP3F v85 o6 d8r8^64 v87 p1 <d32.e32.a32.>c32.d32.e32.a32.>c32.d32.r8. p3 o5 a8.

@@ -31,13 +31,12 @@
   -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0,
   0, -1, 0, 0, 0, 1, 0, 1}
 ?VE1={255 / 0%66}
-?KE1={-8, 7%4, 8%15, 17%3, 25%2, 25, -11%10, 27%5, -11%10, 7%5, 28%3, 43%2,
-  42, -26%9, -26, L 19, 65%4, 45%2, -47%8, -47}
-?KE2={-16, 0%4, 0%15, 13%4, 17, 18, -16%9, -18, 19%5, -19%10, -1%5, 28%4, 36,
-  34, -34%9, -34, L 11, 57%4, 37%2, -55%8, -55}
-?KE3={8}
-?KE4={19, 232%14, 209, 26%4, 4}
-?KE5={15, 229%14, 205, 22%4, 0}
+; Pitch shapes: ?KEn,speed,depth,start (256 = as written)
+; 1: vibrato: slides up into the note, then widens
+?KE1,256,256={-50%0, 0, 0%3, 50, -50%2, 50, -50%2, 0, 100, -100%2, L 0%0, 150,
+  -150%2}
+; 12: up slowly and back
+?KE12,256,256={0%0, 300%3, 0}
 
 @101:{
   0,  0
@@ -59,45 +58,39 @@
    15,  8,  6,  0,  2,  0,  1,  0,  0,  0,  0,  0,"FM11"}
 
 ; FM 0
-OP3A C224 l16 vm2
-OP3A r%85 @101 v101 p3 o4 f+>f+<f+f+r8g+>g+<g+g+r8f+8.g+8. o4 a8b8.c+1^8.r%142
+OP3A C224 l16 vm2 r%85 @101 v101 p3 o4 f+>f+<f+f+r8g+>g+<g+g+r8f+8.g+8. o4 a8
+OP3A b8.c+1^8.r%142
 ; FM 1
-OP3B C224 l16 vm2
-OP3B r%85 @109 v98 p3 ?KE1 o4 brbbr8>c+rc+c+r8<b8.>c+8. o5 d8e8.f+1^8.r%142
+OP3B C224 l16 vm2 r%85 @109 v98 p3 ?DT8 ?KE1,50,100,50 o4 brbbr8>c+rc+c+r8<b8.>
+OP3B c+8. o5 d8e8.f+1^8.r%142
 ; FM 2
-OP3C C224 l16 vm2
-OP3C r%85 @109 v98 p3 ?KE2 o5 ereer8f+rf+f+r8e8.f+8. o5 g8a8.b1^8.r%142
+OP3C C224 l16 vm2 r%85 @109 v98 p3 ?KE1,50,100,50 o5 ereer8f+rf+f+r8e8.f+8. o5
+OP3C g8a8.b1^8.r%142
 ; FM 3
-OP3D C224 l16 vm2
-OP3D r%85 @109 v98 p3 ?KE1 o5 g+rg+g+r8a+ra+a+r8g+8.a+8. o5 b8>c+8.d+1^8.r%142
+OP3D C224 l16 vm2 r%85 @109 v98 p3 ?DT8 ?KE1,50,100,50 o5 g+rg+g+r8a+ra+a+r8
+OP3D g+8.a+8. o5 b8>c+8.d+1^8.r%142
 ; FM 4
-OP3E C224 l16 vm2
-OP3E r%85 @117 v99 p2 ?KE3 o5 f+b>eg+8. p1 <g+>c+f+a+8. p2 <b>eg+ p1 c+ o6 f+a+
-OP3E p2 g<g p1 >aea p2 br%394
+OP3E C224 l16 vm2 r%85 @117 v99 p2 ?DT8 o5 f+b>eg+8. p1 <g+>c+f+a+8. p2 <b>eg+
+OP3E p1 c+ o6 f+a+ p2 g<g p1 >aea p2 br%394
 ; FM 5
-OP3F C224 l16 vm2
-OP3F r%99 @117 v95 p1 o5 f+b>eg+8& p2 g+<g+>c+f+a+8& p1 a+<b>e p2 g+ o6 c+f+ p1
-OP3F b<b p2 o7 c+<a>c+ p1 d+r%394
+OP3F C224 l16 vm2 r%99 @117 v95 p1 o5 f+b>eg+8& p2 g+<g+>c+f+a+8& p1 a+<b>e p2
+OP3F g+ o6 c+f+ p1 b<b p2 o7 c+<a>c+ p1 d+r%394
 ; C140 voice 0
 WAVA C224 l16
 WAVA r%83 @1 ?TL32 ?PA0 D0 o3 f+>f+<f+f+r8g+>g+<g+g+r8 o3 f+8.g+8.a8b8.c+2.
 WAVA r%242
 ; C140 voice 1
-WAVB C224 l16
-WAVB r%125 @2 ?TL35 ?PA5 ?KE4 D0 o3 f+r4^16 ?PA-5 g+r8 @3 ?TL49 ?PA0 ?KE4 o3
-WAVB f+8.g+8.a8b8.>c+2.r%242
+WAVB C224 l16 r%125 @2 ?TL35 ?PA5 D4 ?KE12,50,200,50 o3 f+r4^16 ?PA-5 g+r8 @3
+WAVB ?TL49 ?PA0 D4 ?KE12,50,200,50 o3 f+8.g+8.a8b8.>c+2.r%242
 ; C140 voice 2
-WAVC C224 l16
-WAVC r%125 @2 ?TL35 ?PA5 ?KE5 D0 o3 br4^16 ?PA-5 >c+r8 @3 ?TL49 ?PA0 ?KE5 o3
-WAVC b8.>c+8.d8e8.f+2^4.r%214
+WAVC C224 l16 r%125 @2 ?TL35 ?PA5 ?KE12,50,200,50 D0 o3 br4^16 ?PA-5 >c+r8 @3
+WAVC ?TL49 ?PA0 ?KE12,50,200,50 o3 b8.>c+8.d8e8.f+2^4.r%214
 ; C140 voice 3
-WAVD C224 l16
-WAVD r%125 @2 ?TL35 ?PA5 ?KE4 D0 o4 er4^16 ?PA-5 f+r8 @3 ?TL49 ?PA0 ?KE4 o4 e8.
-WAVD f+8.g8a8.b1r%186
+WAVD C224 l16 r%125 @2 ?TL35 ?PA5 D4 ?KE12,50,200,50 o4 er4^16 ?PA-5 f+r8 @3
+WAVD ?TL49 ?PA0 D4 ?KE12,50,200,50 o4 e8.f+8.g8a8.b1r%186
 ; C140 voice 4
-WAVE C224 l16
-WAVE r%125 @2 ?TL35 ?PA5 ?KE5 D0 o4 g+r4^16 ?PA-5 a+r8 @3 ?TL49 ?PA0 ?KE5 o4
-WAVE g+8.a+8.b8>c+8.d+1r%186
+WAVE C224 l16 r%125 @2 ?TL35 ?PA5 ?KE12,50,200,50 D0 o4 g+r4^16 ?PA-5 a+r8 @3
+WAVE ?TL49 ?PA0 ?KE12,50,200,50 o4 g+8.a+8.b8>c+8.d+1r%186
 ; C140 voice 5
 WAVF C224 l16
 WAVF r%83 @1 ?TL32 ?PA0 D6 o3 f+>f+<f+f+r8g+>g+<g+g+r8 o3 f+8.g+8.a8b8.c+2.
