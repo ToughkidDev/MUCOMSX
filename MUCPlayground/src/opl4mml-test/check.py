@@ -31,6 +31,7 @@ songs/noise-range, noise-fui   "*noise" with a range and commands, and saved as 
 songs/with-tempo-slide   a tempo slide that a tempo of another chip's row ends on its way.
 songs/spreadback   the moving of writes at the tick a repeat goes back to: nothing is put into it.
 songs/page-delay   ?QD on a row with pages: the same stream as page-delay-hand.
+songs/ke-scale, dt   ?KEn,speed,depth,start and ?DT: the same streams as the songs named -plain, which have every clock written out.
 songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its commands, and ?QD through repeats: the
                same streams as the songs named -plain.
 songs/pack     #opl4wavs: the instruments of a package (.o4w), and #opl4wav lines that name them, against the
@@ -80,6 +81,7 @@ songs/with-echo    the echo (\\) on rows compiled apart that set and echo their 
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --only=a,b     the songs a and b alone (nothing of what comes after the songs).
+--part=1/3     the first third of the songs and of refused/ (2/3, 3/3: the others), so that three runs can go side by side.
 --worker       also exports every song with the page's own worker and WASM (MUCPlayground/engine,
                Node 22+): the MUBs must be the same, byte for byte.
 
@@ -97,6 +99,10 @@ import msps
 tool = os.path.join(sys.argv[1], 'NativeCheck.dll')
 write = '--write' in sys.argv
 only = [x for a in sys.argv if a.startswith('--only=') for x in a[7:].split(',')]      # --only=name,name: these songs alone (and nothing after the songs)
+part, parts = next(([int(x) for x in a[7:].split('/')] for a in sys.argv if a.startswith('--part=')), (1, 1))      # --part=1/3
+def mine(names):
+    """those of the .muc files that this run looks at"""
+    return sorted(f for f in names if f.endswith('.muc'))[part - 1::parts]
 failed = []
 
 
@@ -106,7 +112,7 @@ LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')     
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -634,7 +640,7 @@ with tempfile.TemporaryDirectory() as tmp:
         except Exception as e:
             print('the Z80 simulator is not used:', e)
     positions = [0]
-    for f in sorted(os.listdir(os.path.join(here, 'songs'))):
+    for f in mine(os.listdir(os.path.join(here, 'songs'))):
         if not f.endswith('.muc'): continue
         name = f[:-4]
         if only and name not in only: continue
@@ -882,12 +888,12 @@ with tempfile.TemporaryDirectory() as tmp:
         print('FAILED: ' + ', '.join(failed) if failed else 'these passed')
         sys.exit(1 if failed else 0)
     if '--worker' in sys.argv:
-        names = sorted(f[:-4] for f in os.listdir(os.path.join(here, 'songs')) if f.endswith('.muc') and f[:-4] not in failed)
+        names = [f[:-4] for f in mine(os.listdir(os.path.join(here, 'songs'))) if f[:-4] not in failed]
         r = subprocess.run(['node', os.path.join(here, 'worker.mjs'), tmp] + names, capture_output=True, text=True)
         print((r.stdout + r.stderr).strip() if r.returncode == 0 else 'FAIL the page\'s worker:\n' + r.stdout + r.stderr)
         if r.returncode != 0: failed.append('worker')
     # The tracker view's reading of the songs (mml-timeline.js) against the compiler's positions.
-    names = sorted(f[:-4] for f in os.listdir(os.path.join(here, 'songs')) if f.endswith('.muc'))
+    names = [f[:-4] for f in mine(os.listdir(os.path.join(here, 'songs')))]
     r = subprocess.run(['node', os.path.join(here, 'timeline.mjs'), tmp] + names, capture_output=True, text=True)
     read = others = 0
     for line in (r.stdout + r.stderr).strip().split('\n'):
@@ -897,7 +903,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if len(word) > 1 and word[0] in TIMELINE_NOT: print('     the tracker view does not follow %s (%s)' % (word[0], TIMELINE_NOT[word[0]])); continue
         print('FAIL the tracker view\'s reading: ' + line); failed.append('timeline:' + word[0])
     print('the tracker view\'s reading: %d positions at the same tick and place (and %d positions of rows their own driver plays, not compared tick by tick)' % (read, others))
-    for f in sorted(os.listdir(os.path.join(here, 'refused'))):
+    for f in mine(os.listdir(os.path.join(here, 'refused'))):
         if not f.endswith('.muc'): continue
         name = f[:-4]
         shutil.copy(os.path.join(here, 'refused', f), tmp)

@@ -1,0 +1,18 @@
+#title dt-plain
+; The song dt without ?DT.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,4,0,1,0,0,1,0,0,"Bass 2" }
+#opl4wav 1, Tone, tone16.wav, 100 {D-20}
+?KE1={10}
+?KE2={17, 22, 27, 32}
+?KE3={12}
+?KE4={-12}
+?KE5={-8}
+?KE6={1190}
+?KE7={1200}
+?KE8={20}
+?KE9={0%8, 10}
+OP3A t200 @1 v12 o5 l%8 a ?KE3 a ?KE3 a ?KE2 a @2 ?KE3 a ?KE4 a ?KE5 a ?KE- a ?KE8 D5 a D0 a
+OP3B t200 @1 v12 o4 l%16 ?KE1 M2,1,4,6 c d MF0 {c e} g ?KE6 c ?KE7 c
+OP3C t200 @1 v12 o4 l%8 ?KE9 c & c & c & c r%48
+WAVA @1 v12 o4 l%8 c D12 c D5+ c & D-1200 c @1 c

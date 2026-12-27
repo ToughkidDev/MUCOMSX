@@ -175,6 +175,24 @@ function resourceItems(prefix, language) {
     });
 }
 
+// OPL4 MML: the tables a line may define, and the ? commands of an OP3 or WAV row (the opl4 book's
+// entries; one that explains several commands is offered for each of them).
+const OPL4_ENTRIES = BOOKS.opl4.sections.flatMap((s) => s.e);
+function tableItems(prefix, language) {
+  return OPL4_ENTRIES.filter((e) => /^\?(VE|KE|PE)$/.test(e.c) && e.s.includes('={') && e.c.startsWith(prefix))
+    .map((e) => ({ label: e.c, insert: e.x.split('\n').find((l) => l.startsWith(e.c)), sig: e.s, desc: msxDesc(e, language) }));
+}
+function rowItems(prefix, kind, language) {
+  const items = new Map();
+  for (const e of OPL4_ENTRIES) {
+    if (e.on && !e.on.split(' ').includes(kind)) continue;
+    const sig = e.s.split(/  +\/  +/).filter((x) => !x.includes('={')).join('  /  ');       // (a table is defined on a line of its own)
+    for (const [name] of e.s.matchAll(/\?[A-Z]{2}/g))
+      if (name.startsWith(prefix) && !items.has(name)) items.set(name, { label: name, insert: name, sig, desc: msxDesc(e, language) });
+  }
+  return [...items.values()];
+}
+
 // Items to suggest at the caret, or null. `force` is Ctrl+Space: show even with no prefix.
 export function suggestionsAt(text, caret, language, force) {
   const lineStart = text.lastIndexOf('\n', caret - 1) + 1;
@@ -184,7 +202,14 @@ export function suggestionsAt(text, caret, language, force) {
   if (/^#[^\s]*$/.test(before)) {
     return { prefix: before, items: TAGS.filter((e) => e.label.toLowerCase().startsWith(before.toLowerCase())).map((e) => ({ ...e, desc: describe(e) })) };
   }
-  if (/^\?[A-Z]{0,2}$/.test(before)) return { prefix: before, items: resourceItems(before, language) };
+  if (/^\?[A-Z]{0,2}$/.test(before)) return { prefix: before, items: [...resourceItems(before, language), ...tableItems(before, language)] };
+  // A ? on a row of OPL4 MML: the commands of its kind.
+  const own = OPL4_LINE.exec(before);
+  if (own) {
+    const typed = /\?[A-Za-z]{0,2}$/.exec(before);
+    if (!typed || before.includes(';') || !/^(OP3|WAV)/.test(own[2])) return null;
+    return { prefix: typed[0], items: rowItems(typed[0].toUpperCase(), own[2].slice(0, 3), language) };
+  }
   if (/^[A-Z]*$/.test(before) && (before || force)) {
     return { prefix: before, items: PARTS.filter((e) => e.label.startsWith(before)).map((e) => ({ ...e, insert: e.label + ' ', desc: describe(e) })) };
   }

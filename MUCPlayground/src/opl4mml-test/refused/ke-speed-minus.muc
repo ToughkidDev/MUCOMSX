@@ -1,0 +1,4 @@
+; expect: ?KE's speed needs a number
+#opl4wav 1, Tone, tone16.wav, 100
+?KE1={0, 10}
+WAVA @1 ?KE1,-50 c

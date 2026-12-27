@@ -1,0 +1,4 @@
+; expect: what follows its L takes no time
+#opl4wav 1, Tone, tone16.wav, 100
+?KE1={0%2, L 50%0, 0%0}
+WAVA @1 ?KE1 c

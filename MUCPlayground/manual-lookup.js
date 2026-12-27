@@ -15,16 +15,16 @@ const OPL4 = (c, on) => T('opl4', c, on);
 // opl4 book for their ? commands. What the book has no entry for is looked up as on the YM2608's
 // FM, rhythm or ADPCM part (the rows take those commands).
 const OPL4_ROW = /^(WAV(?:[A-X][0-9]*)+|OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)([ \t])/;
-const OPL4_CMD = { '?GM': '?GM', '?WT': '?GM', '?TL': 'v', '?VS': 'v', '?PA': 'p', '?HE': '?HE', '?VE': '?VE', '?KE': '?KE', '?PE': '?KE',
+const OPL4_CMD = { '?GM': '?GM', '?WT': '?GM', '?TL': 'v', '?VS': 'v', '?PA': 'p', '?HE': '?HE', '?VE': '?VE', '?KE': '?KE', '?PE': '?PE', '?DT': '?DT',
   '?KT': '?KT', '?QF': '?QF', '?QR': '?QF', '?PY': '?PY', '?EC': '?EC', '?ES': '?EC', '?LS': '?LS', '?LV': '?LS', '?LA': '?LS', '?RV': '?LS', '?OW': '?OW' };
 function opl4Target(name, body, col) {
   const kind = name.startsWith('WAV') ? 'WAV' : name.startsWith('OP3') ? 'OP3' : name.slice(0, 4);
   if (col <= 0) return OPL4(/\d/.test(name) ? 'OP3A0' : { WAV: 'WAVA', OP3: 'OP3A', RHTM: 'RHTM', ADPB: 'ADPB' }[kind]);
   // a ? command with its values (?VS4,96  ?ECA,16,21  ?HE-)
   // and y with an operator's name (yTL,1,20): its letters are not T and L
-  const re = /\?([A-Z]{2})[A-X]?(?:[-+]?\d*(?:,[-+]?\d*)*)|y(?:DM|TL|KA|SL|SE)[-+$0-9A-Fa-f,]*/g;
-  // (an OP3 row's ?VE ?KE ?VS ?QF ?QR have one entry of their own)
-  const fmOwn = kind === 'OP3' ? { VE: 1, KE: 1, VS: 1, QF: 1, QR: 1 } : {};
+  const re = /\?([A-Z]{2})[A-X]?(?:[-+]?\d*(?:,[-+]?\d*)*)\+?|y(?:DM|TL|KA|SL|SE)[-+$0-9A-Fa-f,]*/g;
+  // (an OP3 row's ?VE ?VS ?QF ?QR have one entry of their own)
+  const fmOwn = kind === 'OP3' ? { VE: 1, VS: 1, QF: 1, QR: 1 } : {};
   const of = (m) => (m[0][0] === 'y' ? OPL4('y') : fmOwn[m[1]] ? OPL4('?VE', 'OP3')
     : OPL4_CMD['?' + m[1]] ? OPL4(OPL4_CMD['?' + m[1]], m[1] === 'OW' ? 'OP3' : 'WAV') : null);
   let before = null;
@@ -214,8 +214,8 @@ export function targetAt(lines, row, col) {
   // OPL4 MML: its rows, the tables of the WAV rows (?VE1={…}) and, in a song with such rows, braced voices (@1:{…}).
   const own = OPL4_ROW.exec(line);
   if (own) return opl4Target(own[1], line.slice(own[1].length), col - own[1].length);
-  const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*=/.exec(line);
-  if (table) return OPL4(table[1] === 'VE' ? '?VE' : '?KE');
+  const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*(?:,[ \t\d,]*)?=/.exec(line);
+  if (table) return OPL4('?' + table[1]);
   if (/^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');
   // MucoMSX global resources (?WD0={…}, ?IU0={…} …) and braced FM voices (@1:{…}).
   const res = /^\?(WD|WS|IU|IT|KT|IM)/.exec(line);

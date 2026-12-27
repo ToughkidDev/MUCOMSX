@@ -130,6 +130,8 @@ public static class Opl4Mml
     static readonly Regex OldVoice = new(@"^ [ \t]@[%Mm]?[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
     static readonly Regex OwnTag = new(@"^#(opl4wavs?|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
+    // ?KEn,speed,depth={ (its base values): what ?KEn,speed,depth counts in.
+    static readonly Regex BendTag = new(@"^\?(KE)[ \t]*([0-9]*)[ \t]*(,[^={};]*)=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex KtTaken = new(@"\?KT[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
     // #opl4psg n, #opl4scc n: the MSX PSG's and the SCC's rows n dB quieter in the stream.
     static readonly Regex LevelTag = new(@"^#opl4(psg|scc)(?![A-Za-z0-9_])[ \t]*([^;]*)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
@@ -235,15 +237,18 @@ public static class Opl4Mml
              TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Qd, Ld, Es, Ow, Ls, Lv, La, Rv,
              // MUCOM88's and mucomDotNET's own (stage 8): M, { }, R, vm, v a,b,c,d, p4-p6, H, y, @a,b, E
              Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv,
+             Dt,                             // ?DT: an OP3 row's detune in cents
              None }                          // nothing (Parser.LastSound)
 
-    // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes).
+    // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes;
+    // 0, ?KE only: the value is the next part's start and takes no time).
     sealed class Table
     {
         public int Number, Row;
         public List<(int To, int Clocks)> Main = new(), Release = new();
         public int LoopAt = -1;                 // the part of Main its end goes back to
         public bool HasRelease;
+        public int Speed = 100, Depth = 100;    // ?KEn,speed,depth={: what a row's ?KEn,speed,depth is measured by
     }
 
     sealed class Ev
@@ -380,6 +385,7 @@ public static class Opl4Mml
         readonly bool[] noHelper = new bool[6];     // OP3G-OP3L is a row of the song: no second channel for OP3A-OP3F
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
+        public Table Bend(int n) => bendTables[n];
         public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
 
         // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
@@ -534,6 +540,7 @@ public static class Opl4Mml
                 {
                     // ?VEn={ ... } and the like: to the closing brace, on this row or a later one.
                     Match def = TableTag.Match(line);
+                    if (!def.Success) def = BendTag.Match(line);
                     if (!def.Success && Regex.IsMatch(line, @"^\?(VE|KE|PE)[ \t]*[0-9]", RegexOptions.CultureInvariant))
                         throw new Refused(row, 1, $"?{line.Substring(1, 2)} is defined as ?{line.Substring(1, 2)}n={{...}}, on a row of its own.");
                     if (!def.Success || def.Groups[1].Value is not ("VE" or "KE" or "PE" or "KT"))
@@ -570,7 +577,7 @@ public static class Opl4Mml
                     }
                     if (!closed) throw new Refused(row, 1, $"?{def.Groups[1].Value}{def.Groups[2].Value} has no closing brace.");
                     Trailing(row, i, lines[i], $"?{def.Groups[1].Value}{def.Groups[2].Value}", at);
-                    Define(row, def.Groups[1].Value, def.Groups[2].Value, body);
+                    Define(row, def.Groups[1].Value, def.Groups[2].Value, body, def.Groups[3]);
                     continue;
                 }
                 // "  @n" and its values on the rows after it, without braces: MUCOM88's older way.
@@ -639,7 +646,7 @@ public static class Opl4Mml
                     throw new Refused(row, 1, names + (named ? ", and a blank comes after the row's name." : "."));
                 }
                 string trimmed = line.TrimStart(' ', '\t');
-                if ((line[0] == ' ' || line[0] == '\t') && (TableTag.IsMatch(trimmed) || OwnTag.IsMatch(trimmed) || MacroTag.IsMatch(trimmed)))
+                if ((line[0] == ' ' || line[0] == '\t') && (TableTag.IsMatch(trimmed) || BendTag.IsMatch(trimmed) || OwnTag.IsMatch(trimmed) || MacroTag.IsMatch(trimmed)))
                     Warn(row, line.Length - trimmed.Length + 1, "This row is not read: a tag, a macro or a table starts at the row's first column.");
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') continue;
                 if (otherRow < 0) otherRow = row;       // a row of another chip
@@ -838,13 +845,21 @@ public static class Opl4Mml
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
-                Result.Errors.AddRange(r.Errors.Select(Said));
+                Result.Errors.AddRange(r.Errors.Select(e => Said(Question(e))));
                 if (r.Errors.Count == 0) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled (as the YM2608's FM parts).");
                 return;
             }
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled apart from the other rows.");
             Compat = Opl4Other.BuildFm(r.Mub, Open, out string error, r.Data);
             if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
+
+            // A ? command on a row with a YM2608 voice: MUCOM88's compiler has none of them and does not say so.
+            CompileMessage Question(CompileMessage e)
+            {
+                string line = e.Row > 0 && e.Row <= lines.Length ? lines[e.Row - 1] : "";
+                Match m = e.Col > 0 && e.Col <= line.Length ? Regex.Match(line.Substring(e.Col - 1), @"^\?[A-Z]{2}", RegexOptions.CultureInvariant) : Match.Empty;
+                return m.Success && Op3Row.IsMatch(line) ? e with { Text = $"{m.Value} is not taken by an OP3 row with a YM2608 voice (38 values): it is a command of the rows with OPL voices." } : e;
+            }
         }
 
         // The one message of MUCOM88's compiler that is the runtime's own and not a sentence of its
@@ -1293,7 +1308,7 @@ public static class Opl4Mml
         }
 
         // ---- ?VE ?KE ?PE ?KT definitions -----------------------------------------------------------
-        void Define(int row, string kind, string digits, List<Ch> body)
+        void Define(int row, string kind, string digits, List<Ch> body, Group bases)
         {
             int top = kind == "KT" ? 15 : 255;
             if (digits.Length == 0 || digits.Length > 3 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}.");
@@ -1301,6 +1316,19 @@ public static class Opl4Mml
             if (HasTable(kind, number)) throw new Refused(row, 1, $"?{kind}{number} is defined twice.");
             int low = kind == "VE" ? 0 : kind == "PE" ? -7 : kind == "KE" ? -4800 : -1200, high = kind == "VE" ? 255 : kind == "PE" ? 7 : kind == "KE" ? 4800 : 1200;
             Table t = new() { Number = number, Row = row };
+            if (bases.Success)
+            {
+                // ?KEn,speed,depth={: either may be left out (100).
+                string[] given = bases.Value.Split(',').Skip(1).Select(x => x.Trim(' ', '\t')).ToArray();
+                if (given.Length > 2) throw new Refused(row, bases.Index + 1, $"?KE{number} is defined with two base values at most: ?KE{number},speed,depth={{...}}.");
+                for (int k = 0; k < given.Length; k++)
+                {
+                    if (given[k].Length == 0 && k + 1 < given.Length) continue;
+                    if (!Regex.IsMatch(given[k], "^[0-9]{1,4}$") || int.Parse(given[k]) < 1)
+                        throw new Refused(row, bases.Index + 1, $"?KE{number}: the base {(k == 0 ? "speed" : "depth")} is 1 to 9999{(given[k].Length == 0 ? "" : $", not {MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(given[k]))}")}.");
+                    if (k == 0) t.Speed = int.Parse(given[k]); else t.Depth = int.Parse(given[k]);
+                }
+            }
             List<int> flat = new();
             List<(int, int)> part = t.Main;
             int i = 0;
@@ -1351,7 +1379,8 @@ public static class Opl4Mml
                     if (kind == "KT") throw Bad(i, "a ?KT table has one value a note, without %.");
                     int pat = i++;
                     clocks = Num(sign: false);
-                    if (clocks < 1 || clocks > 65535) throw Bad(pat, $"clocks (%) are 1 to 65535, not {clocks}.");
+                    int least = kind == "KE" ? 0 : 1;       // ?KE's %0: the next part starts at the value
+                    if (clocks < least || clocks > 65535) throw Bad(pat, $"clocks (%) are {least} to 65535, not {clocks}.");
                 }
                 if (kind == "KT") flat.Add(value); else part.Add((value, clocks));
             }
@@ -1364,6 +1393,7 @@ public static class Opl4Mml
             }
             if (t.Main.Count == 0) throw new Refused(row, 1, $"?{kind}{number} has no values.");
             if (t.LoopAt >= t.Main.Count) throw new Refused(row, 1, $"?{kind}{number}: nothing follows its L.");
+            if (t.LoopAt >= 0 && t.Main.Skip(t.LoopAt).All(x => x.Item2 == 0)) throw new Refused(row, 1, $"?{kind}{number}: what follows its L takes no time (every value there has %0).");
             if (t.HasRelease && t.Release.Count == 0) throw new Refused(row, 1, $"?{kind}{number}: nothing follows its /.");
             (kind == "VE" ? volumeTables : kind == "KE" ? bendTables : panTables)[number] = t;
         }
@@ -1852,20 +1882,87 @@ public static class Opl4Mml
             public readonly Table T;
             List<(int To, int Clocks)> part; int seg, k, from;
             public int Value; public bool Done;
-            public Env(Table t) { T = t; part = t.Main; from = Value = t.Main[0].To; }
+            // ?KEn,speed,depth,start: the part is measured in units (a clock of the table is the base
+            // speed's), and at is where in it the note is. low / over: the value the part starts at (a
+            // fraction only where the key went off between two values); now / nowOver: the one it is at.
+            readonly int speed, depth; readonly bool scaled; bool first; long at; Int128 low, over = 1, now, nowOver = 1;
+
+            public Env(Table t, int[] how = null)
+            {
+                T = t; part = t.Main; from = Value = t.Main[0].To;
+                for (int i = 0; i < part.Count && part[i].Clocks == 0; i++) from = Value = part[i].To;
+                if (how == null) return;
+                scaled = first = true; speed = how[0]; depth = how[1];
+                low = now = from;
+                Move(how[2], true);
+            }
             public bool ReleaseDone => Done && part == T.Release;
+
+            // Past the end: back to L, or done. False: done.
+            bool Around()
+            {
+                if (seg < part.Count) return true;
+                if (part == T.Main && T.LoopAt >= 0) seg = T.LoopAt; else Done = true;
+                return !Done;
+            }
 
             // One clock on: a part of n clocks is at its value on its nth.
             public void Next()
             {
                 if (Done) return;
+                if (scaled)
+                {
+                    // (The first clock of the note is at the start it was given.)
+                    if (first) first = false; else Move(speed, false);
+                    return;
+                }
+                while (part[seg].Clocks == 0)
+                {
+                    from = Value = part[seg++].To;
+                    if (!Around()) return;
+                }
                 var (to, n) = part[seg];
                 k++;
                 Value = from + (int)Math.Round((double)(to - from) * k / n, MidpointRounding.AwayFromZero);
                 if (k < n) return;
                 from = Value = to; k = 0;
-                if (++seg < part.Count) return;
-                if (part == T.Main && T.LoopAt >= 0) seg = T.LoopAt; else Done = true;
+                seg++; Around();
+            }
+
+            // units on. Where they lead to L or past the table's end, what is left of them is dropped:
+            // the place is L, and the value the last one reached. (start: only the end holds it.)
+            void Move(long units, bool start)
+            {
+                at += units;
+                while (!Done)
+                {
+                    // (With nothing left to go, a %0 waits for the next clock: this one has the value before it.)
+                    if (at == 0) break;
+                    while (part[seg].Clocks == 0)
+                    {
+                        low = now = part[seg++].To; over = nowOver = 1;
+                        if (!Around()) { Show(); return; }
+                    }
+                    long n = (long)part[seg].Clocks * T.Speed;
+                    if (at < n) { now = low * (n - at) + (Int128)part[seg].To * over * at; nowOver = over * n; break; }
+                    at -= n; low = now = part[seg++].To; over = nowOver = 1;
+                    if (at > 0)
+                    {
+                        int next = seg;
+                        while (next < part.Count && part[next].Clocks == 0 && !(part == T.Main && next == T.LoopAt)) next++;
+                        if (next == part.Count || (!start && part == T.Main && next == T.LoopAt)) at = 0;
+                    }
+                    if (seg == part.Count) Around();
+                }
+                Show();
+            }
+
+            // The depth, and the one rounding to cents.
+            void Show()
+            {
+                Int128 a = now * depth, b = nowOver * T.Depth;
+                int v = (int)((Int128.Abs(a) * 2 + b) / (b * 2));
+                Value = Math.Max(-4800, Math.Min(4800, a < 0 ? -v : v));
             }
 
             // The key goes off: on to what follows "/", from the value it has now.
@@ -1873,9 +1970,11 @@ public static class Opl4Mml
             {
                 if (!T.HasRelease || part == T.Release) return;
                 part = T.Release; seg = 0; k = 0; from = Value; Done = false;
+                at = 0; low = now; over = nowOver; first = false;
             }
 
-            public string Key() => $"{T.Number}:{(part == T.Release ? 1 : 0)}.{seg}.{k}.{from}.{Value}.{(Done ? 1 : 0)}";
+            public string Key() => scaled ? $"{T.Number}*{speed}.{depth}:{(part == T.Release ? 1 : 0)}.{seg}.{at}.{low}.{over}.{Value}.{(Done ? 1 : 0)}{(first ? 1 : 0)}"
+                : $"{T.Number}:{(part == T.Release ? 1 : 0)}.{seg}.{k}.{from}.{Value}.{(Done ? 1 : 0)}";
         }
 
         // MUCOM88's software LFO (M), stepped as mucomDotNET's driver steps it (music2.cs prcLFO).
@@ -1975,6 +2074,8 @@ public static class Opl4Mml
             public int FmNote = -1, FmF, FmBlock; public bool FmKey, FmStart;
             // An OP3 row's ?VE, ?KE, ?VS and ?QF (stage 11): the note's tables, the slide of v, the clocks since the key on.
             public Env FmVe, FmKe; public Slide FmSlide; public int FmAge, FmQf; public bool FmRel; public double FmHzNow;
+            public int[] KeHow, InsKeHow;                    // ?KEn,speed,depth,start (null: the table as it is)
+            public int Dt, FmDt;                             // ?DT: the row's, and that of the note it plays
             // RHTM: the drums @ chose, v's levels, p's pans. ADPB: the wave @ chose, the note it plays.
             // (RHTM's pages: the levels, pans and hits are those of page 0; a page has its own @.)
             public int RMask, RTotal = 63, RDump, RHits; public int[] RLevel = new int[6], RPan = { 3, 3, 3, 3, 3, 3 };
@@ -1998,7 +2099,7 @@ public static class Opl4Mml
             {
                 StringBuilder b = new();
                 b.Append("|fx").Append(Lf.Key());
-                if (T.Fm) b.Append('.').Append(FNum).Append('.').Append(FBlk).Append(FLive ? 'l' : '-').Append(FmDetune);
+                if (T.Fm) b.Append('.').Append(FNum).Append('.').Append(FBlk).Append(FLive ? 'l' : '-').Append(FmDetune).Append('.').Append(Dt).Append('.').Append(FmDt);
                 if (TlEver) b.Append(".t").Append(TlLfo ? 1 : 0).Append(TlSlots).Append('.').Append(TlBase).Append('.').Append(TlVal).Append('.').Append(TlNow);
                 if (PortaOn) b.Append(".p").Append(PortaCont ? 1 : 0).Append(PortaFrom).Append('.').Append(PortaTo).Append('.').Append(PortaTotal).Append('.').Append(PortaWork).Append('.').Append(PortaBefore);
                 if (RevOn || RevMode || RevTail) b.Append(".r").Append(RevOn ? 1 : 0).Append(RevMode ? 1 : 0).Append(RevTail ? 1 : 0).Append(RevVol);
@@ -2032,6 +2133,7 @@ public static class Opl4Mml
                     .Append(',').Append(VolSlide?.Key(tick)).Append(',').Append(PanSlide?.Key(tick));
                 if (Qd != 0 || Late != null || OnTime) b.Append(".d").Append(Qd).Append('.').Append(Late?.A2 ?? 0).Append(OnTime ? 1 : 0);
                 foreach (var (k, v) in Left.OrderBy(x => x.Key)) b.Append(';').Append(k).Append('=').Append(v);
+                if (KeHow != null || InsKeHow != null) b.Append(".k").Append(KeHow == null ? "-" : string.Join('.', KeHow)).Append('/').Append(InsKeHow == null ? "-" : string.Join('.', InsKeHow));
                 b.Append(Effects());
                 if (T.Fm)
                     b.Append('/').Append(Voiced(Patch)).Append('.').Append(Voiced(Loaded))
@@ -2779,10 +2881,10 @@ public static class Opl4Mml
                 return at >= 0 && at < table.Length ? table[at] : 0;
             }
 
-            Env Run(Dictionary<int, Table> tables, int own, int ins)
+            Env Run(Dictionary<int, Table> tables, int own, int ins, int[] how = null)
             {
                 int n = Or(own, ins);
-                return n == Unset ? null : new Env(tables[n]);
+                return n == Unset ? null : new Env(tables[n], how);
             }
 
             // The note ends: the key goes off, or stays on for what follows "/" in its ?VE table.
@@ -2941,14 +3043,14 @@ public static class Opl4Mml
                                 // After &: the pitch moves and the key stays as it is.
                                 // (q255, mucomDotNET: the key stays on from note to note.)
                                 bool legato = !v.TieIn && hold && v.FmKey;
-                                bool same = v.TieIn && e.A == v.FmNote && v.Detune == v.FmDetune;
+                                bool same = v.TieIn && e.A == v.FmNote && v.Detune == v.FmDetune && v.Dt == v.FmDt;
                                 if (legato) { v.Held = v.FmLoad = true; Notes++; }
                                 else if (!v.TieIn) { v.FmStart = v.FmKey = v.Held = true; Notes++; }
                                 if (!v.TieIn)
                                 {
                                     // ?VE and ?KE start with the note; ?QF counts from its key on.
                                     v.FmVe = v.Ve == Unset ? null : new Env(song.volumeTables[v.Ve]);
-                                    v.FmKe = v.Ke == Unset ? null : new Env(song.bendTables[v.Ke]);
+                                    v.FmKe = v.Ke == Unset ? null : new Env(song.bendTables[v.Ke], v.KeHow);
                                     v.FmRel = false; v.FmQf = v.Qf == Unset ? 0 : v.Qf;
                                     if (!legato) v.FmAge = 0;
                                 }
@@ -2970,8 +3072,8 @@ public static class Opl4Mml
                                     v.FBlk = from >= 0 ? from / 12 : -((11 - from) / 12);
                                     v.FNum = OpnFnum[from - v.FBlk * 12] + v.Detune; v.FLive = false;
                                 }
-                                v.FmNote = e.A; v.FmDetune = v.Detune;
-                                if (!same || !v.FLive) { FmPitch(e.A, v.Detune, out v.FmF, out v.FmBlock); v.FmHzNow = lastHz; }
+                                v.FmNote = e.A; v.FmDetune = v.Detune; v.FmDt = v.Dt;
+                                if (!same || !v.FLive) v.FmHzNow = FmPitch(e.A, v.Detune, v.Dt, out v.FmF, out v.FmBlock);
                                 v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                                 return;
                             }
@@ -2990,7 +3092,7 @@ public static class Opl4Mml
                                 t.Zone = ZoneFor(v.Ins, e.A); song.Place(t.Zone.Sample, e.Row, e.Col);
                                 t.Start = t.Key = true; t.Releasing = t.Silent = false; t.Age = 0; t.OnTick = tick; t.Mute = !v.Es;
                                 t.Ve = v.Env != null ? null : Run(song.volumeTables, v.Ve, v.InsVe);
-                                t.Ke = Run(song.bendTables, v.Ke, v.InsKe);
+                                t.Ke = Run(song.bendTables, v.Ke, v.InsKe, v.Ke != Unset ? v.KeHow : v.InsKeHow);
                                 t.Pe = Run(song.panTables, v.Pe, v.InsPe);
                                 t.Qf = Math.Max(0, Or(v.Qf, v.InsQf));
                                 t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick);
@@ -3150,7 +3252,8 @@ public static class Opl4Mml
                         }
                         case K.He: v.He = e.He; break;       // null: ?HE-
                         case K.Ve: v.Ve = e.A; v.Env = null; break;        // Unset: ?VE-, the instrument's
-                        case K.Ke: v.Ke = e.A; break;
+                        case K.Ke: v.Ke = e.A; v.KeHow = e.He; break;
+                        case K.Dt: v.Dt = e.Tie ? Math.Max(-1200, Math.Min(1200, v.Dt + e.A)) : e.A; break;
                         case K.Pe: v.Pe = e.A; break;
                         case K.Kt: v.Kt = e.A; v.KtStart = e.A2; break;
                         case K.Qf: v.Qf = e.A; break;        // Unset: ?QR
@@ -3169,10 +3272,10 @@ public static class Opl4Mml
                         case K.Inst:
                             v.Qd = 0;
                             // (An OP3 row's ?OW, ?VE, ?KE and ?QF hold until the next @, as a WAV row's.)
-                            if (v.T.Fm) { v.Patch = song.PatchOf(e.A); v.Ow = null; v.MorphTo = null; v.Ve = v.Ke = v.Qf = Unset; break; }
+                            if (v.T.Fm) { v.Patch = song.PatchOf(e.A); v.Ow = null; v.MorphTo = null; v.Ve = v.Ke = v.Qf = Unset; v.KeHow = null; break; }
                             // What the instrument before brought, and what the row set for it, end here (6.9 (12)).
                             v.Ins = song.instruments[e.A];
-                            v.InsPan = v.InsDetune = v.InsQ = v.InsVe = v.InsKe = v.InsPe = v.InsKt = v.InsQf = Unset; v.InsHe = null;
+                            v.InsPan = v.InsDetune = v.InsQ = v.InsVe = v.InsKe = v.InsPe = v.InsKt = v.InsQf = Unset; v.InsHe = v.InsKeHow = v.KeHow = null;
                             v.InsLs = v.InsLv = v.InsLa = v.InsRv = Unset;
                             v.He = null; v.Ve = v.Ke = v.Pe = v.Kt = v.Qf = Unset;
                             v.Ls = v.Lv = v.La = v.Rv = Unset;
@@ -3185,7 +3288,7 @@ public static class Opl4Mml
                                         case K.D: v.InsDetune = b.A; break;
                                         case K.He: v.InsHe = b.He; break;
                                         case K.Ve: v.InsVe = b.A; break;
-                                        case K.Ke: v.InsKe = b.A; break;
+                                        case K.Ke: v.InsKe = b.A; v.InsKeHow = b.He; break;
                                         case K.Pe: v.InsPe = b.A; break;
                                         case K.Kt: v.InsKt = b.A; v.InsKtStart = b.A2; break;
                                         case K.Qf: v.InsQf = b.A; break;
@@ -3506,8 +3609,9 @@ public static class Opl4Mml
                     Fm(bank, 0xC0 + c, pan | p.Fb << 1 | (p.Alg & 1));
                     if (p.Ops == 4) Fm(bank, 0xC0 + c + 3, pan | (p.Alg >> 1 & 1));
                     int f = v.FmF, block = v.FmBlock;
-                    // ?KE: cents on the pitch the row has now.
-                    if (v.FmKe != null && v.FmKe.Value != 0) FmHz(v.FmHzNow * Math.Pow(2, v.FmKe.Value / 1200.0), out f, out block, count: false);
+                    // ?DT and ?KE: cents on the pitch the row has now.
+                    int cents = v.FmDt + (v.FmKe?.Value ?? 0);
+                    if (cents != 0 || v.FmDt != 0) FmHz(v.FmHzNow * Math.Pow(2, cents / 1200.0), out f, out block, count: false);
                     Fm(bank, 0xA0 + c, f & 255);
                     Fm(bank, 0xB0 + c, (v.FmKey ? 0x20 : 0) | block << 2 | f >> 8);
                 }
@@ -3591,10 +3695,13 @@ public static class Opl4Mml
 
             // The pitch a YM2608 FM row plays the note at with D (o1c is the row's lowest: block 0 of
             // MUCOM88's table), as the OPL's block and the largest F-number that fits its 10 bits.
-            void FmPitch(int note, int detune, out int f, out int block)
+            // cents: ?DT, on that pitch. Returns the pitch without them (what M and { } move).
+            double FmPitch(int note, int detune, int cents, out int f, out int block)
             {
                 int at = note - 24, octave = at >= 0 ? at / 12 : -((11 - at) / 12);
-                FmHz(Math.Max(1, OpnFnum[at - octave * 12] + detune) * Math.Pow(2, octave) * OpnRate / (1 << 21), out f, out block, count: true);
+                double hz = Math.Max(1, OpnFnum[at - octave * 12] + detune) * Math.Pow(2, octave) * OpnRate / (1 << 21);
+                FmHz(cents == 0 ? hz : hz * Math.Pow(2, cents / 1200.0), out f, out block, count: true);
+                return hz;
             }
 
             double lastHz;      // the pitch FmHz was last asked for
@@ -4801,17 +4908,35 @@ public static class Opl4Mml
             return true;
         }
 
+        // ?KEn[,speed[,depth[,start]]]: what is left out is the table's base (start: 0). null: the table as it is.
+        int[] Scale(int from, int n)
+        {
+            Table b = song.Bend(n);
+            int[] how = { b.Speed, b.Depth, 0 };
+            for (int k = 0; k < 3 && Comma(); k++)
+            {
+                Blanks();
+                if (k < 2 && i < s.Count && s[i].C == ',') continue;
+                how[k] = k == 0 ? Need("?KE's speed", 1, 9999) : k == 1 ? Need("?KE's depth", -9999, 9999, true) : Need("?KE's start", 0, 9999);
+            }
+            if (how[0] == b.Speed && how[1] == b.Depth && how[2] == 0) return null;
+            int most = b.Main.Concat(b.Release).Max(x => Math.Abs(x.To));
+            if ((long)most * Math.Abs(how[1]) > 4800L * b.Depth)
+                Once(from, "deep" + n + "." + how[1], $"?KE{n}: with the depth {how[1]} the table goes past 4800 cents; it is held at 4800.");
+            return how;
+        }
+
         void Question(bool block)
         {
             int at = i;
             if (i + 2 >= s.Count) throw Bad(at, "? is followed by a command's two letters.");
             string name = s[i + 1].C.ToString() + s[i + 2].C;
             i += 3;
-            if (t.Fm && name is not ("VE" or "KE" or "VS" or "QF" or "QR" or "QD"))
+            if (t.Fm && name is not ("VE" or "KE" or "VS" or "QF" or "QR" or "QD" or "DT"))
             {
                 if (name != "OW")
                     throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" or "LS" or "LV" or "LA" or "RV" or "WT" or "GM"
-                        ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW, ?VE, ?KE, ?VS, ?QF and ?QD).");
+                        ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW, ?DT, ?VE, ?KE, ?VS, ?QF and ?QD).");
                 // ?OWw1,w2[,w3,w4]: the operators' waveforms, until the next @.
                 List<int> w = new() { Need("?OW", 0, 7) };
                 while (Comma()) w.Add(Need("?OW", 0, 7));
@@ -4819,9 +4944,9 @@ public static class Opl4Mml
                 Add(K.Ow, at).He = w.ToArray();
                 return;
             }
-            if (block && name is not ("PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "LS" or "LV" or "LA" or "RV"))
+            if (block && name is not ("PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "LS" or "LV" or "LA" or "RV" or "DT"))
                 throw Bad(at, name == "TL" ? "#opl4wav: ?TL cannot be written in the {commands} (the volume argument is the instrument's level)."
-                    : $"#opl4wav: ?{name} cannot be written in the {{commands}} (they take p, q, D, ?PA, ?HE, ?LS, ?LV, ?LA, ?RV, ?VE, ?KE, ?PE, ?KT and ?QF).");
+                    : $"#opl4wav: ?{name} cannot be written in the {{commands}} (they take p, q, D, ?DT, ?PA, ?HE, ?LS, ?LV, ?LA, ?RV, ?VE, ?KE, ?PE, ?KT and ?QF).");
             if (t.EchoOf != 0) throw Bad(at, "An echo row (?EC) holds nothing else.");
             switch (name)
             {
@@ -4839,6 +4964,10 @@ public static class Opl4Mml
                     if (Comma()) Add(K.VSlide, at, n).A2 = Need("?VS's clocks", 1, 65535); else Add(K.V, at, n).A2 = -1;     // (-1: written as ?VS)
                     return;
                 }
+                case "DT":
+                    // Cents. A WAV row's D is in cents, so ?DT is D there; an OP3 row has it beside its D.
+                    Add(t.Fm ? K.Dt : K.D, at, Need("?DT (cents)", -1200, 1200, true)).Tie = Plus();
+                    return;
                 case "PA":
                 {
                     int n = Need("?PA", -7, 7, true);
@@ -4867,6 +4996,7 @@ public static class Opl4Mml
                     if (!song.HasTable(name, n)) throw Bad(at, $"?{name}{n}: there is no ?{name}{n}={{...}}.");
                     Ev e = Add(kind, at, n);
                     if (name == "KT" && Comma()) e.A2 = Need("?KT's first note", 0, 103);
+                    if (name == "KE") e.He = Scale(at, n);
                     return;
                 }
                 // The chip's LFO (speed, vibrato depth, tremolo depth) and pseudo reverb: to the next @.

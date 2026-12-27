@@ -42,9 +42,12 @@ for (const name of names) {
   assert.ok(mub.equals(readFileSync(`${dir}/${name}.mub`)), name + ': the worker gives another MUB than the desktop build');
   same++;
 }
-const ending = names.find(n => n === 'commands') ?? names[0];
-const played = await run({ type: 'compile', play: true, text: readFileSync(`${dir}/${ending}.muc`, 'latin1') }, 'end');
-assert.ok(played.peak > 0.01, 'the song is silent');
+// (check.py --part: the part that has the song plays it.)
+let played = null;
+if (names.includes('commands')) {
+  played = await run({ type: 'compile', play: true, text: readFileSync(`${dir}/commands.muc`, 'latin1') }, 'end');
+  assert.ok(played.peak > 0.01, 'the song is silent');
+}
 let fmNote = '';
 if (names.includes('fm')) {
   // An OP3 song: it plays to its end, and its VGM holds the FM writes of songs/fm.txt (YMF278B ports 0 and 1).
@@ -148,5 +151,5 @@ if (names.includes('compat')) {
   assert.equal(writes, want, 'the VGM of compat.muc does not hold the FM writes of compat.txt');
   compatNote = `; the VGM of compat (YM2608 voices on OP3 rows) holds its ${writes} FM writes (made in ${took} ms)`;
 }
-console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's; ${ending} plays to its end (${(played.frames / 44100).toFixed(1)} s)${fmNote}${kitNote}${otherNote}${compatNote}`);
+console.log(`ok   the page's worker: ${same} MUBs the same as the desktop build's${played ? `; commands plays to its end (${(played.frames / 44100).toFixed(1)} s)` : ''}${fmNote}${kitNote}${otherNote}${compatNote}`);
 process.exit(0);

@@ -1,0 +1,12 @@
+#title dt
+; ?DT against dt-plain, where ?KE tables of one value (OP3) and D (WAV) do the same: o5 a at 0, 12
+; and -12 cents, what ?DTn+ adds to, a new voice, a tied note, M and { } under it, ?KE with it.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@2:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,4,0,1,0,0,1,0,0,"Bass 2" }
+#opl4wav 1, Tone, tone16.wav, 100 {?DT-20}
+?KE1={0}
+?KE2={5, 10, 15, 20}
+OP3A t200 @1 v12 o5 l%8 a ?DT12 a ?KE1 a ?KE2 a @2 a ?DT-12 a ?DT4+ a ?DT0 a ?DT20 D5 a D0 a
+OP3B t200 @1 v12 o4 l%16 ?DT10 M2,1,4,6 c d MF0 {c e} g ?DT1190 c ?DT20+ c
+OP3C t200 @1 v12 o4 l%8 c & ?DT10 c & ?DT10 c & c r%48
+WAVA @1 v12 o4 l%8 c ?DT12 c ?DT5+ c & ?DT-1200 c @1 c

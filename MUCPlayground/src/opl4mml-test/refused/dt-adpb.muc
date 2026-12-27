@@ -1,0 +1,3 @@
+; expect: ? commands are those of the WAV rows
+#pcm TEST.BIN
+ADPB @1 v200 ?DT5 o1 c

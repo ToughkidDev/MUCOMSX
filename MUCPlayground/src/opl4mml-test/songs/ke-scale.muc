@@ -1,0 +1,17 @@
+#title ke-scale
+; ?KEn,speed,depth,start against ke-scale-plain: the same notes with the cents of every clock
+; written out (docs/OPL4_MML.TXT 6.9 (3)). The table's base values, %0, the start, the release and
+; the {commands} of #opl4wav; the last note of a line is the table without numbers again.
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+#opl4wav 1, Tone, tone16.wav, 100 {?KE1,50,80}
+#opl4wav 2, Tone2, tone16.wav, 100
+?KE1={0%3, L 40%2, -40%4, 0%2}
+?KE2,256,256={-50%0, 0, 0%3, 50, -50%2, 50, -50%2, 0, 100, -100%2, L 0%0, 150, -150%2}
+?KE3={0%2, L 50%2, 0%0, 100%2}
+?KE4={100%4 / 0%8, 40%0}
+?KE5,,50={30%0, 60%4, 0%0}
+OP3A t200 @1 v12 o4 l%16 c ?KE1 c ?KE1,50 c ?KE1,200 c ?KE1,150 c ?KE1,,50 c ?KE1,100,-100 c ?KE1,100,0 c ?KE1 c
+OP3B t200 @1 v12 o4 l%16 c ?KE2,40,200,40 c ?KE2,80,200,80 c ?KE2,256,256,0 c ?KE2,256,-256,1000 c ?KE3 c ?KE3,100,200 c ?KE3,100,100,250 c ?KE- c
+OP3C t200 @1 v12 o4 l%16 r ?KE4,200,-50 c%8 r%8 ?KE4,50 c%6 r%10 ?KE5,200 c ?KE5,,,1 c ?KE1,9999,1 c ?KE1,1 c r ?KE1,100,100,9999 c
+WAVA @2 v12 o4 l%16 c ?KE1 c ?KE1,50 c ?KE1,200 c ?KE1,150 c ?KE1,,50 c ?KE1,100,-100 c ?KE1,100,0 c ?KE1 c
+WAVB @1 v12 o4 l%16 c ?KE2,40,200,40 c ?KE- c ?KE1 c @1 c @2 c ?KE1,100,100,200 c [?KE1,50 c%8 ?KE1,200,50 c%8]2

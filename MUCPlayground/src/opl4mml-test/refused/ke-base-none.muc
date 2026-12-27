@@ -1,0 +1,4 @@
+; expect: ?KE1: the base depth is 1 to 9999
+#opl4wav 1, Tone, tone16.wav, 100
+?KE1,100,={0, 10}
+WAVA @1 ?KE1 c

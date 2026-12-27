@@ -1,0 +1,4 @@
+; expect: two base values at most
+#opl4wav 1, Tone, tone16.wav, 100
+?KE1,100,100,1={0, 10}
+WAVA @1 ?KE1 c
