@@ -590,6 +590,27 @@ public static class Opl4Mub
         return -1;
     }
 
+    // Play for a listener that lays the passes out in time once (Opl4Playback, ToVgm). A player keeps
+    // the tempo it has at the jump, so when a song that repeats ends at another tempo than it entered
+    // its loop with (a slowing down at the end, no tempo at the loop point), its first pass does not
+    // take as long as the ones after it: then two passes are handed out, and the repeat is the second
+    // one (carried; loop tick and ticks count on). Every pass after that is as the second.
+    public static int PlayLoop(byte[] d, Action<int, int, int, int> write, Action<int, int, int> tempo, Action<int> atLoop, out int ticks, out bool carried, out string error)
+    {
+        (int, int) now = default, entry = default; int from = -1, set = int.MaxValue;     // (set: the loop's own first tempo)
+        int loop = Play(d, (_, _, _, _) => { }, (tick, reg, div) => { now = (reg, div); if (from >= 0) set = Math.Min(set, tick); }, tick => { entry = now; from = tick; }, out ticks, out error);
+        // (a loop that sets its tempo in its first tick has at most that one tick at the other tempo: left as it is)
+        carried = error == null && loop >= 0 && ticks > loop && now != entry && set > loop + 1;
+        if (!carried) return Play(d, write, tempo, atLoop, out ticks, out error);
+        Play(d, write, tempo, null, out int end, out error);
+        bool inside = false; int shift = end - loop;
+        Play(d, (tick, port, reg, val) => { if (inside) write(tick + shift, port, reg, val); },
+            (tick, reg, div) => { if (inside) tempo?.Invoke(tick + shift, reg, div); },
+            tick => { inside = true; atLoop?.Invoke(tick + shift); }, out _, out error);
+        ticks = end + shift;
+        return end;
+    }
+
     // A stream SCC register as the VGM's (and this engine's) port and address: waveform (SCC+: its
     // own five), frequency, volume, enable, deformation.
     public static void SccPort(int reg, bool plus, out int port, out int addr)
@@ -640,7 +661,7 @@ public static class Opl4Mub
             long nn = (long)Math.Round(now) - written; written += nn;
             while (nn > 0) { int k = (int)Math.Min(nn, 65535); body.WriteByte(0x61); body.WriteByte((byte)k); body.WriteByte((byte)(k >> 8)); nn -= k; }
         }
-        Play(d, (tick, port, reg, val) =>
+        PlayLoop(d, (tick, port, reg, val) =>
         {
             WaitTo(tick);
             if (port <= 2) body.Write(new[] { (byte)0xD0, (byte)port, (byte)reg, (byte)val });
@@ -654,7 +675,7 @@ public static class Opl4Mub
                 body.Write(new[] { (byte)0xD2, (byte)vport, (byte)addr, (byte)val });
             }
         }, (tick, reg, div) => { WaitTo(tick); perTick = TickSeconds(d, reg, div) * 44100; },
-        tick => { WaitTo(tick); loopSample = written; loopOffset = body.Length; }, out int ticks, out error);
+        tick => { WaitTo(tick); loopSample = written; loopOffset = body.Length; }, out int ticks, out _, out error);
         if (error != null) return null;
         WaitTo(ticks);
         body.WriteByte(0x66);

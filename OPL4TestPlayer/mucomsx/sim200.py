@@ -1,6 +1,6 @@
 """player200.asm on a #mucomsx stream MUB (msPs 0200) in the z80 module, MSX timing (M1 waits).
-Models the YM2608's write waits (17 master clocks register->data, 83 data->next register, at
-7.9872 MHz) and the YM2413's (12 and 84 of its 3.58 MHz clocks), and timer-B interrupts that reload
+Models the YM2608's write waits (17 master clocks register->data, 83 data->next register, 576 after
+the rhythm key 10h, at 7.9872 MHz) and the YM2413's (12 and 84 of its 3.58 MHz clocks), and timer-B interrupts that reload
 the 26h value at each overflow. Checks every write against msps2.py and counts wait violations.
   python sim200.py SONG.mub [seconds]"""
 import os, sys, struct
@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'test'))
 import z80, msps
 Z = 3579545.0; PHI = 7987200.0
 A2D, D2A = 17 * Z / PHI, 83 * Z / PHI            # YM2608 waits in T-states
+RHY = 576 * Z / PHI                               # after the rhythm key (port 0's register 10h)
 LA2D, LD2A = 12, 84                               # YM2413 (its clock is the Z80's)
 STEPB = 1152 * 2 * Z / PHI                        # one timer-B step (288.46 us) in T-states
 PFX = {0xCB, 0xED, 0xDD, 0xFD}
@@ -48,8 +49,8 @@ def run(path, secs=1e9, verify=True):
             st['latch'][p] = v; st['opaddr'] = t
         elif p in (OPNA0 + 1, OPNA1 + 1):
             if t < st['opaddr'] + A2D: st['viol'] += 1
-            st['opfree'] = t + D2A
             r = st['latch'].get(p - 1, 0); port_n = 4 if p == OPNA0 + 1 else 5
+            st['opfree'] = t + (RHY if port_n == 4 and r == 0x10 else D2A)
             if port_n == 4 and r == 0x27 and st['ack']: st['ack'] = False; return
             if port_n == 4 and r == 0x26: st['NB'] = v
             st['writes'].append((st['tick'], port_n, r, v))
@@ -90,7 +91,7 @@ def run(path, secs=1e9, verify=True):
     ok = None
     if verify:
         want, *_ = msps.play(d, h, passes=2 if loop else 1)
-        want = [w for w in want if w[0] <= played]
+        want = [w[:3] + (w[3] & ~0x20,) if w[1:3] == (4, 0x27) else w for w in want if w[0] <= played]     # (the player's F7h leaves the timer's flag alone: 0Ah)
         got = st['writes'][:len(want)]
         ok = got == want
         if not ok:

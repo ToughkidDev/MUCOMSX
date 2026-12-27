@@ -88,6 +88,16 @@ for name, body in (('changes', 'cdef T100 cdef T150 cdef'), ('changes-loop', 'L 
     far = re.search(r'furthest apart (\d+) samples', out)
     tell(name, near(a, want) and near(b, want) and far and int(far.group(1)) <= 300, '%.2f s as #opl4, %.2f s as #mucomsx (the tempos make %.2f s)' % (a, b, want))
 
+# (a score of the MSX's compiler (msPb 0103 on) with the YM2608's SSG alone: its tempo goes to the driver's timer only)
+o, n, out = song('ssg-tempo', '#mucom88 1.7\nMSXD ?XU1 cdefgab>c\nD t120C96 ' + PSG + 'cdefgab>c\n')
+far = re.search(r'furthest apart (\d+) samples', out); a, b = seconds(o)[0], seconds(n)[0]
+tell('ssg-tempo', abs(a - b) < .02 * b and far and int(far.group(1)) <= 1200, '%.2f s as #opl4, %.2f s as #mucomsx, %s sample(s) from the driver\'s' % (a, b, far and far.group(1)))
+# (a round that ends at another tempo than it began at: the next ones go at that one, in a VGM made of the stream too)
+n = song('carried', VOICE + 'A t170 @1 v12 o4 l8 L cdef t120 cdef\n')[1]; v = n[:-3] + 'vgm'
+run(os.path.join(tmp, 'carried.muc'), MUCOMSX_MUB=n, MUCOMSX_ONLY='1', MUCOMSX_VGM=v)
+got = int.from_bytes(open(v, 'rb').read()[0x20:0x24], 'little') / 44100; want = seconds(n, 2)[0]
+tell('carried', abs(got - want) < .01, 'a second round of %.2f s, %.2f s in the VGM (the first is %.2f s)' % (want, got, seconds(n)[0]))
+
 # ---- repeats ----
 for name, text, period in (
         ('one-ends', VOICE + 'A T150 @1 v12 l4 cdefgab>c\nB @1 v12 o3 L l4 cdef\n', 128),

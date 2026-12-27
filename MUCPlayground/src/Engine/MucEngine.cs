@@ -347,6 +347,8 @@ public sealed class MucPlayer
     PackedMusicPlayer packed;    // its sequencer, for the song position (ticks)
     long packedTicks = -1;
     static readonly FieldInfo NativePacked = typeof(NativeMucomSession).GetField("packed", BindingFlags.NonPublic | BindingFlags.Instance);
+    static readonly FieldInfo NativeThreshold = typeof(NativeMucomSession).GetField("packedThreshold", BindingFlags.NonPublic | BindingFlags.Instance);
+    int packedThreshold = mucomDotNET.Driver.MsxRawTimer.TickSamples(198);      // (the player's own start)
     long frame;
     VgmWriter vgm;          // only while exporting
     double speedDue;        // driver steps owed (Speed per output sample)
@@ -747,6 +749,7 @@ public sealed class MucPlayer
                 opl4?.Step();
                 if (Status < 1) break;
             }
+            if (tempoOnce && packed != null) PackedTempo();
             // Ticks counts the ticks played: tick n of the score has just played when it becomes n + 1.
             if (packed != null && packed.Ticks > 0 && packed.Ticks != packedTicks)
             {
@@ -878,6 +881,20 @@ public sealed class MucPlayer
             }
         }
         else Opna(1, v.port, v.address, v.data);
+    }
+
+    // The tempo of MucoMSX's packed score (its start value and its tempo commands) goes to the
+    // driver's timer alone: no chip is written and no VGM file has it. The logs the streams are made
+    // from (LongLog) take it as a write to the YM2608's timer B, in the tick it comes in; without it
+    // a stream runs at the last value some part wrote (the driver's own 200, 3 % fast, where the
+    // YM2608 parts are SSG alone).
+    void PackedTempo()
+    {
+        if (NativeThreshold?.GetValue(native) is not int now) return;
+        int held = timerB < 0 ? packedThreshold : mucomDotNET.Driver.MsxRawTimer.TickSamples(timerB);
+        packedThreshold = now;
+        if (now == held) return;
+        for (int nb = 0; nb < 256; nb++) if (mucomDotNET.Driver.MsxRawTimer.TickSamples(nb) == now) { Opna(0, 0, 0x26, nb); return; }
     }
 
     // Every chip write passes through here: to the emulators, and to the VGM log when exporting.

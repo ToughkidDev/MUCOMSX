@@ -249,16 +249,23 @@ ps1:    ld e,a
 ;  YM2608 (msPs 0200): 17 master clocks (2.1 us) from register to data, 83 (10.4 us,
 ;  37 T) from data to the next register. Register -> data: LD A,(HL) + INC HL = 15 T;
 ;  data -> next register: DEC B, DEC B, JR, LD A,(HL), INC HL = 38 T (M1 waits counted).
+;  After the rhythm key (port 0's register 10h) it is 576 clocks (72 us, 259 T): prhy.
 popna0: ld a,(hl)
         inc hl
         out (OPNA0),a
+        cp 10h                  ; (Z stays to the JR: LD, INC HL and OUT change no flag)
         ld a,(hl)
         inc hl
         out (OPNA0+1),a
-        dec b
+        jr z,prhy
+pop0n:  dec b
         dec b
         jr nz,popna0
         jp next
+prhy:   ld a,12
+prhy1:  dec a
+        jr nz,prhy1
+        jr pop0n
 popna1: ld a,(hl)
         inc hl
         out (OPNA1),a
@@ -286,7 +293,8 @@ popll:  ld a,(hl)
         jr nz,popll
         jp next
 
-; F7h mm: the YM2608's 27h mode bits (6, 7) = mm; 27h = mm | 2Ah (timer B on, its flag reset)
+; F7h mm: the YM2608's 27h mode bits (6, 7) = mm; 27h = mm | 0Ah (timer B stays on; its flag is
+; left alone: bit 5 here would lose the next tick when this one runs past the timer's overflow)
 cmode:  ld a,(hl)
         inc hl
         and 0C0h
@@ -295,7 +303,7 @@ cmode:  ld a,(hl)
         ld a,27h
         out (OPNA0),a
         ld a,c
-        or 2Ah
+        or 0Ah
         nop
         out (OPNA0+1),a
         jp next

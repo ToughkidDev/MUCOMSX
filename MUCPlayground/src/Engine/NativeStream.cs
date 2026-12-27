@@ -136,7 +136,13 @@ string dump = Environment.GetEnvironmentVariable("NSDUMP");    // (diagnosis: th
 if (!string.IsNullOrEmpty(dump)) File.WriteAllLines(dump, full.Select((t, i) => i + " " + t.At + (t.In.Count > 0 ? " " : "") + string.Join(" ", t.In.Select(w => w.ToString("X6")))).Prepend($"# loop={loopTick} engTotal={engTotal}"));                                   // (the whole log, for the replay check)
 bool Same(int a, int b) => hs[a] == hs[b] && full[a].In.SequenceEqual(full[b].In);
 if ((loopTick >= 0 || capped) && Opl4Converter.FindPeriod(full, loopTick >= 0, engTotal, out int from, out int pp))
-{ ticks0 = ticks0.GetRange(0, from + pp); loopTick = from; endTicks = 1; foundPeriod = pp; capped = false; }
+{
+    // a loop section with nothing for the chips (notes held for ever; 27h, the timer's, does not count) would
+    // be one tick long: the driver's own pass then, so whoever counts the rounds (the editor stops after
+    // some) hears as much of it as in the song itself
+    if (enginePass > pp && engTotal < full.Count && Enumerable.Range(from, full.Count - from).All(i => full[i].In.All(w => w >> 8 == 0x27) && Same(i, from))) { from = Math.Max(from, loopTick - enginePass); pp = enginePass; }     // (loopTick: the end of the first round)
+    ticks0 = ticks0.GetRange(0, from + pp); loopTick = from; endTicks = 1; foundPeriod = pp; capped = false;
+}
 // no period in 600 s more (a tempo part with a short loop of its own: FantasyZone2DX 09, 22 ticks
 // against the music's 3,072): further, to 1,200 s, 1,800 s and MaxSeconds
 if (foundPeriod == 0 && loopTick >= 0 && passEnd >= 0 && extraSeconds < MaxSeconds && full[^1].At < (MaxSeconds - 1) * (long)MucEngine.SampleRate)

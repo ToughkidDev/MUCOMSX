@@ -27,6 +27,7 @@ public sealed class Opl4Playback
     long[] at; int[] write;
     internal long[] WriteTimes => at;       // (the sample each write is played at: NativeStream.TimingCheck)
     int loopIndex = -1, next;
+    bool twoPasses;                         // the writes hold two passes (Opl4Mub.PlayLoop): the second starts at loopAt
     long loopAt, end, now;
     bool plus;
     readonly int[][] fm = { new int[256], new int[256] };
@@ -58,10 +59,22 @@ public sealed class Opl4Playback
         long loopTime = -1;
         if (!Opl4Mub.IsStream(d)) { error = "Not an msPs file."; return null; }
         if (Opl4Mub.SamplesCut(d)) { error = Opl4Mub.CutText; return null; }
-        Opl4Mub.Play(d, (tick, port, reg, val) => { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); tickOf.Add(tick); },
-            (tick, reg, div) => { At(tick); perTick = Opl4Mub.TickSeconds(d, reg, div) * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); },
-            tick => { p.loopIndex = write.Count; loopTime = At(tick); loopTick = tick; }, out int ticks, out error);
+        void Put(int tick, int port, int reg, int val) { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); tickOf.Add(tick); }
+        void Tempo(int tick, int reg, int div) { At(tick); perTick = Opl4Mub.TickSeconds(d, reg, div) * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); }
+        void Loop(int tick) { p.loopIndex = write.Count; loopTime = At(tick); loopTick = tick; }
+        int ticks;
+        // (on the song's own times every pass is laid out as the first)
+        if (timeline != null) Opl4Mub.Play(d, Put, Tempo, Loop, out ticks, out error);
+        else Opl4Mub.PlayLoop(d, Put, Tempo, Loop, out ticks, out p.twoPasses, out error);
         if (error != null) return null;
+        if (p.twoPasses && positions != null)
+        {
+            // the marks of the second pass
+            int period = ticks - loopTick; List<int> more = new(positions);
+            for (int k = 0; k + 4 < positions.Length; k += 5)
+                if (positions[k] >= loopTick - period && positions[k] < loopTick) { more.Add(positions[k] + period); for (int x = 1; x < 5; x++) more.Add(positions[k + x]); }
+            positions = more.ToArray();
+        }
         if (positions != null && timeline == null && tempos.Count > 0)
         {
             // Each mark at its tick's time, by the tempo in force there.
@@ -206,6 +219,7 @@ public sealed class Opl4Playback
     public void Step()
     {
         if (Ended) return;
+        if (twoPasses && Loops == 0 && now >= loopAt) Loops = 1;
         for (int guard = 0; guard < 4; guard++)
         {
             while (next < write.Length && at[next] <= now) Write(write[next++]);
