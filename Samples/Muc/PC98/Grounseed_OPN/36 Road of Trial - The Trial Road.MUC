@@ -1,0 +1,59 @@
+#mucom88 1.7
+#title Road of Trial - The Trial Road
+#composer M.Kajihara
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_36
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{f+12 f+12 f+12}
+#*2{E171,25,8,188,0,6 v9 P1}
+#*3{f+12 v109 f+12}
+#*4{*16 *17 q4 f+2 q3 f+ f+}
+#*5{q11 b2.& q11 b1 q3 f+ q11 b2.& q11 b1 q2 *1 q10 b2& q10 b1}
+#*6{q2 f+12 v98 f+12 v102 f+12 v105 *3 v113 f+12}
+#*7{d+1 q2 g+2 q11 g1& q11 g1 q8 f+2& q8 f+1 q2 b2 q11 >c+1& q11 c+1}
+#*8{a2 q0 a6 g6 f+6 q2 g2 q1 d e *18 q2 >c2 q8 <b2& q8 b1 q2 a2 q8 b2& q8}
+#*9{*19 v69 g v61 g v54 g v46 g *20 c+ v76 c+ v69 c+ v61 c+ v54 c+ v46}
+#*10{v104 o1b1& b%63& b1& q7 b%33& q7 b1}
+#*11{*21 c+ c+ q11 c+1& q11 c+1}
+#*12{E171,25,8,188,0,6 v11}
+#*13{q0 b12 b12 b12 q1 b b}
+#*14{E255,255,2,0,0,27 P2 *15 M25,1,9,4 q11 a+1& q11 a+1 E255,255,2,0,0,27}
+#*15{q7 b%71& v10 b%49 *2 *13}
+#*16{v102 q2 g+12 v105 g+12 v109 g+12 q3 g+ g+ q4 g2 q3 g g g v102 q2 d12 d12}
+#*17{d12 v105 q3 d v109 d q9 f+%120 v102 q2 f+12 v105 *3 q3 f+ f+}
+#*18{q5 f+1 g1 q2 a2 q0 a6 b6 >d6 q2 c+2 <a+2 q8 b2& q8 b1 q2 a2 q8 b2& q8 b1}
+#*19{v91 d+ v84 d+ v76 d+ v69 d+ v61 d+ v99 g+ v91 g+ v99 g v91 g v84 g v76 g}
+#*20{v99 f+ v91 f+ v84 f+ v76 f+ v69 f+ v61 f+ v99 b v91 b v99 >c+ v91 c+ v84}
+#*21{q0 d+12 d+12 d+12 q1 d+ d+ q11 d1& q11 d1 q7 c+%120 q0 c+12 c+12 c+12 q1}
+
+A C96 l4 vm2 L @30 v109 D3 q9 o1g+%120 *4 v102 f+ q2 *1 v105 f+8 f+8 v109 f+8
+A v113 f+8 v109 q9 g+%120 *4 f+ v105 q2 f+12 *3 q3 f+ f+ *5 q3 >f+ <a q10 b2&
+A q10 b1 *6 v109 *5 q3 >f+ <a q7 b1 q4 f+2 *6 [ v109 q3 b q2 *1 q3 b >d q2 c+12
+A c+12 c+12 q3 c+ / q2 <a12 a12 a12 q3 a ]4 q0 a12 v98 a12 v102 a12 v105 a12
+A v109 a12 v113 a12
+B C96 l4 vm2 L @215 v99 D0 M25,1,4,4 q8 o4d+2& q8 *7 q8 d+2& q8 *7 [ v96 <b1&
+B q11 b1 ]4 @216 v104 q5 >f+1 g1 q2 *8 b1 q2 >c+2
+C C96 l4 vm2 L r8 @217 v99 D3 M25,1,4,4 q1 o4d+ *9 c+ v99 d+ *9 q0 c+8 [ @218
+C *10 ]2 @219 r8. v99 D-3 q5 o6f+1 g1 q2 *8 b1 M25,1,5,3 q1 >c+%30
+D C96 l4 L *2 D-3 M25,1,10,4 q7 o4f+%120 [ q0 *1 q1 f+ f+ q11 f+1& q11 f+1 q7
+D f+%120 ]3 q0 *1 q1 f+ f+ M25,1,14,4 q11 e1& q11 e1 [ [ v11 q1 f+ ]4 [ g ]4 [
+D a ]4 [ g ]4 ]2 [ [ f+ ]4 [ g ]4 [ a ]4 / [ g ]4 ]2 [ a+ ]4 [ D-3 f+ f+ g g
+D D-4 g+ g+ g g ]2 D-8 >f+ f+ g g g+ g+ g g f+ f+ g g g+ g+ g g32& v10 g%21
+E C96 l4 L *2 D-3 M25,1,14,4 q7 o4d+%120 *11 q7 d+%120 *11 E171,25,8,188,0,14
+E v5 r48 E171,25,8,188,0,255 r16 [ [ *12 q1 d ]4 [ d ]4 [ d ]4 [ d ]4 ]2 [ [ [
+E d ]4 ]3 / [ d ]4 ]2 [ e ]4 [ d d d d f f e e ]2 [ D-8 >d d d d f f / e e ]2
+E e24& v10 e%20 v11 q0 e24& v8 e24& v10 e12
+F C96 l4 L E255,255,2,0,0,27 v9 P2 w15 D0 M25,1,7,4 q7 o3b%71& v10 b%49 *2 D-2
+F *13 q11 b1& q11 b1 *14 P2 M25,1,7,4 *15 q11 b1& q11 b1 *14 P2 q0 d6 [ [ *12
+F P1 q1 b ]4 [ b ]4 [ b ]4 [ b ]4 ]2 [ [ [ b ]4 ]3 / [ b ]4 ]2 [ >c+ ]4 [ <b b
+F b b >c+ c+ c c ]2 [ b b b b >c+ c+ / D-8 c c ]2 c+32& v10 c+%21 v11 q0 c+32&
+F v8 c+%5
+G C96 l12 t200 L r96 t198 [ r1 ]15 r4 t189 r4 t177 r4 t147 r4 t198 [ r1 ]23 r2
+G t189 r t177 r t159 r t131 r t81 r t12 r%7
+H C96 l4 vm2 L r @104 y$78,2 v89 D-3 M25,1,4,4 q1 o4d+ v81 d+ v74 d+ v66 d+ v59
+H d+ v51 d+ v89 g+ v81 g+ v89 g v81 g v74 g v66 g v59 g v51 g v44 g v36 g v89
+H f+ v81 f+ v74 f+ v66 f+ v59 f+ v51 f+ v89 b v81 b v89 >c+ v81 c+ v74 c+ v66
+H c+ v59 c+ v51 c+ v44 c+ v102 D0 q8 <b2& q8 b1 q2 >d+2 q11 d1& q11 d1 q8 c+2&
+H q8 c+1 q2 f+2 q11 a+1& q11 a+1 [ o3b1& q11 b1 ]4 @220 *10 b1& b1& b1& q7 b1 [
+H b1& b1& b1& q7 b1 ]2

@@ -1,0 +1,61 @@
+#mucom88 1.7
+#title Spirit Maze - Mystic Dungeon
+#composer M.Kajihara
+#author ToughkidCST
+#comment GROUNSEED OPN (PC-9801, EXIT / Studio Twinkle 1996) GS_26
+#voice GSOPN.DAT
+#CarrierCorrection Yes
+#*1{c96& v90}
+#*2{>c v8 c%15 v12}
+#*3{v78 D0 M25,1,3,6}
+#*4{c1 <g a+ >c *12 c+1 c+3 f *7}
+#*5{g v86 g v82 g v78 g v75 g v71 g v67 g v63 g v60 g}
+#*6{c+1& c+1& c+1& q0 c+1}
+#*7{g%80& q2 g1 f g1& q2 g1}
+#*8{v86 c v82 c v78 c v75 c v71 c *13 c+ v63 c+ v60 c+ v90 c+}
+#*9{o4c *10 D-8 *2 D-3 <g v8 g%15 v12 D-8 *2 c *10 *2 <g v8}
+#*10{v8 c%15 v12 f v8 f%15 v12 g v8 g%15 v12}
+#*11{o4c f g D-40 >c D-20 <g D-40 >c c f g D-78 >c D-40 <g}
+#*12{c+2& q2 c+1 c+ c <a+ *7 >c2& q2 c1 <g a+ >c c+2& q2}
+#*13{v67 c v63 c v60 c v90 <g a+ >c c+ v86 c+ v82 c+ v78 c+ v75 c+ v71 c+ v67}
+
+A C96 l6 vm2 L @177 *3 o5c12& v79 c12& v80 c12& v81 c12& v82 c12& v83 c12& v84
+A c12& v85 c12& v86 c12& v87 c12& v88 c12& v89 c12& v90 c1& c%63& c1& q0 c%33
+A *6 d1& d1& d1& q0 d1 *6 [ c1& c1& c1& q0 c1 ]3 c1& c1& c%52& c1& v91 c48& v92
+A c32& v93 c32& v94 c32& v95 c32& v96 c32& v97 c32& v98 c32& v99 c48& v100 c32&
+A v101 c32& v102 c32& v103 c32& v104 c32& v105 c32& v106 c96 @178 v91 q2 <c2&
+A q2 *4 v94 c2& q2 *4 @177 v90 >c1& c%102& c1& M0,1,4,5 c%30& M0,2,-9,2 c%15&
+A v89 c48& v88 *1 v88 c96& v87 c48& v86 c48& v85 *1 v85 c96& v84 c48& v83 c96&
+A v82 c48& v90 v81 c48& v80 c48& v79 c48& v90 M0,1,6,3 v78 c96& v77 c48& v76
+A c48& v75 *1 v74 c48& v73 c48& v72 c96& v71 *1 v71 c96& v70 c96& v69 c48& v68
+A c48& v90 M0,1,-9,2 v66 c96& v65 c96& v64 c96& v62 c96& v61 *1 M0,1,3,6 q0 v60
+A c96
+B C96 l6 vm2 L @177 *3 o4g12& v79 g12& v80 g12& v81 g12& v82 g12& v83 g12& v84
+B g12& v85 g12& v86 g12& v87 g12& v88 g12& v89 g12& v90 g1& g%63& g1& q0 g%33 [
+B g1& g1& g1& q0 g1 ]4 g+1& g+1& g+1& q0 g+1 a+1& a+1& a+1& q0 a+1 g+1& g+1&
+B g+%52& g+1& v91 g+48& v92 g+32& v93 g+32& v94 g+32& v95 g+32& v96 g+32& v97
+B g+32& v98 g+32& v99 g+48& v100 g+32& v101 g+32& v102 g+32& v103 g+32& v104
+B g+32& v105 g+32& v106 g+96 @178 v91 D3 q2 c2& q2 *4 [ @177 v90 D0 q0 >c1& q0
+B c1 c+1& q0 c+1 d1& q0 d1 c+1& q0 c+1 ]2 <g1& g1& g%51& g1& v89 g48& v88 g48&
+B v87 g48& v86 g48& v85 g48& v84 g48& v83 g96& v82 g48& v81 g48& v80 g48& v79
+B g48& v78 g96& v77 g48& v76 g48& v75 g96& v74 g48& v73 g48& v72 g96& v71 g48&
+B v70 g96& v69 g48& v68 g48& v66 g96& v65 g96& v64 g96& v62 g96& v61 g96& v60
+B g96
+C C96 l6 vm2 L @179 *3 o4f12& v79 f12& v80 f12& v81 f12& v82 f12& v83 f12& v84
+C f12& v85 f12& v86 f12& v87 f12& v88 f12& v89 f12& v90 f1& f%63& f1& q0 f%33 [
+C f1& f1& f1& q0 f1 ]6 f1& f1& f%52& f1& v91 f48& v92 f32& v93 f32& v94 f32&
+C v95 f32& v96 f32& v97 f32& v98 f32& v99 f48& v100 f32& v101 f32& v102 f32&
+C v103 f32& v104 f32& v105 f32& v106 f96 @180 r v90 D-3 q2 c *8 c <a+ *5 r3 v90
+C f *5 v56 g v52 g v48 g v90 >c *8 v86 c+ [ v90 f *5 r3 ]2 [ @179 v90 D0 q0 [
+C g1& q0 g1 ]4 ]2 f1& f1& f%51& f1& v89 f48& v88 f48& v87 f48& v86 f48& v85
+C f48& v84 f48& v83 f96& v82 f48& v81 f48& v80 f48& v79 f48& v78 f96& v77 f48&
+C v76 f48& v75 f96& v74 f48& v73 f48& v72 f96& v71 f48& v70 f96& v69 f48& v68
+C f48& v66 f96& v65 f96& v64 f96& v62 f96& v61 f96& v60 f96
+D C96 l96 L E255,255,7,220,5,24 v12 P1 D-3 q0 *9 g%15 v12 *2 D-3 *9 g%15 v12 f
+D v8 f%15 v12
+E C96 l6 r12 L E255,255,81,170,4,24 v9 P1 D-20 q0 *11 D-78 >c D-20 *11 f
+F C96 l6 L E255,255,28,223,4,21 v10 P3 w0 D31 q0 o8b2 b v8 b v9 b v10 b2 b v8
+F b12 b12 v9 b v10 b2 b v8 b v9 b v10 b2 b12 v9 b12 v8 b v9 b
+G C96 l16 t200 L r96 t189 [ r1 ]67 t187 r t184 r t182 r t179 r t177 r t174 r
+G t170 r t167 r t163 r t159 r t154 r t149 r t144 r t138 r t131 r t0 r%5 t189
+H C96 l1 vm2 L @39 v112 D0 M25,1,4,6 o2c& c%63& c& q0 c%33& q0 c
