@@ -25,6 +25,11 @@
 ; bit 7), which holds on a faster CPU too. That variant also counts the YM2413's waits (a chip
 ; without a flag to read) for a Z80 of up to 7.16 MHz:
 ;   pasmo --equ OPNABUSY=1 --bin player.asm player_opnabusy.bin
+;   pasmo --equ OPNABUSY=1 --equ DOSPLAY=1 --bin player.asm player_dos.bin
+; DOSPLAY is the variant inside MUBOPL4.COM (msxdos/): the stream's mapper segments come from
+; a table (segtab) and need not follow each other, F2h ends the song after lmax rounds (0: never),
+; port 7 has a handler more (psccd: an SCC+ song on a plain SCC), the counted waits hold for a Z80
+; of up to 8.06 MHz, and the variables lie right behind the code. The other variants stay as they were.
 ; The host's helpers for a 0102 file (loading the ADPCM block into the YM2608's RAM, finding the
 ; YM2608, and making the player pass over the writes of a chip that is not there) are in
 ; opnaload.asm, a file of its own: the player's binaries do not hold them.
@@ -255,6 +260,28 @@ ps1:    ld e,a
         djnz psc1
         jp next
 
+        IF DEFINED DOSPLAY
+psccd:  srl b                   ; an SCC+ song on a plain SCC: as pscc, and the fifth waveform
+pscd1:  ld a,(hl)               ; (80h-9Fh) is left out: channel 5 sounds with the fourth's
+        inc hl
+        cp 80h
+        jr c,pscd3
+        cp 0A0h
+        jr c,pscd4
+        cp 0C0h
+        jr nc,pscd2
+        sub 20h
+        jr pscd3
+pscd2:  add a,20h
+pscd3:  ld e,a
+        ld d,98h
+        ld a,(hl)
+        ld (de),a
+pscd4:  inc hl
+        djnz pscd1
+        jp next
+        ENDIF
+
 ;  YM2608 (msPs 0102): 17 of its master clocks (7.9872 MHz; 2.1 us, 8 T) from register to
 ;  data, 83 (10.4 us, 38 T) from data to the next register, and 576 (72 us, 259 T) after
 ;  the rhythm key (port 0's register 10h) before the next register, on either port.
@@ -283,7 +310,11 @@ pop0n:  dec b
         dec b
         jr nz,popna0
         jp next
+        IF DEFINED DOSPLAY
+prhy:   ld a,33                 ; (8.06 MHz)
+        ELSE
 prhy:   ld a,26
+        ENDIF
 prhy1:  dec a
         jr nz,prhy1
         jr pop0n
@@ -342,7 +373,11 @@ popll:  ld a,(hl)
         ld a,(hl)
         inc hl
         out (OPLLP+1),a
+        IF DEFINED DOSPLAY
+        ld a,8                  ; (8.06 MHz)
+        ELSE
         ld a,7
+        ENDIF
 popll1: dec a
         jr nz,popll1
         dec b
@@ -415,7 +450,21 @@ ctempo: ld a,2                  ; F4h tt dd: timer 1 = tt (FM register 02h),
         ld (div),a
         jp next
 
-cjump:  ld a,(hl)               ; F2h ss ll hh: the song's loop. The frame goes on
+cjump:
+        IF DEFINED DOSPLAY
+        ld a,(lmax)             ; the round the host wants the song to end with?
+        or a
+        jr z,cjump1
+        ld c,a
+        ld a,(loops)
+        inc a
+        cp c
+        jr c,cjump1
+        ld (loops),a
+        jr cend                 ; then F2h is the end, as F3h
+cjump1:
+        ENDIF
+        ld a,(hl)               ; F2h ss ll hh: the song's loop. The frame goes on
         inc hl                  ; at the loop point in this same tick.
         ld e,(hl)
         inc hl
@@ -507,16 +556,29 @@ map:    ld c,a
         ret z
         ld a,c
 map1:   ld (seg),a              ; map1: A is not the segment there now (F5h)
+        IF DEFINED DOSPLAY
+        push hl
+        ld hl,segtab            ; (the table does not cross a 256-byte boundary)
+        add a,l
+        ld l,a
+        ld a,(hl)
+        pop hl
+        ELSE
         ld c,a
         ld a,(base)
         add a,c
+        ENDIF
         out (MAPPER1),a
         ret
 
 ; -----------------------------------------------------------------------------
 ; Variables. The host sets them before the first call (SPEC.TXT, section 5).
 ; -----------------------------------------------------------------------------
+        IF DEFINED DOSPLAY
+        org 0C300h
+        ELSE
         org 0D000h
+        ENDIF
 wait:   dw 1                    ; ticks until the next frame (1: the next call plays)
 ptr:    dw 4000h                ; where the next frame starts (in page 1)
 seg:    db 0                    ; the stream segment in page 1
@@ -530,3 +592,7 @@ pend:   db 0                    ; that value (FM register 02h)
 loops:  db 0                    ; F2h passed (the song's loops)
 stkp:   dw stk                  ; the next free entry of stk (stk: no reference open)
 stk:    ds 16                   ; 4 entries: segment, return address (2), units left
+        IF DEFINED DOSPLAY
+lmax:   db 0                    ; the song ends at its lmax-th F2h (0: never)
+segtab: ds 64                   ; the mapper segment of each stream segment
+        ENDIF

@@ -8,6 +8,7 @@
 
 **日本語** このフォルダーの試験用プレイヤーはストリーム MUB の Z80 負荷とチップへの書き込みタイミングを測定します。v1.6.1 配布版の MUBPLAY・MUBScope は `msPs` に対応していません。
 
+- **[MUBOPL4.COM](msxdos/)**: MSX-DOS 2/Nextor player for `#opl4` MUBs on a MoonSound, no Makoto needed · Makoto 없이 MoonSound만으로 `#opl4` MUB를 연주하는 MSX-DOS 재생기 · MoonSound だけで `#opl4` MUB を演奏する MSX-DOS プレイヤー ([README](msxdos/README.TXT))
 - [OPL4 player specification](SPEC.TXT) · [Tests](test/)
 - [Original-chip simulator](mucomsx/README.TXT) · [Game BGM design](../docs/MUCOMSX_GAME_BGM_DESIGN.TXT)
 - [MUBPLAY](../MUBPlay/readme.md) · [MUBScope](../MUBScope/readme.md)

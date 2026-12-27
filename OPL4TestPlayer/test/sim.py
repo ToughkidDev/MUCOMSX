@@ -1,7 +1,10 @@
 """Runs player.asm on an #opl4 stream MUB (msPs 0101, 0100) or an OPL4 MML song's (0102, with
 writes for a YM2608 and MSX-MUSIC) in a Z80 emulator with MSX timing.
 
-  python sim.py SONG.mub [--noldwait | --opnabusy] [--drop 4,5]
+  python sim.py SONG.mub [--noldwait | --opnabusy | --dos] [--drop 4,5]
+
+--dos: the variant inside MUBOPL4.COM (player.asm, DOSPLAY). Its segments are given out of order,
+and lmax ends a song that repeats after its second round.
 
 --drop: the host's helper (opnaload.asm: drop) is called for those ports before the song, as
 on a machine without that chip (4 and 5: YM2608, 6: MSX-MUSIC, 7: SCC): the player must pass
@@ -58,8 +61,8 @@ def symbols(name):
     return sym
 
 
-def run(path, ldwait=True, verify=True, opnabusy=False, drop=()):
-    name = 'player_opnabusy' if opnabusy else 'player' if ldwait else 'player_noldwait'
+def run(path, ldwait=True, verify=True, opnabusy=False, drop=(), dos=False):
+    name = 'player_dos' if dos else 'player_opnabusy' if opnabusy else 'player' if ldwait else 'player_noldwait'
     SYM = symbols(name)
     d, h = msps.read(path)
     s = d[h['stream']:h['stream'] + h['stream_size']]
@@ -75,6 +78,11 @@ def run(path, ldwait=True, verify=True, opnabusy=False, drop=()):
     mem[SYM['div']] = h['div']; mem[SYM['dcount']] = h['div']
     base = mem[SYM['base']]                    # the mapper segment of stream segment 0 (as assembled)
     m.set_memory_block(0x4000, segs[0])
+    segno = lambda v: v - base
+    if dos:                                     # (mapper segment 200 - 3k holds stream segment k)
+        for k in range(len(segs)): mem[SYM['segtab'] + k] = 200 - 3 * k
+        segno = lambda v: (200 - v) // 3
+        mem[SYM['lmax']] = 2
     m.set_memory_block(0x0100, bytes([0xCD]) + struct.pack('<H', SYM['irq']) + b'\0')    # call irq
     m.set_memory_block(0x0110, bytes([0xCD]) + struct.pack('<H', SYM['tick']) + b'\0')   # call tick
     m.set_memory_block(0x0120, bytes([0xCD]) + struct.pack('<H', SYM['start']) + b'\0')  # call start
@@ -110,7 +118,7 @@ def run(path, ldwait=True, verify=True, opnabusy=False, drop=()):
             if 8 <= r <= 0x1F: st['ld'] = t + LOAD
         elif p == 0xA0: st['latch'][3] = v
         elif p == 0xA1: st['writes'].append((st['tick'], 3, st['latch'][3], v))
-        elif p == 0xFD: m.set_memory_block(0x4000, segs[v - base]); st['maps'] += 1
+        elif p == 0xFD: m.set_memory_block(0x4000, segs[segno(v)]); st['maps'] += 1
         elif p in (OPNA0, OPNA1):
             if t < st['opfree']: st['opviol'] += 1
             st['olatch'][p] = v; st['opaddr'] = t
@@ -231,7 +239,7 @@ def run(path, ldwait=True, verify=True, opnabusy=False, drop=()):
 if __name__ == '__main__':
     import time
     dropped = tuple(int(x) for x in sys.argv[sys.argv.index('--drop') + 1].split(',')) if '--drop' in sys.argv else ()
-    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv, opnabusy='--opnabusy' in sys.argv, drop=dropped)
+    t = time.time(); r = run(sys.argv[1], ldwait='--noldwait' not in sys.argv, opnabusy='--opnabusy' in sys.argv, drop=dropped, dos='--dos' in sys.argv)
     if dropped: print('ports passed over (opnaload.asm: drop):', dropped, '| writes to them:', r['dropped'])
     ts = r['ticks']
     print('writes as the reader reads them:', r['ok'], '| writes', r['nwrites'], '| while busy', r['viol'],

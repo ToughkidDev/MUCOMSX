@@ -42,7 +42,11 @@
 
 OPNA0   equ 14h                 ; YM2608 port 0: register, data at +1 (as player.asm)
 OPNA1   equ 16h                 ; YM2608 port 1: register (status when read), data at +1
+        IF DEFINED HELPNEXT     ; pasmo --equ HELPNEXT=...: next of another variant (msxdos/build.sh)
+NEXT    equ HELPNEXT
+        ELSE
 NEXT    equ 0C124h              ; player.asm: next
+        ENDIF
 SLOTS   equ 0C000h              ; player.asm: slots (16 bytes a port)
 
         IF DEFINED HELPORG      ; pasmo --equ HELPORG=... puts the helpers elsewhere
