@@ -1,0 +1,149 @@
+#title Maximum Power
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment After Burner II (Sega 1987, X Board arcade)
+#driver mucomDotNET
+#CarrierCorrection Yes
+; Needs MUCPlayground: OPL4 MML + YM2608 (stream MUB msPs 0102)
+; 1 clock = 1 driver tick = 8.576 ms (YM2151 timer A)
+; A B       = YM2151 ch4 ch6 -> YM2608 FM 1 2
+; OP3A-F    = YM2151 ch0 ch1 ch2 ch3 ch5 ch7 -> OPL4 FM
+; WAVA-I    = SegaPCM tracks -> OPL4 wave (?TL ?PA = left/right volume,
+;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
+; WAVX      = tempo only
+
+#opl4wav 1, PCM01, AB2_01.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,32}
+#opl4wav 2, PCM02, AB2_02.WAV, 100, o4c
+#opl4wav 3, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 4, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 5, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,1}
+#opl4wav 7, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 8, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 24, PCM24, AB2_24.WAV, 100, o3d+ {?KT1,23}
+#opl4wav 38, PCM38, AB2_38.WAV, 100, o3c+ {?KT2,16}
+
+?KT0={-18,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT1={-10,-10,-16,0,0,0,0,0,0,0,0,0,0}
+?KT2={-2,0,0,0,0,0,0,0,0,0,0,0,0}
+
+  @28:{
+ 7, 3
+ 24,24, 3,15, 2, 42, 2, 3, 7
+ 22,11, 1, 3, 0, 32, 3, 1, 1
+ 21,19,17, 2, 0, 35, 2, 1, 1
+ 23,17, 1, 3, 1,  0, 3, 1, 7,"FM28"}
+  @29:{
+ 6, 3
+ 31,13,24, 8,11, 46, 0, 0, 0
+ 31,10,15, 8, 4, 23, 1, 0, 1
+ 31, 9,15, 8,15, 50, 1, 0, 7
+ 31, 8,15, 8,15,  0, 1, 0, 0,"FM29"}
+  @123:{
+ 7, 2
+ 24, 9, 7, 4, 5, 24, 1, 1, 1
+ 31,19, 0, 6,15,  8, 0, 5, 0
+ 14,12, 0, 6, 5, 42, 0, 1, 2
+ 20,31, 0, 6, 1, 14, 0, 1, 0,"FM123"}
+
+
+; OP3A - YM2151 ch0 -> OPL4 FM
+OP3A C144vm2v120K-3D-4r1r2r4.@28p1o5d%64&D-1M1,8,3,4d4&D2M10,3,2,8d%44&D5
+OP3A M5,2,3,5d1
+OP3A L
+OP3A D-4MF0o5d+%64&D-1M1,8,3,4d+4&D2M10,3,2,8d+%44&D5M5,2,3,5d+1D-4MF0e%64&D-1
+OP3A M1,8,3,4e4&D2M10,3,2,8e%44&D5M5,2,3,5e1D-4MF0d+%64&D-1M1,8,3,4d+4&D2
+OP3A M10,3,2,8d+%44&D5M5,2,3,5d+1D-4MF0d%64&D-1M1,8,3,4d4&D2M10,3,2,8d%44&D5
+OP3A M5,2,3,5d1
+
+; OP3B - YM2151 ch1 -> OPL4 FM
+OP3B C144vm2v120K-3D-4r1r2r4.@28p2o4a%64&D-1M1,8,3,4a4&D2M10,3,2,8a%44&D5
+OP3B M5,2,3,5a1
+OP3B L
+OP3B D-4MF0o4a%64&D-1M1,8,3,4a4&D2M10,3,2,8a%44&D5M5,2,3,5a1D-4MF0a%64&D-1
+OP3B M1,8,3,4a4&D2M10,3,2,8a%44&D5M5,2,3,5a1D-4MF0a%64&D-1M1,8,3,4a4&D2
+OP3B M10,3,2,8a%44&D5M5,2,3,5a1D-4MF0a%64&D-1M1,8,3,4a4&D2M10,3,2,8a%44&D5
+OP3B M5,2,3,5a1
+
+; OP3C - YM2151 ch2 -> OPL4 FM
+OP3C C144vm2v120K-3D-4r%2r1r2r4.@123p2D2o5g4a8>d8
+OP3C L
+OP3C [o5g8a8>d8]4[o5g8a8>d+8]5[o5g8a8>e8]6[o5g8a8>d+8]5[o5g8a8>d8]5[o5g8a8>d+8
+OP3C ]6[o5g8a8>e8]5[o5g8a8>d+8]5[o5g8a8>d8]6[o5g8a8>d+8]5[o5g8a8>e8]5[o5g8a8
+OP3C >d+8]6o5g8a8>d8
+
+; OP3D - YM2151 ch3 -> OPL4 FM
+OP3D C144vm2v120K-3D-4r%2r1r2r4.@28p2D2o5d%64&D5M1,8,3,4d4&D8M10,3,2,8d%44&D11
+OP3D M7,3,3,5d1
+OP3D L
+OP3D D2MF0o5d+%64&D5M1,8,3,4d+4&D8M10,3,2,8d+%44&D11M7,3,3,5d+1D2MF0e%64&D5
+OP3D M1,8,3,4e4&D8M10,3,2,8e%44&D11M7,3,3,5e1D2MF0d+%64&D5M1,8,3,4d+4&D8
+OP3D M10,3,2,8d+%44&D11M7,3,3,5d+1D2MF0d%64&D5M1,8,3,4d4&D8M10,3,2,8d%44&D11
+OP3D M7,3,3,5d1
+
+; A - YM2151 ch4 -> YM2608 FM
+A C144vm2v113K21D-4r%2r1r2r4.@29D0M15,4,1,2
+A L
+A o1g2l4.>dg4<g>dg8<g2>d+g4<g>d+g8<g2>eg4<g>eg8<g2>d+g4<g>d+g8
+
+; OP3E - YM2151 ch5 -> OPL4 FM
+OP3E C144vm2v120K-3D-4r1r2r4.@123p1o5g4a8>d8
+OP3E L
+OP3E [o5g8a8>d8]4[o5g8a8>d+8]5[o5g8a8>e8]6[o5g8a8>d+8]5[o5g8a8>d8]5[o5g8a8>d+8
+OP3E ]6[o5g8a8>e8]5[o5g8a8>d+8]5[o5g8a8>d8]6[o5g8a8>d+8]5[o5g8a8>e8]5[o5g8a8
+OP3E >d+8]6o5g8a8>d8
+
+; B - YM2151 ch6 -> YM2608 FM
+B C144vm2v113K21D-4r1r2r4.@29D-3M17,8,1,2
+B L
+B o1g2l4.>dg4<g>dg8<g2>d+g4<g>d+g8<g2>eg4<g>eg8<g2>d+g4<g>d+g8
+
+; OP3F - YM2151 ch7 -> OPL4 FM
+OP3F C144vm2v120K9D-4r1r2r4.@28p1o4g%64&D-1M1,8,3,4g4&D2M10,3,2,8g%44&D5
+OP3F M5,2,3,5g1
+OP3F L
+OP3F D-4MF0o4g%64&D-1M1,8,3,4g4&D2M10,3,2,8g%44&D5M5,2,3,5g1D-4MF0g%64&D-1
+OP3F M1,8,3,4g4&D2M10,3,2,8g%44&D5M5,2,3,5g1D-4MF0g%64&D-1M1,8,3,4g4&D2
+OP3F M10,3,2,8g%44&D5M5,2,3,5g1D-4MF0g%64&D-1M1,8,3,4g4&D2M10,3,2,8g%44&D5
+OP3F M5,2,3,5g1
+
+; WAVA - SegaPCM track 0 -> OPL4 wave
+WAVA C144r%1l%140rr2r4.@38?TL27?PA7o2e4
+WAVA L
+WAVA l8o2eee@24b2@38eee@24b@38e@24b4@38e4eee@24>c2@38<eee@24>c@38<e@24>c4@38<e4
+WAVA eee@24>c+2@38<eee@24>c+@38<e@24>c+4@38<e4eee@24>c2@38<eee@24>c@38<e@24>c4
+WAVA @38<e4
+
+; WAVB - SegaPCM track 1 -> OPL4 wave
+WAVB C144r%1l%140rr6r2.@38?TL27?PA-7o2e4
+WAVB L
+WAVB l8o2eee@24b2@38eee@24b@38e@24b4@38e4eee@24>c2@38<eee@24>c@38<e@24>c4@38<e4
+WAVB eee@24>c+2@38<eee@24>c+@38<e@24>c+4@38<e4eee@24>c2@38<eee@24>c@38<e@24>c4
+WAVB @38<e4
+
+; WAVC - SegaPCM track 3 -> OPL4 wave
+WAVC C144r%1r1.r2@7?TL22?PA0o4c4
+WAVC L
+WAVC o4c4
+
+; WAVD - SegaPCM track 4 -> OPL4 wave
+WAVD C144?PY3r%1[@4?TL0?PA7l12o4c@5?PA-7c@1?PA0c]6@2?TL11?PA0o4c2^4
+WAVD L
+WAVD [o4c4^4]14o4c4^8c8c4^4
+
+; WAVG - SegaPCM track 5 -> OPL4 wave
+WAVG C144r%1r1r2r4.@1?TL5?PA0o3g+2
+WAVG L
+WAVG o3g+2^8g+4.g+2g+2
+
+; WAVH - SegaPCM track 6 -> OPL4 wave
+WAVH C144r%1r1r2r4.@8?TL13?PA4o4c1^1
+WAVH L
+WAVH o4c1^1
+
+; WAVI - SegaPCM track 7 -> OPL4 wave
+WAVI C144r%1r1.@3?TL11?PA0o4c2
+WAVI L
+WAVI [r4o4c4]15l8ro4ccc
+
+; WAVX - tempo: 12 ticks of t226 and 4 of t227 = 8.576 ms on average
+WAVX C144Lt226r%12t227r%4
