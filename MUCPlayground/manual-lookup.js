@@ -4,6 +4,7 @@
 //   targetAt(lines, row, col) -> { book, c, on? } or null
 // row is 1-based, col is the caret's index in the line (0 = before the first character).
 import { voiceAt } from './fm-preview.js';
+import { tableAt } from './opl4-table.js';
 import { BOOKS } from './manual-data.js';
 
 const T = (book, c, on) => ({ book, c, on });
@@ -216,6 +217,8 @@ export function targetAt(lines, row, col) {
   if (own) return opl4Target(own[1], line.slice(own[1].length), col - own[1].length);
   const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*(?:,[ \t\d,]*)?=/.exec(line);
   if (table) return OPL4('?' + table[1]);
+  const within = tableAt(lines, row);          // a table's later lines
+  if (within) return OPL4('?' + within.kind);
   // (the lines inside the braces of a YM2608 voice as its first one)
   const braced = voiceAt(lines, row)?.format === 'brace';
   if ((braced || /^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line)) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');

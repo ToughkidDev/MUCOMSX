@@ -8,6 +8,8 @@ import { waveAt, globalWave, drawWave } from './wave-preview.js';
 import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
 import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
+import { tableAt, writeTable, drawTable, clockMs } from './opl4-table.js';
+import { TableEditor, tableTitle, tableProblem, tableLength } from './opl4-table-editor.js';
 import { Keyboard } from './keyboard.js';
 import { Tracker } from './tracker.js';
 import { ScopeView } from './scope-view.js';
@@ -204,7 +206,7 @@ const T = {
     playingLines: (a, b) => (a === b ? `Playing line ${a}` : `Playing lines ${a}–${b}`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · carriers ${car}`, fmLegend: 'solid: carrier (heard) · dashed: modulator · envelopes include TL',
     op3File: (file, k, count) => ` ${file} · voice ${k} of ${count}`, op3Prev: 'The voice before this one in the file', op3Next: 'The next voice in the file', op3EditTip: 'Edit this voice of the attached file in the OPL voice editor: Apply writes it back into the file',
-    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}-op · ALG ${alg} · FB ${fb} · carriers ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'Edit this OPL voice in the OPL voice editor (Furnace style; Listen plays the OPL4)', oplBroken: ' OPL voice (FB,ALG then 12 values for each of 2 or 4 operators)', oplCount: (n) => `26 values (2 operators) or 50 (4 operators) are needed; this has ${n}.`, oplNumber: (row, x) => `Line ${row}: ${x} is not a number.`,
+    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}-op · ALG ${alg} · FB ${fb} · carriers ${car}${name ? ` · ${name}` : ''}`, tableEditTip: 'Edit this table on a graph: drag its points, L and /, listen', oplEditTip: 'Edit this OPL voice in the OPL voice editor (Furnace style; Listen plays the OPL4)', oplBroken: ' OPL voice (FB,ALG then 12 values for each of 2 or 4 operators)', oplCount: (n) => `26 values (2 operators) or 50 (4 operators) are needed; this has ${n}.`, oplNumber: (row, x) => `Line ${row}: ${x} is not a number.`,
     wavInfo: (k, name, vol) => ` OPL4 wave · ${k} sample${k === 1 ? '' : 's'} · volume ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'Edit this instrument in the OPL4 wave editor (Furnace MultiPCM style; Listen plays the OPL4)',
     fuiSave: 'Save .fui', wavFuiTip: 'Save this instrument as a Furnace MultiPCM instrument (.fui), its samples included', oplFuiTip: 'Save this voice as a Furnace OPL instrument (.fui)', fuiSaved: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`,
     wavMissing: (l) => `Not attached: ${l}.`, wavBadFile: (l) => `Cannot read: ${l}.`, wavLineBad: { count: 'Write #opl4wav number, name, file, volume.', number: 'The number is 1 to 128.', volume: 'The volume is 0 to 100.', base: 'The base note is written like o4c.', range: 'The range is written like o1c-o4b.' },
@@ -443,7 +445,7 @@ const T = {
     playingLines: (a, b) => (a === b ? `${a}행 재생 중` : `${a}–${b}행 재생 중`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · 캐리어 ${car}`, fmLegend: '실선: 캐리어(들리는 음) · 점선: 모듈레이터 · 엔벨로프는 TL 포함',
     op3File: (file, k, count) => ` ${file} · 음색 ${k}/${count}`, op3Prev: '파일의 앞 음색', op3Next: '파일의 다음 음색', op3EditTip: '첨부 파일의 이 음색을 OPL 음색 편집기에서 편집: 적용하면 파일에 다시 씀',
-    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}오퍼레이터 · ALG ${alg} · FB ${fb} · 캐리어 ${car}${name ? ` · ${name}` : ''}`, oplEditTip: '이 OPL 음색을 OPL 음색 편집기에서 편집 (Furnace 방식. 듣기는 OPL4로 울림)', oplBroken: ' OPL 음색 (FB,ALG 다음 오퍼레이터 2개 또는 4개마다 값 12개)', oplCount: (n) => `값이 26개(2오퍼레이터) 또는 50개(4오퍼레이터) 필요한데 ${n}개입니다.`, oplNumber: (row, x) => `${row}행: ${x}은(는) 숫자가 아닙니다.`,
+    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}오퍼레이터 · ALG ${alg} · FB ${fb} · 캐리어 ${car}${name ? ` · ${name}` : ''}`, tableEditTip: '이 표를 그래프로 고칩니다: 점 끌기, L과 /, 듣기', oplEditTip: '이 OPL 음색을 OPL 음색 편집기에서 편집 (Furnace 방식. 듣기는 OPL4로 울림)', oplBroken: ' OPL 음색 (FB,ALG 다음 오퍼레이터 2개 또는 4개마다 값 12개)', oplCount: (n) => `값이 26개(2오퍼레이터) 또는 50개(4오퍼레이터) 필요한데 ${n}개입니다.`, oplNumber: (row, x) => `${row}행: ${x}은(는) 숫자가 아닙니다.`,
     wavInfo: (k, name, vol) => ` OPL4 웨이브 · 샘플 ${k}개 · 음량 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: '이 악기를 OPL4 웨이브 편집기에서 편집 (Furnace MultiPCM 방식. 듣기는 OPL4로 울림)',
     fuiSave: '.fui 저장', wavFuiTip: '이 악기를 Furnace의 MultiPCM 악기(.fui)로 저장 (샘플 포함)', oplFuiTip: '이 음색을 Furnace의 OPL 악기(.fui)로 저장', fuiSaved: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`,
     wavMissing: (l) => `첨부되지 않음: ${l}.`, wavBadFile: (l) => `읽을 수 없음: ${l}.`, wavLineBad: { count: '#opl4wav 번호, 이름, 파일, 음량으로 씁니다.', number: '번호는 1~128입니다.', volume: '음량은 0~100입니다.', base: '기준음은 o4c처럼 씁니다.', range: '음역은 o1c-o4b처럼 씁니다.' },
@@ -682,7 +684,7 @@ const T = {
     playingLines: (a, b) => (a === b ? `${a}行目を再生中` : `${a}–${b}行目を再生中`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · キャリア ${car}`, fmLegend: '実線: キャリア（聞こえる音）・点線: モジュレータ・エンベロープはTL込み',
     op3File: (file, k, count) => ` ${file} · 音色 ${k}/${count}`, op3Prev: 'ファイルの前の音色', op3Next: 'ファイルの次の音色', op3EditTip: '添付ファイルのこの音色をOPL音色エディタで編集：適用するとファイルに書き戻す',
-    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}オペ · ALG ${alg} · FB ${fb} · キャリア ${car}${name ? ` · ${name}` : ''}`, oplEditTip: 'このOPL音色をOPL音色エディタで編集（Furnace風。試聴はOPL4で鳴らす）', oplBroken: ' OPL音色（FB,ALGの後に2個または4個の各オペレータの値12個）', oplCount: (n) => `値が26個（2オペ）または50個（4オペ）必要ですが、${n}個です。`, oplNumber: (row, x) => `${row}行: ${x}は数ではありません。`,
+    oplInfo: (ops, alg, fb, car, name) => ` OPL ${ops}オペ · ALG ${alg} · FB ${fb} · キャリア ${car}${name ? ` · ${name}` : ''}`, tableEditTip: 'この表をグラフで編集: 点のドラッグ、Lと/、試聴', oplEditTip: 'このOPL音色をOPL音色エディタで編集（Furnace風。試聴はOPL4で鳴らす）', oplBroken: ' OPL音色（FB,ALGの後に2個または4個の各オペレータの値12個）', oplCount: (n) => `値が26個（2オペ）または50個（4オペ）必要ですが、${n}個です。`, oplNumber: (row, x) => `${row}行: ${x}は数ではありません。`,
     wavInfo: (k, name, vol) => ` OPL4ウェーブ · サンプル${k}個 · 音量 ${vol}${name ? ` · ${name}` : ''}`, wavEditTip: 'この楽器をOPL4ウェーブエディタで編集（Furnace MultiPCM風。試聴はOPL4で鳴らす）',
     fuiSave: '.fui保存', wavFuiTip: 'この楽器をFurnaceのMultiPCM楽器（.fui）として保存（サンプル込み）', oplFuiTip: 'この音色をFurnaceのOPL楽器（.fui）として保存', fuiSaved: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`,
     wavMissing: (l) => `添付されていません: ${l}。`, wavBadFile: (l) => `読めません: ${l}。`, wavLineBad: { count: '#opl4wav 番号, 名前, ファイル, 音量 と書きます。', number: '番号は1〜128です。', volume: '音量は0〜100です。', base: '基準音はo4cのように書きます。', range: '音域はo1c-o4bのように書きます。' },
@@ -833,7 +835,7 @@ function download(name, bytes, type) {
 // ---------- language ----------
 function applyLanguage() {
   document.documentElement.lang = lang;
-  if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
+  if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor, tableEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
   if (bankReady) { bank.build(); if (bank.isOpen) bank.refresh(); }
   if (manualReady) { manual.setLang(lang); quickRef.setLang(lang); }
   if (typeof keyboard !== 'undefined') { keyboard.build(); refreshKeySources(); }
@@ -857,7 +859,7 @@ function applyLanguage() {
 }
 // The editors, the tracker and the keys build their controls when they open: those get
 // their tooltips then.
-for (const id of ['waveEditor', 'fmEditor', 'pcmEditor', 'oplEditor', 'wavEditor', 'tracker', 'keys']) {
+for (const id of ['waveEditor', 'fmEditor', 'pcmEditor', 'oplEditor', 'wavEditor', 'tableEditor', 'tracker', 'keys']) {
   new MutationObserver(() => applyTips($(id), lang)).observe($(id), { childList: true });
 }
 document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
@@ -965,7 +967,8 @@ function updateCursor() {
 }
 
 // Definition previews: with the caret on an SCC wave (@Wn) the wave is drawn under it;
-// on an FM voice (@n and its five lines) the algorithm, output wave and envelopes.
+// on an FM voice (@n and its five lines) the algorithm, output wave and envelopes; on an
+// OPL4 envelope table (?KEn={…}, ?VE, ?PE) its shape.
 function cssColor(name, alpha = 1) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const m = /^#([0-9a-f]{6})$/i.exec(v);
@@ -984,8 +987,11 @@ function updateWave(row) {
   const opl = active && !def ? oplPreviewAt(row) : null;
   const op3 = active && !def && !opl ? op3FileAt(row) : null;
   const wav = active && !def && !opl && !op3 ? wavPreviewAt(row) : null;
-  if (!def && !opl && !wav && !op3) { hideWave(); return; }
+  const table = active && !def && !opl && !op3 && !wav ? tableAt(lines, row, code.selectionStart - code.value.lastIndexOf('\n', code.selectionStart - 1) - 1) : null;
+  if (!def && !opl && !wav && !op3 && !table) { hideWave(); return; }
   if (box.parentElement !== pane.area) pane.area.appendChild(box);
+  box.classList.toggle('tbl', !!table);
+  if (table) { showTablePreview(box, table); return; }
   if (opl) { showOplPreview(box, opl); return; }
   if (op3) { showOp3FilePreview(box, op3); return; }
   if (wav) { showWavPreview(box, wav); return; }
@@ -1042,6 +1048,49 @@ function updateWave(row) {
   if (fm) drawVoice(box.querySelector('canvas'), def, colors);
   else drawWave(box.querySelector('canvas'), def.values, def.expected, colors);
   placeWave(box, def.row, def.endRow, def.col);
+}
+const tableColors = () => ({
+  line: cssColor('--accent2'), rel: '#2a9d8f', ghost: cssColor('--accent2', 0.45), accent: cssColor('--accent'), loop: cssColor('--accent', 0.1),
+  grid: cssColor('--line'), muted: cssColor('--muted'), bg: cssColor('--code-bg'),
+});
+function showTablePreview(box, d) {
+  box.classList.remove('fm');
+  const head = box.querySelector('.wave-head');
+  head.innerHTML = '<b></b><span></span>';
+  head.querySelector('b').textContent = `?${d.kind}${d.n}`;
+  const shown = d.table.main.length > 0;
+  head.querySelector('span').textContent = tableTitle(d.kind, lang) + (shown ? ' · ' + tableLength(d.table, lang, clockMs(lines)) : '');
+  if (d.fixed) {
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'btn small wave-edit'; edit.textContent = t('waveEdit'); edit.title = t('tableEditTip');
+    edit.addEventListener('pointerdown', (e) => e.preventDefault());
+    edit.addEventListener('mousedown', (e) => e.preventDefault());
+    edit.addEventListener('click', () => openTableEditor(d));
+    head.prepend(edit);
+  }
+  box.querySelector('.wave-note').textContent = d.problems.map((p) => tableProblem(p, lang)).join(' ');
+  box.hidden = false;
+  const canvas = box.querySelector('canvas');
+  if (shown) drawTable(canvas, d.table, tableColors(), { focus: d.focus });
+  else canvas.width = canvas.clientWidth;
+  placeWave(box, d.row, d.endRow, 0);
+}
+function openTableEditor(d) {
+  startEdit(d, false);
+  waveEdit.table = true;
+  tableEditor.open(d, lines);
+  $('tableEditor').querySelector('.te-canvas').focus();
+}
+function writeTableDef(table) {
+  if (!waveEdit?.table) return;
+  const d = tableAt(lines, waveEdit.row);
+  if (!d || d.row !== waveEdit.row || !d.fixed) return;
+  const put = writeTable(d, table).join('\n');
+  if (put === d.src) return;
+  const from = lines.slice(0, d.row - 1).reduce((n, l) => n + l.length + 1, 0);
+  code.setRangeText(put, from, from + d.src.length, 'preserve');
+  code.dispatchEvent(new Event('input'));
+  tableEditor.def = tableAt(lines, d.row);
 }
 // Under the definition, or above it when there is no room below; hidden while the
 // definition is scrolled out of view.
@@ -1485,7 +1534,7 @@ function setSource(text) {
     fileNotes = null;
     if (autoChannels && viewMode === 'channels') setView('editor');
   }
-  if (waveEdit) { waveEdit = null; waveEditor.close(); fmEditor.close(); oplEditor.close(); wavEditor.close(); $('panes').hidden = false; }
+  if (waveEdit) { waveEdit = null; waveEditor.close(); fmEditor.close(); oplEditor.close(); wavEditor.close(); tableEditor.close(); $('panes').hidden = false; }
   for (const p of panes) {
     p.code.value = text;
     p.code.scrollTop = 0;
@@ -4424,6 +4473,15 @@ const wavEditor = new Opl4WaveEditor($('wavEditor'), {
   }),
 });
 
+const tableEditor = new TableEditor($('tableEditor'), {
+  lang: () => lang,
+  onApply: (table) => writeTableDef(table),
+  onClose: () => closeWaveEditor(),
+  audio: () => { unlockAudio(); return ctx; },
+  volume: () => (+$('volume').value / 100) ** 2,
+  colors: tableColors,
+});
+
 const pcmEditor = new PcmEditor($('pcmEditor'), {
   lang: () => lang,
   onApply: (r) => writePcm(r),
@@ -4471,6 +4529,7 @@ function openFmEditor(def) {
 function writeEdit() {
   if (!waveEdit) return;
   if (waveEdit.pcm) writePcm(pcmEditor.result());
+  else if (waveEdit.table) writeTableDef(tableEditor.table);
   else if (waveEdit.opl) writeOplVoice(oplEditor.voice);
   else if (waveEdit.wav || waveEdit.pack !== undefined) writeWavInstrument(wavEditor.result());
   else if (waveEdit.fm) writeVoice(fmEditor.voice);
@@ -4536,6 +4595,7 @@ function closeWaveEditor() {
   if (oplEditor.isOpen) oplEditor.close();
   if (wavEditor.isOpen) wavEditor.close();
   if (pcmEditor.isOpen) pcmEditor.close();
+  if (tableEditor.isOpen) tableEditor.close();
   $('panes').hidden = false;
   showFoot();
   renderGutter();

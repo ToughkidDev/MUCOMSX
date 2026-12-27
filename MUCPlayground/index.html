@@ -224,6 +224,8 @@ textarea::selection{background:var(--sel);color:transparent}
 .wave .wave-note{color:var(--accent)}
 .wave.fm{width:460px}
 .wave.fm canvas{height:270px}
+.wave.tbl{width:460px}
+.wave.tbl canvas{height:170px}
 .wave .fm-legend{display:block;font-size:.72rem;margin-top:1px}
 .wave .fm-legend i{font-style:normal;font-family:var(--mono);font-weight:700}
 .wave .wave-note:empty{display:none}
@@ -236,6 +238,7 @@ textarea::selection{background:var(--sel);color:transparent}
 /* SCC wave editor (wave-editor.js); the FM voice editor (fm-editor.js) shares its frame */
 .wavedit{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--panel)}
 .wavedit[hidden]{display:none!important}
+.wavedit :is(input[type=number],input[type=text]){background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
 .we-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}
 .we-title{font-family:var(--mono);font-size:.9rem;color:var(--t-mac)}
 .we-bar .btn[aria-pressed="true"],.we-values .btn[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:var(--on-accent2)}
@@ -271,6 +274,18 @@ textarea::selection{background:var(--sel);color:transparent}
 .we-bad:empty{display:none}
 .we-mml{margin:0;width:100%;font-size:.76rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .we-mml code{font-family:var(--mono);color:var(--ink)}
+/* OPL4 envelope tables, ?KE ?VE ?PE (opl4-table-editor.js) */
+.te-scroll{flex:1;min-height:240px;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:6px;background:var(--code-bg);display:flex}
+.te-canvas{display:block;flex:none;width:100%;height:100%;min-height:240px;touch-action:none;cursor:crosshair}
+.te-canvas:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.te-in{display:flex;align-items:center;gap:4px;font-size:.8rem}
+.te-in input[type=range]{width:90px}
+.te-side{overflow:auto}
+.te-box{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:6px;padding:7px 8px}
+.te-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.te-row>span:first-child{flex:1}
+.te-row input[type=number]{width:5.8em;font-family:var(--mono);padding:2px 4px}
+.te-row select{max-width:none;flex:1;min-width:0}
 /* FM voice editor (fm-editor.js) */
 .fe-main{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding:10px 12px}
 .fe-top{display:flex;gap:12px;align-items:stretch}
@@ -778,6 +793,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
     <div class="wavedit" id="oplEditor" hidden></div>
     <div class="wavedit" id="wavEditor" hidden></div>
     <div class="wavedit" id="pcmEditor" hidden></div>
+    <div class="wavedit" id="tableEditor" hidden></div>
     </div>
     <div class="splitter pl-splitter" id="plSplitter" role="separator" aria-orientation="vertical" hidden></div>
     <aside class="playlist" id="playlist" hidden aria-label="Playlist"></aside>
@@ -835,7 +851,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-27 l</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-27 m</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -896,6 +912,6 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 
 <!-- The number after ?v= is the build shown in the footer: a new one makes every browser fetch
      this script again instead of using the copy it kept. Change both together. -->
-<script src="playground.js?v=20261227l" type="module"></script>
+<script src="playground.js?v=20261227m" type="module"></script>
 </body>
 </html>
