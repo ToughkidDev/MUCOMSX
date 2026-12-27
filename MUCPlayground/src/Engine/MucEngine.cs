@@ -842,6 +842,7 @@ public sealed class MucPlayer
         else Opna(0, v.port, v.address, v.data);
     }
 
+    bool msxTempo;
     void WriteOpna2(ChipDatum v)
     {
         Track(v);
@@ -850,6 +851,10 @@ public sealed class MucPlayer
         {
             if (msx.NativeGroup)
             {
+                // t and T on an MSX row of MucoMSX's older grammar are compiled as a write to the timer B
+                // of the chip the row is on, which has none: its player keeps the last tempo of the text
+                // for the whole song. In an OPL4 MML song (msxTempo) the tempo is set where it is written.
+                if (msxTempo && v.port == 0 && v.address == 0x26) { Opna(0, 0, 0x26, v.data); return; }
                 if (v.port == 0 && v.address == 191 && (v.data & 4) != 0
                     && (!msx.UsesScc || ((v.data & 8) != 0) != msx.UsesSccPlus))
                     throw new FormatException("Raw SCC target differs from the declared transport profile.");
@@ -1010,9 +1015,10 @@ public sealed class MucPlayer
     // (it resets its timer in every tick) or MucoMSX's packed score counted one. A song that
     // repeats is run for two more of the engine's passes and extraSeconds past its first.
     // traced: the compiler's data of the same bytes (CompileResult.Data), for the places in the text.
-    internal static TickLog RecordTicks(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, MmlDatum[] traced = null)
+    // msxTempo: the t and T of MSX rows are played (WriteOpna2).
+    internal static TickLog RecordTicks(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, MmlDatum[] traced = null, bool msxTempo = false)
     {
-        MucPlayer p = new() { tape = new() };
+        MucPlayer p = new() { tape = new(), msxTempo = msxTempo };
         if (!p.Start(mub, openFile, traced)) { error = p.Error; return null; }
         int traceAt = 0;
         TickLog log = new() { Other = p.ChipList.Contains("YM2610") || p.ChipList.Contains("YM2151") || p.ChipList.Contains("YM2608:1"), Opna = p.msx == null || p.msx.UsesOpna,

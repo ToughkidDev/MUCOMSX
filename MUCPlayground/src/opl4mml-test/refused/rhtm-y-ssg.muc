@@ -1,0 +1,2 @@
+; expect: not the YM2608's SSG register
+RHTM l4 y$07,$38 @1 c

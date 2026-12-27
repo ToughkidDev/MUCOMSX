@@ -57,6 +57,12 @@ every song     the play positions of its own rows (what the page marks while the
                covers that token, and they come in time order. Their number is printed at the end.
 songs/same-*   have OP3A with the commands looked at (?VE, ?KE, ?QF, ?VS) and OP3B written to sound
                the same without them: pitch within 3 cents, key and level the same on every tick.
+songs/msx-tempo*   t and T on rows of the MSX's PSG, played where they are written; -uneven: the tempo of
+               the loop tick is set again when a repeat that is not the song's own comes back to it.
+songs/level-*  #opl4psg and #opl4scc: the stream of the song without the tags, with the PSG's volumes and
+               the SCC's waveforms and volumes turned down as the tags say.
+songs/y-psg    y5,3,register,value: a write to the MSX's PSG from a row of the OPL4, with #opl4psg on its volumes.
+songs/own-uneven   repeats (L) of the song's own rows that never meet: the stream repeats the longest.
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --only=a,b     the songs a and b alone (nothing of what comes after the songs).
@@ -85,6 +91,7 @@ TIMELINE_NOT = {}
 LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')      # songs that play a part of their bank: the MUB is smaller for it
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
+LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
 EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
@@ -217,7 +224,26 @@ def others(folder, name, mub, one_pass=False, packed=True):
     for t, p, r, v in w:
         if 3 <= p <= 7: got.setdefault(t, []).append((p, r, v))
     m = min(n, end)
-    return m, sum(1 for i in range(m) if got.get(i, []) != want[i]), d[h['adpcm']:h['adpcm'] + h['adpcm_size']] == block, len(block), len(ram)
+    # The stream leaves out a write of the value a register of the PSG or of the SCC already holds
+    # (but the PSG's envelope shape and the SCC's frequencies), and writes a register again where it
+    # repeats: both sides are compared with those writes taken out.
+    def thin(ticks):
+        held, out = {}, []
+        for o in ticks:
+            kept = []
+            for p, r, v in o:
+                if ((p == 3 and r != 13) or (p == 7 and not 0xA0 <= r <= 0xA9)) and held.get((p, r)) == v: continue
+                held[(p, r)] = v; kept.append((p, r, v))
+            out.append(kept)
+        return out
+    got, want = thin([got.get(i, []) for i in range(m)]), thin(want[:m])
+    # ... and the stream itself has none of them: from its start, and again from where it repeats
+    held, again = {}, 0
+    for t, p, r, v in msps.play(d, h)[0]:
+        if h['flags'] & 1 and t >= h['loop_tick'] and held is not None and not held.get('back'): held = {'back': True}
+        if (p == 3 and r != 13) or (p == 7 and not 0xA0 <= r <= 0xA9):
+            again += held.get((p, r)) == v; held[(p, r)] = v
+    return m, sum(1 for i in range(m) if got[i] != want[i]) + again, d[h['adpcm']:h['adpcm'] + h['adpcm_size']] == block, len(block), len(ram)
 
 
 def fm_channel(p, r):
@@ -651,6 +677,58 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = other is not None and writes_text(other) == got
             note += ', the stream is that of %s' % EQUAL[name] if alike else ', the stream DIFFERS from that of %s' % EQUAL[name]
             ok = ok and alike
+        if name in LEVEL:
+            # #opl4psg, #opl4scc: the stream of the song without the tags, with the PSG's volumes (port 3,
+            # registers 08h-0Ah; one on the hardware envelope stays) so many 3 dB steps down, not to 0, and
+            # the SCC's (port 7) waveforms and volumes scaled (24 dB at most on the waveforms).
+            plain, steps, scc = LEVEL[name]
+            shutil.copy(os.path.join(here, 'songs', plain + '.muc'), tmp)
+            out2, other = compile_song(tmp, plain, mub=os.path.join(tmp, name + '.other.mub'))
+            alike = other is not None
+            if alike:
+                d1, h1 = msps.read(mub); w1, t1, s1, e1, _ = msps.play(d1, h1)
+                d2, h2 = msps.read(other); w2, t2, s2, e2, _ = msps.play(d2, h2)
+                def down(q):
+                    t, p, r, v = q
+                    if p == 3 and 8 <= r <= 10 and not v & 0x10 and v & 15: v = max(1, (v & 15) - steps)
+                    elif p == 7 and r < 0xA0: v = int(round((v - 256 if v > 127 else v) * 10 ** (-min(scc, 24) / 20.0))) & 255
+                    elif p == 7 and 0xAA <= r <= 0xAE and v & 15: v = max(1, int((v & 15) * 10 ** (-max(0, scc - 24) / 20.0) + 0.5))
+                    return (t, p, r, v)
+                def thin(ws, h):
+                    # (two volumes that come down to the same one: the second write is left out, as any
+                    # write of the value a register holds; a register is written again where the stream repeats)
+                    held, out, back = {}, [], False
+                    for t, p, r, v in ws:
+                        if h['flags'] & 1 and t >= h['loop_tick'] and not back: held, back = {}, True
+                        if ((p == 3 and r != 13) or (p == 7 and not 0xA0 <= r <= 0xA9)) and held.get((p, r)) == v: continue
+                        held[(p, r)] = v; out.append((t, p, r, v))
+                    return out
+                changed = sum(1 for q in w2 if down(q) != q)
+                alike = thin([down(q) for q in w2], h2) == w1 and thin(w1, h1) == w1 and (t1, s1, e1) == (t2, s2, e2) and changed > 20
+            note += (', the stream is that of %s with %d writes to the PSG and the SCC turned down' % (plain, changed)) if alike else ', the stream is NOT that of %s with the PSG and the SCC turned down' % plain
+            ok = ok and alike
+        if name == 'msx-tempo-uneven':
+            # the tempo of the loop tick is written again when the stream comes back (F4h in the loop tick,
+            # F6h on the last tick), and is not the tempo the stream ends with
+            d1, h1 = msps.read(mub); nx = []; w1, t1, s1, e1, _ = msps.play(d1, h1, passes=2, nexts=nx)
+            first = [x for x in t1 if x[0] <= s1][-1][1:]; back = [x for x in t1 if x[0] == e1 - (e1 - s1) // 2]
+            before = [x for x in t1 if x[0] < e1 - (e1 - s1) // 2][-1][1:]
+            good = s1 is not None and len(back) == 1 and back[0][1:] == first and before != first and 'do not meet again within 600 s' in out
+            note += ', the tempo of the loop tick is set again when the stream comes back' if good else ', the tempo is NOT set again when the stream comes back'
+            ok = ok and good
+        if name == 'y-psg':
+            # y5,3: the writes go to the MSX's PSG (port 3) in the tick they are read; volume 12 is 10 under
+            # #opl4psg 6, volume 1 stays 1, the hardware envelope's bit stays; register 7 has the MSX's bits
+            d1, h1 = msps.read(mub); w1, t1, s1, e1, _ = msps.play(d1, h1)
+            psg = [q for q in w1 if q[1] == 3]
+            wantp = [(0, 3, 7, 0xB8), (0, 3, 0, 200), (0, 3, 1, 1), (0, 3, 8, 10), (32, 3, 8, 1), (32, 3, 6, 31), (64, 3, 8, 0x10), (64, 3, 13, 9), (96, 3, 8, 0)]
+            good = sorted(psg) == sorted(wantp) and h1['chips'] & 4 and 'MSX PSG -6 dB' in out
+            note += ', the 9 writes of y5,3 are on the MSX PSG, the volumes 6 dB down' if good else ', the writes of y5,3 are NOT as expected: %r' % (sorted(psg),)
+            ok = ok and good
+        if name == 'own-uneven':
+            hd = msps.read(mub)[1]; good = hd['flags'] & 1 and hd['ticks'] - hd['loop_tick'] == 997 and "The rows' repeats (L) have lengths that do not meet again within 600 s" in out
+            note += ', repeats every 997 ticks (the longest of the rows\' repeats)' if good else ', does NOT repeat every 997 ticks'
+            ok = ok and good
         if name == 'noise':
             # Two half notes at t200 (64 clocks each): the wave at its own rate, then at an eighth of it.
             tick = (256 - 200) * 2304 / 7987200

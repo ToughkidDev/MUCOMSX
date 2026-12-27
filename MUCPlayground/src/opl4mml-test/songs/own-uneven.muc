@@ -1,0 +1,7 @@
+#title own-uneven
+#opl4wav 1, Tone, tone16.wav, 100
+; repeats (L) of the song's own rows that never meet (997, 991 and 983 ticks: together over 600 s):
+; the stream repeats the longest of them, the registers put back, as with the rows of other chips
+WAVA @1 L c%997
+WAVB @1 L c%991
+WAVC @1 L c%983

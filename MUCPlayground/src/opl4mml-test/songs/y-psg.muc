@@ -1,0 +1,7 @@
+#title y-psg
+#opl4wav 1, Tone, tone16.wav, 80
+; y5,3,register,value: a write to the MSX's PSG from a row of the OPL4 (here RHTM and WAVA). The volume
+; (registers 8 to 10) comes down by #opl4psg as a PSG row's does; register 7 keeps the MSX's port bits.
+#opl4psg 6
+RHTM t180 C128 l4 y5,3,7,$38 y5,3,0,200 y5,3,1,1 y5,3,8,12 @1 c y5,3,8,1 c y5,3,8,$10 c y5,3,8,0 c
+WAVA @1 v12 o4 l4 c y5,3,6,31 e y5,3,13,9 g r

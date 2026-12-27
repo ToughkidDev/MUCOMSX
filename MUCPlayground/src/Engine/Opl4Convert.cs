@@ -177,7 +177,7 @@ public sealed class Opl4Converter
     bool sccPlays, wavePlays;
     // A PSG volume register, `down` dB quieter (3 dB a step); a channel on the hardware envelope
     // cannot be turned down, and one that sounds does not fall silent.
-    static int PsgDown(int val, double down)
+    internal static int PsgDown(int val, double down)
     {
         if ((val & 0x10) != 0) return 0x10;
         int v = val & 15;
@@ -187,6 +187,16 @@ public sealed class Opl4Converter
     // are written smaller instead (their 8 bits leave room), and only what is beyond 24 dB goes
     // to the volume.
     const double SccWaveDown = 24;
+    // A stream register of the SCC (00h-9Fh waveforms, AAh-AEh volumes), `down` dB quieter.
+    internal static int SccLevel(int reg, int val, double down)
+    {
+        if (reg >= 0xAA && reg <= 0xAE)
+        {
+            val &= 15;
+            return val == 0 ? 0 : Math.Max(1, (int)(val * Math.Pow(10, -Math.Max(0, down - SccWaveDown) / 20.0) + 0.5));
+        }
+        return reg < 0xA0 ? (int)Math.Round((sbyte)val * Math.Pow(10, -Math.Min(down, SccWaveDown) / 20.0)) & 255 : val;
+    }
     double SccDown => 3 * Headroom + sccDown;
     public bool UsesFm, UsesPsg, UsesAdpcm, UsesRhythm, UsesScc, UsesOpll;
     public int Notes, DroppedSamples, LongSamples, DroppedPsgNotes, DroppedOpll, LostHelpers;
@@ -926,9 +936,9 @@ public sealed class Opl4Converter
         {
             // the FM is mixed down for the waves' sake (3 dB a step) and the SCC follows, with its own level (SccDown)
             val &= 15;
-            if (val != 0) { UsesScc = true; val = Math.Max(1, (int)(val * Math.Pow(10, -Math.Max(0, SccDown - SccWaveDown) / 20.0) + 0.5)); }
+            if (val != 0) { UsesScc = true; val = SccLevel(reg, val, SccDown); }
         }
-        else if (reg < 0xA0) val = (int)Math.Round((sbyte)val * Math.Pow(10, -Math.Min(SccDown, SccWaveDown) / 20.0)) & 255;
+        else if (reg < 0xA0) val = SccLevel(reg, val, SccDown);
         bool frequency = reg >= 0xA0 && reg <= 0xA9;    // written again as the song does: it can restart the wave
         if (!frequency && scc[reg] == val) return;
         scc[reg] = val; o.Add(PortScc << 16 | reg << 8 | val);

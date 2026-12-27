@@ -1,0 +1,8 @@
+#title msx-tempo
+#opl4wav 1, Tone, tone16.wav, 80
+; t and T on rows of the MSX's PSG are played where they are written (MucoMSX's own player keeps
+; the last tempo of the text for the whole song): t200 from tick 0, t150 from 64, T90 from 128,
+; and MSXE's t120 inside a repeat, from tick 192 and again from 224
+MSXD t200 @0 v12 o4 l4 c d t150 e f T90 g a b >c
+MSXE @0 v10 o3 l4 r1 r2 [t120 r8 t130 r8]2 c d
+WAVA @1 v12 o4 l8 c e g e c e g e c e g e c e g e

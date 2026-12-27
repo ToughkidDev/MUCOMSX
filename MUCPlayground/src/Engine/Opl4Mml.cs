@@ -130,6 +130,8 @@ public static class Opl4Mml
     static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex KtTaken = new(@"\?KT[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
+    // #opl4psg n, #opl4scc n: the MSX PSG's and the SCC's rows n dB quieter in the stream.
+    static readonly Regex LevelTag = new(@"^#opl4(psg|scc)(?![A-Za-z0-9_])[ \t]*([^;]*)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex Opl4WavTag = new(@"^#opl4wav(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex StoreBits = new(@"\?SB[ \t]*([0-9]*)", RegexOptions.CultureInvariant);
     static readonly Regex MacroTag = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.CultureInvariant);
@@ -471,6 +473,20 @@ public static class Opl4Mml
                         bool on = turn.Groups[2].Value.Trim().ToLowerInvariant() == "on";
                         if (turn.Groups[1].Success) PcmInvert = on; else Invert = on;
                     }
+                    Match level = LevelTag.Match(line);
+                    if (level.Success)
+                    {
+                        mine[i] = true;
+                        bool psg = level.Groups[1].Value.ToLowerInvariant() == "psg";
+                        string name = psg ? "#opl4psg" : "#opl4scc", text = level.Groups[2].Value.Trim();
+                        Match number = Regex.Match(text, @"^-?[ \t]*([0-9]{1,3}(\.[0-9]{1,3})?)$", RegexOptions.CultureInvariant);
+                        double down = number.Success ? double.Parse(number.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1;
+                        if (down < 0 || down > 45)
+                            throw new Refused(row, 1, $"{name} takes the dB the {(psg ? "MSX PSG" : "SCC")}'s rows are turned down by, 0 to 45 ({name} 6), not '{text}'.");
+                        if ((psg ? psgRow : sccRow) > 0) throw new Refused(row, 1, $"{name} is written twice (row {(psg ? psgRow : sccRow)}).");
+                        if (psg) { psgDown = down; psgRow = row; } else { sccDown = down; sccRow = row; }
+                        continue;
+                    }
                     Match tag = OwnTag.Match(line);
                     if (tag.Success)
                     {
@@ -599,7 +615,18 @@ public static class Opl4Mml
             if (compat.Count > 0) ReadCompat(lines, mine, opnaVoice, op3Lines, compat, macroRows);
             if (Result.Errors.Count > 0) return;
             if (otherRow >= 0) ReadOther(lines, mine, otherRow, macroRows);
+            if (Result.Errors.Count > 0) return;
+            // #opl4psg, #opl4scc: what the rows' driver wrote to the PSG and the SCC, turned down.
+            bool psgPlays = (Other != null && (Other.Chips & 4) != 0) || YPsg, sccPlays = Other != null && (Other.Chips & 0x20) != 0;
+            if (psgRow > 0 && !psgPlays) Warn(psgRow, 1, "#opl4psg: the song has no rows that play the MSX PSG (MSXD, MSXE, MSXF and the PSG's part of MSXG) and no y5,3.");
+            if (sccRow > 0 && !sccPlays) Warn(sccRow, 1, "#opl4scc: the song has no SCC rows.");
+            if (!psgPlays) psgDown = 0;
+            if (!sccPlays) sccDown = 0;
+            if (Other != null && (psgDown > 0 || sccDown > 0)) Other.Level(psgDown, sccDown);
         }
+        // A row writes the MSX's PSG itself (y5,3,register,value).
+        bool YPsg => tracks.Any(t => t.Events.Any(e => e.Kind == K.Y && e.A == 3));
+        double psgDown, sccDown; int psgRow, sccRow;
 
         // ---- OP3 rows with YM2608 voices -------------------------------------------------------------
         // The kind of an OP3 row: true when it picks voices of the YM2608. A number is an OPL voice
@@ -1695,7 +1722,7 @@ public static class Opl4Mml
             }
         }
 
-        List<Opl4Converter.Tick> ticks; int loopTick = -1; List<int> restore = new();
+        List<Opl4Converter.Tick> ticks; int loopTick = -1; List<int> restore = new(); bool loopTempo;
         int notes, highNotes, lowNotes, fmHigh, fmLow;
         List<int> marks = new();        // Pass.Marks of the pass the stream is made from
         readonly Opl4Facts facts = new();
@@ -1742,6 +1769,7 @@ public static class Opl4Mml
             outLoop = Math.Max(loop, ended); outPeriod = period; outCount = outLoop + (int)period;
         }
         bool outSilent;
+        bool OutInexact => (Other != null && Other.Loop >= 0 && !Other.Exact) || (Compat != null && Compat.Loop >= 0 && !Compat.Exact);
         // (A tempo of the OP3 rows with YM2608 voices comes after one of the rows of other chips in
         // the same tick. Rows without a t start with the compiler's own tempo: that is the song's
         // only when the rows of other chips set none in the first tick.)
@@ -1785,6 +1813,7 @@ public static class Opl4Mml
                     List<int> o = Other.At(i);
                     if (o.Count > 0) ticks[i].Out.InsertRange(0, o);
                 }
+            if (Other != null) Thin(total);
             if (loopTick >= 0 && Other != null && Other.Exact && unequal) restore.InsertRange(0, Other.Restore(loopTick, total, true));
             if (loopTick >= 0 && Other != null && !Other.Exact)
             {
@@ -1793,6 +1822,40 @@ public static class Opl4Mml
             }
             if (loopTick >= 0 && Compat != null && !Compat.Exact)
                 Warn(compatRows[0].row, -1, "The OP3 rows with YM2608 voices do not repeat exactly within the time they were played for (their repeats have different lengths): the stream repeats one pass of them, with the registers put back.");
+        }
+
+        // The drivers of the MSX's PSG and of the SCC write a channel's volume, and more, again in
+        // every tick. A write of the value the register already holds is left out, as the #opl4
+        // converter leaves it out (Opl4Converter.PsgWrite, SccWrite): the PSG's envelope shape
+        // (register 13: a write starts the envelope again) and the SCC's frequencies (a write can
+        // start the wave again) are written as the song writes them. What a register holds is not
+        // known where the stream comes back to (the repeat's first write to it stays). A y5,3 of
+        // the rows here is a write like the driver's, with or without rows of other chips.
+        void Thin(int total)
+        {
+            int[] psg = new int[16], scc = new int[256];
+            Array.Fill(psg, -1); Array.Fill(scc, -1);
+            for (int i = 0; i < total; i++)
+            {
+                if (i == loopTick) { Array.Fill(psg, -1); Array.Fill(scc, -1); }
+                List<int> o = ticks[i].Out; int n = 0;
+                for (int k = 0; k < o.Count; k++)
+                {
+                    int w = o[k], port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                    if (port == Opl4Converter.PortPsg && reg < 16)
+                    {
+                        if (reg != 13 && psg[reg] == val) continue;
+                        psg[reg] = val;
+                    }
+                    else if (port == Opl4Converter.PortScc)
+                    {
+                        if ((reg < 0xA0 || reg > 0xA9) && scc[reg] == val) continue;
+                        scc[reg] = val;
+                    }
+                    o[n++] = w;
+                }
+                if (n < o.Count) o.RemoveRange(n, o.Count - n);
+            }
         }
 
         // The OP3 rows with YM2608 voices: what the YM2608's driver wrote for them, through the
@@ -1869,6 +1932,8 @@ public static class Opl4Mml
                 headroom = Math.Max(0, Math.Min(3, (int)Math.Ceiling(need / 3 - 0.01)));
                 if (headroom > 0) { first = new(this, headroom); first.Play(-1, 0, out _, out _); }
                 facts.FmMix = 3 * headroom; facts.FmShort = need > 3 * headroom + 0.05 ? Math.Round(need - 3 * headroom, 1) : 0;
+                if (psgDown > 0) remarks.Add($"MSX PSG -{3 * (int)Math.Round(psgDown / 3)} dB (#opl4psg)");
+                if (sccDown > 0) remarks.Add($"SCC -{sccDown:0.#} dB (#opl4scc)");
                 remarks.Add($"FM mix {(headroom == 0 ? "0" : "-" + 3 * headroom)} dB for RHTM and ADPB" + (need > 3 * headroom + 0.05 ? $" (the loudest is {need - 3 * headroom:0.0} dB short of the YM2608's balance)" : ""));
             }
             Pass used = first; bool cutOwn = false;
@@ -1878,6 +1943,12 @@ public static class Opl4Mml
                 // With rows of other chips the whole repeats where both have repeated: from the later
                 // of the two starts, every tick that is a period of both.
                 long from = first.Loop, period = first.Period;
+                if (first.Uneven != null)
+                {
+                    // The rows' own repeats never meet: the longest is the stream's, as with the rows of other chips.
+                    cutOwn = true; unequal = true;
+                    Warn(-1, -1, $"The rows' repeats (L) have lengths that do not meet again within {MeetSeconds} s ({first.Uneven}): the stream repeats every {period} ticks (the longest of them), with the registers put back; the rows with shorter repeats are cut where it ends.");
+                }
                 if (outLoop >= 0)
                 {
                     from = Math.Max(from, outLoop);
@@ -1890,17 +1961,31 @@ public static class Opl4Mml
                         // repeats the longer of the two, as the driver's own pass ends when its last
                         // part has repeated; the rows with the shorter repeat have started it again by
                         // then and are cut there, their registers put back.
-                        period = Math.Max(first.Period, outPeriod); cutOwn = period != first.Period; unequal = true;
+                        period = Math.Max(first.Period, outPeriod); cutOwn |= period != first.Period; unequal = true;
                         Warn(-1, -1, $"The OP3, WAV, RHTM and ADPB rows repeat every {first.Period} ticks and {OutName} every {outPeriod}: they do not meet again within {MeetSeconds} s, so the stream repeats every {period} ticks (the longer of the two), with the registers put back; the rows with the shorter repeat are cut where it ends.");
                     }
                 }
                 else if (Outside) from = Math.Max(from, outCount);
+                if (outLoop >= 0)
+                {
+                    // Rows of other chips that set the tempo inside their repeat, where the tempo they leave
+                    // at the repeat's end is not the one the intro left at its start: the stream's repeat
+                    // starts in a tick that sets one, so that the tempo there is the same every time round.
+                    int Before(long tick) { for (long i = tick - 1; i >= 0; i--) { int x = OutTimerAt((int)i); if (x >= 0) return x; } return -1; }
+                    if (!unequal && !OutInexact && OutTimerAt((int)from) < 0 && from + period < MaxTicks && Before(from) != Before(from + period))
+                        for (int k = 0; k < Math.Min(outPeriod, 100000); k++)
+                            if (OutTimerAt((int)from + k) >= 0) { from += k; break; }
+                }
                 used = new(this, headroom) { OnePass = cutOwn };
                 ticks = used.Play((int)from, period, out loopTick, out restore);
                 if (!used.Settled && !cutOwn)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
+                // A repeat that is not the song's own (one pass played again, the registers put back):
+                // the tempo too is the first time round's when the stream comes back.
+                loopTempo = !used.Settled || unequal || OutInexact;
             }
             if (Outside) Merge(used);
+            else if (YPsg) Thin(ticks.Count);
             if (loopTick > 0 && ticks[loopTick].Period <= 0)
             {
                 // A repeat that is not the rows' own (the registers are put back): the tempo too is
@@ -1948,6 +2033,9 @@ public static class Opl4Mml
             // stretch of that length is the stream's repeat, and a key that is on at its end and was
             // off at its start is put off.
             public bool OnePass;
+            // The rows' own repeats (L) never meet (their least common multiple is over 600 s or
+            // MaxTicks): Period is the longest of them, and the rows and their lengths are named here.
+            public string Uneven;
             public int FirstTimerB = -1, Tempos;
             public int TimerB => timerB;
             public int SetupWrites;                         // the first tick's writes that set the chip up
@@ -1969,7 +2057,10 @@ public static class Opl4Mml
                 wave[reg] = val; o.Add(Opl4Converter.PortWave << 16 | reg << 8 | val);
             }
 
-            string State(int tick) => timerB + (glideClocks > 0 ? "~" + glideFrom + "." + glideTo + "." + glideClocks + "." + glideAt : "") + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
+            // (The rows of other chips do not repeat exactly, or the repeats never meet: one pass is the stream's
+            // repeat, the registers put back. The tempo too is then the first time round's, and is not looked at here.)
+            // (A tempo the rows of other chips set in this very tick is the tick's, whatever the tick before left.)
+            string State(int tick) => (song.OutInexact || song.unequal ? "" : song.OutTimerAt(tick) >= 0 ? song.OutTimerAt(tick).ToString() : timerB + (glideClocks > 0 ? "~" + glideFrom + "." + glideTo + "." + glideClocks + "." + glideAt : "")) + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
                 + string.Join('|', Voices.Select(v => v.Key(tick) + (v.P.Many ? (v.P.Current == v ? "*" : "/") + v.PageNote : "")));
 
             List<Voice> MakeVoices()
@@ -2145,11 +2236,18 @@ public static class Opl4Mml
                     if (loop < 0 && voices.Any(v => !v.Ended) && voices.All(v => v.Ended || v.LoopLength > 0))
                     {
                         // The whole repeats once every repeating row is past its L and every other row has ended.
-                        long lcm = 1;
+                        long lcm = 1; bool never = false;
                         foreach (Voice v in voices.Where(v => !v.Ended))
                         {
                             lcm = lcm / Gcd(lcm, v.LoopLength) * v.LoopLength;
-                            if (lcm > MaxTicks) throw new Refused(-1, -1, "The rows' repeats (L) have lengths that do not meet again within " + MaxTicks + " ticks: " + string.Join(", ", voices.Where(x => !x.Ended).Select(x => $"{x.T.Name} {x.LoopLength}")) + ".");
+                            if (lcm > MaxTicks) { never = true; break; }
+                        }
+                        if (never || song.NeverMeet(lcm, FirstTimerB))
+                        {
+                            // Repeats that never meet (as with the rows of other chips): the stream repeats
+                            // the longest of them, the rows with shorter ones cut where it ends.
+                            lcm = voices.Where(v => !v.Ended).Max(v => v.LoopLength);
+                            Uneven = string.Join(", ", voices.Where(x => !x.Ended).GroupBy(x => x.LoopLength).OrderBy(g => g.Key).Select(g => $"{string.Join(" ", g.Select(x => x.T.Name).Distinct().Take(4))}{(g.Select(x => x.T.Name).Distinct().Count() > 4 ? " ..." : "")} {g.Key}"));
                         }
                         // (A row without L that is still playing has not ended, so this is not reached before it has.)
                         // One tick later, the first notes have been written: a song whose rows start with
@@ -2583,6 +2681,15 @@ public static class Opl4Mml
                         case K.Y:
                             // The write as it is; what the rows write themselves they write again in their turn.
                             if (e.A == 2) Write(e.He[0], e.He[1], true);
+                            else if (e.A == 3)
+                            {
+                                // The MSX's PSG (y5,3,register,value): bits 7 and 6 of register 7 are the MSX's
+                                // I/O port directions, and a volume comes down by #opl4psg as the rows' do.
+                                int val = e.He[1];
+                                if (e.He[0] == 7) val = (val & 0x3F) | 0x80;
+                                else if (e.He[0] >= 8 && e.He[0] <= 10 && song.psgDown > 0 && (val & 0x10) == 0) val = Opl4Converter.PsgDown(val, song.psgDown);
+                                o.Add(Opl4Converter.PortPsg << 16 | e.He[0] << 8 | val);
+                            }
                             else { fm[e.A << 8 | e.He[0]] = -1; Fm(e.A, e.He[0], e.He[1]); }
                             break;
                         case K.Morph:
@@ -3261,9 +3368,9 @@ public static class Opl4Mml
             if (chosenOnly > 0) remarks.Add($"{chosenOnly} sample(s) of the #pcm bank that ADPB chose and did not play are left out");
             byte[] file = Opl4Mub.Assemble(new Opl4Mub.Parts
             {
-                Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore,
+                Ticks = ticks, LoopTick = loopTick, EndTicks = 1, Restore = restore, LoopTempo = loopTempo,
                 Tags = tagText, Samples = samples, Headroom = headroom,
-                Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0) | (Other?.Chips ?? 0), WaveCount = waves.Count,
+                Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0) | (Other?.Chips ?? 0) | (YPsg ? 4 : 0), WaveCount = waves.Count,
                 Flags = (tracks.Any(t => t.Rhythm) ? 4 : 0) | (Other != null && Other.SccPlus && (Other.Chips & 0x20) != 0 ? 8 : 0),
                 Adpcm = Other?.Adpcm, Extended = Other != null && ((Other.Chips & 0x18) != 0 || Other.Adpcm.Length > 0),
             }, out Opl4Mub.Stats st, out string error);
@@ -4201,12 +4308,22 @@ public static class Opl4Mml
                     int a = Need("y", 0, 255);
                     if (!Comma()) throw Bad(i, "y takes a register and a value: y register,value.");
                     int b = Need("y", 0, 255);
-                    if (!Comma()) { Add(K.Y, at, t.Fm ? bank : 2).He = new[] { a, b }; return true; }
+                    if (!Comma())
+                    {
+                        // On a G part these were the YM2608's rhythm (10h key and dump, 11h total level, 18h-1Dh
+                        // the drums' levels and pans) and SSG registers. Here y writes the OPL4's wave part.
+                        if (t.Rhythm && (a == 0x10 || a == 0x11 || (a >= 0x18 && a <= 0x1D)))
+                            Once(at, "rhythmY", $"y${a:X2},{b} writes register {a:X2}h of the OPL4's wave part (a channel's wave number), not the YM2608's rhythm register a G part's y wrote: RHTM's own commands do what those did (the levels: v total,BD,SD,TOP,HH,TOM,RIM or v; the pans: p; a drum's key off: y$79 to y$7E for BD SD TOP HH TOM RIM, with the pan as the value).");
+                        else if (t.Rhythm && a <= 0x0D)
+                            Once(at, "ssgY", $"y${a:X2},{b} writes register {a:X2}h of the OPL4's wave part (03h-06h: its memory address and data), not the YM2608's SSG register a G part's y wrote (the MSX's PSG is written with y5,3,register,value).");
+                        Add(K.Y, at, t.Fm ? bank : 2).He = new[] { a, b }; return true;
+                    }
                     int reg = Need("y", 0, 255);
                     if (!Comma()) throw Bad(i, "y takes 2 numbers (a register of the row's own part and a value) or 4 (y5,part,register,value).");
                     int value = Need("y", 0, 255);
                     if (a != 5) throw Bad(at, $"y with 4 numbers names a chip first: the OPL4 is 5 (y5,part,register,value), not {a}.");
-                    if (b > 2) throw Bad(at, $"y5,part,register,value: the part is 0 or 1 (the two halves of the FM part) or 2 (the wave part), not {b}.");
+                    if (b > 3) throw Bad(at, $"y5,part,register,value: the part is 0 or 1 (the two halves of the FM part), 2 (the wave part) or 3 (the MSX's PSG), not {b}.");
+                    if (b == 3 && reg > 13) throw Bad(at, $"y5,3,register,value: the MSX's PSG has registers 0 to 13, not {reg}.");
                     Add(K.Y, at, b).He = new[] { reg, value };
                     return true;
                 }

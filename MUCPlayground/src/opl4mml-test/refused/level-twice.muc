@@ -1,0 +1,6 @@
+; expect: #opl4psg is written twice
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4psg 3
+#opl4psg 6
+MSXD @0 v12 c
+WAVA @1 c

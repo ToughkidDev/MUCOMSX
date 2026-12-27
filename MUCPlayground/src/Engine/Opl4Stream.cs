@@ -126,6 +126,9 @@ public static class Opl4Mub
     {
         public List<Opl4Converter.Tick> Ticks; public int LoopTick = -1, EndTicks = 1;
         public List<int> Restore = new();
+        // The tempo of the loop tick is written again when the stream comes back to it (Opl4Mml: a
+        // repeat that is one pass played again, where the tempo at the end is not the loop tick's).
+        public bool LoopTempo;
         public byte[] Tags, Samples;
         public int Flags, Chips, WaveCount, Headroom;       // header 08h (bits 2-4), 09h, 35h, 36h
         public byte[] Adpcm;                                // the YM2608's ADPCM RAM (header 38h, 3Ch)
@@ -162,6 +165,7 @@ public static class Opl4Mub
         // D = 1 right after this tick; with D > 1 at this tick's last interrupt): every interval of
         // the changed tick then runs with it. A song that repeats and sets a tempo at its loop tick
         // has it on its last tick too, for the passes after the first.
+        if (parts.LoopTempo && loopTick > 0 && loopTick < ticks.Count && (regAt[loopTick] != regAt[^1] || divAt[loopTick] != divAt[^1])) tempoAt[loopTick] = true;
         Dictionary<int, int> early = new();
         for (int k = 1; k < ticks.Count; k++) if (tempoAt[k]) early[k - 1] = regAt[k];
         if (loopTick > 0 && loopTick < ticks.Count && tempoAt[loopTick]) early[totalTicks - 1] = regAt[loopTick];

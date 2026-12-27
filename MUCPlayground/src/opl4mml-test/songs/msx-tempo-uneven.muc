@@ -1,0 +1,7 @@
+#title msx-tempo-uneven
+#opl4wav 1, Tone, tone16.wav, 100
+; a PSG row that only sets the tempo, with a repeat (1,001 ticks) that never meets the WAV row's
+; (1,699): the stream repeats the WAV row's, and the tempo of its first tick is set again when it
+; comes back (the tempo at its end is the other one)
+MSXD C128 L t190 [r%100]5 t200 [r%100]5 r%1
+WAVA C128 @1 L [c%100 r%100]8 c%99

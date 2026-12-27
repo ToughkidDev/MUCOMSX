@@ -84,6 +84,7 @@ const TAGS = {
   '#driver': EXT('#driver'), '#carriercorrection': EXT('#CarrierCorrection'), '#opna1rhythmmute': EXT('#OPNA1RhythmMute'),
   '#ssgextend': EXT('#SSGExtend'), '#pcminvert': EXT('#PCMInvert'), '#sccvoice': EXT('@W'),
   '#opl4wav': OPL4('#opl4wav'), '#opl3voice': OPL4('#opl3voice'), '#opl4bits': OPL4('#opl4bits'),
+  '#opl4psg': OPL4('#opl4psg'), '#opl4scc': OPL4('#opl4scc'),
 };
 
 // The kind of sound a part line drives.

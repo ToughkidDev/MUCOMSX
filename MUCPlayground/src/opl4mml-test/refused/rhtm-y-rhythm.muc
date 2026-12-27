@@ -1,0 +1,2 @@
+; expect: not the YM2608's rhythm register
+RHTM l4 y$10,$80 @1 c

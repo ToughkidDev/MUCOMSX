@@ -1,0 +1,10 @@
+#title level-far
+#opl4wav 1, Tone, tone16.wav, 80
+; #opl4scc beyond 24 dB: the waveforms come down by 24 dB and the volumes by the rest (6 dB: 12 is 6);
+; #opl4psg in steps of 3 dB (8 is 9: three steps), and a volume that sounds does not fall silent
+#opl4psg 8
+#opl4scc 30
+  @W0:{ 0,25,49,71,90,106,117,125,127,125,117,106,90,71,49,25,0,-25,-49,-71,-90,-106,-117,-125,-127,-125,-117,-106,-90,-71,-49,-25 }
+MSXD t180 @0 v12 o4 l8 c d v2 e f
+SCCA @0 v12 o5 l8 c e v1 g e
+WAVA @1 v12 o4 l8 c e g e

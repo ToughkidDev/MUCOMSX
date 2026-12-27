@@ -82,17 +82,17 @@ internal sealed class Opl4Other
 
     public static Opl4Other Build(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null)
     {
-        Opl4Other o = Start(mub, open, "rows of the other chips", out MucPlayer.TickLog log, out int count, out error, traced);
+        Opl4Other o = Start(mub, open, "rows of the other chips", out MucPlayer.TickLog log, out int count, out error, traced, true);
         if (o == null) return null;
         List<List<int>> raw = log.Ticks; int n = raw.Count;
         return o.Filter(log, raw, n, count);
     }
 
     // The rows' driver played, and where what it writes repeats.
-    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null)
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false)
     {
         count = 0;
-        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error, traced);
+        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error, traced, msxTempo);
         if (log == null) return null;
         if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
         List<List<int>> raw = log.Ticks; int n = raw.Count;
@@ -441,6 +441,21 @@ internal sealed class Opl4Other
         yield return (0x0C, 0xFF); yield return (0x0D, 0xFF);                                  // limit address
         for (int i = 0; i < size; i++) yield return (0x08, d[at + i]);
         yield return (0x00, 0x00); yield return (0x10, 0x80);
+    }
+
+    // #opl4psg, #opl4scc (Opl4Mml): the MSX PSG's volumes and the SCC's waveforms and volumes, so
+    // many dB quieter, as the #opl4 converter writes them (3 dB a step of the PSG; a channel on the
+    // hardware envelope stays as it is, and one that sounds does not fall silent).
+    public void Level(double psgDown, double sccDown)
+    {
+        foreach (List<int> t in Ticks)
+            for (int j = 0; j < t.Count; j++)
+            {
+                int w = t[j], port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == Opl4Converter.PortPsg && psgDown > 0 && reg >= 8 && reg <= 10 && (val & 0x10) == 0) val = Opl4Converter.PsgDown(val, psgDown);
+                else if (port == Opl4Converter.PortScc && sccDown > 0) val = Opl4Converter.SccLevel(reg, val, sccDown);
+                t[j] = port << 16 | reg << 8 | val;
+            }
     }
 
     // For looking at what the driver wrote: one line a tick (tick, sample, writes).

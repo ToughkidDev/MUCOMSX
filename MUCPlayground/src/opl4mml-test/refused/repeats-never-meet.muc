@@ -1,4 +1,4 @@
-; expect: do not meet again
+; expect: do not meet again within 600 s
 #opl4wav 1, Tone, tone16.wav, 100
 WAVA @1 L c%997
 WAVB @1 L c%991
