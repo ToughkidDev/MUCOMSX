@@ -98,8 +98,8 @@ const HOLE = '-';
 const u16 = (b, at) => b[at] | (b[at + 1] << 8);
 export const isMda = (b) => b && b.length > 6 && String.fromCharCode(b[0], b[1], b[2], b[3]) === 'mda ';
 
-// { format: 'mucom88' | 'mda', entries: [{ n, name, volume, adpcm, extra? }] } or null when
-// the bytes are not a bank.
+// { format: 'mucom88' | 'mda', entries: [{ n, name, volume, adpcm, at, extra? }] } or null when
+// the bytes are not a bank. at: where the bytes of adpcm are in the file.
 export function readPcmBank(bytes) {
   if (!bytes) return null;
   if (isMda(bytes)) {
@@ -121,7 +121,7 @@ export function readPcmBank(bytes) {
       if (!r.name && !r.ed) continue;
       const from = r.st * 4, to = Math.min(data.length, (r.ed + 1) * 4);
       if (from >= data.length || to <= from) continue;
-      entries.push({ n: r.n, name: r.name, rawName: r.rawName, volume: r.volume, adpcm: data.slice(from, to) });
+      entries.push({ n: r.n, name: r.name, rawName: r.rawName, volume: r.volume, adpcm: data.slice(from, to), at: p + from });
     }
     return { format: 'mda', entries };
   }
@@ -146,7 +146,7 @@ export function readPcmBank(bytes) {
     // Entries may overlap, or run past the data (into RAM the chip has cleared).
     const adpcm = new Uint8Array((len & ~3) + 4);
     adpcm.set(data.subarray(st, st + adpcm.length));
-    entries.push({ n, name, rawName: nameBytes.slice(), volume: u16(bytes, at + 26), adpcm, extra: bytes.slice(at + 16, at + 26) });
+    entries.push({ n, name, rawName: nameBytes.slice(), volume: u16(bytes, at + 26), adpcm, at: 0x400 + st, extra: bytes.slice(at + 16, at + 26) });
   }
   return { format: 'mucom88', entries };
 }

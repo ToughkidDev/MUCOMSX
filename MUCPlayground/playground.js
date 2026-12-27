@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227i';
+import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227j';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -18,7 +18,7 @@ import { targetAt } from './manual-lookup.js';
 import { QuickRef } from './quick-ref.js';
 import { encodeSong, decodeSong, encodeFile, decodeFile, sharedRequest, pageBase, EMBED_LIMIT, FILE_LIMIT } from './share.js';
 import { mubPcm } from './mub-pcm.js';
-import { takeWavesOut, putWavesIn, wavesOutside } from './mub-o4w.js';
+import { takeSamplesOut, putSamplesIn, samplesOutside } from './mub-outside.js';
 import { isMgs } from './mgs-file.js';
 import { mgsToMuc } from './mgs-to-muc.js';
 import { parseMdx } from './mdx-file.js';
@@ -62,6 +62,8 @@ const STORE_MANUAL_SIZE = 'mucplayground.manualFontSize';
 const STORE_KEYS = 'mucplayground.keys';      // { open, octave, source }
 const STORE_PLAYLIST = 'mucplayground.playlist';   // '1' while playlist mode is on
 const STORE_PLAYLIST_W = 'mucplayground.playlistWidth';
+// A file's name with the Korean particle for how its last letter is read (.o4w를, .BIN을).
+const josa = (name, open, closed) => name + (/[lmnr013678]$/i.test(name) ? closed : open);
 let playlist = null;   // playlist.js, made once the page is set up
 let loadedText = null; // the text as last loaded: your song counts as changed when it differs
 
@@ -242,16 +244,18 @@ const T = {
     saveMub: 'Save .mub', saveVgm: 'Save .vgm', follow: 'Follow playback', exporting: (k) => `Writing .${k}…`,
     mubO4wTitle: 'The samples of the .mub',
     mubO4wText: (file, n, kb) => `The song plays ${n} sample${n === 1 ? '' : 's'} (${kb} KB) of its wave package ${file} (#opl4wavs). Put them inside the .mub, or leave them in ${file}: opening such a .mub takes just those samples from the ${file} beside it, before the song starts.`,
+    mubBankText: (file, n, kb) => `The song plays ${kb} KB of the ADPCM samples of its PCM bank ${file} (#pcm). Put them inside the .mub, or leave them in ${file}: opening such a .mub takes just those samples from the ${file} beside it, before the song starts.`,
     mubO4wEmbed: 'Inside the .mub', mubO4wEmbedD: (kb) => `One file that plays by itself (${kb} KB)`,
-    mubO4wZip: (file) => `Separate (ZIP with ${file})`, mubO4wZipD: (kb, pack) => `The .mub (${kb} KB) and the package (${pack} KB); keep the two in the same folder`,
-    mubO4wAlone: 'The .mub only', mubO4wAloneD: (kb, file) => `${kb} KB, for a folder that has ${file} already (several songs with one package)`,
+    mubO4wZip: (file) => `Separate (ZIP with ${file})`, mubO4wZipD: (kb, file, had) => `The .mub (${kb} KB) and ${file} (${had} KB); keep the two in the same folder`,
+    mubO4wAlone: 'The .mub only', mubO4wAloneD: (kb, file) => `${kb} KB, for a folder that has ${file} already (several songs that share it)`,
     exportedO4wOut: (z, name, n, file, k) => `Saved ${z ? `${z}: ${name}` : name} (${n.toLocaleString()} bytes) without the ${k} sample${k === 1 ? '' : 's'} of ${file}${z ? `, and ${file}` : ''}. Keep the .mub in the same folder as ${file}.`,
     o4wNotFound: (file, n, all) => `${file} not found: ${n === all ? '' : `${n} of `}${all} sample${all === 1 ? '' : 's'} of the song are silent. Open or drop ${file} (or its folder) to hear them.`,
     o4wChanged: (file, n, all) => `${file} no longer has ${n} of the ${all} sample${all === 1 ? '' : 's'} this .mub was made with (changed or taken out): those are silent. Save the .mub again from its MUC, or open the ${file} of that time.`,
     o4wLeft: (file, n) => `${n} of its samples not in ${file}`,
-    o4wListBad: (name) => `${name} cannot be played: its list of the samples in the wave package (.o4w) is damaged. Save it again from its MUC.`,
-    saveScopeMubs: (n) => `Every song in the playlist (${n}) as .mub files`, saveScopeMubsD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) go in once, beside the .mub files that use them; every other .mub holds its samples',
-    batchPacks: (names) => `With the wave packages, once each: ${names}.`, notMubSong: 'a VGM file, no .mub',
+    o4wListBad: (name) => `${name} cannot be played: its list of the samples outside it is damaged. Save it again from its MUC.`,
+    saveScopeMubs: (n) => `Every song in the playlist (${n}) as .mub files`, saveScopeMubsD: 'One ZIP; every .mub holds its samples',
+    saveScopeMubsOut: (n) => `Every song (${n}) as .mub files, samples separate`, saveScopeMubsOutD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) and the PCM banks of #mucomsx songs (#pcm) go in once, beside the .mub files that use them; any other .mub holds its samples',
+    batchPacks: (names) => `With the files of their samples, once each: ${names}.`, notMubSong: 'a VGM file, no .mub',
     mubPcmTitle: 'Save the PCM bank with the .mub',
     mubPcmText: (file) => `The song has a #pcm tag (${file}). Put the PCM inside the .mub (one file, like MUC2MUB /P), or save ${file} as its own file beside the .mub (like MUC2MUB without /P: the player reads it from the .mub's folder)? Separately, the .mub and ${file} come together in a ZIP.`,
     mubPcmEmbed: 'Inside the .mub', mubPcmZip: (file) => `Separate file (ZIP with ${file})`,
@@ -479,16 +483,18 @@ const T = {
     saveMub: '.mub 저장', saveVgm: '.vgm 저장', follow: '재생 위치 따라가기', exporting: (k) => `.${k} 만드는 중…`,
     mubO4wTitle: '.mub의 샘플을 둘 곳',
     mubO4wText: (file, n, kb) => `이 곡은 웨이브 패키지 ${file}(#opl4wavs)의 샘플 ${n}개(${kb} KB)를 연주합니다. .mub 안에 넣을까요, ${file}에 그대로 둘까요? 그대로 두면 .mub를 열 때 옆에 있는 ${file}에서 그 샘플들만 읽어 연주 전에 올립니다.`,
+    mubBankText: (file, n, kb) => `이 곡은 PCM 뱅크 ${file}(#pcm)의 ADPCM 샘플 ${kb} KB를 연주합니다. .mub 안에 넣을까요, ${file}에 그대로 둘까요? 그대로 두면 .mub를 열 때 옆에 있는 ${file}에서 그 샘플들만 읽어 연주 전에 올립니다.`,
     mubO4wEmbed: '.mub 안에 넣기', mubO4wEmbedD: (kb) => `파일 하나로 연주됩니다 (${kb} KB)`,
-    mubO4wZip: (file) => `따로 두기 (${file}와 함께 ZIP)`, mubO4wZipD: (kb, pack) => `.mub(${kb} KB)와 패키지(${pack} KB). 두 파일을 같은 폴더에 두세요`,
-    mubO4wAlone: '.mub만 저장', mubO4wAloneD: (kb, file) => `${kb} KB. ${file}가 이미 있는 폴더용 (여러 곡이 패키지 하나를 함께 쓸 때)`,
-    exportedO4wOut: (z, name, n, file, k) => `${z ? `${z} 저장: ${name}` : `${name} 저장`} (${n.toLocaleString()} 바이트). ${file}의 샘플 ${k}개는 넣지 않았습니다${z ? ` (${file}도 ZIP에 있음)` : ''}. .mub를 ${file}와 같은 폴더에 두세요.`,
-    o4wNotFound: (file, n, all) => `${file}를 찾지 못해 곡의 샘플 ${all}개${n === all ? '가' : ` 중 ${n}개가`} 소리 나지 않습니다. ${file}(또는 그것이 든 폴더)를 열거나 끌어다 놓으면 들립니다.`,
-    o4wChanged: (file, n, all) => `이 .mub를 만들 때의 샘플 ${all}개 중 ${n}개가 ${file}에 없어(고쳤거나 뺐음) 소리 나지 않습니다. MUC에서 .mub를 다시 저장하거나, 그때의 ${file}를 여세요.`,
+    mubO4wZip: (file) => `따로 두기 (${josa(file, '와', '과')} 함께 ZIP)`, mubO4wZipD: (kb, file, had) => `.mub(${kb} KB)와 ${file}(${had} KB). 두 파일을 같은 폴더에 두세요`,
+    mubO4wAlone: '.mub만 저장', mubO4wAloneD: (kb, file) => `${kb} KB. ${josa(file, '가', '이')} 이미 있는 폴더용 (여러 곡이 함께 쓸 때)`,
+    exportedO4wOut: (z, name, n, file, k) => `${z ? `${z} 저장: ${name}` : `${name} 저장`} (${n.toLocaleString()} 바이트). ${file}의 샘플 ${k}개는 넣지 않았습니다${z ? ` (${file}도 ZIP에 있음)` : ''}. .mub를 ${josa(file, '와', '과')} 같은 폴더에 두세요.`,
+    o4wNotFound: (file, n, all) => `${josa(file, '를', '을')} 찾지 못해 곡의 샘플 ${all}개${n === all ? '가' : ` 중 ${n}개가`} 소리 나지 않습니다. ${file}(또는 그것이 든 폴더)를 열거나 끌어다 놓으면 들립니다.`,
+    o4wChanged: (file, n, all) => `이 .mub를 만들 때의 샘플 ${all}개 중 ${n}개가 ${file}에 없어(고쳤거나 뺐음) 소리 나지 않습니다. MUC에서 .mub를 다시 저장하거나, 그때의 ${josa(file, '를', '을')} 여세요.`,
     o4wLeft: (file, n) => `샘플 ${n}개가 ${file}에 없음`,
-    o4wListBad: (name) => `${name}: 웨이브 패키지(.o4w)의 어느 샘플을 쓰는지 적은 목록이 깨져 연주할 수 없습니다. MUC에서 다시 저장하세요.`,
-    saveScopeMubs: (n) => `플레이리스트 전체 (${n}곡)를 .mub로`, saveScopeMubsD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)는 .mub들 옆에 한 번만 넣고, 나머지 .mub는 샘플을 안에 담습니다',
-    batchPacks: (names) => `웨이브 패키지도 한 번씩 넣었습니다: ${names}.`, notMubSong: 'VGM 파일이라 .mub가 아님',
+    o4wListBad: (name) => `${name}: 파일 밖의 어느 샘플을 쓰는지 적은 목록이 깨져 연주할 수 없습니다. MUC에서 다시 저장하세요.`,
+    saveScopeMubs: (n) => `플레이리스트 전체 (${n}곡)를 .mub로`, saveScopeMubsD: 'ZIP 하나. .mub마다 샘플을 안에 담습니다',
+    saveScopeMubsOut: (n) => `전체 (${n}곡)를 .mub로, 샘플은 따로`, saveScopeMubsOutD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)와 #mucomsx 곡의 PCM 뱅크(#pcm)는 .mub들 옆에 한 번만 넣고, 나머지 .mub는 샘플을 안에 담습니다',
+    batchPacks: (names) => `샘플이 든 파일도 한 번씩 넣었습니다: ${names}.`, notMubSong: 'VGM 파일이라 .mub가 아님',
     mubPcmTitle: '.mub와 PCM 뱅크 저장',
     mubPcmText: (file) => `이 곡에는 #pcm 태그(${file})가 있습니다. PCM을 .mub 안에 넣을까요(한 파일, MUC2MUB /P와 같음), 아니면 ${file}을 .mub 옆에 따로 저장할까요(MUC2MUB에서 /P를 뺀 것과 같음: 플레이어가 .mub와 같은 폴더에서 읽음)? 따로 저장하면 .mub와 ${file}을 ZIP 하나로 묶어 받습니다.`,
     mubPcmEmbed: '.mub 안에 넣기', mubPcmZip: (file) => `따로 저장 (.mub + ${file}, ZIP)`,
@@ -716,16 +722,18 @@ const T = {
     saveMub: '.mubを保存', saveVgm: '.vgmを保存', follow: '再生位置を追う', exporting: (k) => `.${k}を作成中…`,
     mubO4wTitle: '.mubのサンプルの置き場所',
     mubO4wText: (file, n, kb) => `この曲はウェーブパッケージ${file}（#opl4wavs）のサンプル${n}個（${kb} KB）を演奏します。.mubの中に入れますか、${file}に置いたままにしますか？置いたままなら、.mubを開くときに隣の${file}からそのサンプルだけを読み、演奏の前に転送します。`,
+    mubBankText: (file, n, kb) => `この曲はPCMバンク${file}（#pcm）のADPCMサンプル${kb} KBを演奏します。.mubの中に入れますか、${file}に置いたままにしますか？置いたままなら、.mubを開くときに隣の${file}からそのサンプルだけを読み、演奏の前に転送します。`,
     mubO4wEmbed: '.mubの中に入れる', mubO4wEmbedD: (kb) => `ファイル1つで演奏できます（${kb} KB）`,
-    mubO4wZip: (file) => `別々にする（${file}と一緒にZIP）`, mubO4wZipD: (kb, pack) => `.mub（${kb} KB）とパッケージ（${pack} KB）。2つを同じフォルダに置いてください`,
-    mubO4wAlone: '.mubだけ保存', mubO4wAloneD: (kb, file) => `${kb} KB。${file}がすでにあるフォルダ用（複数の曲で1つのパッケージを使うとき）`,
+    mubO4wZip: (file) => `別々にする（${file}と一緒にZIP）`, mubO4wZipD: (kb, file, had) => `.mub（${kb} KB）と${file}（${had} KB）。2つを同じフォルダに置いてください`,
+    mubO4wAlone: '.mubだけ保存', mubO4wAloneD: (kb, file) => `${kb} KB。${file}がすでにあるフォルダ用（複数の曲で一緒に使うとき）`,
     exportedO4wOut: (z, name, n, file, k) => `${z ? `${z}を保存: ${name}` : `${name}を保存`}（${n.toLocaleString()}バイト）。${file}のサンプル${k}個は入れていません${z ? `（${file}もZIPにあります）` : ''}。.mubを${file}と同じフォルダに置いてください。`,
     o4wNotFound: (file, n, all) => `${file}が見つからず、曲のサンプル${all}個${n === all ? '' : `のうち${n}個`}が鳴りません。${file}（またはそのフォルダ）を開くかドロップすると鳴ります。`,
     o4wChanged: (file, n, all) => `この.mubを作ったときのサンプル${all}個のうち${n}個が${file}になく（変更または削除）、鳴りません。MUCから.mubを保存し直すか、そのときの${file}を開いてください。`,
     o4wLeft: (file, n) => `サンプル${n}個が${file}にない`,
-    o4wListBad: (name) => `${name}: ウェーブパッケージ（.o4w）のどのサンプルを使うかのリストが壊れていて演奏できません。MUCから保存し直してください。`,
-    saveScopeMubs: (n) => `プレイリスト全体（${n}曲）を.mubで`, saveScopeMubsD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）は.mubの隣に一度だけ入れ、ほかの.mubはサンプルを中に持ちます',
-    batchPacks: (names) => `ウェーブパッケージも一度ずつ入れました: ${names}。`, notMubSong: 'VGMファイルで.mubではありません',
+    o4wListBad: (name) => `${name}: ファイルの外のどのサンプルを使うかのリストが壊れていて演奏できません。MUCから保存し直してください。`,
+    saveScopeMubs: (n) => `プレイリスト全体（${n}曲）を.mubで`, saveScopeMubsD: 'ZIP1つ。どの.mubもサンプルを中に持ちます',
+    saveScopeMubsOut: (n) => `全曲（${n}曲）を.mubで、サンプルは別に`, saveScopeMubsOutD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）と#mucomsxの曲のPCMバンク（#pcm）は.mubの隣に一度だけ入れ、ほかの.mubはサンプルを中に持ちます',
+    batchPacks: (names) => `サンプルの入ったファイルも一度ずつ入れました: ${names}。`, notMubSong: 'VGMファイルで.mubではありません',
     mubPcmTitle: '.mubとPCMバンクの保存',
     mubPcmText: (file) => `この曲には#pcmタグ（${file}）があります。PCMを.mubの中に入れますか（1ファイル、MUC2MUB /Pと同じ）、それとも${file}を.mubの隣に別ファイルで保存しますか（MUC2MUBで/Pを付けないのと同じ: プレーヤーが.mubと同じフォルダから読みます）？別ファイルなら.mubと${file}をZIPにまとめて受け取ります。`,
     mubPcmEmbed: '.mubの中に入れる', mubPcmZip: (file) => `別ファイル（${file}とZIPで）`,
@@ -2112,14 +2120,14 @@ async function openPicked(list, playMuc) {
   const live = playable ? newOpen() : () => true;
   const song = playable?.kind === 'muc' ? readSong(playable.name, playable.data, others) : null;
   if (playable?.kind === 'muc' && (!song || !(await guardEditor()) || !live())) return;
-  // A package for a .mub (given with it, or after one that lacked it) is the .mub's: it does not
-  // go over one of the same name that the song in the editor has.
+  // The package or bank of a .mub (given with it, or after one that lacked it) is the .mub's: it does
+  // not go over one of the same name that the song in the editor has.
   const lacking = !playable && openFile?.lack && playingName ? openFile.lack : null;
   let packName = lacking?.name;
-  if (playable?.kind === 'mub') try { packName = wavesOutside(playable.data)?.name; } catch { /* playFile says so */ }
+  if (playable?.kind === 'mub') try { packName = samplesOutside(playable.data)?.name; } catch { /* playFile says so */ }
   const forMub = others.filter((f) => packName && f.name.toLowerCase() === packName.toLowerCase());
   for (const f of others) {
-    if (forMub.includes(f) && !(packFile().name.toLowerCase() === packName.toLowerCase() && !isAttached(packName))) continue;
+    if (forMub.includes(f) && !([packFile().name, pcmNameIn(code.value)].some((n) => n?.toLowerCase() === packName.toLowerCase()) && !isAttached(packName))) continue;
     attach(f.name, f.data); attached.push(f.name);
   }
   if (!playable) {
@@ -2348,21 +2356,22 @@ async function chooseSave() {
   store.set(STORE_SAVE_KIND, kind);
   // With a playlist of two songs or more, for a .vgm or an .mp3: this song, or every song of the
   // playlist (in one ZIP). The other forms save this song only.
-  // For a .mub: this song, the playlist's songs as .mub files in one ZIP (the packages of their
-  // waves, .o4w, beside them once), or its #opl4 songs as one album (.mua).
+  // For a .mub: this song, the playlist's songs as .mub files in one ZIP (their samples inside, or
+  // the .o4w packages and #pcm banks beside them once), or its #opl4 songs as one album (.mua).
   let all = false;
   if (manySongs() && (kind === 'vgm' || kind === 'mp3' || kind === 'mub')) {
-    const had = store.get(STORE_SAVE_SCOPE), lastScope = had === 'mubs' && kind !== 'mub' ? 'all' : ['all', 'mubs'].includes(had) ? had : 'one';
+    const had = store.get(STORE_SAVE_SCOPE), mubs = ['mubs', 'mubsOut'].includes(had), lastScope = mubs && kind !== 'mub' ? 'all' : mubs || had === 'all' ? had : 'one';
     const scope = await ask(t('saveScopeTitle', '.' + kind), '', [
       ['one', t('saveScopeOne'), lastScope === 'one', t('saveScopeOneD', sourceName)],
       ...kind === 'mub' ? [['mubs', t('saveScopeMubs', playlist.items.length), lastScope === 'mubs', t('saveScopeMubsD')],
+        ['mubsOut', t('saveScopeMubsOut', playlist.items.length), lastScope === 'mubsOut', t('saveScopeMubsOutD')],
         ['all', t('saveScopeAlbum', playlist.items.length), lastScope === 'all', t('saveScopeAlbumD')]]
         : [['all', t('saveScopeAll', playlist.items.length), lastScope === 'all', t('saveScopeAllD')]],
       ['cancel', t('guardCancel')],
     ], { choices: true });
     if (scope === 'cancel') return;
     store.set(STORE_SAVE_SCOPE, scope);
-    if (scope === 'mubs') { saveAll('mubs'); return; }
+    if (scope === 'mubs' || scope === 'mubsOut') { saveAll(scope); return; }
     all = scope === 'all';
   }
   if (all) { saveAll(kind === 'mub' ? 'mua' : kind); return; }
@@ -2534,25 +2543,28 @@ async function songOfItem(item) {
   return { name: song.name, kind: 'muc', text: song.text, files: [...got.values()] };
 }
 
-// The package a MUC names (#opl4wavs), among its files: { name, data } or null.
-function packOfSong(song) {
-  const name = packNameIn(song.text), short = name && shortName83(name), has = (n) => (song.files || []).find((f) => f.name.toLowerCase() === n?.toLowerCase());
+// The file a MUC's MUB can leave its samples in, among the song's files: { name, data } or null.
+// For a #mucomsx stream (msPs 0200) its #pcm bank, else its package (#opl4wavs).
+const ownStream = (mub) => String.fromCharCode(...mub.subarray(0, 8)) === 'msPs0200';
+function samplesFileOf(song, mub) {
+  const name = ownStream(mub) ? pcmNameIn(song.text) : packNameIn(song.text), short = name && shortName83(name), has = (n) => (song.files || []).find((f) => f.name.toLowerCase() === n?.toLowerCase());
   const f = name && (has(name) || has(short));
   return f ? { name, data: f.data } : null;
 }
 
-// Every song of the playlist as a .vgm, an .mp3 or ('mubs') a .mub, in one ZIP; 'mua': one album. A
+// Every song of the playlist as a .vgm, an .mp3 or a .mub ('mubs'; 'mubsOut': with the packages and
+// banks of their samples beside them), in one ZIP; 'mua': one album. A
 // song that fails is left out and named afterwards.
 async function saveAll(kind) {
   if (!engineReady) { setStatus(t('loading')); return; }
   if (audioJob) return;
   const quality = kind === 'mp3' ? await askMp3Quality() : null;
   if (kind === 'mp3' && !quality) return;
-  const items = [...playlist.items];
+  const items = [...playlist.items], asMubs = kind === 'mubs' || kind === 'mubsOut';
   const folder = playlistFolder();
   const zipName = kind === 'mua' ? `${(folder ? folder.split('/').filter(Boolean).pop() : 'playlist') || 'playlist'}.mua`
-    : `${(folder ? folder.split('/').filter(Boolean).pop() : 'playlist') || 'playlist'}_${kind === 'mubs' ? 'mub' : kind}.zip`;
-  const ext = '.' + (kind === 'mubs' ? 'mub' : kind), packs = new Map();     // file name -> { name, data }: the packages of 'mubs'
+    : `${(folder ? folder.split('/').filter(Boolean).pop() : 'playlist') || 'playlist'}_${asMubs ? 'mub' : kind}.zip`;
+  const ext = '.' + (asMubs ? 'mub' : kind), packs = new Map();     // file name -> { name, data }: the packages and banks of 'mubsOut'
   const job = audioJob = new SaveJob();
   const box = progressBox(t('batchTitle', ext, items.length), () => { job.cancel(); });
   const out = [], skipped = [], names = new Set();
@@ -2575,11 +2587,11 @@ async function saveAll(kind) {
           const mub = song.kind === 'muc' ? await exportText(job, song, 'mub') : song.kind === 'mub' ? new Uint8Array(song.data) : null;
           if (!mub || String.fromCharCode(...mub.subarray(0, 4)) !== 'msPs' || mub[5] === 0x32) throw new Error(t('notOpl4Song'));   // (0200: a #mucomsx stream)
           add(`${base}.mub`, mub);
-        } else if (kind === 'mubs') {
+        } else if (asMubs) {
           if (song.kind === 'vgm') throw new Error(t('notMubSong'));
-          const mub = song.kind === 'muc' ? await exportText(job, song, 'mub') : new Uint8Array(song.data), pack = song.kind === 'muc' ? packOfSong(song) : song.pack;
-          // (another package of the same name: what it does not share with the first stays in the .mub)
-          const key = pack?.name.toLowerCase(), out = pack ? takeWavesOut(mub, (packs.get(key) || pack).data, pack.name) : null;
+          const mub = song.kind === 'muc' ? await exportText(job, song, 'mub') : new Uint8Array(song.data), pack = kind === 'mubs' ? null : song.kind === 'muc' ? samplesFileOf(song, mub) : song.pack;
+          // (another file of the same name: what it does not share with the first stays in the .mub)
+          const key = pack?.name.toLowerCase(), out = pack ? takeSamplesOut(mub, (packs.get(key) || pack).data, pack.name) : null;
           if (out && !packs.has(key)) packs.set(key, pack);
           add(`${base}.mub`, out ? out.mub : mub);
         } else if (kind === 'vgm') {
@@ -2674,6 +2686,7 @@ async function saveMub(name, bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), at = view.getUint32(0x38, true);
     const adpcm = at && view.getUint32(0x3c, true) >= 16 && at + 16 <= bytes.length ? view.getUint32(at + 8, true) : 0;
     const chips = [bytes[9] & 8 && 'YM2608 (OPNA)', bytes[9] & 0x10 && 'MSX-MUSIC', bytes[9] & 4 && 'PSG', bytes[9] & 0x20 && (bytes[8] & 8 ? 'SCC+' : 'SCC')].filter(Boolean).join(', ');
+    if (await saveSamplesOut(name, bytes, pcmNameIn(code.value), 'mubBankText')) return;
     download(name, bytes, 'application/octet-stream');
     setStatus(t('exportedMucomsx', name, bytes.length, chips, adpcm));
     return;
@@ -2703,35 +2716,38 @@ async function saveMub(name, bytes) {
   setStatus(t('mubPcmZipped', zipName, name, tag.name));
 }
 
-// The .mub of an OPL4 song. One that plays samples of a package (#opl4wavs) can leave those in the
-// .o4w, as a #pcm song its bank: inside, a ZIP of the two, or the .mub alone (the .o4w is there
-// already, as for the songs that share one). The last choice is the default.
+// A stream MUB that plays samples of a file of the song's (the #opl4wavs package of an OPL4 song, the
+// #pcm bank of a #mucomsx one) can leave those there, as a #pcm song its bank: inside, a ZIP of the
+// two, or the .mub alone (the file is there already, as for the songs that share one). The last
+// choice is the default. -> false: nothing of that file in it, or inside: save it as compiled.
 const STORE_MUB_WAVES = 'mucplayground.mubWaves';
+async function saveSamplesOut(name, bytes, own, text, note = '', warn = false) {
+  const file = own ? attachedFor(own) : null, out = file ? takeSamplesOut(bytes, file.data, own) : null;
+  if (!out) return false;
+  const had = store.get(STORE_MUB_WAVES), last = ['zip', 'mub'].includes(had) ? had : 'embed', size = (n) => Math.max(1, Math.round(n / 1024));
+  const choice = await ask(t('mubO4wTitle'), t(text, own, out.pieces, size(out.bytes)), [
+    ['embed', t('mubO4wEmbed'), last === 'embed', t('mubO4wEmbedD', size(bytes.length))],
+    ['zip', t('mubO4wZip', own), last === 'zip', t('mubO4wZipD', size(out.mub.length), own, size(file.data.byteLength))],
+    ['mub', t('mubO4wAlone'), last === 'mub', t('mubO4wAloneD', size(out.mub.length), own)],
+    ['cancel', t('guardCancel')],
+  ], { choices: true });
+  if (choice === 'cancel') { setStatus(t('mubPcmCancelled')); return true; }
+  store.set(STORE_MUB_WAVES, choice);
+  if (choice === 'embed') return false;
+  const zipName = choice === 'zip' ? name.replace(/\.mub$/i, '') + '.zip' : '';
+  if (zipName) download(zipName, zip([{ name, data: out.mub }, { name: own, data: new Uint8Array(file.data) }]), 'application/zip');
+  else download(name, out.mub, 'application/octet-stream');
+  setStatus(t('exportedO4wOut', zipName, name, out.mub.length, own, out.pieces) + note, warn);
+  return true;
+}
+// The .mub of an OPL4 song.
 async function saveStreamMub(name, bytes) {
   // the samples' size (header 24h) is the OPL4 RAM the song needs (docs/OPL4_STREAM_MUB.TXT 4)
   const kb = Math.ceil(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0x24, true) / 1024);
   const ram = kb > 640 ? t('opl4RamBig', kb) : kb ? t('opl4Ram', kb) : '';
   // 0102: an OPL4 MML song with rows of the YM2608 or MSX-MUSIC (header 09h, bits 3 and 4)
   const other = bytes[6] === 0x30 && bytes[7] === 0x32 ? [bytes[9] & 8 && 'YM2608 (OPNA)', bytes[9] & 0x10 && 'MSX-MUSIC', bytes[9] & 4 && 'PSG', bytes[9] & 0x20 && 'SCC'].filter(Boolean).join(', ') : '';
-  const pack = packFile().name, file = pack ? attachedFor(pack) : null, out = file ? takeWavesOut(bytes, file.data, pack) : null;
-  if (out) {
-    const last = ['zip', 'mub'].includes(store.get(STORE_MUB_WAVES)) ? store.get(STORE_MUB_WAVES) : 'embed', size = (n) => Math.max(1, Math.round(n / 1024));
-    const choice = await ask(t('mubO4wTitle'), t('mubO4wText', pack, out.pieces, size(out.bytes)), [
-      ['embed', t('mubO4wEmbed'), last === 'embed', t('mubO4wEmbedD', size(bytes.length))],
-      ['zip', t('mubO4wZip', pack), last === 'zip', t('mubO4wZipD', size(out.mub.length), size(file.data.byteLength))],
-      ['mub', t('mubO4wAlone'), last === 'mub', t('mubO4wAloneD', size(out.mub.length), pack)],
-      ['cancel', t('guardCancel')],
-    ], { choices: true });
-    if (choice === 'cancel') { setStatus(t('mubPcmCancelled')); return; }
-    store.set(STORE_MUB_WAVES, choice);
-    if (choice !== 'embed') {
-      const zipName = choice === 'zip' ? name.replace(/\.mub$/i, '') + '.zip' : '';
-      if (zipName) download(zipName, zip([{ name, data: out.mub }, { name: pack, data: new Uint8Array(file.data) }]), 'application/zip');
-      else download(name, out.mub, 'application/octet-stream');
-      setStatus(t('exportedO4wOut', zipName, name, out.mub.length, pack, out.pieces) + ram, kb > 640);
-      return;
-    }
-  }
+  if (await saveSamplesOut(name, bytes, packFile().name, 'mubO4wText', ram, kb > 640)) return;
   download(name, bytes, 'application/octet-stream');
   setStatus((other ? t('exportedOpl4Other', name, bytes.length, other) : t('exportedOpl4', name, bytes.length)) + ram, kb > 640);
 }
@@ -3064,7 +3080,7 @@ function onEngineMessage(m, source) {
       // The built-in ROM could not be fetched: said so, not played as if nothing were missing.
       if (m.info.opl4RomMissing) setStatus(t('opl4RomFailed'), true);
       else if (!opl4Rom && (source === 'vgm' ? /YMF278B|OPL4/i.test(m.info.chips || '') : m.info.opl4RomTones)) setStatus(t('opl4RomFree'));
-      // a .mub whose package (.o4w) is not there, or no longer has all of its samples: it plays without them
+      // a .mub whose package (.o4w) or #pcm bank is not there, or no longer has all of its samples: it plays without them
       if (playingName && openFile?.lack) setStatus(lackText(openFile.lack), true);
       if (ctx && ctx.state !== 'running') waitForClick();
       playing = true;
@@ -3588,25 +3604,25 @@ function connectVgmAudio() {
 }
 
 // The .vgm / .mub file last opened (the channel view shows it): what Share links to.
-// data: with its samples (completeMub); lack: what of its package (.o4w) was not there, or null.
+// data: with its samples (completeMub); lack: what of its package (.o4w) or bank (#pcm) was not there, or null.
 let openFile = null;   // { name, data, repoPath, lack }
 
-// ---------- a .mub whose samples stay in the song's package (.o4w): mub-o4w.js ----------
-// Looks for the package where the .mub came from and puts the samples in, so that everything
+// ---------- a .mub whose samples stay in the song's package (.o4w) or #pcm bank: mub-outside.js ----------
+// Looks for that file where the .mub came from and puts the samples in, so that everything
 // after it (playing, .vgm, .mp3, albums) has the .mub as it was compiled.
 // from: { files: [{ name, data }] given with it, folder, path (its own in the folder), repoPath }.
 // -> { data, pack: { name, data } | null, lack: null | { name, missing, pieces, raw, from } }
 // Any other file comes back as it is. Throws when the .mub is damaged.
 async function completeMub(name, data, from = {}) {
   let need;
-  try { need = wavesOutside(data); } catch { throw new Error(t('o4wListBad', name)); }
+  try { need = samplesOutside(data); } catch { throw new Error(t('o4wListBad', name)); }
   if (!need) return { data, pack: null, lack: null };
   const packs = [];
   let made = null;
   const tryPack = (d) => {
     if (!d || made?.missing === 0) return;
     packs.push(d);
-    made = putWavesIn(data, packs);
+    made = putSamplesIn(data, packs);
   };
   const short = shortName83(need.name)?.toLowerCase(), named = (n) => n.toLowerCase() === need.name.toLowerCase() || n.toLowerCase() === short;
   const inFolder = async (folder, path) => {
@@ -3628,7 +3644,7 @@ async function completeMub(name, data, from = {}) {
     if (path) await inFolder(folder, path);
   }
   const pack = packs.length ? { name: need.name, data: packs.at(-1) } : null;
-  made ||= putWavesIn(data, []);
+  made ||= putSamplesIn(data, []);
   return { data: made.mub.buffer, pack, lack: made.missing ? { name: need.name, missing: made.missing, pieces: made.pieces, there: !!pack, raw: data, from } : null };
 }
 const lackText = (lack) => t(lack.there ? 'o4wChanged' : 'o4wNotFound', lack.name, lack.missing, lack.pieces);
@@ -3649,7 +3665,7 @@ function openFileOnly(name, data, repoPath = null, lack = null) {
   $('nowTitle').textContent = name;
   $('nowMeta').textContent = '';
 }
-// from: where its package may be, for a .mub without its samples (completeMub).
+// from: where its package or bank may be, for a .mub without its samples (completeMub).
 async function playFile(name, data, repoPath = null, from = {}) {
   openSeq++;   // a song still being opened does not come in over this file
   const mine = ++playSeq;
@@ -5301,13 +5317,17 @@ for (const p of panes) {
 // the song uses (#voice / VOICE.DAT, #sccvoice / SCCVOICE.DAT) and the MUC's own
 // definitions; changes go to the attached file or the text.
 function attachedTagFile(tag, fallback) {
-  const m = new RegExp(`^#${tag}[ \\t]+([^\\s;]+)`, 'im').exec(code.value);
-  // a bare #pcm names MUCOMPCM.BIN
-  const bare = !m && tag === 'pcm' && BARE_PCM.test(code.value);
-  const name = (m ? m[1].replace(/^"|"$/g, '') : bare ? 'MUCOMPCM.BIN' : fallback).split(/[\\/]/).pop();
-  const f = files.get(name.toLowerCase());
-  return { tagged: !!m || bare, name, file: f };
+  const own = tagFileIn(tag, code.value), name = own ?? fallback;
+  return { tagged: own !== null, name, file: files.get(name.toLowerCase()) };
 }
+// The file a tag of a MUC names, or null.
+function tagFileIn(tag, text) {
+  const m = new RegExp(`^#${tag}[ \\t]+([^\\s;]+)`, 'im').exec(text);
+  // a bare #pcm names MUCOMPCM.BIN
+  if (!m) return tag === 'pcm' && BARE_PCM.test(text) ? 'MUCOMPCM.BIN' : null;
+  return m[1].replace(/^"|"$/g, '').split(/[\\/]/).pop();
+}
+const pcmNameIn = (text) => tagFileIn('pcm', text);
 function usageFor(parts) {
   // Notes per @n in the parts the bank is for.
   const count = new Map();

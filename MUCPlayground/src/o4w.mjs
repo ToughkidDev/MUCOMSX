@@ -8,6 +8,7 @@
 //   node o4w.mjs unbundle song.muc out.muc                                   (the other way: out_*.wav and .fui next to it)
 //   node o4w.mjs outside song.mub drums.o4w out.mub                          (a MUB without the samples the package has)
 //   node o4w.mjs inside song.mub drums.o4w out.mub                           (the other way: they go into it again)
+//                                      (a #mucomsx song's .mub: with its #pcm bank for the .o4w)
 //
 // pack: 10=file gives the file number 10; the others take the next free numbers. An existing
 // package among the files puts its instruments at their own numbers where those are free. A name
@@ -16,7 +17,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSy
 import { join, basename, dirname } from 'node:path';
 import { newPack, readPack, writePack, importWaves, instrumentFile, instrumentSize, bundleSong, unbundleSong, PACK_SLOTS } from '../opl4-pack.js';
 import { noteName } from '../opl4-wave.js';
-import { takeWavesOut, putWavesIn } from '../mub-o4w.js';
+import { takeSamplesOut, putSamplesIn } from '../mub-outside.js';
 
 const [what, file, ...rest] = process.argv.slice(2);
 const stop = (text) => { console.error(text); process.exit(1); };
@@ -77,8 +78,8 @@ if (what === 'pack') {
   if (!pack || !out) stop(`${what} song.mub drums.o4w out.mub`);
   const mub = new Uint8Array(readFileSync(file)), waves = new Uint8Array(readFileSync(pack));
   let made;
-  try { made = what === 'outside' ? takeWavesOut(mub, waves, basename(pack)) : putWavesIn(mub, [waves]); } catch (e) { stop(`${file}: ${e.message}`); }
-  if (!made) stop(`${file}: not an OPL4 song's stream MUB with samples of ${pack}`);
+  try { made = what === 'outside' ? takeSamplesOut(mub, waves, basename(pack)) : putSamplesIn(mub, [waves]); } catch (e) { stop(`${file}: ${e.message}`); }
+  if (!made) stop(`${file}: not a stream MUB with samples of ${pack}`);
   if (what === 'inside' && !made.pieces) stop(`${file}: its samples are in it`);
   if (made.missing) stop(`${file}: ${made.missing} of its ${made.pieces} samples are not in ${pack}`);
   writeFileSync(out, made.mub);

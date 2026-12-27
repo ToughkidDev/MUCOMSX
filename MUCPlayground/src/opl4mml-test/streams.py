@@ -8,6 +8,7 @@ what is said of damaged files.
 - Repeats: rows with repeats of other lengths, a row that ends beside one that repeats, notes before L:
   where the streams come back to, and what the chips hold there the second time round.
 - The song's tags in a #mucomsx MUB, #opl4 and #mucomsx after an end-of-file character, #opl4bits.
+- A #mucomsx MUB with its samples left in the #pcm bank, and put back (outside.mjs).
 - A .mub or album (.mua) cut short or changed: a message of the program's own, never the runtime's.
 Also the page's reader of albums (opl4-album.js), with node."""
 import os, random, re, shutil, struct, subprocess, sys, tempfile
@@ -127,6 +128,13 @@ tell('tail', 'mucomsx tag False' in x and 'opl4 tag False' in x, 'tags after the
 x = song('bits', '#opl4\n#opl4bits 16\n' + VOICE + 'A T150 @1 v12 l4 cdef\n')[2]
 y = song('bits12', '#opl4\n#opl4bits 12\n' + VOICE + 'A T150 @1 v12 l4 cdef\n')[2]
 tell('bits', '2:1 #opl4bits is 8, 12 or auto' in x and '#opl4bits is' not in y)
+
+# ---- the samples left in the #pcm bank ----
+subprocess.run([sys.executable, os.path.join(here, 'mkbank.py'), tmp], check=True)
+for name, bank, k in (('bank', 'TEST.BIN', '@1 c @3 e @2 c @1 g'), ('bank-mda', 'MANY.MDA', '@120 c @7 c @64 c @7 c'), ('bank-over', 'OVER.MDA', '@5 c @2 c @4 c @2 e')):
+    p = song(name, '#mucomsx\n#pcm %s\n%sA T150 @1 v12 l4 cdef\nK T150 v200 o4 l4 %s\n' % (bank, VOICE, k))[1]
+    r = subprocess.run(['node', os.path.join(here, 'outside.mjs'), p, os.path.join(tmp, bank)], capture_output=True, text=True)
+    tell(name, r.returncode == 0, (r.stdout + r.stderr).strip().split(': ', 1)[-1])
 
 # ---- damaged files ----
 RAW = re.compile(r'Unhandled|Exception|Index was outside|Arithmetic operation|Offset and length|Object reference|was out of range|Specified argument|Array dimensions')

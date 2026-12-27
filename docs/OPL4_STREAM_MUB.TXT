@@ -782,9 +782,11 @@ OPL4 MML의 곡이 #opl4wavs 패키지(.o4w, docs/OPL4_MML.TXT 3.5절)의 웨이
     단위로 같습니다. 0103을 모르는 재생기는 버전에서 거부합니다.
   - 헤더에서 다른 것: 04h '0103', 24h는 이 목록의 크기(필요한 RAM이 아님), 이 블록보다
     뒤에 있는 블록의 위치. 08h의 bit1은 그대로 1입니다.
-  - 만드는 곳, 여는 곳: MUCPlayground (코드는 MUCPlayground/mub-o4w.js), 명령줄은
+  - 만드는 곳, 여는 곳: MUCPlayground (코드는 MUCPlayground/mub-outside.js), 명령줄은
       node MUCPlayground/src/o4w.mjs outside song.mub drums.o4w out.mub     샘플을 뺌
       node MUCPlayground/src/o4w.mjs inside  song.mub drums.o4w out.mub     도로 넣음
+  - #mucomsx 곡의 스트림(0200)에서 샘플을 #pcm 뱅크에 둔 파일은 0201이고, 목록의 꼴이
+    같습니다 (docs/MUCOMSX_STREAM_MUB.TXT 4.2절).
   - MSX의 재생기는 아직 이 파일을 읽지 않습니다. MSX에서는 샘플을 담은 MUB를 씁니다.
 
 8.1 블록 (헤더 20h, 24h)
