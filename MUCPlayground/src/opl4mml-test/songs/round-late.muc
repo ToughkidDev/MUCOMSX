@@ -1,0 +1,12 @@
+#title round-late
+; The repeats of the rows (64, 48 and 36 clocks) meet again after 576 clocks, 40 s: later than the first log
+; of what the driver plays goes (30 s after its first round). A longer log is taken, and the stream repeats exactly.
+  @50:{
+  7, 4
+  31,8,0,7,2,70,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+OP3A t120 @50 v12 o4 l8 L c d e f
+OP3B @50 v11 o3 l8 L c e g
+OP3C @50 v11 o3 l8 L c g%20

@@ -1,0 +1,15 @@
+#title round-uneven
+; The repeats of the OP3 rows with a YM2608 voice (64, 39 and 43 clocks) meet again only after 107,328 clocks: the stream
+; is as long as the WAV row's repeat (384), longer than their first round, and they go on in it as their driver plays them.
+#opl4wav 1, Tone, tone16.wav, 100
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+  @50:{
+  7, 4
+  31,8,0,7,2,70,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+OP3A t120 @50 v12 o4 l8 L c d e f
+OP3B @50 v11 o3 l8 L c e g%7
+OP3C @50 v11 o3 l8 L c g f+%11
+WAVA @1 v12 o3 l2 L c d e f g a

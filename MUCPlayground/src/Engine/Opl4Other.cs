@@ -33,8 +33,15 @@ internal sealed class Opl4Other
     // tick (such a repeat need not be the same every round: rows that end in rests of different lengths).
     // Those are played as they were written when the repeat is taken as the rows' end (TailUsed,
     // Opl4Mml.Outsides: to SilentCount, or for as long as the rows here go on); else the round repeats.
+    // Rows whose repeats have different lengths (Exact false) have no round of their own: a stream longer than
+    // the engine's pass goes on with what the driver wrote after it, as long as the log goes, not with the pass again.
     int pass, full;
     public bool TailUsed;
+    // What a longer log took the place of: the engine's pass. EnginePass: it is taken after all (Opl4Mml.Outsides:
+    // the round found is too long for a stream).
+    (int loop, int period, int pass, int silent)? engine;
+    public bool HasEnginePass => engine != null;
+    public void EnginePass() { (Loop, Period, pass, SilentCount) = engine.Value; Exact = false; engine = null; }
     // Where the rows are in the text, by tick: key, row, column, columns (MucPlayer.Trace's), when
     // the compiler's data was given (key -1: the tick of MucoMSX's packed score, for the page to find its places).
     public Dictionary<int, List<int>> Marks = new();
@@ -42,7 +49,7 @@ internal sealed class Opl4Other
     public List<int> MarksAt(int tick) => Index(tick) is int i && i >= 0 && Marks.TryGetValue(i, out List<int> m) ? m : None;
 
     static readonly List<int> None = new();
-    int Index(int tick) => tick < (TailUsed ? Ticks.Count : pass) ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
+    int Index(int tick) => tick < (TailUsed || !Exact ? Ticks.Count : pass) ? tick : Loop >= 0 ? Loop + (tick - Loop) % Period : -1;
     public List<int> At(int tick) => Index(tick) is int i && i >= 0 ? Ticks[i] : None;
     public int TimerAt(int tick) => Index(tick) is int i && i >= 0 ? Timer[i] : -1;
 
@@ -88,11 +95,29 @@ internal sealed class Opl4Other
         return o.Filter(log, raw, n, count);
     }
 
-    // The rows' driver played, and where what it writes repeats.
+    // The rows' driver played, and where what it writes repeats. Rows whose repeats have different lengths may
+    // come round together later than the log goes (Sonic 2's 14: after six of the engine's passes): then longer
+    // logs are taken until one shows it, as the #opl4 converter does (Opl4Stream.cs, PlaySong).
+    static readonly int[] Longer = { 300, MaxSeconds };
     static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false, bool settle = false)
     {
+        Opl4Other o = Start(mub, open, what, ExtraSeconds, out log, out count, out error, traced, msxTempo, settle);
+        foreach (int more in Longer)
+        {
+            if (o == null || o.Exact) break;
+            int had = log.Ticks.Count;
+            Opl4Other next = Start(mub, open, what, more, out MucPlayer.TickLog longer, out int upTo, out _, traced, msxTempo, settle);
+            if (next == null || longer.Ticks.Count <= had) break;
+            if (next.Exact) { next.engine = (o.Loop, o.Period, o.pass, o.SilentCount); next.full = Math.Max(next.full, longer.Ticks.Count - 1); }
+            o = next; log = longer; count = upTo;
+        }
+        return o;
+    }
+
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, int extraSeconds, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced, bool msxTempo, bool settle)
+    {
         count = 0;
-        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error, traced, msxTempo);
+        log = MucPlayer.RecordTicks(mub, open, MaxSeconds, extraSeconds, out error, traced, msxTempo);
         if (log == null) return null;
         if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
         List<List<int>> raw = log.Ticks; int n = raw.Count;
@@ -161,7 +186,7 @@ internal sealed class Opl4Other
                 o.SilentCount = keep > last ? keep : log.At.Count;
             }
         }
-        o.pass = count; o.full = o.SilentCount >= 0 ? Math.Max(count, n - 1) : count;
+        o.pass = count; o.full = o.SilentCount >= 0 || !o.Exact ? Math.Max(count, n - 1) : count;
         return o;
     }
 

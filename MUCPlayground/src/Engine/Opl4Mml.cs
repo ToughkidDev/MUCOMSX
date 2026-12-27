@@ -1988,6 +1988,7 @@ public static class Opl4Mml
             {
                 if (side == null) continue;
                 side.TailUsed = false;
+                if (side.Loop >= 0 && side.HasEnginePass && NeverMeet(side.Period, timerB)) side.EnginePass();
                 if (side.Loop < 0) { ended = Math.Max(ended, side.Count); continue; }
                 if (endSilent && side.SilentCount >= 0) { ended = Math.Max(ended, side.SilentCount); outSilent = side.TailUsed = true; continue; }
                 if (side.SilentCount >= 0 && side.Exact && Enumerable.Range(side.Loop, side.Period).All(i => i < side.Ticks.Count && side.Ticks[i].Count == 0)) { quiet.Add(side); continue; }

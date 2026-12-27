@@ -35,6 +35,9 @@ songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its 
                same streams as the songs named -plain.
 songs/unroll-* three rounds against the song with its repeat written out: the OPL4's FM and wave registers
                after every tick, and the keys struck.
+songs/round-*  one round of the stream against the same (rows whose repeats never meet: the stream is the length
+               of the longest, and the shorter ones go on in it as they are played, not from their start; -late: two rounds
+               of rows that meet later than the first log goes).
 songs/*ownsil* the song's own rows repeat (L) with rests only: the song ends there, unless a row of
                its own has a note in its repeat or the rows of the other chips repeat with a sound.
 songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the parts A B C H I J
@@ -140,7 +143,7 @@ def unrolled(folder, name, mub, rounds=3):
     """The song played round and round against the song with what follows L written out: what the OPL4's
     FM and wave registers hold after each tick, for so many rounds."""
     text = open(os.path.join(folder, name + '.muc')).read()
-    rows = [l if ' L ' not in l else l.replace(' L ', ' ') + (' ' + l.split(' L ')[1]) * (3 * rounds) for l in text.split('\n')]
+    rows = [l if ' L ' not in l else l.replace(' L ', ' ') + (' ' + l.split(' L ')[1]) * (9 if rounds == 3 else msps.read(mub)[1]['ticks'] * rounds // 30 + 3) for l in text.split('\n')]
     open(os.path.join(folder, name + '-flat.muc'), 'w').write('\n'.join(rows))
     out, flat = compile_song(folder, name + '-flat')
     if flat is None: return ', the song written out is NOT compiled', False
@@ -156,8 +159,8 @@ def unrolled(folder, name, mub, rounds=3):
             by.append((dict(now), sorted(struck)))
         return by, loop, h['ticks']
     a, loop, ticks = held(mub, rounds); b, _, _ = held(flat, 1)
-    n = min(len(a), len(b) - 1, ticks + (rounds - 1) * (ticks - loop)); bad = [t for t in range(n) if a[t] != b[t]]
-    return ', %d ticks (%d rounds of %d) as the song written out' % (n, rounds, ticks - loop) if not bad and n > 2 * (ticks - loop) else ', NOT as the song written out: %d ticks of %d differ, from %s' % (len(bad), n, bad[:1]), not bad and n > 2 * (ticks - loop)
+    n = min(len(a), len(b) - 1, ticks + (rounds - 1) * (ticks - loop)); enough = 2 * (ticks - loop) if rounds > 1 else ticks - 2; bad = [t for t in range(n) if a[t] != b[t]]
+    return ', %d ticks (%d rounds of %d) as the song written out' % (n, rounds, ticks - loop) if not bad and n > enough else ', NOT as the song written out: %d ticks of %d differ, from %s' % (len(bad), n, bad[:1]), not bad and n > enough
 
 
 def writes_text(mub):
@@ -698,8 +701,8 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith('samewav-'):
             said, good = same_wav(mub)
             note += said; ok = ok and good
-        if name.startswith('unroll-'):
-            said, good = unrolled(tmp, name, mub)
+        if name.startswith(('unroll-', 'round-')):
+            said, good = unrolled(tmp, name, mub, 3 if name[0] == 'u' else 2 if name == 'round-late' else 1)
             note += said; ok = ok and good
         if name in ('spread', 'spreadloop', 'spreadback'):
             said, good = spread(tmp, name, mub, out)
