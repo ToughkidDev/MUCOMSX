@@ -20,11 +20,14 @@ if (args.Length == 3 && args[0] == "--album-pack")
 if (args.Length == 3 && args[0] == "--album-unpack")
 {
     byte[] album = File.ReadAllBytes(args[1]);
+    if (Opl4Album.Count(album) == 0) { Console.WriteLine("Not an msPa album, or one with no songs."); return 1; }
     for (int i = 0; i < Opl4Album.Count(album); i++)
     {
         byte[] song = Opl4Album.Song(album, i, out string error);
         if (song == null) { Console.WriteLine(error); return 1; }
-        string to = Path.Combine(args[2], Opl4Album.Name(album, i));
+        // (a name can hold folders; one that leads out of the folder given is not followed)
+        string root = Path.GetFullPath(args[2]), to = Path.GetFullPath(Path.Combine(root, Opl4Album.Name(album, i).Replace('\\', '/')));
+        if (!to.StartsWith(root.TrimEnd('/') + "/", StringComparison.Ordinal)) { Console.WriteLine($"song {i + 1}: its name leads out of the folder"); return 1; }
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(to)));
         File.WriteAllBytes(to, song);
     }
@@ -94,7 +97,7 @@ if (Environment.GetEnvironmentVariable("MUCOMSX_MUB") is string ownPath && !mubF
     if (form.Contains("plain")) NativeStream.SaveVariant = "";
     if (form.Contains("whole")) NativeStream.SavePack = "0";
     var osw2 = Stopwatch.StartNew();
-    byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out string ownInfo);
+    byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out string ownInfo, mubFile ? null : File.ReadAllBytes(path));
     Console.WriteLine($"mucomsx tag {NativeStream.HasTag(MucEngine.ShiftJis.GetString(File.ReadAllBytes(path)))}, {osw2.ElapsedMilliseconds} ms {ownError}");
     if (own == null) return 1;
     Console.WriteLine("  " + ownInfo);

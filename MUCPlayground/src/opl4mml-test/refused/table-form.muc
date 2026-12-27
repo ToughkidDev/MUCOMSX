@@ -1,0 +1,4 @@
+; expect: ?VE is defined as ?VEn={...}, on a row of its own.
+?VE1{255}
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

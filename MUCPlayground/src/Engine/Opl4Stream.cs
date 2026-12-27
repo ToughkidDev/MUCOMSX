@@ -16,7 +16,7 @@ public static class Opl4Mub
     // A line that starts with #opl4 (the tag takes no value).
     public static bool HasTag(string text)
     {
-        foreach (string line in (text ?? "").Split('\n'))
+        foreach (string line in MucEngine.SongText(text).Split('\n'))
         {
             string t = line.TrimStart();
             if (t.Length >= 5 && t.StartsWith("#opl4", StringComparison.OrdinalIgnoreCase) && (t.Length == 5 || !char.IsLetterOrDigit(t[5]))) return true;
@@ -37,6 +37,14 @@ public static class Opl4Mub
     // song's driver set a tempo, its 26h write is in the stream and the ticks are the timer's.
     public static double TickSeconds(byte[] d, int reg, int div)
         => !IsNative(d) ? (256 - reg) * div * TimerUnit : div == 0 ? Opl4Converter.VsyncPeriod : (256 - reg) * 2304.0 / MucEngine.OpnaClock;
+    // The header names samples past the file's end: a file cut short, which would play without them.
+    public const string CutText = "The file is damaged: its samples are not all there.";
+    public static bool SamplesCut(byte[] d)
+    {
+        bool Past(int field) { int at = BitConverter.ToInt32(d, field), size = BitConverter.ToInt32(d, field + 4); return at < 0 || size < 0 || (at > 0 && (long)at + size > d.Length); }
+        return (!IsNative(d) && Past(0x20)) || ((IsNative(d) || d[7] >= '2') && Past(0x38));
+    }
+
     // The YM2608's ADPCM data of a stream: 0102 holds the RAM from address 0 as it is, 0200 a block
     // with a 16-byte head (control 2, the RAM address and length of the data; docs/MUCOMSX_STREAM_MUB.TXT 4).
     public static bool AdpcmData(byte[] d, out int at, out int size, out int ramAddress, out int control2)
@@ -74,7 +82,7 @@ public static class Opl4Mub
         => Build(mub, openFile, maxSeconds, out error, out info, out _, source);
 
     // source: the song's MUC text (Shift-JIS), for the tags of a MUB that does not carry them all.
-    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null)
+    public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null, bool thorough = true)
     {
         info = ""; timeline = null;
         // The chips the song plays on show in a short run already.
@@ -85,10 +93,9 @@ public static class Opl4Mub
             error = "#opl4: songs for a second YM2608, a YM2610 or a YM2151 cannot be converted.";
             return null;
         }
-        log = MucPlayer.ExportVgm(mub, openFile, maxSeconds, out error);
-        if (log == null) return null;
+        List<Opl4Converter.Tick> ticks = PlaySong(mub, openFile, maxSeconds, thorough, out log, out int loopTick, out int endTicks, out long loopAt, out long end, out error);
+        if (ticks == null) return null;
         bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
-        List<Opl4Converter.Tick> ticks = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks, out long loopAt, out long end);
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
         timeline = new Timeline { TickAt = ticks.Select(t => t.At).ToArray(), LoopAt = loopAt, End = end };
         Opl4Converter cv = new() { Opna = BitConverter.ToUInt32(log, 0x48) != 0 };
@@ -118,6 +125,64 @@ public static class Opl4Mub
             + (waves8 > 0 ? $"; {waves8} of the {cv.Waves.Count} RAM waves in 8 bits" : "")
             + (samples.Length > 640 * 1024 ? $"; the samples take {(samples.Length + 1023) / 1024} KB of the OPL4's RAM, more than a 640 KB MoonSound has" : "");
         return file;
+    }
+
+    // The song's ticks as its driver plays them, up to the end of what repeats. The engine's own pass
+    // is taken when the song does repeat with it: the ticks after it (one more pass, at least 30 s) are
+    // the pass again. Its count follows one part's loop, and parts whose loops have other lengths do
+    // not repeat with it (Detana!! TwinBee 09: 2,863 ticks counted, 2,880 played), or it comes to 2 in
+    // the tick it came to 1 (a part ends that lasted longer than two loops of another): then the period
+    // is looked for in a longer log, taken further until it has one: 300, 600, 900, 1,200 s more and
+    // maxSeconds of it. That takes long (in the browser a minute for 600 s), so it is done when a file is
+    // made (thorough); the editor's playback looks in the log it has. A song whose log has none keeps the
+    // engine's pass.
+    static List<Opl4Converter.Tick> PlaySong(byte[] mub, Func<string, Stream> openFile, int maxSeconds, bool thorough, out byte[] log, out int loopTick, out int endTicks, out long loopAt, out long end, out string error)
+    {
+        loopTick = -1; endTicks = 1; loopAt = end = -1;
+        MucPlayer.LongLog run = new(mub, openFile, maxSeconds, 1);
+        log = run.Until(30); error = run.Error;
+        if (log == null) return null;
+        bool capped = run.Capped; long passEnd = run.PassEnd;
+        var ticks = Opl4Converter.ReadLog(log, out loopTick, out endTicks, out loopAt, out end, passEnd);
+        if (ticks.Count == 0 || (passEnd < 0 && !capped)) return ticks;     // (it ends)
+        int total = ticks.Count - 1 + endTicks, pass = total - loopTick;
+        List<Opl4Converter.Tick> full;
+        bool Take(List<Opl4Converter.Tick> all, out int start, out int length)
+            => Opl4Converter.FindPeriod(all, passEnd >= 0, Math.Min(total, all.Count), out start, out length) && start + length < all.Count;
+        int from, period;
+        if (passEnd >= 0)
+        {
+            full = Opl4Converter.ReadLog(log, out _, out _);
+            bool exact = loopTick >= 0 && pass > 0 && full.Count > total;
+            for (int i = total; i < full.Count - 1 && exact; i++) exact = full[i].In.SequenceEqual(full[i - pass].In);
+            if (exact)
+            {
+                int later = Opl4Converter.Settle(i => full[i].In, loopTick, pass);
+                if (later == 0) return ticks;
+                if (total + later < full.Count)
+                {
+                    loopTick += later; endTicks = 1; loopAt = full[loopTick].At; end = full[total + later].At;
+                    return full.GetRange(0, total + later);
+                }
+            }
+            foreach (int more in thorough ? new[] { 300, 600, 900, 1200, maxSeconds } : Array.Empty<int>())
+            {
+                if (run.Over || Take(full, out _, out _)) break;
+                byte[] longer = run.Until(more);
+                error = run.Error;
+                full = Opl4Converter.ReadLog(longer, out _, out _);
+            }
+        }
+        else full = ticks;
+        // (The engine's pass had no repeat of its own, and what is found is one without a sound: the song ends.)
+        if (Take(full, out from, out period) && !(loopTick < 0 && passEnd >= 0 && Opl4Other.Silent(i => full[i].In, from, period)))
+        {
+            int later = Opl4Converter.Settle(i => full[i].In, from, period);
+            if (from + later + period < full.Count) from += later;
+            loopTick = from; endTicks = 1; loopAt = full[from].At; end = full[from + period].At;
+            ticks = full.GetRange(0, from + period);
+        }
+        return ticks;
     }
 
     // What a stream is put together from: the ticks' writes (Out) and periods, where it repeats,
@@ -385,6 +450,18 @@ public static class Opl4Mub
 
     static int To12(int v) => Math.Max(-2048, Math.Min(2047, (v + 8) >> 4));
 
+    // The row of an #opl4bits (from 1) whose value is none of 8, 12 and auto; 0: there is none.
+    internal static int BadBits(string text)
+    {
+        string[] rows = text.Split('\n');
+        for (int i = 0; i < rows.Length; i++)
+        {
+            string t = rows[i].Trim();
+            if (t.StartsWith("#opl4bits", StringComparison.OrdinalIgnoreCase)) return t.Substring(9).Split(';')[0].Trim().ToLowerInvariant() is "8" or "12" or "auto" ? 0 : i + 1;
+        }
+        return 0;
+    }
+
     // #opl4bits 8, 12 or auto (the default): how the RAM waves are stored. (OPL4_WAVE_BITS, when
     // set, overrides it: for comparing.)
     internal static int WaveBits(byte[] tags)
@@ -429,12 +506,12 @@ public static class Opl4Mub
     // The song's tags (#title ...) as the usual MUB carries them: Shift-JIS text lines.
     // A packed msPb (0103 and later) carries its title only, and not as Shift-JIS: its tags are
     // the '#' rows of the source's header (what the other MUBs carry), when the source is given.
-    static byte[] TagBlock(byte[] mub, byte[] source)
+    internal static byte[] TagBlock(byte[] mub, byte[] source)
     {
         try
         {
             string magic = Encoding.ASCII.GetString(mub, 0, 4);
-            if (magic == "msPb" && source != null && string.CompareOrdinal(Encoding.ASCII.GetString(mub, 4, 4), "0103") >= 0)
+            if (magic == "msPb" && source?.Length > 0 && string.CompareOrdinal(Encoding.ASCII.GetString(mub, 4, 4), "0103") >= 0)
             {
                 byte[] header = MDPlayer.MucoNative.MucoMsxMubWriter.HeaderText(source);
                 if (header.Length > 0) return header;
@@ -462,6 +539,7 @@ public static class Opl4Mub
         // player starts the timer after tick 0's writes (5.1)
         bool native = IsNative(d); int nextTimer = -1;
         int stream = BitConverter.ToInt32(d, 0x18), size = BitConverter.ToInt32(d, 0x1C);
+        if (stream <= 0 || size <= 0 || (long)stream + size > d.Length) { error = "The file is damaged: its stream is not all there."; return -1; }
         bool loops = (d[0x08] & 1) != 0;
         int loopPos = d[0x14] * SegmentSize + BitConverter.ToUInt16(d, 0x16), loopTick = -1;
         int pos = 0, tick = 0;
@@ -472,6 +550,7 @@ public static class Opl4Mub
             if (pos < 0 || pos >= size) { error = $"The stream runs out of its data at {pos}."; return -1; }
             if (loops && depth == 0 && pos == loopPos && loopTick < 0) { loopTick = tick; atLoop?.Invoke(tick); }
             int c = d[stream + pos];
+            if (pos + (c < 0xE0 ? ((c & 15) + 1) * 2 : c == 0xF1 ? 4 : c == 0xF4 ? 2 : c is 0xF0 or 0xF6 or 0xF7 ? 1 : 0) >= size) { error = $"The stream runs out of its data at {pos}."; return -1; }
             if (c < 0xE0)
             {
                 int port = c >> 4, k = (c & 15) + 1;
@@ -524,7 +603,7 @@ public static class Opl4Mub
     {
         title = ""; composer = "";
         int tagAt = BitConverter.ToInt32(d, 0x28), tagSize = BitConverter.ToInt32(d, 0x2C);
-        if (tagAt <= 0 || tagSize <= 0 || tagAt + tagSize > d.Length) return;
+        if (tagAt <= 0 || tagSize <= 0 || (long)tagAt + tagSize > d.Length) return;
         foreach (string line in MucEngine.ShiftJis.GetString(d, tagAt, tagSize).Split('\n'))
         {
             string t = line.Trim('\r', ' ', '\0');
@@ -537,8 +616,10 @@ public static class Opl4Mub
     public static byte[] ToVgm(byte[] d, out string error)
     {
         MemoryStream body = new();
+        if (!IsStream(d)) { error = "Not an msPs file."; return null; }
+        if (SamplesCut(d)) { error = CutText; return null; }
         int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
-        if (IsStream(d) && sampleAt > 0 && sampleSize > 0)
+        if (!IsNative(d) && sampleAt > 0 && sampleSize > 0)
         {
             body.Write(new byte[] { 0x67, 0x66, 0x87 });
             body.Write(BitConverter.GetBytes(sampleSize + 8)); body.Write(BitConverter.GetBytes(0x200000)); body.Write(BitConverter.GetBytes(0));

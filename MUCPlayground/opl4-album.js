@@ -25,26 +25,31 @@ function crc32(b) {
 }
 
 // The album's songs: [{ name, size, get() }], get() giving the .mub (an ArrayBuffer), or
-// throwing when the album is damaged. Null when the data is not an album.
+// throwing when the song in it is damaged. Null when the data is not an album; throws when its
+// table is damaged.
 export function albumSongs(data) {
   if (!isAlbum(data)) return null;
   const v = new DataView(data), u = new Uint8Array(data);
+  if (u.length < 32 || v.getUint32(12, true) + v.getUint16(8, true) * 32 > u.length) throw new Error('damaged album');
   const count = v.getUint16(8, true), songs = v.getUint32(12, true), waves = v.getUint32(16, true);
   const out = [];
   for (let s = 0; s < count; s++) {
     const e = songs + s * 32;
     const at = v.getUint32(e, true), size = v.getUint32(e + 4, true), full = v.getUint32(e + 8, true), crc = v.getUint32(e + 12, true);
     const block = v.getUint32(e + 16, true), k = v.getUint16(e + 20, true), ids = v.getUint32(e + 24, true), nameAt = v.getUint32(e + 28, true);
-    const name = new TextDecoder().decode(u.subarray(nameAt + 1, nameAt + 1 + u[nameAt]));
+    const name = nameAt < u.length ? new TextDecoder().decode(u.subarray(nameAt + 1, nameAt + 1 + u[nameAt])) : `${s + 1}.mub`;
     out.push({
       name, size: full,
       get() {
+        if (full > 64 << 20) throw new Error('damaged album');
         const f = new Uint8Array(full), keep = k ? block + HEADERS : size;
         let o = 0;
-        const put = (from, len) => { if (o + len > full) throw new Error('damaged album'); f.set(u.subarray(from, from + len), o); o += len; };
+        const put = (from, len) => { if (len < 0 || o + len > full || from + len > u.length) throw new Error('damaged album'); f.set(u.subarray(from, from + len), o); o += len; };
         put(at, keep);
+        if (k && ids + k * 2 > u.length) throw new Error('damaged album');
         for (let j = 0; j < k; j++) {
           const w = waves + v.getUint16(ids + j * 2, true) * 8;
+          if (w + 8 > u.length) throw new Error('damaged album');
           put(v.getUint32(w, true), v.getUint32(w + 4, true));
         }
         put(at + keep, size - keep);

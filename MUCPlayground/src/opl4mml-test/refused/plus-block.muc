@@ -1,0 +1,3 @@
+; expect: D n+ (added to the detune of now) is written in the row
+#opl4wav 1, Tone, tone16.wav, 100 {D5+}
+WAVA @1 c

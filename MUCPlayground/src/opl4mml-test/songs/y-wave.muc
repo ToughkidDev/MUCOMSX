@@ -1,0 +1,4 @@
+#title y-wave
+; y to a wave number: the row's next note has its own wave again.
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA t200 @1 v12 o4 l8 c y$08,$81 d e

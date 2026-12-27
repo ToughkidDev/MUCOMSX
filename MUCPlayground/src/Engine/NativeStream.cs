@@ -22,7 +22,7 @@ public static class NativeStream
     // -> the row of the tag (from 1), 0: none
     public static int TagRow(string text)
     {
-        string[] rows = (text ?? "").Split('\n');
+        string[] rows = MucEngine.SongText(text).Split('\n');
         for (int i = 0; i < rows.Length; i++)
         {
             string line = rows[i].TrimEnd('\r').TrimStart();
@@ -35,10 +35,11 @@ public static class NativeStream
     public static string SaveVariant = "d5", SavePack = "";     // (tests: "" every write, "0" the whole bank)
     // The song's MUB as MUCPlayground saves it: without the writes that repeat a register's value
     // (the D5 form), with only the ADPCM samples the song plays.
-    public static byte[] Save(byte[] mub, Func<string, Stream> open, out string error, out string info)
+    // source: the song's text (Shift-JIS), for the tags of a MUB that does not carry them all.
+    public static byte[] Save(byte[] mub, Func<string, Stream> open, out string error, out string info, byte[] source = null)
     {
         info = null;
-        var made = Build(mub, open, SaveVariant, SavePack, true, out error);
+        var made = Build(mub, open, SaveVariant, SavePack, true, out error, source);
         if (made == null || made.Count == 0) { error ??= "#mucomsx: the stream could not be made."; return null; }
         error = null; info = made[0].Info;
         return made[0].File;
@@ -93,21 +94,22 @@ public static class NativeStream
     // 6 the first START with the REC bit; 7 the 8-bit RAM type (32-byte addresses) set before it.
     public static int Fault = 0;
 
-    public static List<Stream0200> Build(byte[] mub, Func<string, Stream> open, string variant, string packEnv, bool measureTail, out string error)
+    public static List<Stream0200> Build(byte[] mub, Func<string, Stream> open, string variant, string packEnv, bool measureTail, out string error, byte[] source = null)
     {
 var results = new List<Stream0200>();
 error = null;
 const int MaxSeconds = 3600, CutSeconds = 1800;   // (run to 3,600 s, a song still cut keeps 1,800 s)
-int extraSeconds = 600;     // (the log's run past the engine's first pass; MaxSeconds when no period was found in it)
+int extraSeconds = 600;     // (the log's run past the engine's first pass; further when no period was found in it)
+MucPlayer.LongLog run = new(mub, open, MaxSeconds, 2);
 again:
-byte[] log = MucPlayer.ExportLog(mub, open, MaxSeconds, extraSeconds, out error, out bool capped, out long passEnd);
+byte[] log = run.Until(extraSeconds); error = run.Error; bool capped = run.Capped; long passEnd = run.PassEnd;
 if (log == null) { error ??= "The song could not be played."; return null; }
 error = null;
 if ((BitConverter.ToUInt32(log, 0x48) & 0x40000000) != 0 || BitConverter.ToUInt32(log, 0x30) != 0 || BitConverter.ToUInt32(log, 0x4C) != 0) { error = "#mucomsx: songs for a second YM2608, a YM2610 or a YM2151 cannot be converted."; return null; }
 bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
 var ticks0 = Opl4Converter.ReadLog(log, out int loopTick, out int endTicks);
 // The log runs past the engine's first pass (passEnd: where its loop count came back the second
-// time) for at least two more passes and 600 s (again to 3,600 s when that has no period). The engine's pass is not always the song's period:
+// time) for at least two more passes and 600 s (further, up to 3,600 s, when that has no period). The engine's pass is not always the song's period:
 // its count follows one part's loop, and parts whose loops have other lengths (Syura: FM1 640 ticks,
 // FM4/5 160, FM6 1,920; the engine's pass 160) do not repeat with it. So the loop is taken from the
 // log itself: the shortest period with which the log's last stretch repeats (every tick's writes
@@ -128,33 +130,17 @@ if (passEnd >= 0)
 }
 if (engTotal < 0 || engTotal > n0) engTotal = n0;
 if (loopTick >= 0) enginePass = engTotal - loopTick;
-long[] hs = new long[n0];
-for (int i = 0; i < n0; i++) { long x = 17; foreach (int w in ticks0[i].In) x = x * 1000003 + w; hs[i] = x * 31 + ticks0[i].In.Count; }
+long[] hs = Opl4Converter.Hashes(ticks0);
 var full = ticks0;
 string dump = Environment.GetEnvironmentVariable("NSDUMP");    // (diagnosis: the whole log as text)
 if (!string.IsNullOrEmpty(dump)) File.WriteAllLines(dump, full.Select((t, i) => i + " " + t.At + (t.In.Count > 0 ? " " : "") + string.Join(" ", t.In.Select(w => w.ToString("X6")))).Prepend($"# loop={loopTick} engTotal={engTotal}"));                                   // (the whole log, for the replay check)
 bool Same(int a, int b) => hs[a] == hs[b] && full[a].In.SequenceEqual(full[b].In);
-if ((loopTick >= 0 || capped) && n0 > 3)
-{
-    int e = n0 - 2;                                   // (the log's last tick may be cut short)
-    // the repeating stretch must cover the whole log after the engine's pass (at least 240 s), not
-    // only two periods (a few empty ticks at the end repeat with period 1)
-    int tail = e - Math.Max(0, ticks0.FindIndex(t => t.At >= ticks0[e].At - 240L * MucEngine.SampleRate)) + 1;
-    int minLen = loopTick >= 0 ? Math.Max(tail, e - engTotal + 1) : tail;
-    for (int pp = 1; pp <= (e + 1) / 2; pp++)
-    {
-        if (!Same(e, e - pp)) continue;
-        int k = e; while (k - pp >= 0 && Same(k, k - pp)) k--;
-        int s0 = Math.Max(1, k + 1 - pp);    // ticks after k each equal the one pp before: [k+1-pp, e] has period pp
-        if (e - s0 + 1 < Math.Max(2 * pp, minLen)) continue;
-        ticks0 = ticks0.GetRange(0, s0 + pp); loopTick = s0; endTicks = 1; foundPeriod = pp; capped = false;
-        break;
-    }
-}
+if ((loopTick >= 0 || capped) && Opl4Converter.FindPeriod(full, loopTick >= 0, engTotal, out int from, out int pp))
+{ ticks0 = ticks0.GetRange(0, from + pp); loopTick = from; endTicks = 1; foundPeriod = pp; capped = false; }
 // no period in 600 s more (a tempo part with a short loop of its own: FantasyZone2DX 09, 22 ticks
-// against the music's 3,072): once more, to MaxSeconds
+// against the music's 3,072): further, to 1,200 s, 1,800 s and MaxSeconds
 if (foundPeriod == 0 && loopTick >= 0 && passEnd >= 0 && extraSeconds < MaxSeconds && full[^1].At < (MaxSeconds - 1) * (long)MucEngine.SampleRate)
-{ extraSeconds = MaxSeconds; goto again; }
+{ extraSeconds = extraSeconds < 1800 ? extraSeconds + 600 : MaxSeconds; goto again; }
 if (foundPeriod == 0 && capped)
 {
     // none: the song stays cut, at 1,800 s (the log ran to MaxSeconds to look for the period)
@@ -735,8 +721,9 @@ if (adRam.Count > 0 && !(packed && packRuns.Count == 0))
     }
     adData = dn; adRuns = runs.Count; adUp = runs.Sum(r => Math.Min((r.Item1 + r.Item2) << 8, lo + dn) - Math.Max(r.Item1 << 8, lo));
 }
-byte[] file = new byte[64 + stream.Length + block.Length];
-block.CopyTo(file, 64 + stream.Length);
+byte[] tags = Opl4Mub.TagBlock(mub, source); int streamAt = 64 + tags.Length;     // (the song's #title ... rows, as #opl4 keeps them)
+byte[] file = new byte[streamAt + stream.Length + block.Length];
+tags.CopyTo(file, 64); block.CopyTo(file, streamAt + stream.Length);
 void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
 void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 Encoding.ASCII.GetBytes("msPs0200").CopyTo(file, 0);
@@ -746,11 +733,12 @@ file[0x0A] = (byte)(timed ? (firstNb >= 0 ? firstNb : 225) : 198); file[0x0B] = 
 U32(0x0C, totalTicks); U32(0x10, loopUnit >= 0 ? frameTick[loopFrame] : 0xFFFFFFFF);
 file[0x14] = (byte)(loopUnit >= 0 ? seg[loopUnit] : 0); file[0x15] = (byte)((stream.Length + SegmentSize - 1) / SegmentSize);
 U16(0x16, loopUnit >= 0 ? addr[loopUnit] : 0);
-U32(0x18, 64); U32(0x1C, stream.Length); stream.CopyTo(file, 64);
+U32(0x18, streamAt); U32(0x1C, stream.Length); stream.CopyTo(file, streamAt);
+if (tags.Length > 0) { U32(0x28, 64); U32(0x2C, tags.Length); }
 U16(0x20, loopUnit >= 0 ? restored : 0);
 U16(0x22, loopUnit >= 0 ? 0 : tailMs);           // the tail after F3h, ms (see MeasureTail)       // (no OPL4 sample block in 0200: bit1 = 0) the restore writes at the head of the loop tick
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
-if (block.Length > 0) { U32(0x38, 64 + stream.Length); U32(0x3C, block.Length); }
+if (block.Length > 0) { U32(0x38, streamAt + stream.Length); U32(0x3C, block.Length); }
 string okLine = $"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? adData - adRam.Count : 0)} adruns={adRuns} adup={adUp} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut} tail={tailMs} adpack={(packNow ? packCode : -1)} adstarts={packStarts} adwhole={adWhole}";
 results.Add(new Stream0200 { Whole = !packNow && packEnv == "both", D5 = d5, File = file, Detail = okLine, Packed = packed, AdpcmStarts = packStarts,
     Info = $"msPs 0200: {file.Length} bytes (stream {stream.Length} in {file[0x15]} segment(s), ADPCM {block.Length}); most writes in a tick {maxWrites}, first tick {ticks[0].Out.Count}, references nested {deepest}"

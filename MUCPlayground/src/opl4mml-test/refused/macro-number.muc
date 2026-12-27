@@ -1,0 +1,4 @@
+; expect: The macro number is too large (0 to 99999).
+#*99999999999{c}
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

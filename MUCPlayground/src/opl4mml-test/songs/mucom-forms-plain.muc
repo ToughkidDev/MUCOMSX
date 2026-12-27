@@ -1,0 +1,8 @@
+#title mucom-forms-plain
+#opl4wav 1, Tone, tone16.wav, 100
+#opl4wav 2, Pluck, pluck8.wav, 100
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@2:{ 3,2, 15,1,3,1,20,0,1,0,0,1,0,0, 15,1,4,2,2,1,1,0,0,1,0,1, 14,2,5,3,25,0,2,0,1,1,0,2, 13,3,6,4,4,2,1,1,0,0,1,3,"Four" }
+OP3A t200 @1 v12 o4 l8 c d c d c d & d r4 D20 e D35 f D30 g D0 c d
+WAVA @1 v12 o5 l4 D10 c < c o5 c e e & e8 v10 & e8 D40 g a b a v8 & a8
+WAVB @2 v10 l%96 c%48 e r%48 l4 c c d c c d & d e & e8

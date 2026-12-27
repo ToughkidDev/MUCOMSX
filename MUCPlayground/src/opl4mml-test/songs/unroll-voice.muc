@@ -1,0 +1,16 @@
+#title unroll-voice
+; The voice, D and v from before L are not those the second round starts with.
+  @50:{
+  7, 4
+  31,8,0,7,2,70,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+  @51:{
+  7, 4
+  31,8,0,7,2,71,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+OP3A t200 @50 v12 D0 o4 l4 L c d @51 v10 D20 e f
+OP3B @51 v11 o3 l4 L c e

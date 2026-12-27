@@ -1,0 +1,4 @@
+; expect: a tag, a macro or a table starts at the row's first column
+ ?VE1={255}
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

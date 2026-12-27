@@ -1,0 +1,9 @@
+#title unroll-intro
+; A note before L on an OP3 row with a YM2608 voice: the last note of the repeat keeps its pitch.
+  @50:{
+  7, 4
+  31,8,0,7,2,70,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+OP3A t200 @50 v12 o4 l4 c L d e f g

@@ -1,0 +1,3 @@
+; expect: a slide (clocks after a comma) is written in the row
+#opl4wav 1, Tone, tone16.wav, 100 {?PA3,24}
+WAVA @1 c

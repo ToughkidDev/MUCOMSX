@@ -1,0 +1,4 @@
+; expect: This row is not read: a voice is written @n:{ ... }
+@4={ 1,2 }
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

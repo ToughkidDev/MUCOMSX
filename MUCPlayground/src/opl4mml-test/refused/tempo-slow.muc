@@ -1,0 +1,3 @@
+; expect: slower than the timer goes (T26 is the slowest)
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 T25 c

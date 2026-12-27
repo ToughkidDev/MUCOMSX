@@ -59,7 +59,7 @@ internal sealed class Opl4Other
     // | value, as the #opl4 converter reads them), for Opl4Mml.cs to convert.
     public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null)
     {
-        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced);
+        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced, settle: true);
         if (o == null) return null;
         o.Timer = new int[o.full];
         for (int i = 0; i < o.full; i++)
@@ -89,7 +89,7 @@ internal sealed class Opl4Other
     }
 
     // The rows' driver played, and where what it writes repeats.
-    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false)
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false, bool settle = false)
     {
         count = 0;
         log = MucPlayer.RecordTicks(mub, open, MaxSeconds, ExtraSeconds, out error, traced, msxTempo);
@@ -126,6 +126,8 @@ internal sealed class Opl4Other
                 int k = e; while (k - pp >= 0 && Same(raw, hs, k, k - pp)) k--;
                 int s0 = Math.Max(1, k + 1 - pp);
                 if (e - s0 + 1 < Math.Max(2 * pp, minLen)) continue;
+                // (the rows whose writes go through a converter that keeps what the chip holds)
+                if (settle) s0 = Math.Min(s0 + Opl4Converter.Settle(i => raw[i], s0, pp), n - pp);
                 o.Loop = s0; o.Period = pp; count = s0 + pp;
                 break;
             }
@@ -161,6 +163,16 @@ internal sealed class Opl4Other
         }
         o.pass = count; o.full = o.SilentCount >= 0 ? Math.Max(count, n - 1) : count;
         return o;
+    }
+
+    // Whether nothing sounds in the ticks from `from` on, one period long: a part that only sets the
+    // tempo goes on after the music has ended (Fantasy Zone II DX 26). at: a tick's writes, as they come from the driver.
+    public static bool Silent(Func<int, List<int>> at, int from, int period)
+    {
+        Hearing h = new();
+        for (int i = 0; i < from + period; i++)
+            foreach (int w in at(i)) if (h.Feed(w) && i >= from) return false;
+        return !h.Any;
     }
 
     // What the driver's writes leave sounding: the YM2608's FM keys, SSG volumes and ADPCM, the MSX

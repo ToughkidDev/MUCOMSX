@@ -142,6 +142,15 @@ public static class MucEngine
         return match == null ? null : Resource(match);
     }
 
+    // The part of a MUC text that is the song: without the mark some editors put at its start (BOM),
+    // to the end-of-file character (1Ah) of a file saved on an MSX. Compile takes the same part.
+    public static string SongText(string text)
+    {
+        text ??= "";
+        int start = text.StartsWith('\uFEFF') ? 1 : text.StartsWith("\u00EF\u00BB\u00BF", StringComparison.Ordinal) ? 3 : 0, end = text.IndexOf('\x1A', start);
+        return start == 0 && end < 0 ? text : text.Substring(start, (end < 0 ? text.Length : end) - start);
+    }
+
     // Same framing and normalization as MDPlayer4Mac's MucomDotNET.CompileMuc.
     public static CompileResult Compile(byte[] source, Func<string, Stream> openFile, bool traceMsx = false)
     {
@@ -169,11 +178,15 @@ public static class MucEngine
             int nativeRow = NativeStream.TagRow(whole);
             if (nativeRow > 0 && Opl4Mub.HasTag(whole)) { result.Errors.Add(new(nativeRow, 1, "#opl4 and #mucomsx cannot be used together.")); return result; }
             if (nativeRow > 0 && Opl4Mml.IsSong(whole)) { result.Errors.Add(new(nativeRow, 1, "#mucomsx cannot be used in a song with OP3, WAV, RHTM or ADPB rows or #opl4wav (an OPL4 MML song).")); return result; }
+            bool mml = Opl4Mml.IsSong(whole); int bitsRow = mml || Opl4Mub.HasTag(whole) ? Opl4Mub.BadBits(whole) : 0;
+            void Bits() { if (bitsRow > 0) result.Warnings.Add(new(bitsRow, 1, "#opl4bits is 8, 12 or auto: the bits are chosen for each sample, as without it.")); }
+            if (!mml) Bits();
             // OPL4 MML (docs/OPL4_MML.TXT): a song with WAV rows or #opl4wav is compiled here, into
             // a stream MUB (msPs), which is what plays.
-            if (Opl4Mml.IsSong(Encoding.Latin1.GetString(source)))
+            if (mml)
             {
                 Opl4Mml.Compile(source, openFile, result);
+                Bits();
                 return result;
             }
             // MUCOMSX: MSX parts with the chip extension commands (?EP, ?WD, PSGS …) become a
@@ -418,7 +431,7 @@ public sealed class MucPlayer
 
     bool StartOpl4(byte[] mub, Func<string, Stream> openFile, byte[] source)
     {
-        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline, source);
+        byte[] stream = Opl4Mub.Build(mub, openFile, Opl4Seconds, out string error, out _, out Opl4Mub.Timeline timeline, source, thorough: false);
         if (stream == null) { Fail(error ?? "#opl4: the song cannot be converted."); return false; }
         return UseOpl4(stream, timeline);
     }
@@ -842,7 +855,8 @@ public sealed class MucPlayer
         else Opna(0, v.port, v.address, v.data);
     }
 
-    bool msxTempo;
+    bool msxTempo, tempoOnce;      // tempoOnce: only a value the timer does not hold yet
+    int timerB = -1;
     void WriteOpna2(ChipDatum v)
     {
         Track(v);
@@ -852,9 +866,11 @@ public sealed class MucPlayer
             if (msx.NativeGroup)
             {
                 // t and T on an MSX row of MucoMSX's older grammar are compiled as a write to the timer B
-                // of the chip the row is on, which has none: its player keeps the last tempo of the text
-                // for the whole song. In an OPL4 MML song (msxTempo) the tempo is set where it is written.
-                if (msxTempo && v.port == 0 && v.address == 0x26) { Opna(0, 0, 0x26, v.data); return; }
+                // of the chip the row is on. The driver counts its ticks by it, so the song plays with it;
+                // the write itself reaches no chip and no VGM file. The logs the streams are made from
+                // (#opl4, #mucomsx: ExportLog) and an OPL4 MML song's (msxTempo) take it as a write to
+                // the first YM2608's timer B, where it changes the tempo.
+                if (msxTempo && v.port == 0 && v.address == 0x26 && (!tempoOnce || v.data != timerB)) { Opna(0, 0, 0x26, v.data); return; }
                 if (v.port == 0 && v.address == 191 && (v.data & 4) != 0
                     && (!msx.UsesScc || ((v.data & 8) != 0) != msx.UsesSccPlus))
                     throw new FormatException("Raw SCC target differs from the declared transport profile.");
@@ -870,6 +886,7 @@ public sealed class MucPlayer
         if (address >= 0xb0 && address <= 0xb2 && chip < 2) opnaAlgo[chip][port * 3 + address - 0xb0] = value & 7;
         mds.WriteYM2608((byte)chip, (byte)port, (byte)address, (byte)Mixer.Adjust(ChannelMixer.Chip.Opna, chip, port, address, value));
         Mixer.After(ChannelMixer.Chip.Opna, chip, port, address);
+        if (chip == 0 && port == 0 && address == 0x26) timerB = value;
         vgm?.Write(frame, chip == 0 ? 0x56 + port : 0xa6 + port, address, value);
         if (tape != null) { if (chip == 0) Tape(port, address, value); else tapeOther = true; }
         if (port == 0 || address != 0x08) Log(chip == 0 ? 0x56 + port : 0xa6 + port, 0, address, value);
@@ -956,40 +973,57 @@ public sealed class MucPlayer
         return p.vgm.Finish(p.frame, p.Title, p.Composer);
     }
 
-    // ExportVgm for the #mucomsx stream (NativeStream.cs), with two changes. The log goes on past
-    // the engine's first pass (passEnd: the frame its loop count came to 2) for at least two more
-    // passes and extraSeconds, so that the period the song really repeats with can be found in it.
+    // ExportVgm for the streams (NativeStream.cs, Opl4Stream.cs), with three changes. The log goes on
+    // past the engine's first pass (passEnd: the frame its loop count came to 2) for at least `passes`
+    // more passes and extraSeconds, so that the period the song really repeats with can be found in it.
     // A song whose MSX parts (MucoMSX's packed score) end without repeating while its YM2608
     // parts still loop counts the YM2608 loops alone (the engine's count is the smaller of the two
-    // and stays at 0). capped: the song reached maxSeconds without ending or looping.
-    internal static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, out bool capped, out long passEnd)
+    // and stays at 0). The tempo written on the MSX's own rows is in it (WriteOpna2). capped: the song reached maxSeconds without ending or looping.
+    internal static byte[] ExportLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int extraSeconds, out string error, out bool capped, out long passEnd, int passes = 2)
     {
-        MucPlayer p = new() { vgm = new VgmWriter() };
-        capped = false; passEnd = -1;
-        if (!p.Start(mub, openFile, null)) { error = p.Error; return null; }
-        long limit = (long)maxSeconds * MucEngine.SampleRate;
-        bool looped = false; long seqAtEnd = -1, loopFrame = -1, stopAt = limit;
-        while (!p.Stopped && p.frame < limit)
+        LongLog run = new(mub, openFile, maxSeconds, passes);
+        byte[] log = run.Until(extraSeconds);
+        error = run.Error; capped = run.Capped; passEnd = run.PassEnd;
+        return log;
+    }
+
+    // The log as a run that can be taken further: Until(600) after Until(30) goes on where that one stopped.
+    internal sealed class LongLog
+    {
+        readonly MucPlayer p = new() { vgm = new VgmWriter(), msxTempo = true, tempoOnce = true };
+        readonly bool started; readonly long limit; readonly int passes;
+        bool looped; long seqAtEnd = -1, loopFrame = -1;
+        public long PassEnd { get; private set; } = -1;
+        public bool Capped { get; private set; }
+        public string Error => p.Error;
+        public bool Over => p.Stopped || p.frame >= limit;      // (no further: it ended, or maxSeconds)
+
+        public LongLog(byte[] mub, Func<string, Stream> openFile, int maxSeconds, int passes)
         {
-            p.OneFrame();
-            int loop = p.LoopCount;
-            if (p.packed != null && loop == 0 && p.packed.Ended && p.packed.LoopCounter == 0 && p.msx?.HasOpnaSequence == true && p.native.Sequencer.GetStatus() > 0)
-            {
-                long own = p.native.Sequencer.GetNowLoopCounter();
-                if (seqAtEnd < 0) seqAtEnd = own;
-                loop = (int)(own - seqAtEnd);
-            }
-            if (loop >= 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; loopFrame = p.frame; }
-            if (loop >= 2 && passEnd < 0)
-            {
-                passEnd = p.frame;
-                stopAt = Math.Min(limit, passEnd + Math.Max(2 * (passEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate));
-            }
-            if (passEnd >= 0 && p.frame >= stopAt) break;
+            limit = (long)maxSeconds * MucEngine.SampleRate; this.passes = passes;
+            started = p.Start(mub, openFile, null);
         }
-        capped = !p.Stopped && !looped && p.frame >= limit;
-        error = p.Error;
-        return p.vgm.Finish(p.frame, p.Title, p.Composer);
+
+        public byte[] Until(int extraSeconds)
+        {
+            if (!started) return null;
+            while (!p.Stopped && p.frame < limit)
+            {
+                if (PassEnd >= 0 && p.frame >= PassEnd + Math.Max(passes * (PassEnd - loopFrame), extraSeconds * (long)MucEngine.SampleRate)) break;
+                p.OneFrame();
+                int loop = p.LoopCount;
+                if (p.packed != null && loop == 0 && p.packed.Ended && p.packed.LoopCounter == 0 && p.msx?.HasOpnaSequence == true && p.native.Sequencer.GetStatus() > 0)
+                {
+                    long own = p.native.Sequencer.GetNowLoopCounter();
+                    if (seqAtEnd < 0) seqAtEnd = own;
+                    loop = (int)(own - seqAtEnd);
+                }
+                if (loop >= 1 && !looped) { p.vgm.MarkLoop(p.frame); looped = true; loopFrame = p.frame; }
+                if (loop >= 2 && PassEnd < 0) PassEnd = p.frame;
+            }
+            Capped = !p.Stopped && !looped && p.frame >= limit;
+            return p.vgm.Finish(p.frame, p.Title, p.Composer);
+        }
     }
 
     // ---- OPL4 MML: a song's rows of other chips, as what each of the driver's ticks writes -------

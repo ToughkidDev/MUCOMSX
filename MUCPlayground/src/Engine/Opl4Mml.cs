@@ -116,17 +116,18 @@ public static class Opl4Mml
     // false: the MUB holds every sample of the bank ADPB chose with @, and the YM2608's ADPCM block
     // the whole bank (as it was until the 16th stage); true: only the samples that are played.
     public static bool PlayedOnly { get => Opl4Other.PackAdpcm; set => Opl4Other.PackAdpcm = value; }     // (the tests turn it off to see the song without it; Song.Spread)
-    const int MaxTicks = 1_000_000, MaxMacroDepth = 8;
+    const int MaxTicks = 1_000_000, MaxMacroDepth = 8, MaxExpanded = 4_000_000;
     const int Unset = int.MinValue;
     const double Z80Clock = 3579545;            // the MSX's, for the estimate of a tick's writes
 
     // A row's name: WAV or OP3 and its letters, each with the digits of its pages (WAVA, OP3AB, OP3A01B2); RHTM, ADPB and pages.
-    static readonly Regex AnyRow = new(@"^[ \t]*(WAV([A-X][0-9]*)+|OP3([A-L][0-9]*)+|(RHTM|ADPB)[0-9]*)[ \t]", RegexOptions.CultureInvariant);
-    static readonly Regex WavRow = new(@"^([ \t]*WAV)((?:[A-X][0-9]*)+)[ \t]", RegexOptions.CultureInvariant);
-    static readonly Regex Op3Row = new(@"^([ \t]*OP3)((?:[A-L][0-9]*)+)[ \t]", RegexOptions.CultureInvariant);
-    static readonly Regex OneRow = new(@"^([ \t]*(?:RHTM|ADPB))([0-9]*)[ \t]", RegexOptions.CultureInvariant);
+    static readonly Regex AnyRow = new(@"^[ \t]*(WAV([A-X][0-9]*)+|OP3([A-L][0-9]*)+|(RHTM|ADPB)[0-9]*)(?=[ \t;]|$)", RegexOptions.CultureInvariant);
+    static readonly Regex WavRow = new(@"^([ \t]*WAV)((?:[A-X][0-9]*)+)(?:[ \t]|(?=;|$))", RegexOptions.CultureInvariant);
+    static readonly Regex Op3Row = new(@"^([ \t]*OP3)((?:[A-L][0-9]*)+)(?:[ \t]|(?=;|$))", RegexOptions.CultureInvariant);
+    static readonly Regex OneRow = new(@"^([ \t]*(?:RHTM|ADPB))([0-9]*)(?:[ \t]|(?=;|$))", RegexOptions.CultureInvariant);
     static readonly Regex PcmTag = new(@"^#pcm(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex VoiceHead = new(@"^[ \t]*@[ \t]*([0-9]+)[ \t]*:[ \t]*\{", RegexOptions.CultureInvariant);
+    static readonly Regex OldVoice = new(@"^ [ \t]@[%Mm]?[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
     static readonly Regex OwnTag = new(@"^#(opl4wav|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex KtTaken = new(@"\?KT[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
@@ -141,7 +142,7 @@ public static class Opl4Mml
     public static bool WantsRom(string text)
     {
         if (!IsSong(text)) return false;
-        foreach (string raw in text.Split('\n'))
+        foreach (string raw in MucEngine.SongText(text).Split('\n'))
         {
             string line = raw.TrimEnd('\r');
             // (?GM and ?WT anywhere: a macro's line may hold them. A comment with them only costs a fetch.)
@@ -154,7 +155,7 @@ public static class Opl4Mml
     // A song for this compiler: it has a row or a tag of the document.
     public static bool IsSong(string text)
     {
-        foreach (string raw in (text ?? "").Split('\n'))
+        foreach (string raw in MucEngine.SongText(text).Split('\n'))
         {
             string line = raw.TrimEnd('\r');
             if (AnyRow.IsMatch(line) || OwnTag.IsMatch(line)) return true;
@@ -214,6 +215,7 @@ public static class Opl4Mml
         public int[][] Op;                      // AR DR RR SL TL KSL ML AM VIB EGT KSR WS
         public int[] Carriers;                  // the operators that are heard: v moves their TL
         public bool Opna;                       // 38 values: a YM2608 voice (5.4 of the document)
+        public int[] Values;                    // of a YM2608 voice: FB, ALG and 9 for each operator
     }
     static readonly string[] OpField = { "AR", "DR", "RR", "SL", "TL", "KSL", "ML", "AM", "VIB", "EGT", "KSR", "WS" };
     static readonly int[] OpLimit = { 15, 15, 15, 15, 63, 3, 15, 1, 1, 1, 1, 7 };
@@ -230,7 +232,8 @@ public static class Opl4Mml
     enum K { Note, Rest, V, VRel, Tl, Pan, Q, D, Inst, He, Tempo, LoopStart, LoopBreak, LoopEnd,
              TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Qd, Ld, Es, Ow, Ls, Lv, La, Rv,
              // MUCOM88's and mucomDotNET's own (stage 8): M, { }, R, vm, v a,b,c,d, p4-p6, H, y, @a,b, E
-             Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv }
+             Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv,
+             None }                          // nothing (Parser.LastSound)
 
     // ?VEn ?KEn ?PEn = { value, value%clocks, L, / }: parts of (the value gone to, the clocks it takes).
     sealed class Table
@@ -246,6 +249,8 @@ public static class Opl4Mml
         public K Kind; public int A, A2; public bool Tie; public int[] He; public int Jump; public int Row, Col;
         public int Len = 1;                     // a note or rest: how many columns its text takes (the page shows where the song is)
         public bool Quiet;                      // the note of ?QD after its rest: the page's mark is the rest's
+        public bool Slid;                       // a note a slide ({ }, PO) comes before: ?QD does not delay it
+        public Ev Copy() => (Ev)MemberwiseClone();
     }
 
     sealed class Track
@@ -254,6 +259,7 @@ public static class Opl4Mml
         public string Part = ""; public int Page;       // OP3A1: page 1 of OP3A (mucomDotNET's pages: several rows on one channel)
         // The row's number for the page's position marks (MucPlayer.Trace): 7000 OP3, 8000 WAV, 9000 RHTM, 9010 ADPB; + letter * 10 + page.
         public int TraceKey => (Fm ? 7000 : Rhythm ? 9000 : Adpcm ? 9010 : 8000) + (Rhythm || Adpcm ? 0 : (Name[3] - 'A') * 10) + Page;
+        public bool HasQd;                      // ?QD is written in the row
         public bool Fm;                         // an OP3 row: Channel is 0-11 (OP3A-OP3L)
         public bool Rhythm, Adpcm;              // RHTM (wave channels 17-22), ADPB (wave channel 23)
         public bool Plain => !Fm && !Rhythm && !Adpcm;      // a WAV row
@@ -344,6 +350,8 @@ public static class Opl4Mml
         // YM2608's FM parts by its driver, and what it writes is converted as #opl4 converts it.
         public Opl4Other Compat;
         readonly List<(string name, int row)> compatRows = new();
+        readonly HashSet<int> oldVoices = new();    // the numbers of the song's voices written the older way
+        string voicesBelow = "";                    // its YM2608 voices as MUCOM88's compiler reads them (Read)
         string opnaVoiceFile = "voice.dat";         // the YM2608's voices: the #voice tag's file, or MUCOM88's own
         bool? opnaVoices;
         bool HasOpnaVoiceFile()
@@ -428,7 +436,7 @@ public static class Opl4Mml
             // Rows that are this compiler's alone are taken out of what the song's own compiler gets
             // (the rows of other chips, with the tags, macros and YM2608 voices both read).
             bool[] mine = new bool[lines.Length]; int otherRow = -1; Refused stray = null;
-            bool[] opnaVoice = new bool[lines.Length];
+            bool[] opnaVoice = new bool[lines.Length]; StringBuilder voiceText = new();
             List<(int line, int head, string letters)> op3Lines = new();
             List<(int number, int from, int to)> macroRows = new();
             for (int i = 0; i < lines.Length; i++)
@@ -443,12 +451,12 @@ public static class Opl4Mml
                     if (macro.Success)
                     {
                         // #*n{ ... }: to its closing brace, on this row or a later one.
-                        int number = int.Parse(macro.Groups[1].Value);
+                        if (!int.TryParse(macro.Groups[1].Value, out int number) || number >= 1_000_000) throw new Refused(row, 1, "The macro number is too large (0 to 99999).");
                         // (A slide { } inside it is the macro's text: the brace that closes the macro is its own.)
                         List<Ch> body = new(); int at = macro.Length, depth = 1; bool closed = false;
                         for (; i < lines.Length && !closed; i++, at = 0)
                         {
-                            string l = Uncommented(lines[i]);
+                            string l = Plain(lines[i]);
                             for (; at < l.Length; at++)
                             {
                                 if (l[at] == '{') depth++;
@@ -459,6 +467,7 @@ public static class Opl4Mml
                             if (closed) break;
                         }
                         if (!closed) throw new Refused(row, 1, $"Macro *{number} has no closing brace.");
+                        Trailing(row, i, lines[i], $"macro *{number}", at);
                         macros[number] = body; macroRows.Add((number, row - 1, i));
                         continue;
                     }
@@ -500,6 +509,8 @@ public static class Opl4Mml
                 {
                     // ?VEn={ ... } and the like: to the closing brace, on this row or a later one.
                     Match def = TableTag.Match(line);
+                    if (!def.Success && Regex.IsMatch(line, @"^\?(VE|KE|PE)[ \t]*[0-9]", RegexOptions.CultureInvariant))
+                        throw new Refused(row, 1, $"?{line.Substring(1, 2)} is defined as ?{line.Substring(1, 2)}n={{...}}, on a row of its own.");
                     if (!def.Success || def.Groups[1].Value is not ("VE" or "KE" or "PE" or "KT"))
                     {
                         // a definition of the MSX rows (?WD, ?PT ...): theirs, if the song has such rows
@@ -533,15 +544,30 @@ public static class Opl4Mml
                         if (closed) break;
                     }
                     if (!closed) throw new Refused(row, 1, $"?{def.Groups[1].Value}{def.Groups[2].Value} has no closing brace.");
+                    Trailing(row, i, lines[i], $"?{def.Groups[1].Value}{def.Groups[2].Value}", at);
                     Define(row, def.Groups[1].Value, def.Groups[2].Value, body);
                     continue;
                 }
+                // "  @n" and its values on the rows after it, without braces: MUCOM88's older way.
+                Match older = OldVoice.Match(line);
+                if (older.Success && !VoiceHead.IsMatch(line) && older.Groups[1].Length < 4) oldVoices.Add(int.Parse(older.Groups[1].Value));
+                else if (Regex.IsMatch(line, @"^[ \t]*@[ \t]*[0-9]+[ \t]*[:=]") && !VoiceHead.IsMatch(line))
+                    Warn(row, 1, "This row is not read: a voice is written @n:{ ... }, with the { on the row of its number.");
                 int voiceEnd = VoiceAt(lines, i, own, row, null);
                 if (voiceEnd >= 0)
                 {
                     // an OPL voice is this compiler's; a YM2608 voice (38 values) stays for the rows of the YM2608
                     Match head = VoiceHead.Match(line);
-                    bool opna = own[int.Parse(head.Groups[1].Value)].Opna;
+                    Patch made = own[int.Parse(head.Groups[1].Value)]; bool opna = made.Opna;
+                    // MUCOM88's compiler reads a voice from fixed places of six rows of its own, so
+                    // the voice goes to it written so, below the song's last row (Below).
+                    if (opna)
+                    {
+                        voiceText.Append("  @").Append(made.Number).Append(":{\n  ").Append(made.Values[0]).Append(", ").Append(made.Values[1]);
+                        for (int k = 0; k < 4; k++) voiceText.Append("\n  ").Append(string.Join(",", made.Values.Skip(2 + k * 9).Take(9)));
+                        voiceText.Append("}\n");
+                    }
+                    Trailing(row, voiceEnd, lines[voiceEnd], "the voice");
                     for (int k = i; k <= voiceEnd; k++) { if (opna) opnaVoice[k] = true; else mine[k] = true; }
                     i = voiceEnd; continue;
                 }
@@ -551,7 +577,7 @@ public static class Opl4Mml
                 if (m.Success)
                 {
                     string kind = m.Groups[1].Value.TrimStart();
-                    string text = Uncommented(line);
+                    string text = Plain(line);
                     mine[i] = true;
                     if (kind == "OP3") op3Lines.Add((i, m.Groups[1].Length + m.Groups[2].Length, m.Groups[2].Value));
                     // Each letter with the digits after it: a row for each page (no digit: page 0).
@@ -577,13 +603,23 @@ public static class Opl4Mml
                 }
                 if (Regex.IsMatch(line, @"^[ \t]*(RHTM|ADPB)[A-Za-z]"))
                     throw new Refused(row, 1, $"{line.TrimStart().Substring(0, 4)} is one row: it takes no letters after its name.");
-                Match near = Regex.Match(line, @"^(OP3|WAV)[A-Za-z]+[0-9]*[ \t]");
+                // A name that is nearly one of this compiler's (a song with its rows has none of the
+                // chips whose parts such letters would be).
+                Match near = Regex.Match(line, @"^(OP3|WAV|RHTM|ADPB)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 if (near.Success)
-                    throw new Refused(row, 1, near.Groups[1].Value == "OP3" ? "The OP3 rows are OP3A to OP3L (capital letters)." : "The WAV rows are WAVA to WAVX (capital letters).");
+                {
+                    string kind = near.Value.ToUpperInvariant();
+                    string names = kind == "OP3" ? "The OP3 rows are OP3A to OP3L (capital letters)" : kind == "WAV" ? "The WAV rows are WAVA to WAVX (capital letters)" : $"The {kind} row is written {kind} (capital letters)";
+                    bool named = kind.Length == 4 ? near.Value == kind : Regex.IsMatch(line, kind == "OP3" ? "^OP3[A-L]" : "^WAV[A-X]", RegexOptions.CultureInvariant);
+                    throw new Refused(row, 1, names + (named ? ", and a blank comes after the row's name." : "."));
+                }
                 string trimmed = line.TrimStart(' ', '\t');
+                if ((line[0] == ' ' || line[0] == '\t') && (TableTag.IsMatch(trimmed) || OwnTag.IsMatch(trimmed) || MacroTag.IsMatch(trimmed)))
+                    Warn(row, line.Length - trimmed.Length + 1, "This row is not read: a tag, a macro or a table starts at the row's first column.");
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') continue;
                 if (otherRow < 0) otherRow = row;       // a row of another chip
             }
+            voicesBelow = voiceText.ToString();
             if (otherRow < 0 && stray != null) throw stray;
             foreach (var (row, text) in voiceFiles) ReadVoiceFile(row, text);
             foreach (var (number, p) in own) patches[number] = p;       // the song's own voices come before the file's
@@ -614,7 +650,7 @@ public static class Opl4Mml
             Channels();
             if (compat.Count > 0) ReadCompat(lines, mine, opnaVoice, op3Lines, compat, macroRows);
             if (Result.Errors.Count > 0) return;
-            if (otherRow >= 0) ReadOther(lines, mine, otherRow, macroRows);
+            if (otherRow >= 0) ReadOther(lines, mine, opnaVoice, otherRow, macroRows);
             if (Result.Errors.Count > 0) return;
             if (compatText != null && otherText != null) EchoApart();
             // #opl4psg, #opl4scc: what the rows' driver wrote to the PSG and the SCC, turned down.
@@ -645,16 +681,21 @@ public static class Opl4Mml
                 {
                     int e = j + 1;
                     while (e < s.Count && s[e].C != '"') e++;
+                    if (e >= s.Count) break;
                     if (!found) { found = true; opna = s[i]; opnaText = "a voice picked by its name"; }
                     i = e; continue;
                 }
-                if (j >= s.Count || !char.IsAsciiDigit(s[j].C)) continue;
+                while (j < s.Count && s[j].C is ' ' or '\t') j++;
+                bool hex = j < s.Count && s[j].C == '$';
+                if (hex) j++;
+                bool Is(int k) => k < s.Count && (hex ? char.IsAsciiHexDigit(s[k].C) : char.IsAsciiDigit(s[k].C));
+                if (!Is(j)) continue;
                 int n = 0;
-                while (j < s.Count && char.IsAsciiDigit(s[j].C) && n < 100_000) n = n * 10 + s[j++].C - '0';
-                Patch p = PatchOf(n);
+                while (Is(j) && n < 100_000) n = n * (hex ? 16 : 10) + Convert.ToInt32(s[j++].C.ToString(), 16);
+                Patch p = PatchOf(n); bool old = p == null && oldVoices.Contains(n);
                 if (p != null && !p.Opna) oplText ??= "@" + n;
-                else if (!found) { found = true; opna = s[i]; opnaText = "@" + n; known = p != null; }
-                if (p == null && !HasOpnaVoiceFile())
+                else if (!found) { found = true; opna = s[i]; opnaText = "@" + n; known = p != null || old; }
+                if (p == null && !old && !HasOpnaVoiceFile())
                     throw new Refused(s[i].Row, s[i].Col, $"{name}: @{n}: there is no OPL voice {n} (@{n}:{{...}} of 26 or 50 values in the song or in the #opl3voice file), and no YM2608 voice {n} either (@{n}:{{...}} of 38 values in the song; the voice file '{opnaVoiceFile}' is not there).");
                 i = j - 1;
             }
@@ -755,24 +796,24 @@ public static class Opl4Mml
                         if (keep) parts.Append(char.IsDigit(l) ? l : "ABCHIJ"[l - 'A']);
                     }
                     // A [| |] of the line has a text for each row the line names: only those of these rows stay.
-                    if (parts.Length > 0) take[i] = parts.ToString().PadRight(h.head) + Kept(line.Substring(h.head), h.letters, compat);
+                    if (parts.Length > 0) take[i] = parts.ToString().PadRight(h.head) + Kept(Plain(line).PadRight(h.head).Substring(h.head), h.letters, compat);
                     continue;
                 }
                 if (mine[i] || line.Length == 0) continue;
-                if (opnaVoice[i]) { take[i] = line; continue; }
+                if (opnaVoice[i]) continue;             // (below the text: voicesBelow)
                 // (the rows play no ADPCM and no SSG: the tags of those stay out)
                 if (line[0] == '#') { if (!PcmTag.IsMatch(line) && !Regex.IsMatch(line, @"^#(SSGExtend|PCMInvert)(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) take[i] = line; continue; }
                 string trimmed = line.TrimStart(' ', '\t');
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
             }
             int row = compatRows.Min(x => x.row);
-            compatText = TextFor(lines, take, macroRows);
+            compatText = TextFor(lines, take, macroRows) + voicesBelow;
             CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(compatText), Open);
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
-                Result.Errors.AddRange(r.Errors);
+                Result.Errors.AddRange(r.Errors.Select(Said));
                 if (r.Errors.Count == 0) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled (as the YM2608's FM parts).");
                 return;
             }
@@ -781,20 +822,33 @@ public static class Opl4Mml
             if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
         }
 
+        // The one message of MUCOM88's compiler that is the runtime's own and not a sentence of its
+        // own: T divided by a C it cannot be worked out with.
+        static CompileMessage Said(CompileMessage e)
+            => e.Text.Contains("divide by zero", StringComparison.OrdinalIgnoreCase) ? e with { Text = "T cannot be worked out with this C (C is less than 4)." } : e;
+
+        // Text after the } that ends a definition is not read, and that is said.
+        void Trailing(int row, int end, string line, string what, int from = -1)
+        {
+            int at = from >= 0 ? from : line.LastIndexOf('}');
+            if (at >= 0 && Uncommented(line.Substring(at + 1)).Trim().Length > 0)
+                Warn(end + 1, at + 2, $"What follows the }} of {what} is not read: write it on a row of its own.");
+        }
+
         // ---- the rows of other chips ---------------------------------------------------------------
         // They are compiled as a song of their own (the rows of this compiler blank, so that every
         // row keeps its number) and played by its driver; Opl4Other keeps what each tick writes.
-        void ReadOther(string[] lines, bool[] mine, int otherRow, List<(int number, int from, int to)> macroRows)
+        void ReadOther(string[] lines, bool[] mine, bool[] opnaVoice, int otherRow, List<(int number, int from, int to)> macroRows)
         {
             string[] take = new string[lines.Length];
-            for (int i = 0; i < lines.Length; i++) take[i] = mine[i] ? null : lines[i];
-            otherText = TextFor(lines, take, macroRows);
+            for (int i = 0; i < lines.Length; i++) take[i] = mine[i] || opnaVoice[i] ? null : lines[i];
+            otherText = TextFor(lines, take, macroRows) + voicesBelow;
             CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(otherText), Open, traceMsx: true);
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
-                Result.Errors.AddRange(r.Errors);
+                Result.Errors.AddRange(r.Errors.Select(Said));
                 if (r.Errors.Count == 0) throw new Refused(otherRow, 1, "The rows of the other chips could not be compiled.");
                 return;
             }
@@ -1089,7 +1143,7 @@ public static class Opl4Mml
             if (into.ContainsKey(number)) throw new Refused(file == null ? first + 1 : row, 1, where + $"@{number} is defined twice.");
             Refused Bad(string text) => new Refused(file == null ? first + 1 : row, 1, where + $"@{number}: {text}");
             Patch p = new() { Number = number, Row = first + 1 };
-            if (values.Count == 38) p.Opna = true;
+            if (values.Count == 38) { p.Opna = true; p.Values = values.ToArray(); }
             else
             {
                 if (values.Count != 26 && values.Count != 50)
@@ -1208,7 +1262,7 @@ public static class Opl4Mml
                 if (raw.Length == 0 || raw[0] == '?' || raw[0] == ' ' || raw[0] == '\t' || raw[0] == ';') continue;
                 bool own = WavRow.IsMatch(raw) || Opl4WavTag.IsMatch(raw);
                 if (!own && (raw[0] == '#' || Op3Row.IsMatch(raw) || OneRow.IsMatch(raw))) continue;
-                foreach (Match m in KtTaken.Matches(Uncommented(raw))) (own ? wav : msx).Add(int.Parse(m.Groups[1].Value));
+                foreach (Match m in KtTaken.Matches(Uncommented(raw))) if (int.TryParse(m.Groups[1].Value, out int n)) (own ? wav : msx).Add(n);
             }
             return (wav, msx);
         }
@@ -1295,6 +1349,21 @@ public static class Opl4Mml
             return at < 0 ? line : line.Substring(0, at);
         }
 
+        // A row's text as it is read: the memos ('...', for an editor) blank, so that nothing in them
+        // is taken for a command or a comment, and the comment gone. Columns stay.
+        static string Plain(string line)
+        {
+            if (!line.Contains('\'')) return Uncommented(line);
+            char[] c = line.ToCharArray(); bool memo = false;
+            for (int i = 0; i < c.Length; i++)
+            {
+                if (c[i] == '\'') { memo = !memo; c[i] = ' '; }
+                else if (memo) c[i] = ' ';
+                else if (c[i] == ';') return new string(c, 0, i);
+            }
+            return new string(c);
+        }
+
         // *n: the macro's text in its place (MUCOM88's macros are text, so what a macro sets stays set).
         List<Ch> Expand(List<Ch> s, int depth) { int shift = 0; return Expand(s, depth, ref shift); }
 
@@ -1304,18 +1373,29 @@ public static class Opl4Mml
             List<Ch> o = new();
             for (int i = 0; i < s.Count; i++)
             {
+                if (s[i].C == '"')
+                {
+                    // (a voice's name)
+                    int e = i + 1;
+                    while (e < s.Count && s[e].Row == s[i].Row && s[e].C != '"') e++;
+                    if (e < s.Count && s[e].C == '"') { while (i <= e) o.Add(s[i++]); i--; continue; }
+                }
+                // ! and : end the row: nothing after them is read.
+                if (depth == 0 && s[i].C is ('!' or ':')) { o.Add(s[i]); break; }
                 if (s[i].C != '*') { o.Add(s[i]); continue; }
                 int j = i + 1, n = 0;
                 bool set = j < s.Count && s[j].C == '*', minus = false;
                 if (set) { j++; if (j < s.Count && s[j].C == '-') { minus = true; j++; } }
                 if (j >= s.Count || !char.IsAsciiDigit(s[j].C)) throw new Refused(s[i].Row, s[i].Col, set ? "** needs a number (what is added to the macro numbers after it)." : "* needs a macro number.");
-                while (j < s.Count && char.IsAsciiDigit(s[j].C) && n < 1_000_000) n = n * 10 + s[j++].C - '0';
+                while (j < s.Count && char.IsAsciiDigit(s[j].C)) { if (n < 1_000_000) n = n * 10 + s[j].C - '0'; j++; }
+                if (n >= 1_000_000) throw new Refused(s[i].Row, s[i].Col, "The macro number is too large (0 to 99999).");
                 i = j - 1;
                 if (set) { shift = minus ? -n : n; continue; }
                 n += shift;
                 if (!macros.TryGetValue(n, out List<Ch> body)) throw new Refused(s[i].Row, s[i].Col, shift != 0 ? $"Macro *{n} is not defined (** adds {shift} to the number)." : $"Macro *{n} is not defined.");
                 if (depth >= MaxMacroDepth) throw new Refused(s[i].Row, s[i].Col, $"Macros are nested more than {MaxMacroDepth} deep.");
                 o.AddRange(Expand(body, depth + 1, ref shift));
+                if (o.Count > MaxExpanded) throw new Refused(s[i].Row, s[i].Col, $"The row's macros make more than {MaxExpanded} characters of text.");
             }
             return o;
         }
@@ -1397,12 +1477,13 @@ public static class Opl4Mml
         void ReadInstrument(int row, string text)
         {
             string blockText = null; int storeBits = 0;
+            text = text.Split(';')[0];
             int open = text.IndexOf('{');
             if (open >= 0)
             {
                 int close = text.LastIndexOf('}');
                 if (close < open) throw new Refused(row, 1, "#opl4wav: the {commands} have no closing brace.");
-                if (text.Substring(close + 1).Split(';')[0].Trim().Length > 0) throw new Refused(row, 1, "#opl4wav: nothing can follow the {commands}.");
+                if (text.Substring(close + 1).Trim().Length > 0) throw new Refused(row, 1, "#opl4wav: nothing can follow the {commands}.");
                 blockText = text.Substring(open + 1, close - open - 1);
                 text = text.Substring(0, open);
                 // ?SB8, ?SB12: the bits the wav is stored in (it is the file's, not a command the row plays).
@@ -1416,7 +1497,6 @@ public static class Opl4Mml
                     if (blockText.Trim().Length == 0) blockText = null;
                 }
             }
-            else text = text.Split(';')[0];
             string[] f = text.Split(',').Select(x => x.Trim()).ToArray();
             if (f.Length < 4 || f.Length > 6) throw new Refused(row, 1, "#opl4wav takes: number, name, file, volume[, base note[, range]] [{commands}].");
             if (!int.TryParse(f[0], out int number) || number < 1 || number > 128) throw new Refused(row, 1, "#opl4wav: the number is 1 to 128.");
@@ -1765,8 +1845,11 @@ public static class Opl4Mml
             public int InsPan = Unset, InsDetune = Unset, InsQ = Unset;
             public int[] InsHe;
             public int InsVe = Unset, InsKe = Unset, InsPe = Unset, InsKt = Unset, InsKtStart, InsQf = Unset;
+            public int Qd; public Ev Late; public bool OnTime;      // ?QD: its clocks, the note it holds back, and whether the next note is not delayed
             public Slide VolSlide, PanSlide;
             public Tone[] Tones; public Tone Cur; public int Cuts;
+            // A voice for State: a morph's (@a,b,n) has the number of the voice it goes to and operators of its own.
+            static string Voiced(Patch p) => p == null ? "-1" : p.Number + ":" + p.Ops + "." + p.Fb + "." + p.Alg + ":" + string.Join('.', p.Op.SelectMany(x => x));
             public int FirstLoop = -1, LoopLength = -1, Wraps, EndTick;
             // An echo row: the sounds of Source, Delay ticks late.
             public Voice Source; public int Delay, Atten, PanMove; public bool PanFlip;
@@ -1831,10 +1914,11 @@ public static class Opl4Mml
                     .Append(',').Append(InsVe).Append('.').Append(InsKe).Append('.').Append(InsPe).Append('.').Append(InsKt).Append('.').Append(InsKtStart).Append('.').Append(InsQf)
                     .Append(',').Append(Ls).Append('.').Append(Lv).Append('.').Append(La).Append('.').Append(Rv).Append('.').Append(InsLs).Append('.').Append(InsLv).Append('.').Append(InsLa).Append('.').Append(InsRv)
                     .Append(',').Append(VolSlide?.Key(tick)).Append(',').Append(PanSlide?.Key(tick));
+                if (Qd != 0 || Late != null || OnTime) b.Append(".d").Append(Qd).Append('.').Append(Late?.A2 ?? 0).Append(OnTime ? 1 : 0);
                 foreach (var (k, v) in Left.OrderBy(x => x.Key)) b.Append(';').Append(k).Append('=').Append(v);
                 b.Append(Effects());
                 if (T.Fm)
-                    b.Append('/').Append(Patch?.Number ?? -1).Append('.').Append(Loaded?.Number ?? -1)
+                    b.Append('/').Append(Voiced(Patch)).Append('.').Append(Voiced(Loaded))
                         .Append('.').Append(Ow == null ? "-" : string.Join('.', Ow)).Append('.').Append(LoadedOw == null ? "-" : string.Join('.', LoadedOw))
                         .Append('.').Append(FmNote).Append('.').Append(FmF).Append('.').Append(FmBlock).Append(FmKey ? 'k' : '-')
                         .Append(FmVe == null ? "" : ".v" + FmVe.Key()).Append(FmKe == null ? "" : ".k" + FmKe.Key())
@@ -2180,7 +2264,7 @@ public static class Opl4Mml
         {
             readonly Song song;
             readonly int[] wave = new int[256];             // the wave part's registers, -1: not written
-            readonly int[] channelWave = new int[24];
+            readonly int[] channelWave = new int[24], romSet = new int[24];      // (romSet: which of a ROM wave's header registers were written over, by 1 << their place in RomOwn)
             readonly int[] fm = new int[512];               // the FM part's registers (bank << 8 | register), -1: not written
             readonly bool hasFm; readonly int headroom;
             public double Need = -99;                       // of the loudest RHTM hit or ADPB note: dB over total level 0
@@ -2338,6 +2422,8 @@ public static class Opl4Mml
                                 foreach (int r in new[] { 0x38, 0x20, 0x08, 0x80, 0x98, 0xB0, 0xC8, 0xE0, 0x50, 0x68 })
                                 {
                                     int want = regsBefore[r + c];
+                                    // (a key that had never been on when the repeat began: off, for its first note to strike)
+                                    if (want < 0 && r == 0x68 && OnePass && wave[r + c] >= 0 && (wave[r + c] & 0x80) != 0) want = wave[r + c] & 0x7F;
                                     if (want < 0) continue;
                                     if (r == 0x68) want = (want & 0x7F) | (wave[r + c] < 0 ? 0 : wave[r + c] & 0x80 & (OnePass ? want : 0x80));   // a pan, not a key-on
                                     Write(r + c, want, waveChanged && r >= 0x80);
@@ -2388,6 +2474,12 @@ public static class Opl4Mml
                     int theirs = song.OutTimerAt(tick);
                     if (theirs >= 0) glideClocks = 0;
                     if (theirs >= 0 && theirs != timerB) { timerB = theirs; tempoSet = true; }
+                    // (One pass of rows that never meet, coming back to the tick after its L: this tick is
+                    // that L's again, so a row whose repeat starts there starts it, wherever it is.)
+                    if (OnePass && loop >= 0 && tick == loop + period - 1)
+                        foreach (Voice v in voices)
+                            if (!v.Ended && v.Source == null && v.FirstLoop == loop - 1)
+                            { v.Pc = v.T.LoopAt; v.Counter = 1; v.Late = null; v.OnTime = v.TieOut = false; v.Left.Clear(); }
                     // The rows read their commands first: a tempo is that of the whole tick.
                     foreach (Voice v in voices) v.P.KeyOn = null;
                     foreach (Voice v in voices)
@@ -2407,7 +2499,7 @@ public static class Opl4Mml
                     }
                     if (tick == 0 || tempoSet || (loop >= 0 && tick == start)) t.Period = this.period;
                     Ticks.Add(t);
-                    if (voices.All(v => v.Ended) && !voices.Any(v => v.Tones != null && v.Tones.Any(x => x.Releasing)))
+                    if (voices.All(v => v.Ended) && !voices.Any(v => (v.FmRel && v.P.Current == v) || (v.Tones != null && v.Tones.Any(x => x.Releasing))))
                     {
                         if (flush < 0) flush = tail;
                         if (flush-- == 0) return Ticks;
@@ -2474,6 +2566,7 @@ public static class Opl4Mml
             // with the key still on, else the key goes off.
             static void FmGate(Voice v)
             {
+                v.FmKe?.Release();
                 if (v.RevOn) v.RevTail = true;
                 else if (v.FmVe != null && v.FmVe.T.HasRelease && v.FmKey) { v.FmVe.Release(); v.FmRel = true; }
                 else v.FmKey = false;
@@ -2638,12 +2731,19 @@ public static class Opl4Mml
                 bool hold = (v.T.Plain ? Q(v) : v.Q) == 255;
                 while (true)
                 {
-                    if (v.Pc >= v.T.Events.Count)
+                    Ev late = v.Late; v.Late = null;
+                    if (late == null && v.Pc >= v.T.Events.Count)
                     {
                         if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count || song.ownEnds)
                         {
                             // The row is over (or its repeat holds no note or rest).
-                            if (v.T.Fm) v.FmKey = v.Held = false;        // (R's echo keeps its level as the key goes off)
+                            if (v.T.Fm)
+                            {
+                                // (R's echo keeps its level as the key goes off; what follows / in ?VE is played.)
+                                v.Held = false;
+                                if (v.P.Current != v || v.RevOn) v.FmKey = v.FmRel = false;
+                                else if (!v.FmRel) FmGate(v);
+                            }
                             else if (v.T.Adpcm) { v.AKey = v.Held = false; v.EnvPhase = 0; }
                             else if (v.T.Rhythm) { v.P.Pages[0].RDump |= v.RMask; v.Held = false; }      // the driver's key-off at a part's end
                             else if (v.T.Plain && v.Cur != null)
@@ -2657,8 +2757,21 @@ public static class Opl4Mml
                         if (v.Wraps++ == 0) v.LoopLength = tick - v.FirstLoop;
                         v.Pc = v.T.LoopAt; wrapped = true;
                     }
-                    if (v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
-                    Ev e = v.T.Events[v.Pc++];
+                    if (late == null && v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
+                    Ev e = late ?? v.T.Events[v.Pc++];
+                    // ?QDn: a rest of n clocks, then the note for what is left of its length (a note of n
+                    // clocks or fewer is not struck). Not a note that goes on with & from the one before,
+                    // nor one a slide comes before.
+                    if (e.Kind == K.Note && late == null && v.T.HasQd)
+                    {
+                        bool onTime = v.OnTime; v.OnTime = false;
+                        if (v.Qd > 0 && !v.TieIn && !onTime && !e.Slid)
+                        {
+                            if (e.A2 > v.Qd) { v.Late = e.Copy(); v.Late.A2 -= v.Qd; v.Late.Quiet = true; }
+                            else v.OnTime = e.Tie;      // (what it was tied to starts as a note of its own, on time)
+                            e = new Ev { Kind = K.Rest, A2 = Math.Min(v.Qd, e.A2), Row = e.Row, Col = e.Col, Len = e.Len };
+                        }
+                    }
                     if (e.Kind is K.Note or K.Rest && e.Row > 0 && e.Col > 0 && !e.Quiet) { Marks.Add(tick); Marks.Add(v.T.TraceKey); Marks.Add(e.Row); Marks.Add(e.Col); Marks.Add(e.Len); }
                     if (e.Kind == K.Note && v.P.Many && !v.T.Rhythm)
                     {
@@ -2793,6 +2906,7 @@ public static class Opl4Mml
                                     if (v.RevOn && !v.RevMode) v.RevTail = true;
                                     else if (v.FmVe != null && v.FmVe.T.HasRelease && v.FmKey) { v.FmVe.Release(); v.FmRel = true; }
                                     else v.FmKey = false;
+                                    v.FmKe?.Release();
                                 }
                                 v.Held = false; v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                                 return;
@@ -2859,7 +2973,12 @@ public static class Opl4Mml
                         case K.HLfo: v.HVib = e.He[1] != 0 ? 1 : Unset; v.HAm = e.He[2] != 0 ? 1 : Unset; v.Rewrite = true; break;
                         case K.Y:
                             // The write as it is; what the rows write themselves they write again in their turn.
-                            if (e.A == 2) Write(e.He[0], e.He[1], true);
+                            if (e.A == 2)
+                            {
+                                Write(e.He[0], e.He[1], true);
+                                if (e.He[0] is >= 0x08 and < 0x20) channelWave[e.He[0] - 0x08] = -1;
+                                for (int k = 0; k < 5; k++) if (e.He[0] >= RomOwn[k] && e.He[0] < RomOwn[k] + 24 && channelWave[e.He[0] - RomOwn[k]] < Opl4Converter.FirstRamWave) romSet[e.He[0] - RomOwn[k]] |= 1 << k;
+                            }
                             else if (e.A == 3)
                             {
                                 // The MSX's PSG (y5,3,register,value): bits 7 and 6 of register 7 are the MSX's
@@ -2873,7 +2992,7 @@ public static class Opl4Mml
                             break;
                         case K.Morph:
                             v.MorphFrom = song.PatchOf(e.A); v.MorphTo = song.PatchOf(e.He[0]); v.MorphWait = v.MorphWork = e.He[1]; v.MorphAgain = e.He[2] != 0;
-                            v.Patch = Copy(v.MorphFrom); v.Ow = null; v.Ve = v.Ke = v.Qf = Unset;
+                            v.Patch = Copy(v.MorphFrom); v.Ow = null; v.Ve = v.Ke = v.Qf = Unset; v.Qd = 0;
                             break;
                         // E holds until a ?VE is written; a note takes it when it starts.
                         case K.SoftEnv: v.Env = e.He; break;
@@ -2905,13 +3024,20 @@ public static class Opl4Mml
                             break;
                         }
                         case K.Q: v.Q = e.A; v.InsQ = Unset; break;
-                        case K.D: v.Detune = e.A; v.InsDetune = Unset; break;
+                        case K.D:
+                        {
+                            // (Tie: D n+, added to the detune of now, within what D takes)
+                            int most = v.T.Fm ? 600 : 1200;
+                            v.Detune = !e.Tie ? e.A : v.T.Adpcm ? (short)(v.Detune + e.A) : Math.Max(-most, Math.Min(most, Or(v.InsDetune, v.Detune) + e.A));
+                            v.InsDetune = Unset; break;
+                        }
                         case K.He: v.He = e.He; break;       // null: ?HE-
                         case K.Ve: v.Ve = e.A; v.Env = null; break;        // Unset: ?VE-, the instrument's
                         case K.Ke: v.Ke = e.A; break;
                         case K.Pe: v.Pe = e.A; break;
                         case K.Kt: v.Kt = e.A; v.KtStart = e.A2; break;
                         case K.Qf: v.Qf = e.A; break;        // Unset: ?QR
+                        case K.Qd: v.Qd = e.A; break;
                         case K.Ld: v.Ld = e.A; break;
                         case K.Ls: v.Ls = e.A; break;
                         case K.Lv: v.Lv = e.A; break;
@@ -2924,6 +3050,7 @@ public static class Opl4Mml
                             v.Ow = e.He;
                             break;
                         case K.Inst:
+                            v.Qd = 0;
                             // (An OP3 row's ?OW, ?VE, ?KE and ?QF hold until the next @, as a WAV row's.)
                             if (v.T.Fm) { v.Patch = song.PatchOf(e.A); v.Ow = null; v.MorphTo = null; v.Ve = v.Ke = v.Qf = Unset; break; }
                             // What the instrument before brought, and what the row set for it, end here (6.9 (12)).
@@ -3209,7 +3336,7 @@ public static class Opl4Mml
                 if (v.FmRel && v.FmVe != null && v.FmVe.ReleaseDone) { v.FmKey = false; v.FmRel = false; }
                 if (v.FmQf > 0 && v.FmKey && !v.FmRel && !v.RevTail && !v.FmStart && v.FmAge >= v.FmQf) { FmGate(v); v.Held = false; }
                 if (v.FmVe != null && v.FmKey) v.FmVe.Next();
-                v.FmKe?.Next();
+                if (!v.Ended || v.FmKey) v.FmKe?.Next();
                 if (v.FmSlide != null && v.FmSlide.Over(tick)) v.FmSlide = null;
                 if ((v.FmStart || !v.FmKey) && b0 >= 0 && (b0 & 0x20) != 0) Fm(bank, 0xB0 + c, b0 & ~0x20);
                 bool load = (v.FmStart || v.FmLoad) && (v.Loaded != v.Patch || v.LoadedOw != v.Ow);
@@ -3381,7 +3508,7 @@ public static class Opl4Mml
                 if (v.PanSlide != null)
                 {
                     int now = v.PanSlide.At(tick);
-                    foreach (Tone t in v.Tones) if (v.Tones.Length == 1) t.PanBase = now; else if (!t.Silent) t.PanBase += now - v.PanSlide.Last;
+                    foreach (Tone t in v.Tones) if (v.Tones.Length == 1) t.PanBase = t.Zone != null ? NotePan(v, t.Zone, tick) : now; else if (!t.Silent) t.PanBase += now - v.PanSlide.Last;
                     v.PanSlide.Last = now;
                     if (v.PanSlide.Over(tick)) v.PanSlide = null;
                 }
@@ -3498,8 +3625,11 @@ public static class Opl4Mml
                     // (With the key-off the LFO is put back to its start, when the note asks for it.)
                     if (keyed || s.Reset) Write(0x68 + c, (s.Reset ? 0x20 : 0) | s.Pan);
                     Write(0x38 + c, s.R38); Write(0x20 + c, s.R20);
-                    if (channelWave[c] != s.Wave)
+                    // (A ROM wave whose own envelope or LFO the note plays with, after one that set others:
+                    // only the wave number brings them back.)
+                    if (channelWave[c] != s.Wave || (romSet[c] & ((s.Lfo < 0 ? 1 : 0) | (s.E1 < 0 ? 2 : 0) | (s.E2 < 0 ? 4 : 0) | (s.E3 < 0 ? 8 : 0) | (s.Am < 0 ? 16 : 0))) != 0)
                     {
+                        romSet[c] = 0;
                         // The chip reads the wave's header: its envelope and LFO registers now hold the
                         // header's values (a ROM wave's are not known here).
                         Write(0x08 + c, s.Wave & 255, true);
@@ -3520,8 +3650,12 @@ public static class Opl4Mml
                 Write(0x68 + c, s.Key ? 0x80 | (s.LfoOff ? 0x20 : 0) | s.Pan : (s.Damp ? 0x40 : 0) | s.Pan);
             }
 
+            static readonly int[] RomOwn = { 0x80, 0x98, 0xB0, 0xC8, 0xE0 };
+
             void Envelope(int c, in Sound s)
             {
+                if (channelWave[c] is >= 0 and < Opl4Converter.FirstRamWave)
+                    romSet[c] |= (s.Lfo >= 0 ? 1 : 0) | (s.E1 >= 0 ? 2 : 0) | (s.E2 >= 0 ? 4 : 0) | (s.E3 >= 0 ? 8 : 0) | (s.Am >= 0 ? 16 : 0);
                 if (s.Lfo >= 0) Write(0x80 + c, s.Lfo);
                 if (s.E1 >= 0) Write(0x98 + c, s.E1);
                 if (s.E2 >= 0) Write(0xB0 + c, s.E2);
@@ -3739,6 +3873,8 @@ public static class Opl4Mml
     {
         readonly Song song; readonly List<Ch> s; readonly Track t; int i;
         int octave = 6, length = 24, clock = 128, shift, shift2, offset;    // as MUCOM88's compiler starts a part
+        int opsNow;                             // an OP3 row: the operators of the voice @ chose
+        int lastOctave = 1;                     // o without a number
         int lastNote = -1, commands; bool polySet;
         int mask; bool relMode, panMode;        // RHTM: the drums @ chose; vm1, pm1 (mucomDotNET)
         // What MUCOM88's compiler keeps of a part (stage 8): x, s, \, PO, vm.
@@ -3772,7 +3908,7 @@ public static class Opl4Mml
         bool Digit(int at) => at < s.Count && (char.IsAsciiDigit(s[at].C) || s[at].C == '$');
 
         // A number: decimal, or $ and hexadecimal. sign: a - or + may stand before it.
-        bool Number(out int n, bool sign = false)
+        bool Number(out int n, bool sign = false, bool peek = false)
         {
             n = 0; int at = i; bool minus = false;
             while (at < s.Count && (s[at].C == ' ' || s[at].C == '\t')) at++;
@@ -3787,7 +3923,7 @@ public static class Opl4Mml
             }
             else while (at < s.Count && char.IsAsciiDigit(s[at].C) && v < int.MaxValue) v = v * 10 + s[at++].C - '0';
             if (v >= int.MaxValue) throw Bad(i, "The number is too large.");
-            n = minus ? -(int)v : (int)v; i = at;
+            n = minus ? -(int)v : (int)v; if (!peek) i = at;
             return true;
         }
 
@@ -3839,6 +3975,7 @@ public static class Opl4Mml
                 char c = s[i].C;
                 if (c == '?') { Question(block: true); continue; }
                 if (c == 'p' || c == 'q' || c == 'D') { Command(); continue; }
+                if (c == ',') throw Bad(i, "#opl4wav: a slide (clocks after a comma) is written in the row, not in the {commands}.");
                 throw Bad(i, $"#opl4wav: '{c}' cannot be written in the {{commands}} (they take p, q, D and ? commands).");
             }
         }
@@ -3855,41 +3992,12 @@ public static class Opl4Mml
             Delays();
         }
 
-        // ?QDn: the notes written after it key on n clocks late and end where they would have. Each
-        // becomes a rest of n clocks and the note for what is left of its length (a note of n clocks
-        // or fewer is a rest: it is not struck). Not a note that goes on with & from the one before,
-        // nor the first of { }. As ?QF, to the next @; ?QD0 ends it.
+        // ?QDn: the notes played after it key on n clocks late and end where they would have (Fetch).
+        // As ?QF, to the next @; ?QD0 ends it.
         void Delays()
         {
-            if (!t.Events.Any(e => e.Kind == K.Qd)) return;
-            List<Ev> old = t.Events, now = new(old.Count + 16);
-            int[] at = new int[old.Count + 1];
-            int delay = 0; bool tied = false;
-            for (int k = 0; k < old.Count; k++)
-            {
-                Ev e = old[k];
-                at[k] = now.Count;
-                if (e.Kind == K.Qd) { delay = e.A; continue; }
-                if (e.Kind == K.Inst) delay = 0;
-                if (e.Kind == K.Rest) tied = e.Tie;
-                if (e.Kind == K.Note)
-                {
-                    bool goesOn = tied, slid = k > 0 && old[k - 1].Kind == K.Porta;
-                    tied = e.Tie;
-                    if (delay > 0 && !goesOn && !slid)
-                    {
-                        now.Add(new Ev { Kind = K.Rest, A2 = Math.Min(delay, e.A2), Row = e.Row, Col = e.Col, Len = e.Len });
-                        // (Shorter than the delay: only the rest. What it was tied to starts as a note of its own, on time.)
-                        if (e.A2 <= delay) continue;
-                        e.A2 -= delay; e.Quiet = true;
-                    }
-                }
-                now.Add(e);
-            }
-            at[old.Count] = now.Count;
-            foreach (Ev e in now) if (e.Kind is K.LoopEnd or K.LoopBreak) e.Jump = at[e.Jump];
-            if (t.LoopAt >= 0) t.LoopAt = at[t.LoopAt];
-            t.Events = now;
+            t.HasQd = t.Events.Any(e => e.Kind == K.Qd);
+            if (t.HasQd) for (int k = 1; k < t.Events.Count; k++) if (t.Events[k].Kind == K.Note && t.Events[k - 1].Kind == K.Porta) t.Events[k].Slid = true;
         }
 
         static readonly int[] Semis = { 9, 11, 0, 2, 4, 5, 7 };
@@ -3999,6 +4107,55 @@ public static class Opl4Mml
             return w;
         }
 
+        // & and ^: the note (or rest) played last goes on into the next. Commands may stand between, and a
+        // repeat: [c d]3&e ties the d of the last time round, so that pass is written out after the
+        // other two. False: no note before.
+        bool GoesOn()
+        {
+            int k = LastSound(t.Events.Count - 1, 0);
+            if (k < 0) return false;
+            t.Events[k].Tie = true;
+            return true;
+        }
+
+        int LastSound(int k, int from)
+        {
+            for (; k >= from; k--)
+                switch (t.Events[k].Kind)
+                {
+                    case K.Note: case K.Rest: return k;
+                    case K.LoopStart: case K.LoopBreak: return -1;
+                    case K.LoopEnd:
+                    {
+                        Ev e = t.Events[k]; int start = e.Jump, stop = k;
+                        for (int b = start + 1; b < k; b++) if (t.Events[b].Kind == K.LoopBreak && t.Events[b].Jump == k) { stop = b; break; }
+                        if (e.A == 1) return LastSound(stop - 1, start + 1);
+                        List<Ev> last = new();
+                        for (int b = start + 1; b < stop; b++)
+                        {
+                            Ev c = t.Events[b].Copy();
+                            if (c.Kind is K.LoopEnd or K.LoopBreak) c.Jump += k - start;
+                            last.Add(c);
+                        }
+                        // (the passes that stay are whole ones: none leaves at the /)
+                        for (int b = stop; b < k; b++) if (t.Events[b].Kind == K.LoopBreak && t.Events[b].Jump == k) t.Events[b].Kind = K.None;
+                        e.A--;
+                        t.Events.InsertRange(k + 1, last);
+                        if (t.LoopAt > k) t.LoopAt += last.Count;
+                        return LastSound(k + last.Count, k + 1);
+                    }
+                }
+            return -1;
+        }
+
+        // D n+ (MUCOM88): n is added to the detune the row has.
+        bool Plus()
+        {
+            if (i >= s.Count || s[i].C != '+') return false;
+            if (inBlock) throw Bad(i, "#opl4wav: D n+ (added to the detune of now) is written in the row.");
+            i++; return true;
+        }
+
         // One command at s[i]. False: the row stops here (!).
         bool Command()
         {
@@ -4018,19 +4175,19 @@ public static class Opl4Mml
                 case 'r': { i++; Ev e = Add(K.Rest, at); e.A2 = Length(at); return true; }
                 case '&':
                     i++;
-                    if (t.Events.Count == 0 || t.Events[^1].Kind is not (K.Note or K.Rest)) throw Bad(at, "& follows a note.");
-                    t.Events[^1].Tie = true;
+                    if (!GoesOn()) throw Bad(at, "& follows a note.");
                     return true;
                 case '^':
                 {
                     // More length for the note before it; after a rest, the last note's pitch tied on (as MUCOM88).
                     i++;
                     int n = Length(at);
-                    if (t.Events.Count == 0 || t.Events[^1].Kind is not (K.Note or K.Rest) || lastNote < 0) throw Bad(at, "^ follows a note.");
+                    if (t.Events.Count == 0) throw Bad(at, "^ follows a note.");
                     n += swing; swing = -swing;
                     if (n < 1) throw Bad(at, "With s the length is shorter than one clock.");
                     if (t.Events[^1].Kind == K.Note) { t.Events[^1].A2 += n; lastLength = t.Events[^1].A2; }
-                    else { t.Events[^1].Tie = true; Ev e = Add(K.Note, at, lastNote); e.A2 = n; }
+                    else if (lastNote < 0 && t.Events[^1].Kind == K.Rest) t.Events[^1].A2 += n;     // (no note yet: a longer rest)
+                    else { if (lastNote < 0 || !GoesOn()) throw Bad(at, "^ follows a note."); Ev e = Add(K.Note, at, lastNote); e.A2 = n; lastLength = n; }
                     return true;
                 }
                 case 'l':
@@ -4038,9 +4195,9 @@ public static class Opl4Mml
                     if (!(i < s.Count && (s[i].C == '%' || Digit(i)))) throw Bad(at, "l needs a length.");
                     length = Length(at);
                     return true;
-                case 'o': i++; octave = Need("o", 1, 8); return true;
+                case 'o': i++; octave = Number(out _, peek: true) ? lastOctave = Need("o", 1, 8) : lastOctave; return true;      // (without a number: the last o's, as MUCOM88)
                 case '>': case '<': i++; Octave(at, c); return true;
-                case 'C': i++; clock = Need("C", 1, 255); return true;
+                case 'C': i++; clock = Need("C", 1, 65535); return true;
                 case 'K' when i + 1 < s.Count && s[i + 1].C == 'D':
                     // The YM2608's operators keyed on one after another: an OPL channel has one key.
                     i += 2; Numbers("KD", 4, 0, 255);
@@ -4065,6 +4222,9 @@ public static class Opl4Mml
                     int per = clock / 4 * n;
                     if (per == 0) throw Bad(at, "T cannot be worked out with this C.");
                     Ev e = Add(K.Tempo, at, (byte)((25600 - 346 * (byte)(60000 / per + 1)) / 100));
+                    // (The arithmetic is of bytes: a tempo below what timer B counts wraps round.)
+                    if (60000 / per + 1 > 74)
+                        song.Warn(s[at].Row, s[at].Col, $"{t.Name}: T{n} with C{clock} is slower than the timer goes (T{(811 + clock / 4 - 1) / (clock / 4)} is the slowest): the number wraps round, as MUCOM88's does, and the row plays at t{e.A}. A larger C, or t, gives slow tempos.");
                     if (Comma()) e.A2 = Need("T's clocks", 1, 65535);
                     return true;
                 }
@@ -4200,9 +4360,9 @@ public static class Opl4Mml
                 // The K part's D: added to its delta-N (19,074 to 35,829 from c to b in octave 1). The
                 // driver keeps it in 16 bits with a sign, and the compiler takes numbers up to 65,535:
                 // D40000 is D-25536, and the sum is the delta-N's 16 bits either way.
-                case 'D' when t.Adpcm: i++; Add(K.D, at, (short)Need("D", -32768, 65535, true)); return true;
+                case 'D' when t.Adpcm: i++; Add(K.D, at, (short)Need("D", -32768, 65535, true)).Tie = Plus(); return true;
                 case 'D' when t.Rhythm:
-                    i++; Need("D", -32768, 32767, true);
+                    i++; Need("D", -32768, 32767, true); Plus();
                     Once(at, "idleD", "D (detune) is read and not played: a drum has no pitch (the G part's drums do not play it either).");
                     return true;
                 case '?' when t.Rhythm || t.Adpcm:
@@ -4224,15 +4384,16 @@ public static class Opl4Mml
                 case 'D':
                     i++;
                     // An OP3 row's D is the YM2608 FM rows': added to their F-number (618 to 1,167 from c to b).
-                    Add(K.D, at, t.Fm ? Need("D", -600, 600, true) : Need("D (cents)", -1200, 1200, true));
+                    Add(K.D, at, t.Fm ? Need("D", -600, 600, true) : Need("D (cents)", -1200, 1200, true)).Tie = Plus();
                     return true;
                 case '@' when t.Fm:
                 {
                     i++;
                     int n = Need("@", 0, 255);
                     Patch p = song.PatchOf(n) ?? throw Bad(at, $"@{n}: there is no OPL voice {n} (@{n}:{{...}} in the song or in the #opl3voice file).");
-                    if (p.Opna) throw Bad(at, $"@{n} is a YM2608 voice (38 values): those are not supported on OP3 rows yet; an OPL voice has 26 or 50 values.");
+                    if (p.Opna) throw Bad(at, $"@{n} is a YM2608 voice (38 values), and the row plays OPL voices: a row plays voices of one kind.");
                     if (p.Ops == 4 && t.Channel >= 6) throw Bad(at, $"@{n} is a voice of 4 operators: {t.Name} is a channel of 2 (OP3A to OP3F take it).");
+                    opsNow = p.Ops;
                     if (!Comma()) { Add(K.Inst, at, n); return true; }
                     // @a,b[,clocks[,again]] (mucomDotNET): voice a moves to voice b, a step every so many clocks.
                     int to = Need("@ (the voice it moves to)", 0, 255);
@@ -4462,6 +4623,7 @@ public static class Opl4Mml
                 case 'E':
                     if (t.Fm || t.Rhythm) return false;
                     i++;
+                    if (i < s.Count && s[i].C == 'X') throw Bad(at, "EX (a pitch for each operator) is a command of the FM rows.");
                     Add(K.SoftEnv, at).He = Numbers("E", 6, 0, 255);
                     return true;
                 case 'y':
@@ -4480,6 +4642,7 @@ public static class Opl4Mml
                         int val = Need($"y{name}", 0, 255);
                         if (YRegs[ix] < 0) throw Bad(at, $"y{name}: the OPL has no register of the kind (its decay rate is in yKA's byte, its sustain level and release rate in ySL's).");
                         if (op > 2 && t.Channel >= 6) throw Bad(at, $"y{name}: {t.Name} is a channel of 2 operators.");
+                        if (op > 2 && opsNow == 2) song.Warn(s[at].Row, s[at].Col, $"{t.Name}: y{name},{op}: the voice has 2 operators; operators 3 and 4 are those of the channel OP3{(char)('G' + t.Channel)} plays.");
                         int c2 = t.Channel < 6 ? t.Channel % 3 : 6 + (t.Channel - 6) % 3;
                         Add(K.Y, at, bank).He = new[] { YRegs[ix] + SlotOf[c2 + ((op - 1) >> 1) * 3] + ((op - 1) & 1) * 3, val };
                         return true;

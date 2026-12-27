@@ -1037,19 +1037,22 @@ public sealed class Opl4Converter
 
     // ---- the chip log (the engine's VGM export) as ticks ------------------------------------------
     // The driver runs once per YM2608 Timer-B period, or once per frame when the song has no
-    // YM2608; every write carries the sample it happened at.
+    // YM2608 and sets no tempo (a song for the MSX's own chips can set one too: a write of 26h);
+    // every write carries the sample it happened at.
     public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks) => ReadLog(vgm, out loopTick, out endTicks, out _, out _);
 
     // loopAt: the sample the second pass starts at (-1: none); end: the sample the log ends at.
-    public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks, out long loopAt, out long end)
+    // until: the log is read up to this sample, as if it ended there (-1: all of it).
+    public static List<Tick> ReadLog(byte[] vgm, out int loopTick, out int endTicks, out long loopAt, out long end, long until = -1)
     {
         List<Tick> ticks = new(); int loopIndex = -1; endTicks = 1;
         int total = BitConverter.ToInt32(vgm, 0x18), loopOff = BitConverter.ToInt32(vgm, 0x1C), gd3 = BitConverter.ToInt32(vgm, 0x14);
         int stop = gd3 != 0 ? 0x14 + gd3 : vgm.Length, lo = loopOff != 0 ? 0x1C + loopOff : -1;
         bool timed = BitConverter.ToUInt32(vgm, 0x48) != 0;
         int p = 0x34 + BitConverter.ToInt32(vgm, 0x34);
-        long t = 0, last = 0, loopT = -1; int nb = 0; Tick cur = null;
-        double Period() => (timed ? (256 - nb) * TimerBUnit : VsyncPeriod) * 44100;
+        long t = 0, last = 0, loopT = -1; int nb = -1; Tick cur = null;
+        if (until >= 0) total = (int)Math.Min(total, until); else until = long.MaxValue;
+        double Period() => (timed || nb >= 0 ? (256 - Math.Max(nb, 0)) * TimerBUnit : VsyncPeriod) * 44100;
         void Add(int w)
         {
             if (cur == null) { cur = new Tick { At = t }; ticks.Add(cur); last = t; }
@@ -1070,7 +1073,7 @@ public sealed class Opl4Converter
             }
             cur.In.Add(w);
         }
-        while (p < stop)
+        while (p < stop && t < until)
         {
             if (p == lo) loopT = t;
             int c = vgm[p];
@@ -1098,5 +1101,72 @@ public sealed class Opl4Converter
         loopAt = loopTick >= 0 ? loopT : -1; end = Math.Max(total, ticks.Count > 0 ? ticks[^1].At + 1 : 0);
         if (!timed && ticks.Count > 0) ticks[0].Period = VsyncPeriod;
         return ticks;
+    }
+
+    // The period a log repeats with, looked for in the log itself: the shortest one with which its
+    // last stretch repeats (every tick's writes the same as those one period before, for at least two
+    // periods), from the earliest tick the repetition reaches back to. engTotal: the engine's own pass
+    // ends before this tick (its count follows one part's loop, and parts whose loops have other
+    // lengths do not repeat with it). False: the log has none.
+    public static bool FindPeriod(List<Tick> full, bool looped, int engTotal, out int start, out int period)
+    {
+        start = -1; period = 0; int n = full.Count;
+        if (n <= 3) return false;
+        long[] hash = Hashes(full);
+        bool Same(int a, int b) => hash[a] == hash[b] && full[a].In.SequenceEqual(full[b].In);
+        int e = n - 2;                                    // (the log's last tick may be cut short)
+        // the repeating stretch must cover the whole log after the engine's pass (at least 240 s), not
+        // only two periods (a few empty ticks at the end repeat with period 1)
+        int tail = e - Math.Max(0, full.FindIndex(t => t.At >= full[e].At - 240L * MucEngine.SampleRate)) + 1;
+        int minLen = looped ? Math.Max(tail, e - engTotal + 1) : tail;
+        for (int pp = 1; pp <= (e + 1) / 2; pp++)
+        {
+            if (!Same(e, e - pp)) continue;
+            int k = e; while (k - pp >= 0 && Same(k, k - pp)) k--;
+            int s0 = Math.Max(1, k + 1 - pp);             // ticks after k each equal the one pp before: [k+1-pp, e] has period pp
+            if (e - s0 + 1 < Math.Max(2 * pp, minLen)) continue;
+            start = s0; period = pp; return true;
+        }
+        return false;
+    }
+
+    // How many ticks after `from` a repeat found in what a driver writes can start, for the registers to
+    // be what they are a period later. The writes alone can repeat from a tick in which a channel still
+    // holds what the introduction left there (its last note's pitch, sounding at the end of the repeat
+    // as another): a stream that came back to that tick would have to put that back, and be heard doing
+    // it. After the tick each such register is written in, the two are the same. at: a tick's writes, as
+    // Tick.In. (The keys of the YM2608 are taken by channel; not looked at: its timers, the drums and
+    // the ADPCM's start, addresses and data, MSX-MUSIC's drums, and the envelope shapes.)
+    public static int Settle(Func<int, List<int>> at, int from, int period)
+    {
+        static int Key(int w)
+        {
+            int src = w >> 16, reg = (w >> 8) & 255;
+            if (src == 0 && reg == 0x28) return 0x28 << 8 | (w & 7);
+            if (src == 0 && (reg == 0x10 || reg == 0x0D || reg is >= 0x24 and <= 0x27)) return -1;
+            if (src == 1 && (reg <= 5 || reg == 8 || reg == 0x10) && reg != 1) return -1;
+            if ((src == 2 && reg == 0x0E) || (src == 3 && reg == 13)) return -1;
+            return src << 16 | reg << 8;
+        }
+        Dictionary<int, int> now = new(), then = null;
+        for (int i = 0; i < from + period; i++)
+        {
+            if (i == from) then = new(now);
+            foreach (int w in at(i)) { int k = Key(w); if (k >= 0) now[k] = w & 255; }
+        }
+        if (then == null) return 0;
+        HashSet<int> differ = new();
+        foreach (var (k, v) in now) if (!then.TryGetValue(k, out int was) || was != v) differ.Add(k);
+        int start = 0;
+        for (int i = 0; i < period && differ.Count > 0; i++)
+            foreach (int w in at(from + i)) if (differ.Remove(Key(w))) start = i + 1;
+        return start;
+    }
+
+    public static long[] Hashes(List<Tick> ticks)
+    {
+        long[] hs = new long[ticks.Count];
+        for (int i = 0; i < hs.Length; i++) { long x = 17; foreach (int w in ticks[i].In) x = x * 1000003 + w; hs[i] = x * 31 + ticks[i].In.Count; }
+        return hs;
     }
 }

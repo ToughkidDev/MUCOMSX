@@ -31,6 +31,10 @@ songs/noise-range, noise-fui   "*noise" with a range and commands, and saved as 
 songs/with-tempo-slide   a tempo slide that a tempo of another chip's row ends on its way.
 songs/spreadback   the moving of writes at the tick a repeat goes back to: nothing is put into it.
 songs/page-delay   ?QD on a row with pages: the same stream as page-delay-hand.
+songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its commands, and ?QD through repeats: the
+               same streams as the songs named -plain.
+songs/unroll-* three rounds against the song with its repeat written out: the OPL4's FM and wave registers
+               after every tick, and the keys struck.
 songs/*ownsil* the song's own rows repeat (L) with rests only: the song ends there, unless a row of
                its own has a note in its repeat or the rows of the other chips repeat with a sound.
 songs/*compat* have OP3 rows that pick YM2608 voices. Those rows alone, as the parts A B C H I J
@@ -90,12 +94,12 @@ failed = []
 
 
 # Songs the tracker view's reading (mml-timeline.js) is known not to follow, and why.
-TIMELINE_NOT = {}
+TIMELINE_NOT = {'with-uneven-rhythm': "the stream's repeat starts the shorter rows' again, the tracker shows each row's own"}
 LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')      # songs that play a part of their bank: the MUB is smaller for it
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -130,6 +134,30 @@ def marks(folder, name):
         if not good: bad.append('%d:%d %r key %d' % (row, col, token, key))
         last[key] = frame
     return n, bad
+
+
+def unrolled(folder, name, mub, rounds=3):
+    """The song played round and round against the song with what follows L written out: what the OPL4's
+    FM and wave registers hold after each tick, for so many rounds."""
+    text = open(os.path.join(folder, name + '.muc')).read()
+    rows = [l if ' L ' not in l else l.replace(' L ', ' ') + (' ' + l.split(' L ')[1]) * (3 * rounds) for l in text.split('\n')]
+    open(os.path.join(folder, name + '-flat.muc'), 'w').write('\n'.join(rows))
+    out, flat = compile_song(folder, name + '-flat')
+    if flat is None: return ', the song written out is NOT compiled', False
+    def held(path, passes):
+        d, h = msps.read(path); w, _, loop, end, _ = msps.play(d, h, passes=passes); now, by, i = {}, [], 0
+        for t in range(w[-1][0] + 1):
+            struck = []
+            while i < len(w) and w[i][0] == t:
+                _, p, r, v = w[i]; i += 1
+                if p > 2: continue
+                if ((p == 2 and 0x68 <= r < 0x80 and v & 0x80) or (p < 2 and 0xB0 <= r < 0xB9 and v & 0x20)) and not now.get((p, r), 0) & (0x80 if p == 2 else 0x20): struck.append((p, r))
+                now[p, r] = v
+            by.append((dict(now), sorted(struck)))
+        return by, loop, h['ticks']
+    a, loop, ticks = held(mub, rounds); b, _, _ = held(flat, 1)
+    n = min(len(a), len(b) - 1, ticks + (rounds - 1) * (ticks - loop)); bad = [t for t in range(n) if a[t] != b[t]]
+    return ', %d ticks (%d rounds of %d) as the song written out' % (n, rounds, ticks - loop) if not bad and n > 2 * (ticks - loop) else ', NOT as the song written out: %d ticks of %d differ, from %s' % (len(bad), n, bad[:1]), not bad and n > 2 * (ticks - loop)
 
 
 def writes_text(mub):
@@ -630,7 +658,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 # end, and repeats with it (448 ticks) when they repeat; repeats that never meet: the longer one
                 hd = msps.read(mub)[1]; looped = hd['flags'] & 1; length = hd['ticks'] - hd['loop_tick'] if looped else 0
                 round_, said = {'with-silent': (0, 'taken as ended'), 'with-silent-tail': (0, 'taken as ended'), 'with-silent-loop': (448, 'repeat every 14 ticks'), 'with-uneven': (201, 'do not meet again within 600 s'),
-                              'with-uneven-own': (201, 'do not meet again within 600 s'), 'with-uneven-k': (301, 'do not meet again within 600 s')}[name]
+                              'with-uneven-own': (201, 'do not meet again within 600 s'), 'with-uneven-k': (301, 'do not meet again within 600 s'), 'with-uneven-rhythm': (519, 'do not meet again within 600 s')}[name]
                 good = length == round_ and said in out and ('taken as ended' in out) == (name in ('with-silent', 'with-silent-tail'))
                 note += (', ends' if not looped else ', repeats every %d ticks' % length) + (' as it should' if good else ': NOT as it should (%d)' % round_)
                 ok = ok and good
@@ -669,6 +697,9 @@ with tempfile.TemporaryDirectory() as tmp:
             note += said; ok = ok and good
         if name.startswith('samewav-'):
             said, good = same_wav(mub)
+            note += said; ok = ok and good
+        if name.startswith('unroll-'):
+            said, good = unrolled(tmp, name, mub)
             note += said; ok = ok and good
         if name in ('spread', 'spreadloop', 'spreadback'):
             said, good = spread(tmp, name, mub, out)

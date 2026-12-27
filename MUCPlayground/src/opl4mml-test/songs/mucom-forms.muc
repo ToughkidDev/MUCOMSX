@@ -1,0 +1,14 @@
+#title mucom-forms
+; MUCOM88's own ways of writing: D n+, & and ^ after ] or other commands, a rest gone on with ^, o
+; without a number, a C of 256 and more; memos ('...'), what follows !, rows with nothing after their name.
+; The same stream as mucom-forms-plain.
+#opl4wav 1, Tone, tone16.wav, 100  ; {was 80}
+#opl4wav 2, Pluck, pluck8.wav, 100
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }
+@2:{ 3,2, 15,1,3,1,20,0,1,0,0,1,0,0, 15,1,4,2,2,1,1,0,0,1,0,1, 14,2,5,3,25,0,2,0,1,1,0,2, 13,3,6,4,4,2,1,1,0,0,1,3,"Four" }
+#*3{c 'the {theme}; twice' d}
+OP3A t200 @1 v12 o4 l8 [c d]3 & d r8 ^8 'up *7 from here' D20 e D15+ f D-5+ g D0 *3 ! @99 *88 c
+OP3B
+OP3C;nothing yet
+WAVA @1 v12 o5 l4 D10 c < c o c [e]2 ^8 v10 & e8 D30+ g [a / b]2 v8 & a8
+WAVB @2 v10 C384 l4 c8 e r8 C128 l4 [[c]2 d]2 ^4 [e]1 ^8

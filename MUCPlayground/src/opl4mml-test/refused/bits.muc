@@ -1,0 +1,4 @@
+; expect: #opl4bits is 8, 12 or auto
+#opl4bits 16
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c

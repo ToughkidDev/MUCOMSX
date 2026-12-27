@@ -104,11 +104,19 @@ public static class Opl4Album
         return file;
     }
 
-    public static int Count(byte[] album) => IsAlbum(album) ? BitConverter.ToUInt16(album, 0x08) : 0;
+    // (0 for one whose table is not all there: a file cut short)
+    public static int Count(byte[] album)
+    {
+        if (!IsAlbum(album) || album.Length < HeaderSize) return 0;
+        int n = BitConverter.ToUInt16(album, 0x08); long at = BitConverter.ToUInt32(album, 0x0C);
+        return at >= HeaderSize && at + (long)n * SongEntry <= album.Length ? n : 0;
+    }
 
     public static string Name(byte[] album, int song)
     {
+        if (song < 0 || song >= Count(album)) return "";
         int e = BitConverter.ToInt32(album, 0x0C) + song * SongEntry, at = BitConverter.ToInt32(album, e + 0x1C);
+        if (at <= 0 || at >= album.Length || at + 1 + album[at] > album.Length) return $"{song + 1}.mub";     // (damaged)
         return Encoding.UTF8.GetString(album, at + 1, album[at]);
     }
 
@@ -124,6 +132,7 @@ public static class Opl4Album
             int at = BitConverter.ToInt32(album, e), size = BitConverter.ToInt32(album, e + 4), full = BitConverter.ToInt32(album, e + 8);
             uint crc = BitConverter.ToUInt32(album, e + 0x0C);
             int blockAt = BitConverter.ToInt32(album, e + 0x10), k = BitConverter.ToUInt16(album, e + 0x14), ids = BitConverter.ToInt32(album, e + 0x18);
+            if (full < 0 || full > 64 << 20) { error = $"The album's song {song + 1} does not come back as it was (damaged file)."; return null; }
             byte[] f = new byte[full];
             int keep = k > 0 ? blockAt + WaveHeaders : size, o = keep;
             Array.Copy(album, at, f, 0, keep);
@@ -137,7 +146,7 @@ public static class Opl4Album
             if (o != full || Crc32(f) != crc) { error = $"The album's song {song + 1} does not come back as it was (damaged file)."; return null; }
             return f;
         }
-        catch (Exception x) when (x is ArgumentException || x is IndexOutOfRangeException)
+        catch (Exception x) when (x is ArgumentException or IndexOutOfRangeException or OverflowException)
         {
             error = "The album is damaged."; return null;
         }

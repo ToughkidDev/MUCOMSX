@@ -301,7 +301,7 @@ public static partial class Interop
         if (NativeStream.HasTag(text))
         {
             // #mucomsx: the MUB is the register stream of the song's own chips (msPs 0200).
-            byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out _);
+            byte[] own = NativeStream.Save(r.Mub, Open, out string ownError, out _, MucEngine.ShiftJis.GetBytes(text));
             exportError = ownError ?? "";
             return own;
         }
@@ -323,7 +323,7 @@ public static partial class Interop
         if (Opl4Mub.HasTag(text))
         {
             // #opl4: the VGM is what the song's MUB plays, on a YMF278B, an AY-3-8910 and an SCC.
-            byte[] stream = Opl4Mub.Build(r.Mub, Open, Math.Max(maxSeconds, 1), out string streamError, out _, MucEngine.ShiftJis.GetBytes(text));
+            byte[] stream = Opl4Mub.Build(r.Mub, Open, Opl4Seconds, out string streamError, out _, MucEngine.ShiftJis.GetBytes(text));
             byte[] opl4 = stream == null ? null : Opl4Mub.ToVgm(stream, out streamError);
             exportError = streamError ?? "";
             return opl4;

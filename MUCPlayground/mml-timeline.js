@@ -607,6 +607,19 @@ function chosen(text, pos) {
   return out.join('');
 }
 
+// A line of a song with rows of OPL4 MML, its 'memos' blank and its comment cut off (a ; or a brace in a
+// memo is the memo's): Opl4Mml.cs's Plain.
+function plain(line) {
+  let out = '', memo = false;
+  for (const c of line) {
+    if (c === "'") { memo = !memo; out += ' '; }
+    else if (memo) out += ' '.repeat(c.length);
+    else if (c === ';') break;
+    else out += c;
+  }
+  return out;
+}
+
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
 // porta, rep, shared, src: { row, col, len, letterLen, macro } }], end, loopTick, clock }]
 export function timeline(text) {
@@ -625,7 +638,7 @@ export function timeline(text) {
       const segs = [];
       let depth = 1, at = head[0].length, closed = false;
       for (; k < lines.length && !closed; k++, at = 0) {
-        const l = lines[k].split(';')[0];
+        const l = plain(lines[k]);
         let end = at;
         for (; end < l.length; end++) {
           if (l[end] === '{') depth++;
@@ -643,7 +656,7 @@ export function timeline(text) {
   lines.forEach((line, k) => {
     const m = PART.exec(line) || OPL4_PART.exec(line);
     if (!m) return;
-    let body = line.slice(m[0].length);
+    let body = OPL4_PART.test(line) ? plain(line.slice(m[0].length)) : line.slice(m[0].length);
     const semicolon = body.indexOf(';');
     if (semicolon >= 0) body = body.slice(0, semicolon);
     // PSGS / SCCS / OPLS: definitions for the first channel of their chip; not a track.

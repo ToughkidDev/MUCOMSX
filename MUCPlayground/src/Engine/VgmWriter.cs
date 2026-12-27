@@ -77,12 +77,15 @@ public sealed class VgmWriter
 
     public byte[] Finish(long endFrame, string title, string composer)
     {
+        // (what has been written is put back after: a log can go on after a file was made of it)
+        long length = data.Length, last = lastFrame;
         Wait(endFrame);
         data.WriteByte(0x66);
 
         byte[] gd3 = Gd3(title, composer);
         const int headerSize = 0x100;
         byte[] body = data.ToArray();
+        data.SetLength(length); lastFrame = last;
         byte[] file = new byte[headerSize + body.Length + gd3.Length];
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
 

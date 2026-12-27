@@ -1,0 +1,7 @@
+#title with-uneven-rhythm
+; Repeats that never meet: the drums and WAV notes on at the end are struck again in the next round,
+; and a row whose L is the stream's starts its repeat with it.
+#opl4wav 1, Tone, tone16.wav, 100
+RHTM t200 v63,31,31,31,31,31,31 l4 L [@1 c @2 c @1 c @2 c]4
+D @0 v12 o4 l4 L [c d e f]4 r%7
+WAVA @1 v12 o3 l4 L r%20 c c%79

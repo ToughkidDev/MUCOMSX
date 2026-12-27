@@ -56,6 +56,8 @@ public sealed class Opl4Playback
             return (long)Math.Round(time);
         }
         long loopTime = -1;
+        if (!Opl4Mub.IsStream(d)) { error = "Not an msPs file."; return null; }
+        if (Opl4Mub.SamplesCut(d)) { error = Opl4Mub.CutText; return null; }
         Opl4Mub.Play(d, (tick, port, reg, val) => { at.Add(At(tick)); write.Add(port << 16 | reg << 8 | val); tickOf.Add(tick); },
             (tick, reg, div) => { At(tick); perTick = Opl4Mub.TickSeconds(d, reg, div) * MucEngine.SampleRate; tempos.Add((tick, time, perTick)); },
             tick => { p.loopIndex = write.Count; loopTime = At(tick); loopTick = tick; }, out int ticks, out error);
@@ -185,7 +187,7 @@ public sealed class Opl4Playback
         if (opna && Opl4Mub.AdpcmData(d, out int adpcmAt, out int adpcmSize, out int adpcmRam, out int adpcmCtl))
             foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize, adpcmRam, adpcmCtl)) p.Mds.WriteYM2608(0, 1, (byte)reg, (byte)val);
         int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
-        if (sampleAt > 0 && sampleSize > 0 && sampleAt + sampleSize <= d.Length)
+        if (!p.native && sampleAt > 0 && sampleSize > 0)
             p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)sampleSize, d, (uint)sampleAt);
         p.Chips = string.Join(" + ", names); p.ChipList = string.Join(";", list);
         p.Mixer.Sink(ChannelMixer.Chip.Opl4, (id, port, a, v) => p.Mds.WriteYMF278B(0, (byte)port, (byte)a, (byte)v));

@@ -13,6 +13,9 @@ import { readMacro } from './mml-macro.js';
 // (The OPL4 MML rows, WAVA–WAVX, OP3A–OP3L, RHTM and ADPB with their pages, are part lines too.)
 const PART = /^([ \t]*)(WAV(?:[A-X][0-9]*)+|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 
+// The rows of OPL4 MML.
+const OWN = /^(?:WAV[A-X]|OP3[A-L]|RHTM|ADPB)/;
+
 // The part line a row holds: { head (indent and name), name, body }, or null.
 export function partLine(line) {
   const m = PART.exec(line || '');
@@ -33,7 +36,9 @@ const loopPointAt = (body, i) => body[i] === 'L' && !/[A-Z?]/.test(body[i - 1] |
 const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(i))[0].length : 0);
 
 // MML without what makes sound or takes time; macro calls are expanded the same way.
-function commandsOnly(body, macros, depth = 0) {
+// shift: what **n adds to the numbers of the macros called after it, kept for the part's next row.
+// own: a row of OPL4 MML, where [| a | b |] is a text for each of the row's channels and '…' a memo.
+function commandsOnly(body, macros, shift, own, depth = 0) {
   let out = '';
   let i = 0;
   const length = () => {
@@ -49,6 +54,18 @@ function commandsOnly(body, macros, depth = 0) {
       const close = body.indexOf('"', i + 1), end = close < 0 ? body.length : close + 1;
       out += body.slice(i, end); i = end; continue;
     }
+    if (own && c === "'") {
+      const close = body.indexOf("'", i + 1), end = close < 0 ? body.length : close + 1;
+      out += body.slice(i, end); i = end; continue;
+    }
+    if (own && c === '[' && body[i + 1] === '|' && body.indexOf('|]', i + 2) > 0) {
+      const close = body.indexOf('|]', i + 2);
+      out += `[|${body.slice(i + 2, close).split('|').map((x) => ` ${commandsOnly(x, macros, shift, own, depth)} `).join('|')}|]`;
+      i = close + 2; continue;
+    }
+    if (c === '\\' && !/^\\[ \t]*=/.test(body.slice(i))) { i++; continue; }   // an echo note (\=n,m only sets it)
+    const set = c === '*' && /^\*\*(-?\d+)/.exec(body.slice(i));
+    if (set) { shift.n = +set[1]; out += set[0] + ' '; i += set[0].length; continue; }
     if (/[a-grx]/.test(c)) {
       i++;
       while (/[+\-#]/.test(body[i] || '')) i++;
@@ -64,20 +81,39 @@ function commandsOnly(body, macros, depth = 0) {
     else if (c === '*' && /\d/.test(body[i + 1] || '')) {
       const n = /^\d+/.exec(body.slice(i + 1))[0];
       i += 1 + n.length;
-      if (depth < 8 && macros.has(n)) out += ' ' + commandsOnly(macros.get(n), macros, depth + 1) + ' ';
+      const id = +n + shift.n;
+      if (depth < 8 && macros.has(id)) out += ' ' + commandsOnly(macros.get(id), macros, shift, own, depth + 1) + ' ';
     } else { out += c; i++; }
   }
   return out.replace(/\s+/g, ' ').trim();
 }
 
+// The song's macros by number. In a song with rows of OPL4 MML a macro runs to its closing
+// brace, over several lines (Opl4Mml.cs).
+function songMacros(lines) {
+  const macros = new Map(), over = lines.some((l) => OWN.test(partLine(l)?.name || ''));
+  lines.forEach((line, k) => {
+    const m = readMacro(line);
+    if (m) { macros.set(+m.id, m.text); return; }
+    const head = over && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
+    if (!head) return;
+    let text = '', depth = 1;
+    for (let at = head[0].length; k < lines.length; k++, at = 0) {
+      const l = lines[k].split(';')[0];
+      for (let i = at; i < l.length; i++) {
+        if (l[i] === '{') depth++;
+        if (l[i] === '}' && --depth === 0) { macros.set(+head[1], text + l.slice(at, i)); return; }
+      }
+      text += l.slice(at) + ' ';
+    }
+  });
+  return macros;
+}
+
 // The song rewritten to play rows `from`..`to` (1-based, inclusive).
 export function lineSnippet(text, from, to) {
   const lines = text.split('\n');
-  const macros = new Map();
-  for (const line of lines) {
-    const m = readMacro(line);
-    if (m) macros.set(m.id, m.text);
-  }
+  const macros = songMacros(lines), shifts = new Map();   // shifts: part name -> its **n so far
   // Repeat marks in the selected rows, per part, to find the ones without a partner.
   const marks = new Map();   // part name -> [{ row, i, kind }]
   const out = lines.map((line, k) => {
@@ -85,7 +121,9 @@ export function lineSnippet(text, from, to) {
     const p = partLine(line);
     if (!p) return line;
     if (row < from) {
-      const kept = commandsOnly(p.body, macros);
+      const shift = shifts.get(p.name) || { n: 0 };
+      shifts.set(p.name, shift);
+      const kept = commandsOnly(p.body, macros, shift, OWN.test(p.name));
       return `${p.head} ${kept}`;   // a part name needs a space after it
     }
     if (row > to) return `${p.head} `;
