@@ -744,6 +744,9 @@ if (tags.Length > 0) { U32(0x28, 64); U32(0x2C, tags.Length); }
 U16(0x20, loopUnit >= 0 ? restored : 0);
 U16(0x22, loopUnit >= 0 ? 0 : tailMs);           // the tail after F3h, ms (see MeasureTail)       // (no OPL4 sample block in 0200: bit1 = 0) the restore writes at the head of the loop tick
 U16(0x30, Math.Min(65535, maxWrites)); U16(0x32, Math.Min(65535, ticks[0].Out.Count)); file[0x34] = (byte)deepest; file[0x37] = 1;
+// 35h: the chips the song itself is played on, in 09h's bits (09h has every chip its driver wrote to, if only
+// to silence it): whoever plays the stream takes the levels between the chips from these.
+file[0x35] = (byte)((run.ChipList.Contains("AY8910:") ? 4 : 0) | (run.ChipList.Contains("YM2608:") ? 8 : 0) | (run.ChipList.Contains("YM2413:") ? 0x10 : 0) | (run.ChipList.Contains("K051649:") ? 0x20 : 0));
 if (block.Length > 0) { U32(0x38, streamAt + stream.Length); U32(0x3C, block.Length); }
 string okLine = $"OK stream={stream.Length} segs={file[0x15]} ticks={totalTicks} frames={n} different={ids.Count} refs={references} depth={deepest} maxw={maxWrites} first={ticks[0].Out.Count} adpcm={adpcm} adblock={block.Length} adpad={(block.Length > 0 ? adData - adRam.Count : 0)} adruns={adRuns} adup={adUp} adsessions={adSessions} adodd={(adOdd ? 1 : 0)} dropped={dropped} loop={loopTick} capped={(capped ? 1 : 0)} latchsplit={latchSplit} restored={restored} skipped={skippedRestore} loopfix={loopFix} period={foundPeriod} pass={enginePass} replay={replayTicks}/{replayAll} silentloop={(silentLoop ? 1 : 0)} silentcut={silentCut} tail={tailMs} adpack={(packNow ? packCode : -1)} adstarts={packStarts} adwhole={adWhole}";
 results.Add(new Stream0200 { Whole = !packNow && packEnv == "both", D5 = d5, File = file, Detail = okLine, Packed = packed, AdpcmStarts = packStarts,

@@ -1,0 +1,13 @@
+#title bends
+; ?DT and ?KE on OP3 rows with YM2608 voices: ties, pages, a macro, a repeat of the song
+?KE1={ 0%1 L 700%48 0%48 }
+?KE2={ -1200%12 0%12 / -700%24 }
+  @1:{
+  0, 7
+  31, 0, 0,15, 0, 0,0,1,0
+  31, 0, 0,15, 0,127,0,1,0
+  31, 0, 0,15, 0,127,0,1,0
+  31, 0, 0,15, 0,127,0,1,0}
+# *1{?KE2 a8 ?KE1,200,50a8 }
+OP3AB t200 @1 v12 q2 o4 l8 a ?DT100 a & [|?DT20|?DT-20|] a ?DT-50+a ?DT0 *1 @1 a L ?DT100 a [ c ?DT-100+ e ]2 ?KE1 g2 ?KE- g
+OP3D @1 v12 L o5 c1 ?DT10 c1 r4

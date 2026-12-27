@@ -64,9 +64,9 @@ internal sealed class Opl4Other
     // The OP3 rows that play YM2608 voices, compiled as the FM parts of a song of their own: what
     // their driver writes to the YM2608's FM part in each tick (Ticks: source << 16 | register << 8
     // | value, as the #opl4 converter reads them), for Opl4Mml.cs to convert.
-    public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null)
+    public static Opl4Other BuildFm(byte[] mub, Func<string, Stream> open, out string error, MmlDatum[] traced = null, Action<List<List<int>>> bent = null)
     {
-        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced, settle: true);
+        Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced, settle: true, bent: bent);
         if (o == null) return null;
         o.Timer = new int[o.full];
         for (int i = 0; i < o.full; i++)
@@ -99,14 +99,14 @@ internal sealed class Opl4Other
     // come round together later than the log goes (Sonic 2's 14: after six of the engine's passes): then longer
     // logs are taken until one shows it, as the #opl4 converter does (Opl4Stream.cs, PlaySong).
     static readonly int[] Longer = { 300, MaxSeconds };
-    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false, bool settle = false)
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced = null, bool msxTempo = false, bool settle = false, Action<List<List<int>>> bent = null)
     {
-        Opl4Other o = Start(mub, open, what, ExtraSeconds, out log, out count, out error, traced, msxTempo, settle);
+        Opl4Other o = Start(mub, open, what, ExtraSeconds, out log, out count, out error, traced, msxTempo, settle, bent);
         foreach (int more in Longer)
         {
             if (o == null || o.Exact) break;
             int had = log.Ticks.Count;
-            Opl4Other next = Start(mub, open, what, more, out MucPlayer.TickLog longer, out int upTo, out _, traced, msxTempo, settle);
+            Opl4Other next = Start(mub, open, what, more, out MucPlayer.TickLog longer, out int upTo, out _, traced, msxTempo, settle, bent);
             if (next == null || longer.Ticks.Count <= had) break;
             if (next.Exact) { next.engine = (o.Loop, o.Period, o.pass, o.SilentCount); next.full = Math.Max(next.full, longer.Ticks.Count - 1); }
             o = next; log = longer; count = upTo;
@@ -114,13 +114,14 @@ internal sealed class Opl4Other
         return o;
     }
 
-    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, int extraSeconds, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced, bool msxTempo, bool settle)
+    static Opl4Other Start(byte[] mub, Func<string, Stream> open, string what, int extraSeconds, out MucPlayer.TickLog log, out int count, out string error, MmlDatum[] traced, bool msxTempo, bool settle, Action<List<List<int>>> bent)
     {
         count = 0;
         log = MucPlayer.RecordTicks(mub, open, MaxSeconds, extraSeconds, out error, traced, msxTempo);
         if (log == null) return null;
         if (log.Other) { error = "A song with OP3, WAV, RHTM or ADPB rows cannot have rows for a second YM2608, a YM2610 or a YM2151."; return null; }
         List<List<int>> raw = log.Ticks; int n = raw.Count;
+        bent?.Invoke(raw);                          // (?DT and ?KE on the driver's writes: Opl4Mml.Bent)
         if (n == 0) { error = $"The {what} write nothing."; return null; }
         Opl4Other o = new() { SccPlus = log.SccPlus };
         for (int k = 0; k + 4 < log.Marks.Count; k += 5)

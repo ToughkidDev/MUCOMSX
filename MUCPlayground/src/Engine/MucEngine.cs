@@ -1023,6 +1023,7 @@ public sealed class MucPlayer
         bool looped; long seqAtEnd = -1, loopFrame = -1;
         public long PassEnd { get; private set; } = -1;
         public bool Capped { get; private set; }
+        public string ChipList => p.ChipList;                  // the chips the song is played on
         public string Error => p.Error;
         public bool Over => p.Stopped || p.frame >= limit;      // (no further: it ended, or maxSeconds)
 

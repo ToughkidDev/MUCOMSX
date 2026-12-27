@@ -21,6 +21,13 @@ public sealed class Opl4Playback
     public bool Ended { get; private set; }
     // Every write as it happens, in VGM terms (command, port, address, value): for the channel view.
     public Action<int, int, int, int> Log;
+    // Of a stream opened with chips of the caller's own (Open's outside): which ones it plays, and
+    // what they hold before the first write (a block of the OPL4's RAM, YM2608 writes: port, register, value).
+    public bool HasOpl4 => !native; public bool HasPsg { get; private set; } public bool HasScc { get; private set; }
+    public bool SccPlus => plus; public bool HasOpna { get; private set; } public bool HasOpll { get; private set; }
+    public int RamAt { get; private set; } public int RamSize { get; private set; }
+    public readonly List<(int port, int reg, int val)> OpnaSetup = new();
+    Action<ChannelMixer.Chip, int, int, int> outside;
     // For measuring: stream ports left out (bit n: port n).
     public static int MutePorts = 0;
 
@@ -44,7 +51,9 @@ public sealed class Opl4Playback
 
     // d: the msPs file. timeline: the song's own times (null: the stream's ticks, as an MSX plays it).
     // positions: where the song's rows are in its text at each tick (CompileResult.Positions), or null.
-    public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error, int[] positions = null)
+    // outside: takes every write (chip, port, register, value) in place of chips made here, for a
+    // player that has its own (MDPlayer4Mac); Mds is then null.
+    public static Opl4Playback Open(byte[] d, Opl4Mub.Timeline timeline, out string error, int[] positions = null, Action<ChannelMixer.Chip, int, int, int> outside = null)
     {
         Opl4Playback p = new();
         List<long> at = new(); List<int> write = new(), tickOf = new();
@@ -110,8 +119,14 @@ public sealed class Opl4Playback
         Opl4Mub.Tags(d, out p.Title, out p.Composer);
 
         bool psg = (d[0x09] & 4) != 0, scc = (d[0x09] & 0x20) != 0, opna = (d[0x09] & 8) != 0, opll = (d[0x09] & 0x10) != 0;
-        if (Opl4Mub.IsNative(d))
+        if (Opl4Mub.IsNative(d) && d[0x35] != 0)
         {
+            // the chips the song is played on, as the file says (NativeStream.cs)
+            int own = d[0x35]; psg &= (own & 4) != 0; opna &= (own & 8) != 0; opll &= (own & 0x10) != 0; scc &= (own & 0x20) != 0;
+        }
+        else if (Opl4Mub.IsNative(d))
+        {
+            // (a file saved before 2026-12-28 does not say)
             // A #mucomsx stream names every chip its song's driver wrote to, also the ones the driver
             // only silences as it starts (and it sets up the MSX-MUSIC's rhythm in songs without an
             // MSX-MUSIC part too). Here the chips are the ones that sound (a volume above 0, a key
@@ -132,11 +147,21 @@ public sealed class Opl4Playback
             // (a stream in which nothing sounds keeps the chips of its header)
             if (psgOn || sccOn || opllOn || opnaOn) { psg &= psgOn; scc &= sccOn; opll &= opllOn; opna &= opnaOn; }
         }
+        p.native = Opl4Mub.IsNative(d);        // a #mucomsx stream: the song's own chips, no OPL4
+        p.HasPsg = psg; p.HasScc = scc; p.HasOpna = opna; p.HasOpll = opll;
+        // A #mucomsx stream has no write of 29h: its player sets the six FM channels before tick 0
+        // (docs/MUCOMSX_STREAM_MUB.TXT 5.1).
+        if (opna && p.native) p.OpnaSetup.Add((0, 0x29, 0x82));
+        if (opna && Opl4Mub.AdpcmData(d, out int adpcmAt, out int adpcmSize, out int adpcmRam, out int adpcmCtl))
+            foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize, adpcmRam, adpcmCtl)) p.OpnaSetup.Add((1, reg, val));
+        int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
+        if (!p.native && sampleAt > 0 && sampleSize > 0) { p.RamAt = sampleAt; p.RamSize = sampleSize; }
+        if (outside != null) { p.outside = outside; return p; }
+
         List<MDSound.MDSound.Chip> chips = new(); List<string> names = new(), list = new();
         MDSound.ymf278b opl4 = new();
         byte[] rom = MucEngine.Opl4Rom;
         p.HasRom = rom != null;
-        p.native = Opl4Mub.IsNative(d);        // a #mucomsx stream: the song's own chips, no OPL4
         if (!p.native) chips.Add(new()
         {
             type = MDSound.MDSound.enmInstrumentType.YMF278B, ID = 0, Instrument = opl4,
@@ -194,14 +219,8 @@ public sealed class Opl4Playback
         }
         p.Mds = new MDSound.MDSound(MucEngine.SampleRate, 2048, null);
         p.Mds.Init(MucEngine.SampleRate, 2048, chips.ToArray());
-        // A #mucomsx stream has no write of 29h: its player sets the six FM channels before tick 0
-        // (docs/MUCOMSX_STREAM_MUB.TXT 5.1).
-        if (opna && p.native) p.Mds.WriteYM2608(0, 0, 0x29, 0x82);
-        if (opna && Opl4Mub.AdpcmData(d, out int adpcmAt, out int adpcmSize, out int adpcmRam, out int adpcmCtl))
-            foreach (var (reg, val) in Opl4Other.AdpcmLoad(d, adpcmAt, adpcmSize, adpcmRam, adpcmCtl)) p.Mds.WriteYM2608(0, 1, (byte)reg, (byte)val);
-        int sampleAt = BitConverter.ToInt32(d, 0x20), sampleSize = BitConverter.ToInt32(d, 0x24);
-        if (!p.native && sampleAt > 0 && sampleSize > 0)
-            p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)sampleSize, d, (uint)sampleAt);
+        foreach (var (port, reg, val) in p.OpnaSetup) p.Mds.WriteYM2608(0, (byte)port, (byte)reg, (byte)val);
+        if (p.RamSize > 0) p.Mds.WriteYMF278BPCMRAMData(0, 0x200000, 0, (uint)p.RamSize, d, (uint)p.RamAt);
         p.Chips = string.Join(" + ", names); p.ChipList = string.Join(";", list);
         p.Mixer.Sink(ChannelMixer.Chip.Opl4, (id, port, a, v) => p.Mds.WriteYMF278B(0, (byte)port, (byte)a, (byte)v));
         p.Mixer.Sink(ChannelMixer.Chip.Psg, (id, port, a, v) => p.Mds.WriteAY8910(0, (byte)a, (byte)v));
@@ -232,6 +251,21 @@ public sealed class Opl4Playback
         now++;
     }
 
+    void Out(ChannelMixer.Chip chip, int port, int reg, int val)
+    {
+        if (outside != null) { outside(chip, port, reg, val); return; }
+        byte v = (byte)Mixer.Adjust(chip, 0, port, reg, val);
+        switch (chip)
+        {
+            case ChannelMixer.Chip.Opl4: Mds.WriteYMF278B(0, (byte)port, (byte)reg, v); break;
+            case ChannelMixer.Chip.Psg: Mds.WriteAY8910(0, (byte)reg, v); return;
+            case ChannelMixer.Chip.Opna: Mds.WriteYM2608(0, (byte)port, (byte)reg, v); break;
+            case ChannelMixer.Chip.Opll: Mds.WriteYM2413emu(0, (byte)reg, v); break;
+            case ChannelMixer.Chip.Scc: Mds.WriteK051649(0, port * 2, (byte)reg); Mds.WriteK051649(0, port * 2 + 1, v); return;
+        }
+        Mixer.After(chip, 0, port, reg);
+    }
+
     void Write(int w)
     {
         int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
@@ -239,35 +273,32 @@ public sealed class Opl4Playback
         if (port <= 2)
         {
             if (port < 2) fm[port][reg] = val; else wave[reg] = val;
-            Mds.WriteYMF278B(0, (byte)port, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opl4, 0, port, reg, val));
-            Mixer.After(ChannelMixer.Chip.Opl4, 0, port, reg);
+            Out(ChannelMixer.Chip.Opl4, port, reg, val);
             Log?.Invoke(0xD0, port, reg, val);
         }
-        else if (port == 3 && Ay == null) return;
-        else if (port == 3) { Mds.WriteAY8910(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Psg, 0, 0, reg, val)); Log?.Invoke(0xA0, 0, reg, val); }
+        else if (port == 3 && !HasPsg) return;
+        else if (port == 3) { Out(ChannelMixer.Chip.Psg, 0, reg, val); Log?.Invoke(0xA0, 0, reg, val); }
         else if (port == Opl4Other.PortOpna0 || port == Opl4Other.PortOpna1)
         {
-            if (Opna == null) return;
+            if (!HasOpna) return;
             int op = port - Opl4Other.PortOpna0;
             if (reg >= 0xB0 && reg <= 0xB2) OpnaAlgo[op * 3 + reg - 0xB0] = val & 7;
             if (op == 0 && reg == 0x28) keyed[val & 7] = (val & 0xF0) != 0;
-            Mds.WriteYM2608(0, (byte)op, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opna, 0, op, reg, val));
-            Mixer.After(ChannelMixer.Chip.Opna, 0, op, reg);
+            Out(ChannelMixer.Chip.Opna, op, reg, val);
             Log?.Invoke(0x56 + op, 0, reg, val);
         }
         else if (port == Opl4Other.PortOpll)
         {
-            if (Opll == null) return;
+            if (!HasOpll) return;
             opllReg[reg & 63] = val;
-            Mds.WriteYM2413emu(0, (byte)reg, (byte)Mixer.Adjust(ChannelMixer.Chip.Opll, 0, 0, reg, val));
-            Mixer.After(ChannelMixer.Chip.Opll, 0, 0, reg);
+            Out(ChannelMixer.Chip.Opll, 0, reg, val);
             Log?.Invoke(0x51, 0, reg, val);
         }
         else if (port == 7)
         {
-            if (Scc == null) return;
+            if (!HasScc) return;
             Opl4Mub.SccPort(reg, plus, out int vport, out int addr);
-            Mds.WriteK051649(0, vport * 2, (byte)addr); Mds.WriteK051649(0, vport * 2 + 1, (byte)Mixer.Adjust(ChannelMixer.Chip.Scc, 0, vport, addr, val));
+            Out(ChannelMixer.Chip.Scc, vport, addr, val);
             Log?.Invoke(0xD2, vport, addr, val);
         }
     }
@@ -275,7 +306,7 @@ public sealed class Opl4Playback
     // Every note off (the song ended or was stopped).
     public void Silence()
     {
-        if (Mds == null) return;
+        if (Mds == null && outside == null) return;
         try
         {
             if (!native)
@@ -287,7 +318,7 @@ public sealed class Opl4Playback
             }
             for (int c = 0; c < 3; c++) Write(3 << 16 | (8 + c) << 8);
             Write(7 << 16 | 0xAF << 8);
-            if (Opna != null)
+            if (HasOpna)
             {
                 // the YM2608 as the song's own player leaves it: keys off, rhythm and ADPCM stopped, SSG silent
                 int a = Opl4Other.PortOpna0 << 16, b = Opl4Other.PortOpna1 << 16;
@@ -295,7 +326,7 @@ public sealed class Opl4Playback
                 Write(b | 0x00 << 8 | 0x01); Write(a | 0x10 << 8 | 0xBF);
                 for (int c = 0; c < 3; c++) Write(a | (8 + c) << 8);
             }
-            if (Opll != null)
+            if (HasOpll)
             {
                 Write(Opl4Other.PortOpll << 16 | 0x0E << 8 | (opllReg[0x0E] & 0x20));
                 for (int c = 0; c < 9; c++) Write(Opl4Other.PortOpll << 16 | (0x20 + c) << 8 | (opllReg[0x20 + c] & 0x0F));

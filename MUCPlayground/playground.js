@@ -257,7 +257,7 @@ const T = {
     o4wLeft: (file, n) => `${n} of its samples not in ${file}`,
     o4wListBad: (name) => `${name} cannot be played: its list of the samples outside it is damaged. Save it again from its MUC.`,
     saveScopeMubs: (n) => `Every song in the playlist (${n}) as .mub files`, saveScopeMubsD: 'One ZIP; every .mub holds its samples',
-    saveScopeMubsOut: (n) => `Every song (${n}) as .mub files, samples separate`, saveScopeMubsOutD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) and the PCM banks of #mucomsx songs (#pcm) go in once, beside the .mub files that use them; any other .mub holds its samples',
+    saveScopeMubsOut: (n) => `Every song (${n}) as .mub files, samples separate`, saveScopeMubsOutD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) and the PCM banks (#pcm) of #mucomsx and #opl4 songs go in once, beside the .mub files that use them; any other .mub holds its samples',
     batchPacks: (names) => `With the files of their samples, once each: ${names}.`, notMubSong: 'a VGM file, no .mub',
     mubPcmTitle: 'Save the PCM bank with the .mub',
     mubPcmText: (file) => `The song has a #pcm tag (${file}). Put the PCM inside the .mub (one file, like MUC2MUB /P), or save ${file} as its own file beside the .mub (like MUC2MUB without /P: the player reads it from the .mub's folder)? Separately, the .mub and ${file} come together in a ZIP.`,
@@ -496,7 +496,7 @@ const T = {
     o4wLeft: (file, n) => `샘플 ${n}개가 ${file}에 없음`,
     o4wListBad: (name) => `${name}: 파일 밖의 어느 샘플을 쓰는지 적은 목록이 깨져 연주할 수 없습니다. MUC에서 다시 저장하세요.`,
     saveScopeMubs: (n) => `플레이리스트 전체 (${n}곡)를 .mub로`, saveScopeMubsD: 'ZIP 하나. .mub마다 샘플을 안에 담습니다',
-    saveScopeMubsOut: (n) => `전체 (${n}곡)를 .mub로, 샘플은 따로`, saveScopeMubsOutD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)와 #mucomsx 곡의 PCM 뱅크(#pcm)는 .mub들 옆에 한 번만 넣고, 나머지 .mub는 샘플을 안에 담습니다',
+    saveScopeMubsOut: (n) => `전체 (${n}곡)를 .mub로, 샘플은 따로`, saveScopeMubsOutD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)와 #mucomsx, #opl4 곡의 PCM 뱅크(#pcm)는 .mub들 옆에 한 번만 넣고, 나머지 .mub는 샘플을 안에 담습니다',
     batchPacks: (names) => `샘플이 든 파일도 한 번씩 넣었습니다: ${names}.`, notMubSong: 'VGM 파일이라 .mub가 아님',
     mubPcmTitle: '.mub와 PCM 뱅크 저장',
     mubPcmText: (file) => `이 곡에는 #pcm 태그(${file})가 있습니다. PCM을 .mub 안에 넣을까요(한 파일, MUC2MUB /P와 같음), 아니면 ${file}을 .mub 옆에 따로 저장할까요(MUC2MUB에서 /P를 뺀 것과 같음: 플레이어가 .mub와 같은 폴더에서 읽음)? 따로 저장하면 .mub와 ${file}을 ZIP 하나로 묶어 받습니다.`,
@@ -735,7 +735,7 @@ const T = {
     o4wLeft: (file, n) => `サンプル${n}個が${file}にない`,
     o4wListBad: (name) => `${name}: ファイルの外のどのサンプルを使うかのリストが壊れていて演奏できません。MUCから保存し直してください。`,
     saveScopeMubs: (n) => `プレイリスト全体（${n}曲）を.mubで`, saveScopeMubsD: 'ZIP1つ。どの.mubもサンプルを中に持ちます',
-    saveScopeMubsOut: (n) => `全曲（${n}曲）を.mubで、サンプルは別に`, saveScopeMubsOutD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）と#mucomsxの曲のPCMバンク（#pcm）は.mubの隣に一度だけ入れ、ほかの.mubはサンプルを中に持ちます',
+    saveScopeMubsOut: (n) => `全曲（${n}曲）を.mubで、サンプルは別に`, saveScopeMubsOutD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）と#mucomsx、#opl4の曲のPCMバンク（#pcm）は.mubの隣に一度だけ入れ、ほかの.mubはサンプルを中に持ちます',
     batchPacks: (names) => `サンプルの入ったファイルも一度ずつ入れました: ${names}。`, notMubSong: 'VGMファイルで.mubではありません',
     mubPcmTitle: '.mubとPCMバンクの保存',
     mubPcmText: (file) => `この曲には#pcmタグ（${file}）があります。PCMを.mubの中に入れますか（1ファイル、MUC2MUB /Pと同じ）、それとも${file}を.mubの隣に別ファイルで保存しますか（MUC2MUBで/Pを付けないのと同じ: プレーヤーが.mubと同じフォルダから読みます）？別ファイルなら.mubと${file}をZIPにまとめて受け取ります。`,
@@ -890,6 +890,35 @@ class Pane {
 const panes = [new Pane($('paneA')), new Pane($('paneB'))];
 let pane = panes[0];
 const code = panes[0].code;   // both panes hold the same text; this one always exists
+// The text from `from` to `to` put anew by an editor of the page (the voice, wave and table editors,
+// the banks, a tag): as if it were typed, so that Ctrl+Z takes it back and the undo before it stays.
+// setRangeText, which has no undo, where the text cannot be typed in: not shown, or a touch screen
+// (the keyboard would come up). The caret and the focus stay where they are.
+function writeText(text, from, to) {
+  const { selectionStart: a, selectionEnd: b } = code, had = document.activeElement;
+  let typed = false;
+  if (!matchMedia('(pointer: coarse)').matches) {
+    // (An editor stands in the text's place: the text is back for this, before anything is drawn.)
+    const away = $('panes').hidden;
+    $('panes').hidden = false;
+    const { scrollTop, scrollLeft } = code;
+    code.focus({ preventScroll: true });
+    if (document.activeElement === code) {
+      const hush = (e) => e.stopImmediatePropagation();      // (told once, below)
+      window.addEventListener('input', hush, true);
+      code.setSelectionRange(from, to);
+      try { typed = text ? document.execCommand('insertText', false, text) : from === to || document.execCommand('delete'); } finally { window.removeEventListener('input', hush, true); }
+      const move = (x, on) => (x > to ? x + text.length - (to - from) : x > from ? from + on : x);
+      if (typed) code.setSelectionRange(move(a, 0), move(b, text.length)); else code.setSelectionRange(a, b);
+    }
+    if (had !== code) had?.focus?.({ preventScroll: true });
+    if (document.activeElement !== had && document.activeElement === code) code.blur();
+    code.scrollTop = scrollTop; code.scrollLeft = scrollLeft;
+    $('panes').hidden = away;
+  }
+  if (!typed) code.setRangeText(text, from, to, 'preserve');
+  code.dispatchEvent(new Event('input'));
+}
 const shownPanes = () => panes.filter((p) => p.visible);
 let splitMode = 'off';
 
@@ -1090,8 +1119,7 @@ function writeTableDef(table) {
   const put = writeTable(d, table).join('\n');
   if (put === d.src) return;
   const from = lines.slice(0, d.row - 1).reduce((n, l) => n + l.length + 1, 0);
-  code.setRangeText(put, from, from + d.src.length, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(put, from, from + d.src.length);
   waveEdit.table.def = tableAt(lines, d.row);
 }
 // Under the definition, or above it when there is no room below; hidden while the
@@ -1261,8 +1289,7 @@ function writeOplVoice(voice) {
   for (let i = 0; i < lines.length; i++) starts.push(starts[i] + lines[i].length + 1);
   const from = starts[d.line - 1], to = starts[d.endLine - 1] + last.length;
   if (code.value.slice(from, to) === put) return;
-  code.setRangeText(put, from, to, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(put, from, to);
 }
 // Listening: the OPL editor's notes as a tiny #opl4 stream MUB, rendered by an engine of
 // its own (made when first needed), so a song playing in the page goes on.
@@ -1439,8 +1466,7 @@ function writeWavInstrument({ inst, volume }) {
   const from = starts[first - 1], to = starts[last - 1] + lines[last - 1].length;
   const text = put.join('\n');
   if (code.value.slice(from, to) !== text) {
-    code.setRangeText(text, from, to, 'preserve');
-    code.dispatchEvent(new Event('input'));
+    writeText(text, from, to);
   }
   waveEdit.row = first;
   scheduleCheck();
@@ -2148,7 +2174,7 @@ $('openInput').addEventListener('change', async (e) => {
 // the folder opened with Folder…, when it is there.
 async function openPicked(list, playMuc) {
   const asked = openSeq;
-  let playable = null;
+  let playable = null, songs = 0;
   const attached = [], others = [], albums = [];
   for (const f of list) {
     let data;
@@ -2157,8 +2183,10 @@ async function openPicked(list, playMuc) {
     const kind = kindOf(f.name, data);
     if (kind === 'other') others.push({ name: f.name, data });
     else if (kind === 'album') albums.push(...albumItems(f.name, data));
-    else if (!playable) playable = { name: f.name, data, kind };
+    else if (++songs === 1) playable = { name: f.name, data, kind };
   }
+  // Several songs with the playlist open go to its end, as songs dropped on the page do.
+  if (songs > 1 && playlistMode) { await openInPlaylist(await fileItems(list)); return; }
   // An album opens its songs in the playlist (the files with it are attached).
   if (albums.length) {
     for (const f of others) attach(f.name, f.data);
@@ -2598,9 +2626,12 @@ async function songOfItem(item) {
 // For a #mucomsx stream (msPs 0200) its #pcm bank, else its package (#opl4wavs).
 const ownStream = (mub) => String.fromCharCode(...mub.subarray(0, 8)) === 'msPs0200';
 function samplesFileOf(song, mub) {
-  const name = ownStream(mub) ? pcmNameIn(song.text) : packNameIn(song.text), short = name && shortName83(name), has = (n) => (song.files || []).find((f) => f.name.toLowerCase() === n?.toLowerCase());
-  const f = name && (has(name) || has(short));
-  return f ? { name, data: f.data } : null;
+  const has = (n) => (song.files || []).find((f) => f.name.toLowerCase() === n?.toLowerCase());
+  for (const name of ownStream(mub) ? [pcmNameIn(song.text)] : [packNameIn(song.text), pcmNameIn(song.text)]) {
+    const f = name && (has(name) || has(shortName83(name)));
+    if (f && takeSamplesOut(mub, f.data, name)) return { name, data: f.data };
+  }
+  return null;
 }
 
 // Every song of the playlist as a .vgm, an .mp3 or a .mub ('mubs'; 'mubsOut': with the packages and
@@ -2730,7 +2761,7 @@ function exportAs(kind) {
 const STORE_MUB_PCM = 'mucplayground.mubPcm';
 async function saveMub(name, bytes) {
   // 'msPs': a #opl4 song's register stream; its samples are inside, so there is no PCM file to ask about
-  // (or, the package's, beside it: saveStreamMub)
+  // (or, the package's and the bank's, beside it: saveStreamMub)
   // msPs 0200: a #mucomsx song's stream of its own chips (docs/MUCOMSX_STREAM_MUB.TXT); header 09h
   // its chips, 08h bit 3 SCC+, 3Ch the size of its ADPCM block (a 16-byte head, the data, the range table)
   if (bytes.length > 0x40 && String.fromCharCode(...bytes.subarray(0, 8)) === 'msPs0200') {
@@ -2768,7 +2799,7 @@ async function saveMub(name, bytes) {
 }
 
 // A stream MUB that plays samples of a file of the song's (the #opl4wavs package of an OPL4 song, the
-// #pcm bank of a #mucomsx one) can leave those there, as a #pcm song its bank: inside, a ZIP of the
+// #pcm bank of a #mucomsx, #opl4 or OPL4 one) can leave those there, as a #pcm song its bank: inside, a ZIP of the
 // two, or the .mub alone (the file is there already, as for the songs that share one). The last
 // choice is the default. -> false: nothing of that file in it, or inside: save it as compiled.
 const STORE_MUB_WAVES = 'mucplayground.mubWaves';
@@ -2798,7 +2829,9 @@ async function saveStreamMub(name, bytes) {
   const ram = kb > 640 ? t('opl4RamBig', kb) : kb ? t('opl4Ram', kb) : '';
   // 0102: an OPL4 MML song with rows of the YM2608 or MSX-MUSIC (header 09h, bits 3 and 4)
   const other = bytes[6] === 0x30 && bytes[7] === 0x32 ? [bytes[9] & 8 && 'YM2608 (OPNA)', bytes[9] & 0x10 && 'MSX-MUSIC', bytes[9] & 4 && 'PSG', bytes[9] & 0x20 && 'SCC'].filter(Boolean).join(', ') : '';
-  if (await saveSamplesOut(name, bytes, packFile().name, 'mubO4wText', ram, kb > 640)) return;
+  // (a song that plays samples of both a package and a #pcm bank: the package's are the ones asked about)
+  const pack = packFile().name, bank = pcmNameIn(code.value), has = (own) => own && attachedFor(own) && takeSamplesOut(bytes, attachedFor(own).data, own);
+  if (has(pack) ? await saveSamplesOut(name, bytes, pack, 'mubO4wText', ram, kb > 640) : await saveSamplesOut(name, bytes, bank, 'mubBankText', ram, kb > 640)) return;
   download(name, bytes, 'application/octet-stream');
   setStatus((other ? t('exportedOpl4Other', name, bytes.length, other) : t('exportedOpl4', name, bytes.length)) + ram, kb > 640);
 }
@@ -4547,8 +4580,7 @@ function writeVoice(voice) {
     const put = writeBraceVoice(def, voice).join('\n'), had = def.brace.src.join('\n');
     const from = lines.slice(0, def.row - 1).reduce((n, l) => n + l.length + 1, 0);
     if (put === had) return;
-    code.setRangeText(put, from, from + had.length, 'preserve');
-    code.dispatchEvent(new Event('input'));
+    writeText(put, from, from + had.length);
     return;
   }
   const old = lines.slice(def.row, def.row + 5);
@@ -4566,8 +4598,7 @@ function writeVoice(voice) {
     put = '\n' + text;
   }
   if (code.value.slice(from, to) === put) return;
-  code.setRangeText(put, from, to, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(put, from, to);
 }
 
 function writeWave(values) {
@@ -4584,8 +4615,7 @@ function writeWave(values) {
   for (let i = 0; i < lines.length; i++) starts.push(starts[i] + lines[i].length + 1);
   const from = starts[def.row - 1], to = starts[def.endRow - 1] + last.length;
   if (code.value.slice(from, to) === text) return;
-  code.setRangeText(text, from, to, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(text, from, to);
 }
 
 function closeWaveEditor() {
@@ -5685,6 +5715,7 @@ const bank = new BankView($('bank'), {
   insertAt: (text) => {
     const c = pane.code;
     c.focus();
+    if (document.execCommand('insertText', false, text)) return;
     c.setRangeText(text, c.selectionStart, c.selectionEnd, 'end');
     c.dispatchEvent(new Event('input'));
   },
@@ -5919,8 +5950,7 @@ function replaceRows(from, to, rows) {
   const text = rows ? rows.join('\n') + '\n' : '';
   // Removing a definition takes the blank line after it too.
   if (!rows && lines[to] === '' && to < lines.length) b = starts[to + 1] ?? code.value.length;
-  code.setRangeText(text, a, b, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(text, a, b);
 }
 // A new definition: after the last one of its kind, or (waves) before the first part line,
 // or at the end.
@@ -5936,8 +5966,7 @@ function addDefinition(rows, defs, beforeMusic = false) {
   // A first definition gets a blank line around it, unless one is there already.
   const blankBefore = after === 0 || !lines[after - 1].trim();
   const text = (at === code.value.length && !code.value.endsWith('\n') ? '\n' : '') + (defs.length || blankBefore ? '' : '\n') + rows.join('\n') + '\n' + (defs.length || at === code.value.length ? '' : '\n');
-  code.setRangeText(text, at, at, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(text, at, at);
 }
 // #voice / #sccvoice: the existing tag gets the new name, or one is added after the first
 // header tags (before the music, where MUCOMSX wants #sccvoice).
@@ -5945,7 +5974,7 @@ function setFileTag(tag, name) {
   const m = new RegExp(`^#${tag}[ \\t]+([^\\s;]+)`, 'im').exec(code.value);
   if (m) {
     const at = m.index + m[0].length - m[1].length;
-    if (m[1] !== name) { code.setRangeText(name, at, at + m[1].length, 'preserve'); code.dispatchEvent(new Event('input')); }
+    if (m[1] !== name) { writeText(name, at, at + m[1].length); }
     return;
   }
   let row = 0;
@@ -5953,8 +5982,7 @@ function setFileTag(tag, name) {
   const starts = [0];
   for (let i = 0; i < lines.length; i++) starts.push(starts[i] + lines[i].length + 1);
   const at = row < lines.length ? starts[row] : code.value.length;
-  code.setRangeText(`#${tag} ${name}\n`, at, at, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(`#${tag} ${name}\n`, at, at);
 }
 // #opl4wavs: as setFileTag, with a name that may hold blanks when it is written by hand.
 function setPackTag(name) {
@@ -5962,14 +5990,12 @@ function setPackTag(name) {
   if (!m) { setFileTag('opl4wavs', name); return; }
   const from = m.index + '#opl4wavs'.length, to = m.index + m[0].trimEnd().length, text = ' ' + name;
   if (code.value.slice(from, Math.max(from, to)) === text) return;
-  code.setRangeText(text, from, Math.max(from, to), 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText(text, from, Math.max(from, to));
 }
 function removeFileTag(tag) {
   const m = new RegExp(`^#${tag}[ \\t]+[^\\n]*\\n?`, 'im').exec(code.value);
   if (!m) return;
-  code.setRangeText('', m.index, m.index + m[0].length, 'preserve');
-  code.dispatchEvent(new Event('input'));
+  writeText('', m.index, m.index + m[0].length);
 }
 // FM bank / SCC bank, in the voice / PCM files card: each opens the bank on its tab (and
 // closes it when that tab is showing); from the channel view it goes back to the editor.

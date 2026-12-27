@@ -69,6 +69,7 @@ every song     the play positions of its own rows (what the page marks while the
                covers that token, and they come in time order. Their number is printed at the end.
 songs/same-*   have OP3A with the commands looked at (?VE, ?KE, ?QF, ?VS) and OP3B written to sound
                the same without them: pitch within 3 cents, key and level the same on every tick.
+songs/bend-opna  ?DT and ?KE on OP3 rows with YM2608 voices: what the driver writes with them, tick by tick.
 songs/msx-tempo*   t and T on rows of the MSX's PSG, played where they are written; -uneven: the tempo of
                the loop tick is set again when a repeat that is not the song's own comes back to it.
 songs/level-*  #opl4psg and #opl4scc: the stream of the song without the tags, with the PSG's volumes and

@@ -1,7 +1,7 @@
 // Playing one line (or a few): the song is rewritten so that only those rows make sound.
-//   rows before them   keep their commands (voice, volume, octave, length, tempo …) and
-//                      lose their notes, rests, ties, loops and loop points, so the
-//                      selected rows start with the settings they have in the song
+//   rows before them   keep the settings they leave behind (voice, volume, octave, length,
+//                      tempo …), with every repeat run, and lose their notes, rests and
+//                      ties, so the selected rows start with the settings they have in the song
 //   the selected rows  stay as they are, except L and repeat marks without their partner
 //                      (a loop that starts or ends outside the rows), which become spaces
 //   rows after them    keep only the part name
@@ -11,7 +11,8 @@
 import { readMacro } from './mml-macro.js';
 
 // (The OPL4 MML rows, WAVA–WAVX, OP3A–OP3L, RHTM and ADPB with their pages, are part lines too.)
-const PART = /^([ \t]*)(WAV(?:[A-X][0-9]*)+|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
+// (OPLS, PSGS and SCCS rows hold MucoMSX's shared definitions, ?FD… over several lines, not a part.)
+const PART = /^([ \t]*)(?!(?:OPL|PSG|SCC)S[ \t])(WAV(?:[A-X][0-9]*)+|(?:MSX)?(?:[A-V][0-9]*)+|SCC(?:[A-E][0-9]?)+)(?=[ \t])/;
 
 // The rows of OPL4 MML.
 const OWN = /^(?:WAV[A-X]|OP3[A-L]|RHTM|ADPB)/;
@@ -35,57 +36,173 @@ const loopPointAt = (body, i) => body[i] === 'L' && !/[A-Z?]/.test(body[i - 1] |
 // A hexadecimal value ($8a): its digits are not notes.
 const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(i))[0].length : 0);
 
-// MML without what makes sound or takes time; macro calls are expanded the same way.
-// shift: what **n adds to the numbers of the macros called after it, kept for the part's next row.
-// own: a row of OPL4 MML, where [| a | b |] is a text for each of the row's channels and '…' a memo.
-function commandsOnly(body, macros, shift, own, depth = 0) {
-  let out = '';
+// ---------- the rows before: their settings ----------
+// What the rows before the selected ones leave behind is worked out rather than copied: every
+// repeat is run as often as it says ("[c)]3" leaves the volume three higher; the octave and the
+// default length go by the text alone, as the compilers read it), macros are expanded, and a setting that a later one of its kind replaces is left out, so a row stays short (the
+// compilers take 1,023 bytes). An effect is a list of { key, abs, rel } or { key, text }, in the
+// order the settings were made; one without a key is kept where it is, and what is before it too.
+function push(list, item) {
+  if (item.key) {
+    for (let i = list.length - 1; i >= 0 && list[i].key; i--) {
+      const old = list[i];
+      if (old.key !== item.key) continue;
+      if (item.key === '?XU') { list[i] = item; return; }   // (makes the row one of MucoMSX's compact ones: stays first)
+      list.splice(i, 1);
+      if (item.abs === undefined && item.text === undefined) item = { key: item.key, abs: old.abs, rel: old.rel + item.rel };
+      break;
+    }
+  } else if (list.length && !list.at(-1).key && list.at(-1).text === item.text) return;
+  list.push(item);
+}
+function pushAll(list, more, times = 1) {
+  if (more.some((x) => !x.key)) times = Math.min(times, 1);
+  for (let k = 0; k < times; k++) for (const x of more) push(list, x);
+}
+function written(list) {
+  return list.map(({ key, abs, rel, text }) => {
+    if (text !== undefined) return text;
+    const out = abs === undefined ? [] : [abs];
+    if (rel && key === 'o') out.push((rel > 0 ? '>' : '<').repeat(Math.abs(rel)));
+    else if (rel && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel));
+    else if (rel) out.push(`${key}${rel}+`);          // D5+, ?DT5+
+    return out.join(' ');
+  }).filter(Boolean).join(' ');
+}
+
+const NUM = String.raw`[-+]?(?:\$[0-9a-fA-F]+|%?\d+)`;
+const ARGS = new RegExp(String.raw`^(?:[ \t]*${NUM}(?:[ \t]*,[ \t]*(?:${NUM})?)*)?`);
+// The commands' names: a ? command, one of two or more letters, or a letter.
+const NAME = /^(?:\?[A-Z]{2}|yTL|y[A-Z]{2,3}|EXON|EXOF|EX|KD|PO|RF|Rm|MF|MW|MC|ML|MD|MT|vm|pm|[a-zA-Z@])/;
+
+// The settings of a piece of MML. ctx: { n, frames, mask, over } of the part so far (over: after
+// a jump); add: the effect list the row is written from.
+function settle(body, song, ctx, add, own, drums, depth = 0) {
+  const put = (item) => { push(add, item); if (item.key !== 'o' && item.key !== 'l') for (const f of ctx.frames) push(f.body, item); };
+  const putAll = (list, times) => { pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
   let i = 0;
-  const length = () => {
-    if (body[i] === '%') i++;
-    while (/[0-9.]/.test(body[i] || '')) i++;
-  };
+  const length = () => { if (body[i] === '%') i++; while (/[0-9.]/.test(body[i] || '')) i++; };
   while (i < body.length) {
-    const c = body[i];
+    const c = body[i], rest = body.slice(i);
     if (c === ';') break;
-    const hex = hexAt(body, i);
-    if (hex) { out += body.slice(i, i + hex); i += hex; continue; }
-    if (c === '"') {   // a voice by name (@"psg003"): its letters are not notes
-      const close = body.indexOf('"', i + 1), end = close < 0 ? body.length : close + 1;
-      out += body.slice(i, end); i = end; continue;
-    }
-    if (own && c === "'") {
-      const close = body.indexOf("'", i + 1), end = close < 0 ? body.length : close + 1;
-      out += body.slice(i, end); i = end; continue;
-    }
-    if (own && c === '[' && body[i + 1] === '|' && body.indexOf('|]', i + 2) > 0) {
+    if (own && c === "'") { const close = body.indexOf("'", i + 1); i = close < 0 ? body.length : close + 1; continue; }
+    if (c === '[' && body[i + 1] === '|' && body.indexOf('|]', i + 2) > 0) {   // a text for each part or channel
       const close = body.indexOf('|]', i + 2);
-      out += `[|${body.slice(i + 2, close).split('|').map((x) => ` ${commandsOnly(x, macros, shift, own, depth)} `).join('|')}|]`;
+      put({ text: `[|${body.slice(i + 2, close).split('|').map((x) => {
+        const list = [];
+        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask }, list, own, drums, depth);
+        return ` ${written(list)} `;
+      }).join('|')}|]` });
       i = close + 2; continue;
     }
-    if (c === '\\' && !/^\\[ \t]*=/.test(body.slice(i))) { i++; continue; }   // an echo note (\=n,m only sets it)
-    const set = c === '*' && /^\*\*(-?\d+)/.exec(body.slice(i));
-    if (set) { shift.n = +set[1]; out += set[0] + ' '; i += set[0].length; continue; }
-    if (/[a-grx]/.test(c)) {
-      i++;
-      while (/[+\-#]/.test(body[i] || '')) i++;
-      length();
-    } else if (c === '^') { i++; length(); }
-    else if (c === '{') {
-      const close = body.indexOf('}', i);
-      i = close < 0 ? body.length : close + 1;
+    let m = /^\\=[ \t]*[-+\d, \t]*/.exec(rest);
+    if (m) { put({ key: '\\=', text: m[0].trim() }); i += m[0].length; continue; }   // (an echo note is a note: \ alone goes)
+    if ((m = /^\*\*(-?\d+)/.exec(rest))) { ctx.n = +m[1]; put({ key: '**', text: m[0] }); i += m[0].length; continue; }
+    if ((m = /^\*(\d+)/.exec(rest))) {
+      i += m[0].length;
+      const text = song.macros.get(+m[1] + ctx.n);
+      if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
+      continue;
+    }
+    if ((m = /^\?F([CJ])[ \t]*(\d+)/.exec(rest))) {   // MucoMSX's shared phrases: what they set
+      i += m[0].length;
+      const text = song.phrases.get(+m[2]);
+      // (one that only sets something is called as it is: "?FD253={w0 ?FR}", which the row may not hold)
+      if (text !== undefined && /^(?:[ \t]*(?:[wP]\d+|\?(?!F[CJB]|ID)[A-Z]{2}[-\d$a-fA-F,]*))*[ \t]*$/.test(text)) put({ key: `?FC${/w/.test(text) ? 'w' : m[2]}`, text: `?FC${m[2]}` });
+      else if (depth < 8 && text !== undefined) {
+        const list = [];
+        settle(text, song, { n: ctx.n, frames: [], mask: ctx.mask, vm: ctx.vm }, list, own, drums, depth + 1);
+        putAll(list.filter((x) => x.key !== 'o' && x.key !== 'l'), 1);
+      }
+      continue;
+    }
+    // a drum hit, a label, phrases' ends and repeats, the end of the part, "start here"
+    if ((m = /^(?:\?ID[-\d$a-fA-F, \t]*|\?FB[\d, \t]*|\?FR|:\d+|!|J)/.exec(rest))) { i += m[0].length; continue; }
+    if (/[a-grx]/.test(c)) { i++; while (/[+\-#]/.test(body[i] || '')) i++; length(); continue; }
+    if (c === '^') { i++; length(); continue; }
+    if (c === '{') {
+      const close = body.indexOf('}', i), end = close < 0 ? body.length : close + 1;
+      for (const x of body.slice(i, end).match(/o\d+|[<>]/g) || []) put(x[0] === 'o' ? { key: 'o', abs: x, rel: 0 } : { key: 'o', rel: x === '>' ? 1 : -1 });
+      i = end;
       while (body[i] === ' ' || body[i] === '\t') i++;
-      length();
-    } else if (c === ']') { i += /^\][ \t]*\d*/.exec(body.slice(i))[0].length; }   // with its count ("] 2" too)
-    else if (c === '&' || c === '|' || c === '[' || c === '/' || loopPointAt(body, i)) i++;
-    else if (c === '*' && /\d/.test(body[i + 1] || '')) {
-      const n = /^\d+/.exec(body.slice(i + 1))[0];
-      i += 1 + n.length;
-      const id = +n + shift.n;
-      if (depth < 8 && macros.has(id)) out += ' ' + commandsOnly(macros.get(id), macros, shift, own, depth + 1) + ' ';
-    } else { out += c; i++; }
+      length(); continue;
+    }
+    if (c === '[') { ctx.frames.push({ body: [], exit: null }); i++; continue; }
+    if (c === '/') { const f = ctx.frames.at(-1); if (f) f.exit = f.body.slice(); i++; continue; }
+    if (c === ']') {
+      m = /^\][ \t]*(\d*)/.exec(rest); i += m[0].length;
+      const f = ctx.frames.pop(), times = m[1] === '' ? 2 : +m[1];
+      if (f && times > 1) { putAll(f.body, times - 2); putAll(f.exit || f.body, 1); }
+      continue;
+    }
+    if (c === '>' || c === '<') { put({ key: 'o', rel: c === '>' ? 1 : -1 }); i++; continue; }
+    if (c === ')' || c === '(') {
+      m = /^[()][ \t]*(\d*)/.exec(rest); i += m[0].length;
+      if (drums) put({ text: m[0].trim() });
+      else put({ key: 'v', rel: (c === ')' ? 1 : -1) * (m[1] === '' ? 1 : +m[1]) });
+      continue;
+    }
+    if (loopPointAt(body, i)) { i++; continue; }
+    if ((m = /^%[ \t]*\d+/.exec(rest))) { put({ key: 'l', text: m[0] }); i += m[0].length; continue; }   // a length in clocks alone
+    if ((m = NAME.exec(rest))) {
+      const name = m[0];
+      let j = name.length;
+      if (name === '@' && (m = /^@[ \t]*"[^"]*"?/.exec(rest))) j = m[0].length;   // a voice by name
+      else if (name === '@' && (m = /^@[ \t]*[%W$][0-9a-fA-F]*/.exec(rest))) j = m[0].length;
+      if (name[0] === 'y' && name.length > 1 && rest[j] === ',') j++;     // yTL,1,20
+      j += ARGS.exec(rest.slice(j))[0].length;
+      if (/^[ \t]*-(?![\d$%])/.test(rest.slice(j)) && name[0] === '?') j = rest.indexOf('-', j) + 1 + /^(?:[ \t]*,[ \t]*\d+)*/.exec(rest.slice(rest.indexOf('-', j) + 1))[0].length;   // ?EP-
+      if (name === 'l') while (rest[j] === '.') j++;
+      const plus = (name === 'D' || name === '?DT') && rest[j] === '+' && !/\d/.test(rest[j + 1] || '');
+      const text = rest.slice(0, j).trim();
+      i += j + (plus ? 1 : 0);
+      if (plus) put({ key: name, rel: parseInt(text.slice(name.length), 10) || 0 });
+      else if (name === 'o' || name === 'D' || name === '?DT') put({ key: name, abs: text, rel: 0 });
+      else if (drums && name === '@') { ctx.mask = text; put({ key: '@', text }); }
+      else if (drums && ['v', 'vm', 'p', 'pm'].includes(name)) {
+        // what the drums chosen by the last @ get
+        if (text.includes(',') || !ctx.mask) put({ key: name + ',', text });
+        else { put({ key: `${ctx.mask} ${name}`, text: `${ctx.mask} ${text}` }); put({ key: '@', text: ctx.mask }); }
+      } else if (name === 'v') put({ key: 'v', abs: text, rel: 0 });
+      else if (name === 'vm') { if (ctx.vm !== text) { ctx.vm = text; put({ text }); } }   // (a volume is read by the mode in force)
+      else if (name[0] === 'y') put({ key: text.slice(0, text.lastIndexOf(',')), text });
+      else put({ key: name, text });
+      continue;
+    }
+    if (!/[\s&|\\]/.test(c)) put({ text: c });
+    i++;
   }
-  return out.replace(/\s+/g, ' ').trim();
+}
+
+// The places of the definitions written on part lines (?FDn={ … }, over several rows of the part):
+// row -> [{ from, to, def }] with def { id, first, last, text }.
+function definitions(lines) {
+  const at = new Map(), open = new Map(), phrases = new Map();
+  lines.forEach((line, k) => {
+    const shared = /^[ \t]*(OPLS|PSGS|SCCS)[ \t]/.exec(line), p = shared ? { head: shared[0], name: shared[1] } : partLine(line);
+    if (!p) return;
+    const row = k + 1, comment = line.indexOf(';'), end = comment < 0 ? line.length : comment;
+    let i = p.head.length, now = open.get(p.name), from = i;
+    const spans = [];
+    while (i < end) {
+      if (!now) {
+        const m = /\?([A-Z]{2})[ \t]*(\d+)[\d, \t]*=[ \t]*\{/.exec(line.slice(i, end));
+        if (!m) break;
+        from = i + m.index; i = from + m[0].length;
+        now = { def: { kind: m[1], id: +m[2], first: row, last: row, text: '' }, depth: 1 };
+      }
+      const start = i;
+      for (; i < end && now.depth; i++) { if (line[i] === '{') now.depth++; if (line[i] === '}') now.depth--; }
+      now.def.text += line.slice(start, now.depth ? i : i - 1) + ' '; now.def.last = row;
+      spans.push({ from, to: i, def: now.def });
+      if (now.depth) break;
+      if (now.def.kind === 'FD') phrases.set(now.def.id, now.def.text);
+      now = null; from = i;
+    }
+    if (now) open.set(p.name, now); else open.delete(p.name);
+    if (spans.length && !shared) at.set(row, spans);
+  });
+  return { at, phrases };
 }
 
 // The song's macros by number. In a song with rows of OPL4 MML a macro runs to its closing
@@ -113,29 +230,67 @@ function songMacros(lines) {
 // The song rewritten to play rows `from`..`to` (1-based, inclusive).
 export function lineSnippet(text, from, to) {
   const lines = text.split('\n');
-  const macros = songMacros(lines), shifts = new Map();   // shifts: part name -> its **n so far
+  const defs = definitions(lines), song = { macros: songMacros(lines), phrases: new Map(defs.phrases) };
+  const parts = new Map();   // part name -> what settle() keeps of it
+  const isDrums = (name) => /^(?:MSX)?(?:[A-V]\d*)*G/.test(name) || /^RHTM/.test(name);
+  // A definition the selected rows are part of is played as if it stood on the part itself.
+  const cut = (def) => def.first <= to && def.last >= from;
   // Repeat marks in the selected rows, per part, to find the ones without a partner.
   const marks = new Map();   // part name -> [{ row, i, kind }]
+  const begun = new Set();   // the parts with a note in the selected rows so far
+  for (const spans of defs.at.values()) for (const { def } of spans) if (def.kind === 'FD' && cut(def)) song.phrases.delete(def.id);
+  const before = new Map();  // part name -> [{ row, add }], what its rows before were turned into
+  const stubs = new Map();   // such a definition's place, for what else calls it: row -> text
+  for (const [row, spans] of defs.at) {
+    for (const { def } of spans) if (def.kind === 'FD' && def.first === row && cut(def)) {
+      const at = def.first < from ? def.first : def.last;
+      stubs.set(at, `${stubs.get(at) || ''} ?FD${def.id}={ r%1 ?FR }`);
+    }
+  }
   const out = lines.map((line, k) => {
     const row = k + 1;
     const p = partLine(line);
     if (!p) return line;
+    const spans = defs.at.get(row) || [];
+    const kept = spans.filter((s) => !cut(s.def)).map((s) => line.slice(s.from, s.to)).join(' ') + (stubs.get(row) || '');
+    if (row > to) return `${p.head} ${kept}`;   // a part name needs a space after it
     if (row < from) {
-      const shift = shifts.get(p.name) || { n: 0 };
-      shifts.set(p.name, shift);
-      const kept = commandsOnly(p.body, macros, shift, OWN.test(p.name));
-      return `${p.head} ${kept}`;   // a part name needs a space after it
+      const ctx = parts.get(p.name) || { n: 0, frames: [], mask: '', vm: '' };
+      parts.set(p.name, ctx);
+      let body = line;
+      for (const s of [...spans].reverse()) {
+        body = body.slice(0, s.from) + (cut(s.def) ? line.slice(s.from, s.to).replace(/^\?[A-Z]{2}[^{]*=[ \t]*\{/, '') : '') + body.slice(s.to);
+      }
+      const add = [];
+      settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
+      before.set(p.name, [...(before.get(p.name) || []), { row, add, kept, head: p.head }]);
+      return `${p.head} ${kept}${kept ? ' ' : ''}${written(add)}`;
     }
-    if (row > to) return `${p.head} `;
+    let s = line;
+    const wipe = (i, n) => { s = s.slice(0, i) + ' '.repeat(n) + s.slice(i + n); };
+    for (const { from: a, to: b, def } of spans) {
+      const head = /^\?[A-Z]{2}[^{]*=[ \t]*\{/.exec(line.slice(a, b));
+      if (head) wipe(a, head[0].length);
+      if (line[b - 1] === '}' && row === def.last) wipe(b - 1, 1);
+      for (const m of line.slice(a, b).matchAll(/\?FR|\?FB[\d, \t]*|:\d+/g)) wipe(a + m.index, m[0].length);
+    }
     const list = marks.get(p.name) || [];
     marks.set(p.name, list);
-    const body = p.body;
-    for (let i = 0; i < body.length && body[i] !== ';'; i++) {
-      if (body[i] === '{') { const close = body.indexOf('}', i); if (close > 0) i = close; continue; }
-      if (body[i] === '"') { const close = body.indexOf('"', i + 1); if (close > 0) i = close; continue; }
-      if ('[]/'.includes(body[i]) || loopPointAt(body, i)) list.push({ row, i: p.head.length + i, kind: body[i] });
+    (list.rows ||= []).push(row);
+    const own = OWN.test(p.name);
+    for (let i = p.head.length; i < s.length && s[i] !== ';'; i++) {
+      if (s[i] === '"' || (own && s[i] === "'")) { const close = s.indexOf(s[i], i + 1); if (close > 0) i = close; continue; }
+      if (s[i] === '?') { i += 2; continue; }
+      if (!begun.has(p.name)) {
+        // a tie or an added length with its note before the selected rows
+        if (s[i] === '&') wipe(i, 1);
+        else if (s[i] === '^') { s = s.slice(0, i) + 'r' + s.slice(i + 1); }
+        else if (/[a-grx{*]/.test(s[i])) begun.add(p.name);
+      }
+      if (s[i] === '{') { const close = s.indexOf('}', i); if (close > 0) i = close; continue; }
+      if ('[]/'.includes(s[i]) || loopPointAt(s, i)) list.push({ row, i, kind: s[i] });
     }
-    return line;
+    return stubs.has(row) ? s.split(';')[0] + stubs.get(row) : s;
   });
   const blank = (row, i, n = 1) => {
     const s = out[row - 1];
@@ -145,8 +300,8 @@ export function lineSnippet(text, from, to) {
     const open = [];
     for (const m of list) {
       if (m.kind === 'L') blank(m.row, m.i);
-      else if (m.kind === '[') open.push(m);
-      else if (m.kind === '/') { if (!open.length) blank(m.row, m.i); }
+      else if (m.kind === '[') open.push([m]);
+      else if (m.kind === '/') { if (open.length) open.at(-1).push(m); else blank(m.row, m.i); }
       else if (open.length) open.pop();
       else {
         // "]n" with no "[" before it: the count goes too.
@@ -154,7 +309,54 @@ export function lineSnippet(text, from, to) {
         blank(m.row, m.i, digits);
       }
     }
-    for (const m of open) blank(m.row, m.i);
+    for (const group of open) for (const m of group) blank(m.row, m.i);   // (with its "/")
+  }
+  // MucoMSX's compact parts (?XU) run on into what follows them: each needs an end. In one with
+  // definitions on its own rows, which must not be run into either, the rows before are gathered
+  // in its first and the selected rows made a phrase of their own, which that jumps to.
+  const compact = new Map();
+  lines.forEach((line, k) => {
+    const p = /^[ \t]*(?:MSX|SCC)/.test(line) && partLine(line);
+    if (!p) return;
+    const row = k + 1, c = compact.get(p.name) || { is: false, defs: false, first: row, head: p.head, last: row, chosen: 0 };
+    c.is ||= /\?XU/.test(p.body); c.defs ||= defs.at.has(row); c.last = row;
+    if (row >= from && row <= to) c.chosen = row;
+    compact.set(p.name, c);
+  });
+  const close = (row, text) => { out[row - 1] = `${out[row - 1].split(';')[0]} ${text}`; };
+  const ended = (row) => /!/.test(out[row - 1].split(';')[0].replace(/\{[^}]*\}/g, ''));
+  let free = 255;
+  for (const [name, { is, defs: own, first, head, last, chosen }] of compact) {
+    if (!is) continue;
+    // (a part with nothing to play stays a compact one: the shared phrases may count on it)
+    if (first > to) { out[first - 1] = `${head} ?XU1 !${out[first - 1].slice(head.length)}`; continue; }
+    if (!own) { if (!ended(last)) close(last, '!'); continue; }
+    const rows = before.get(name) || [];
+    if (!rows.length) { if (chosen) close(chosen, '!'); continue; }
+    const all = [];
+    for (const { add } of rows) pushAll(all, add);
+    rows.forEach(({ row, kept, head }) => { out[row - 1] = `${head} ${kept}`; });
+    if (chosen) while (defs.phrases.has(free)) free--;
+    out[rows[0].row - 1] = `${rows[0].head} ${written(all)} ${chosen ? `?FJ${free}` : '!'} ${rows[0].kept}`;
+    if (chosen) {
+      // Its opening goes on the row above, so that the selected row keeps its columns; a definition's
+      // row of another part there joins the one above it first.
+      const at = Math.min(...marks.get(name).rows), above = at - 1, last = rows.at(-1).row;
+      const shared = /^[ \t]*(OPLS|PSGS|SCCS)(?=[ \t])/;
+      let open = last;
+      if (lines.slice(last, above).some((l) => l.trim() && !l.trim().startsWith(';'))) {
+        const a = shared.exec(out[above - 1] || ''), b = shared.exec(out[above - 2] || '');
+        if (a && b && a[1] === b[1]) {
+          out[above - 2] = `${out[above - 2].split(';')[0]} ${out[above - 1].slice(a[0].length)}`;
+          out[above - 1] = rows[0].head; open = above;
+        } else open = 0;
+      }
+      if (open) out[open - 1] += ` ?FD${free}={`;
+      else out[at - 1] = out[at - 1].replace(partLine(lines[at - 1]).head, `$& ?FD${free}={`);
+      const stub = stubs.get(chosen) || '';           // (a definition may not stand in this one)
+      if (stub) out[chosen - 1] = out[chosen - 1].slice(0, -stub.length);
+      close(chosen, `! }${stub}`); free--;
+    }
   }
   return out.join('\n');
 }

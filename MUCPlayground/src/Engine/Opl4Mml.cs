@@ -839,8 +839,9 @@ public static class Opl4Mml
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
             }
             int row = compatRows.Min(x => x.row);
-            compatText = TextFor(lines, take, macroRows) + voicesBelow;
+            compatText = Bends(TextFor(lines, take, macroRows), i => heads.TryGetValue(i, out var h) ? h.letters : macroRows.Any(m => i >= m.from && i <= m.to) ? "" : null) + voicesBelow;
             CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(compatText), Open);
+            if (bends.Count > 0) { r.Errors = r.Errors.Select(Placed).ToList(); r.Warnings = r.Warnings.Select(Placed).ToList(); }
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
@@ -850,15 +851,139 @@ public static class Opl4Mml
                 return;
             }
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled apart from the other rows.");
-            Compat = Opl4Other.BuildFm(r.Mub, Open, out string error, r.Data);
+            Compat = Opl4Other.BuildFm(r.Mub, Open, out string error, r.Data, bends.Count > 0 ? Bent : null);
             if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
 
-            // A ? command on a row with a YM2608 voice: MUCOM88's compiler has none of them and does not say so.
+            // Another ? command on a row with a YM2608 voice: MUCOM88's compiler has none of them and does not say so.
             CompileMessage Question(CompileMessage e)
             {
                 string line = e.Row > 0 && e.Row <= lines.Length ? lines[e.Row - 1] : "";
                 Match m = e.Col > 0 && e.Col <= line.Length ? Regex.Match(line.Substring(e.Col - 1), @"^\?[A-Z]{2}", RegexOptions.CultureInvariant) : Match.Empty;
-                return m.Success && Op3Row.IsMatch(line) ? e with { Text = $"{m.Value} is not taken by an OP3 row with a YM2608 voice (38 values): it is a command of the rows with OPL voices." } : e;
+                return m.Success && Op3Row.IsMatch(line) ? e with { Text = $"{m.Value} is not taken by an OP3 row with a YM2608 voice (38 values): it is a command of the rows with OPL voices (of the ? commands these rows take ?DT and ?KE)." } : e;
+            }
+            CompileMessage Placed(CompileMessage e) => e with { Col = Written(e.Row, e.Col), Text = Regex.Replace(e.Text, @"\[row:(\d+) column:(\d+)\]", m => $"[row:{m.Groups[1].Value} column:{Written(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value))}]") };
+        }
+
+        // ---- ?DT and ?KE on the OP3 rows with YM2608 voices ------------------------------------------
+        // The YM2608's driver has neither. It is given a write in their place, so that it comes to it when the
+        // row does (a repeat's and a macro's every time): ySE,operator,16 to 255, a value no SSG-EG register of
+        // the chip has, which also tells the channel. Bent takes these writes out of what the driver wrote and
+        // plays the commands on the row's pitches, as AdvanceFm does on the rows with OPL voices.
+        sealed class BendCommand { public bool Ke, Plus; public int N; public int[] How; public string Text; }
+        readonly List<BendCommand> bends = new();
+        readonly Dictionary<int, int[]> bendCols = new();       // a row's columns (from 0) of the text given to the driver's compiler -> the song's
+        const int BendsMost = 4 * 240;
+
+        // The column of the song's row that column `col` (from 1) of the text for the driver's compiler stands for.
+        int Written(int row, int col) => col > 0 && bendCols.TryGetValue(row, out int[] m) ? m[Math.Min(col - 1, m.Length - 1)] + 1 : col;
+
+        // letters: a row's channels, "" of a macro's row, null: not a row of notes.
+        string Bends(string text, Func<int, string> letters)
+        {
+            string[] rows = text.Split('\n'); bool ke = false;
+            for (int i = 0; i < rows.Length; i++) if (letters(i) != null && Plain(rows[i]).Contains("?KE")) ke = true;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                string of = letters(i); if (of == null) continue;
+                string line = Plain(rows[i]); if (!line.Contains("?DT") && !line.Contains("?KE") && !(ke && line.Contains('@'))) continue;
+                StringBuilder to = new(); List<int> cols = new();
+                void Put(string t, int col) { foreach (char c in t) { to.Append(c); cols.Add(col); } }
+                for (int k = 0; k < line.Length; k++)
+                {
+                    // A voice ends ?KE, as on the other rows.
+                    if (ke && line[k] == '@') Put(Mark(new BendCommand { Ke = true, N = Unset, Text = "-" }, i + 1, k + 1), k);
+                    if (line[k] != '?' || k + 2 >= line.Length || line.Substring(k + 1, 2) is not ("DT" or "KE")) { Put(line[k].ToString(), k); continue; }
+                    List<Ch> rest = new(); for (int c = k; c < line.Length; c++) rest.Add(new Ch { C = line[c], Row = i + 1, Col = c + 1 });
+                    Track t = new() { Name = of == "" ? "" : "OP3" + of, Row = i + 1, Fm = true };
+                    int used = new Parser(this, rest, t).Asked(); Ev e = t.Events[^1];
+                    BendCommand b = new() { Ke = e.Kind == K.Ke, N = e.A, Plus = e.Tie, How = e.He };
+                    b.Text = $"{b.N}{(b.Plus ? "+" : "")}{(b.How == null ? "" : "," + string.Join(",", b.How))}";
+                    string mark = Mark(b, i + 1, k + 1);
+                    Put(mark.PadRight(used), k);
+                    k += used - 1;
+                }
+                rows[i] = to.ToString(); bendCols[i + 1] = cols.Append(line.Length).ToArray();
+            }
+            return string.Join("\n", rows);
+
+            string Mark(BendCommand b, int row, int col)
+            {
+                int n = bends.FindIndex(x => x.Ke == b.Ke && x.Text == b.Text);
+                if (n < 0) { n = bends.Count; bends.Add(b); }
+                if (n >= BendsMost) throw new Refused(row, col, $"The OP3 rows with YM2608 voices have more than {BendsMost} different ?DT and ?KE commands.");
+                return $"ySE,{n / 240 + 1},{n % 240 + 16}";
+            }
+        }
+
+        // The driver's writes with the commands played: each channel's F-number is the row's own with the
+        // cents of now, written in a tick in which either moves. (The special mode of FM3: its four pitches.)
+        void Bent(List<List<int>> log)
+        {
+            int[] dt = new int[6], asked = new int[6], ke = new int[6], keys = new int[8], was = new int[6]; int[][] how = new int[6][];
+            Env[] env = new Env[6]; bool[] ever = new bool[6];
+            Array.Fill(ke, Unset);
+            int[] pitch = new int[9], latch = new int[4]; Array.Fill(pitch, -1);      // block and F-number: six channels, FM3's other three operators
+            foreach (List<int> tick in log)
+            {
+                List<int> o = new(); List<(int at, int slot)> places = new(); int told = 0;
+                foreach (int w in tick)
+                {
+                    int port = w >> 16, reg = (w >> 8) & 255, val = w & 255, c = port * 3 + (reg & 3);
+                    if (port > 1) { o.Add(w); continue; }
+                    if (reg >= 0x90 && reg <= 0x9F && val >= 16 && (reg & 3) != 3)
+                    {
+                        // (an operator's registers: 1, 3, 2, 4)
+                        int n = ((reg >> 2 & 3) switch { 0 => 0, 1 => 2, 2 => 1, _ => 3 }) * 240 + val - 16;
+                        if (n >= bends.Count) { o.Add(w); continue; }
+                        BendCommand b = bends[n]; ever[c] = true; told |= 1 << c;
+                        if (b.Ke) { ke[c] = b.N; how[c] = b.How; }
+                        else asked[c] = b.Plus ? Math.Max(-1200, Math.Min(1200, asked[c] + b.N)) : b.N;
+                        continue;
+                    }
+                    if (port == 0 && reg == 0x28 && (val & 3) != 3)
+                    {
+                        int k = (val & 4) / 4 * 3 + (val & 3); bool on = (val & 0xF0) != 0, had = keys[k] != 0; keys[k] = val & 0xF0;
+                        if (on && !had) { dt[k] = asked[k]; env[k] = ke[k] == Unset ? null : new Env(bendTables[ke[k]], how[k]); }
+                        else if (!on && had) env[k]?.Release();
+                        o.Add(w); continue;
+                    }
+                    if (reg is >= 0xA4 and <= 0xA6) { latch[port] = val; continue; }
+                    if (reg is >= 0xAC and <= 0xAE && port == 0) { latch[2] = val; continue; }
+                    int slot = reg is >= 0xA0 and <= 0xA2 ? c : reg is >= 0xA8 and <= 0xAA && port == 0 ? 6 + (reg & 3) : -1;
+                    if (slot < 0) { o.Add(w); continue; }
+                    pitch[slot] = (slot < 6 ? latch[port] : latch[2]) << 8 | val;
+                    dt[slot < 6 ? slot : 2] = asked[slot < 6 ? slot : 2];
+                    places.Add((o.Count, slot)); o.Add(-1); o.Add(-1);
+                }
+                int[] cents = new int[6];
+                // (After & the driver writes nothing for the same note again: the key is still on.)
+                for (int c = 0; c < 6; c++) if ((told >> c & 1) != 0 && keys[c] != 0) dt[c] = asked[c];
+                for (int c = 0; c < 6; c++) { env[c]?.Next(); cents[c] = dt[c] + (env[c]?.Value ?? 0); }
+                foreach (var (at, slot) in places) (o[at], o[at + 1]) = Pitch(slot, cents[slot < 6 ? slot : 2]);
+                for (int c = 0; c < 6; c++)
+                {
+                    if (!ever[c] || cents[c] == was[c]) { was[c] = cents[c]; continue; }
+                    was[c] = cents[c];
+                    for (int slot = 0; slot < 9; slot++)
+                    {
+                        if ((slot < 6 ? slot : 2) != c || pitch[slot] < 0 || places.Any(x => x.slot == slot)) continue;
+                        (int hi, int lo) = Pitch(slot, cents[c]); o.Add(hi); o.Add(lo);
+                    }
+                }
+                tick.Clear(); tick.AddRange(o);
+            }
+
+            (int, int) Pitch(int slot, int cents)
+            {
+                int block = pitch[slot] >> 11 & 7, f = pitch[slot] & 0x7FF;
+                if (cents != 0)
+                {
+                    double x = f * Math.Pow(2, cents / 1200.0);
+                    while (x > 2047.4 && block < 7) { x /= 2; block++; }
+                    f = Math.Min(2047, (int)Math.Round(x));
+                }
+                int port = slot is >= 3 and < 6 ? 1 : 0, low = slot < 6 ? 0xA0 + slot % 3 : 0xA8 + slot - 6;
+                return (port << 16 | (low + 4) << 8 | block << 3 | f >> 8, port << 16 | low << 8 | f & 255);
             }
         }
 
@@ -1011,7 +1136,8 @@ public static class Opl4Mml
 
         void EchoApart()
         {
-            var a = EchoRead(compatText, 0); var b = EchoRead(otherText, 1);
+            var a = EchoRead(compatText, 0); foreach (EchoEvent e in a.SelectMany(x => x.events)) e.Col = Written(e.Row, e.Col);
+            var b = EchoRead(otherText, 1);
             if (!a.Concat(b).Any(r => r.events.Any(e => e.Kind == '\\'))) return;
             string Name(EchoEvent e) => e.Lot == 0 && e.Part.Length == 1 && "ABCHIJ".IndexOf(e.Part[0]) >= 0 ? "OP3" + (char)('A' + "ABCHIJ".IndexOf(e.Part[0])) : e.Part;
             var together = EchoPlay(a.Concat(b)); var apartA = EchoPlay(a); var apartB = EchoPlay(b);
@@ -3944,10 +4070,10 @@ public static class Opl4Mml
                         if (m[k] < 0 || m[k] >= 1000 || row3 < 0) continue;
                         // (The driver reports its commands too; as on the rows with OPL voices, the
                         // places kept are the notes, the rests and the slides.)
-                        int r = m[k + 1], c = m[k + 2];
+                        int r = m[k + 1], c = Written(r, m[k + 2]);
                         if (sourceLines == null || r < 1 || r > sourceLines.Length || c < 1 || c > sourceLines[r - 1].Length || "cdefgabrx{\\".IndexOf(sourceLines[r - 1][c - 1]) < 0) continue;
                         // (without the blanks the driver counts after a rest)
-                        int len = Math.Min(m[k + 3], sourceLines[r - 1].Length - c + 1);
+                        int len = Math.Min(Written(r, m[k + 2] + m[k + 3]) - c, sourceLines[r - 1].Length - c + 1);
                         while (len > 1 && sourceLines[r - 1][c - 1 + len - 1] is ' ' or '\t') len--;
                         kept.Add(tick); kept.Add(7000 + row3 * 10 + m[k] % 10); kept.Add(r); kept.Add(c); kept.Add(Math.Max(1, len));
                     }
@@ -4925,6 +5051,9 @@ public static class Opl4Mml
                 Once(from, "deep" + n + "." + how[1], $"?KE{n}: with the depth {how[1]} the table goes past 4800 cents; it is held at 4800.");
             return how;
         }
+
+        // One ? command at the beginning of the text -> the characters it takes. Its event is the track's last.
+        public int Asked() { Question(false); return i; }
 
         void Question(bool block)
         {
