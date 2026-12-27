@@ -141,7 +141,9 @@ if (Environment.GetEnvironmentVariable("OPL4_MUB") is string opl4Path)
 if (Environment.GetEnvironmentVariable("VGM_OUT") is string vgmPath)
 {
     var vsw = Stopwatch.StartNew();
-    byte[] vgm = MucPlayer.ExportVgm(r.Mub, Open, 600, out string vgmError);
+    System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);     // (a stream's title is Shift_JIS)
+    string vgmError;
+    byte[] vgm = Opl4Mub.IsStream(r.Mub) ? Opl4Mub.ToVgm(r.Mub, out vgmError) : MucPlayer.ExportVgm(r.Mub, Open, 600, out vgmError);
     Console.WriteLine($"vgm {vgm?.Length} bytes in {vsw.ElapsedMilliseconds} ms {vgmError}");
     if (vgm != null) File.WriteAllBytes(vgmPath, vgm);
 }

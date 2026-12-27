@@ -5,6 +5,7 @@
 // way MDPlayer's channel view reads it: from the frequency registers while the channel is
 // keyed on. Key-ons (OPN 0x28, OPM 0x08, OPLL 0x2n) start a new note even at the same pitch;
 // rhythm key-ons (OPNA 0x10, OPNB ADPCM-A 0x00, OPLL 0x0E) become hits on drum tracks.
+// The YMF278B (OPL4) has its own reader, opl4-notes.js.
 //
 // Result: { tracks, tickFrames, total, loopStart, loopLen } where a track is like
 // mml-timeline's ({ name, chip, color?, clock, end, events: [{ tick, len, kind, midi }] }),
@@ -12,6 +13,7 @@
 // A tick is 1/60 s; frames are 44.1 kHz samples, the VGM's own.
 
 import { VgmReader, PANELS } from './chview/channel-view.js';
+import { Opl4Notes } from './opl4-notes.js';
 
 const TICK_FRAMES = 735;    // 44100 / 60
 const CLOCK = 96;           // ticks per "whole note" for the tracker's Row setting (1.6 s)
@@ -38,7 +40,7 @@ const DRUMS = {
   YM2413: [['BD', 4], ['SD', 3], ['TOM', 2], ['TOP', 1], ['HH', 0]],   // register 0x0E
   SN76489: [['NOISE', 0]],
 };
-const SHORT = { YM2608: 'OPNA', YM2610: 'OPNB', YM2203: 'OPN', YM2612: 'OPN2', YM2151: 'OPM', YM2413: 'OPLL', SN76489: 'DCSG', AY8910: 'PSG', K051649: 'SCC' };
+const SHORT = { YM2608: 'OPNA', YM2610: 'OPNB', YM2203: 'OPN', YM2612: 'OPN2', YM2151: 'OPM', YM2413: 'OPLL', SN76489: 'DCSG', AY8910: 'PSG', K051649: 'SCC', YMF278B: 'OPL4' };
 
 export async function chipNotes(vgm) {
   const reader = new VgmReader(vgm);
@@ -47,6 +49,7 @@ export async function chipNotes(vgm) {
   reader.loop = 0;          // one pass: the loop is followed when the position wraps
   const chips = [];
   for (const c of reader.chips) {
+    if (c.type === 'YMF278B') { chips.push({ ...c, opl4: new Opl4Notes(c.clock) }); continue; }
     const panel = PANELS[c.type];
     if (!panel || !PITCHED[c.type]) continue;
     try {
@@ -59,6 +62,7 @@ export async function chipNotes(vgm) {
   const emit = (f, type, id, port, addr, data) => {
     const c = find(type, id);
     if (!c) return;
+    if (c.opl4) { c.opl4.write(port, addr, data); return; }
     c.model.write(port, addr, data);
     // key-ons and rhythm hits, which the models only keep as levels
     const opn = type === 'YM2608' || type === 'YM2610' || type === 'YM2203' || type === 'YM2612';
@@ -77,6 +81,7 @@ export async function chipNotes(vgm) {
   for (; tick < MAX_TICKS && !reader.ended; tick++) {
     reader.readUntil((tick + 1) * TICK_FRAMES - 1, emit);
     for (const c of chips) {
+      if (c.opl4) { c.opl4.tick(tick); continue; }
       c.model.screenChangeParams();
       c.model.updateVol?.();
       const chans = c.model.newParam.channels;
@@ -105,13 +110,16 @@ export async function chipNotes(vgm) {
     const suffix = twice.has(c.type) ? `#${c.id + 1}` : '';
     const many = chips.filter((x) => x.type !== c.type).length > 0;
     const prefix = many ? `${SHORT[c.type]}${suffix} ` : suffix ? `${suffix} ` : '';
-    for (const ch of c.chans.values()) {
+    if (c.opl4) {
+      for (const tr of c.opl4.tracks()) tracks.push({ name: prefix + tr.name, chip: tr.chip, events: withRests(tr.events, end), clock: CLOCK, end });
+      c.drum = c.opl4.drum.length ? c.opl4.drum : null;
+    } else for (const ch of c.chans.values()) {
       if (!ch.events.length) continue;
       if (ch.cur) ch.cur.len = end - ch.cur.tick;
       tracks.push({ name: prefix + ch.name, chip: CHIP_KIND[ch.name.replace(/\d+$/, '')] || '', events: withRests(ch.events, end), clock: CLOCK, end });
     }
     if (c.drum) {
-      const pads = DRUMS[c.type].map(([name]) => name);
+      const pads = c.opl4 ? Opl4Notes.pads : DRUMS[c.type].map(([name]) => name);
       // a drum hit lasts until the next one (at most a quarter of a second)
       c.drum.forEach((ev, i) => { ev.len = Math.min(15, (c.drum[i + 1]?.tick ?? end) - ev.tick); ev.label = ev.pads.map((p) => pads[p]).join('+'); });
       tracks.push({ name: prefix + (c.type === 'SN76489' ? 'NOISE' : c.type === 'YM2610' ? 'ADPCMA' : 'RHY'), chip: c.type === 'SN76489' ? 'NOISE' : 'RHY', drum: true, pads, events: c.drum, clock: CLOCK, end });

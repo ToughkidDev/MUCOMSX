@@ -509,7 +509,7 @@ public sealed class Opl4Converter
             if (!second) upNow = OctaveUp(group ?? new[] { o1, o2 });
             int up = upNow;
             PutOp(chn, 0, o1, t1, up); PutOp(chn, 1, o2, t2, up);
-            if (split && !second && cnt != 0 && tune == o1 && o2 != null)
+            if (split && !second && cnt != 0 && tune != null && tune == o1 && o2 != null)
             {
                 // Two carriers in one channel: the second is left out while the note is not its own too.
                 int i = Array.IndexOf(k.ops, o1), j = Array.IndexOf(k.ops, o2);

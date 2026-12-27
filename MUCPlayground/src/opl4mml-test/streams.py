@@ -7,6 +7,8 @@ what is said of damaged files.
   last as long as the driver's.
 - Repeats: rows with repeats of other lengths, a row that ends beside one that repeats, notes before L:
   where the streams come back to, and what the chips hold there the second time round.
+- The YM2608's third FM channel with a pitch for each operator, under every algorithm.
+- The notes the page's tracker reads from a stream's chip writes (notes.mjs).
 - The song's tags in a #mucomsx MUB, #opl4 and #mucomsx after an end-of-file character, #opl4bits.
 - A #mucomsx MUB with its samples left in the #pcm bank, and put back (outside.mjs).
 - A .mub or album (.mua) cut short or changed: a message of the program's own, never the runtime's.
@@ -116,6 +118,34 @@ for name, text, period in (
 # (a part that only sets the tempo goes on after the music: the song ends)
 o, n, _ = song('silent', VOICE + 'A t200 @1 v13 o4 l8 c e g e c e g e\nF L t200 r%9 t201 r%5\n'); a, b = seconds(o), seconds(n)
 tell('silent', a[2] is None and b[2] is None, 'a repeat without a sound: both streams end (%d and %d ticks)' % (a[1], b[1]))
+
+# ---- the third FM channel's operators at pitches of their own (S), under every algorithm ----
+got = []
+for alg in range(8):
+    x = song('fm3-alg%d' % alg, VOICE.replace('7, 4', '7, %d' % alg) + 'C T150 @1 v12 S100,50,30,0 o3 l4 c e S0,0,0,0 g c\n')[2]
+    got.append(re.search(r'FM notes (\d+)', x).group(1) if 'FM notes' in x and not re.search('Unhandled|Exception', x) else '-')
+tell('fm3 algorithms', all(g.isdigit() and int(g) > 0 for g in got), 'the FM notes of algorithms 0 to 7: ' + ' '.join(got))
+
+# ---- the notes the tracker reads from a stream (chip-notes.js, opl4-notes.js) ----
+subprocess.run([sys.executable, os.path.join(here, 'mkwav.py'), tmp], check=True)
+OPL = '  @1:{ 3,0, 15,4,6,3,22,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0 }\n'
+WAV = '#opl4wav 1,tone,tone16.wav,100\n'
+for name, text, want in (
+        # (a pitch that wobbles over the line between two semitones; the two rows' channels are FM1 and FM7)
+        ('wobble', OPL + '?KE1={0%12,L 20%3,-20%6,0%3}\nOP3A1 t155 @1 v12 o4 ?DT12 ?KE1,150,200 c1\nOP3G @1 v11 o4 g1\n', {'FM1': '60', 'FM7': '67'}),
+        # (the same note again and tied, a tied note of another pitch, a deep vibrato, a slide of an octave)
+        ('played', OPL + 'OP3B t150 @1 v12 o4 l8 c c d&d e&g c&c r M4,1,20,6 a4 MF0 r b r {c>c}\n', {'FM2': '60 60 62 64 67 60 69 71 ...'}),
+        # (a wave of the song's own: its file is 16,000 Hz, so o4c is 17 semitones under 44,100 Hz)
+        ('waves', WAV + 'WAVA t150 @1 v12 o4 l8 c d e c c\nWAVX @1 v12 o4 l8 g r a\n', {'WAV1': '43 45 47 43 43', 'WAV24': '50 52'}),
+        # (the chip's rhythm sounds: MSX-MUSIC's drums in a #opl4 song)
+        ('drums', '#opl4\n' + VOICE + 'A T150 @1 v12 o4 l4 cdef\nMSXG v63,31,31,31,31,31,0 l4 @9 c @8 c @10 c @4 c\n', {'FM1': '60 62 64 65', 'RHY': 'BD+HH HH SD+HH TOP'})):
+    m = os.path.join(tmp, name + '.mub'); v = m[:-3] + 'vgm'
+    open(m[:-3] + 'muc', 'w', newline='').write(text)
+    run(m[:-3] + 'muc', **{'OPL4_MUB' if text.startswith('#opl4\n') else 'SAVE_MUB': m}); run(m, VGM_OUT=v)
+    r = subprocess.run(['node', os.path.join(here, 'notes.mjs'), v], capture_output=True, text=True)
+    got = dict(x.split(': ', 1) for x in r.stdout.strip().split('\n') if ': ' in x)
+    ok = got.keys() == want.keys() and all(got[k].startswith(w[:-3]) if w.endswith('...') else got[k] == w for k, w in want.items())
+    tell('notes, ' + name, ok, '; '.join('%s %s' % x for x in got.items()) + r.stderr.strip()[-200:])
 
 # ---- tags ----
 text = '#title テスト曲\n#composer 作者\n#mucomsx\n' + VOICE + 'A T150 @1 v12 o4 l4 cdef\n'
