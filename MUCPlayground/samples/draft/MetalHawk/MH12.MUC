@@ -1,0 +1,221 @@
+#title Metal Hawk - Rank 3
+#composer Shinji Hosoe, Kazuo Noguchi
+#author ToughkidCST
+#comment Metal Hawk (Namco System 2, 1988)
+#driver mucomDotNET
+#CarrierCorrection Yes
+; OPL4 MML: plays in MUCPlayground (OPL4 + YM2608).
+; C288: one clock is one tick of the sound driver (8.156 ms); a step is 18.
+;
+; A=FM0 OP3A=FM1 OP3B=FM2 OP3C=FM3 OP3D=FM4 B=FM5 OP3E=FM6 OP3F=FM7 WAVA=PCM0
+; WAVB=PCM1 WAVC=PCM2 WAVD=PCM3 WAVE=PCM20 WAVF=PCM21 WAVG=PCM22 WAVH=PCM23
+
+; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
+#opl4wav 1, I0D, MHS13.WAV, 100, o4c {?VE1 ?KT1}
+#opl4wav 2, I12, MHS15.WAV, 100, o4c {?VE1 ?KT2}
+#opl4wav 3, I18, MHS14.WAV, 100, o4c {?VE1 ?KT1}
+; Drums (the driver's presets: sample, level, pan and speed)
+#opl4wav 21, D14, MHS19.WAV, 21, o4c
+#opl4wav 22, D2A, MHS17.WAV, 37, o3a+ {D48}
+#opl4wav 23, D2D, MHS17.WAV, 52, o3a+ {D48}
+#opl4wav 24, D67, MHS11.WAV, 17, o4c {?PA-3}
+#opl4wav 25, D5D, MHS04.WAV, 62, o3g+ {?PA-7 D-14}
+#opl4wav 26, D28, MHS17.WAV, 21, o3a+ {D48}
+#opl4wav 27, D2B, MHS17.WAV, 42, o3a+ {D48}
+#opl4wav 28, D31, MHS17.WAV, 74, o3a+ {D48}
+#opl4wav 29, D29, MHS17.WAV, 31, o3a+ {D48}
+#opl4wav 30, D2C, MHS17.WAV, 48, o3a+ {D48}
+#opl4wav 31, D2F, MHS17.WAV, 62, o3a+ {D48}
+#opl4wav 32, D2E, MHS17.WAV, 57, o3a+ {D48}
+#opl4wav 33, D6C, MHS09.WAV, 17, o4c {?PA-3}
+#opl4wav 34, D1A, MHS19.WAV, 57, o4c
+#opl4wav 35, D30, MHS17.WAV, 68, o3a+ {D48}
+
+?KT1={-9, -8, -13, -8, -9, -2, -1, -6, -5, 0, 0, -6, 0, 1, -5, 0, -1, -2, -1,
+  -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0,
+  0, -1, 0, 0, 0, 1, 0, 1}
+?KT2={0, 1, -5, 0, -1, -2, -1, -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1,
+  0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 0, 1}
+?VE1={255 / 0%66}
+?KE1={8}
+?KE2={-16%3, -2%43, 0%17, 1%146, 15%49, -15%101, 15%51, -16%103, 1%52, 31%49,
+  -31%103, L 1, 46%51, -46%102}
+?KE3={-1185, -1003%18, -990, -587%20, -250%19, -10%19, -10, L 2, 49%19, 0%19,
+  50%20, 2%19, 2}
+?KE4={-14, 0%4, 0%15, 5%2, 15%3, 16, -17%10, 17%5, -17%10, -1%5, 25%4, 32, 31,
+  -31%9, -31, L 10, 51%4, 33%2, -49%8, -49}
+?KE5={0%64, -895%115, -1189%19, -1189, L -1188, -1148%5, -1150, -1189%5,
+  -1194, -1147%6, -1160%2, -1191%4, -1191}
+?KE6={0%51, -893%92, -909, -1182%14, -1182, L -1186, -1146%4, -1193%5, -1188,
+  -1149%4, -1152, -1191%4, -1191}
+?KE7={-13, 0%4, 0%15, 11%4, 14%2, -15%10, 15%5, -15%10, -1%5, 29%5, 28, -27%9,
+  -27, L 9, 46%4, -25%8, -44%2, -44}
+?KE8={-1177, -995%18, -982, -579%20, -243%19, -2%19, -2, L 10, 57%19, 8%19,
+  57%20, 9%19, 9}
+?KE9={-7, 7%4, 9%16, 23%4, 24, -7%9, -9, 25%5, -9%10, 3%4, 12%2, 40%4, 39,
+  -23%9, -23, L 18, 59%4, 41%2, -41%8, -41}
+?KE10={8%64, -888%115, -1182%19, -1182, L -1180, -1141%5, -1143, -1182%5,
+  -1186, -1139%6, -1152%2, -1183%4, -1183}
+?KE11={8%51, -886%92, -901, -1174%14, -1174, L -1178, -1139%4, -1166%3,
+  -1186%2, -1180, -1141%4, -1144, -1183%4, -1183}
+
+@100:{
+  7,  0
+    9,  1,  6, 15, 32,  0,  1,  0,  0,  1,  0,  0
+    8,  9,  5,  0, 27,  0,  1,  0,  0,  1,  0,  0
+   13,  1,  6,  8, 37,  0,  2,  0,  0,  1,  0,  0
+    9,  0,  7,  1,  1,  0,  1,  0,  0,  1,  0,  0,"FM00"}
+@109:{
+  7,  2
+    6,  3,  7, 12, 25,  0,  1,  0,  0,  1,  0,  0
+    7,  2,  5,  6,  0,  0,  1,  0,  0,  0,  1,  0
+    3,  9,  6,  2, 41,  2,  3,  0,  0,  1,  1,  0
+    6,  5,  9, 13,  2,  0,  1,  0,  0,  1,  0,  0,"FM09"}
+@138:{
+  0,  3
+   10,  4,  6,  3,  0,  0,  1,  0,  0,  0,  0,  0
+    9, 15,  0,  1, 63,  2,  1,  0,  0,  0,  1,  7
+   10,  5,  5, 13,  0,  0,  1,  0,  0,  1,  0,  0
+   10,  4,  5,  4,  0,  0,  4,  0,  0,  0,  0,  0,"FM26"}
+@201:{
+  7,  3
+   27, 14,  0,  7,  3, 35,  0,  5,  0
+   31, 10,  0,  8,  6, 54,  0,  2,  0
+   31, 19,  7,  5,  3, 17,  0,  0,  0
+   31,  6,  0,  9, 14,  0,  0,  0,  0,"FM01"}
+@209:{
+  7,  2
+   14,  9,  5,  7,  1, 25,  1,  1,  7
+   15,  9,  5, 10,  0, 66,  0,  2,  3
+   14,  9,  5,  7,  0, 38,  0,  1,  3
+   19,  9,  5,  7,  1,  0,  1,  1,  5,"FM09"}
+
+; Phrases the parts share or come back to
+#*1{r16 o3 b2^8.r16 o3 b2^8.r16 o3 a2^8.r16a2^8.r16 o3 a2^8.r16 o3 a2^8.r16}
+#*2{r16 o4 e2^8.r16 o4 e2^8.r16 o4 d2^8.r16d2^8.r16 o4 d2^8.r16 o4 d2^8.r16}
+#*3{r o4 a2^8.r o4 g+2^8.r o4 g2^8.rg2^8.r o4 g2^8.r o4 g2^8.r}
+
+; FM 0
+A C288 l16 vm2
+A r%240r%240r%168 @201 v84 p3 o3 D0 MF0 b>eg+ v88 eg+b v92 g+b>e v96 <b>eg+
+A v100 o4 er8eeeer8eeed+r8d+ o4 d+d+d+r8d+d+d+dr8ddddr8 o4 dddc+r8c+c+c+c+c+c+
+A c+eg+ o5 cr8ccccr8ccc<br8b o4 bbbr8bbba+r8a+a+a+a+r8 o4 a+a+a+ar8aaaaaaa o4 g
+A der8eeeer8eeed+r8 o4 d+d+d+d+r8d+d+d+dr8d o4 dddr8dddc+r8c+c+c+c+c+ o4 c+c+e
+A g+>cr8ccccr8 o5 ccc<br8bbbbr8bbb o4 a+r8a+a+a+a+r8a+a+a+ar8 o4 aaaaaaagd
+A L @201 v98 p3 o4 D0 MF0 er8eee o4 er8eeed+r8d+d+d+d+r8d+ o4 d+d+dr8ddddr8ddd
+A c+r8 o4 c+c+c+c+c+c+c+eg+>cr8ccc o5 cr8ccc<br8bbbbr8b o4 bba+r8a+a+a+a+r8a+a+
+A a+ar8 o4 aaaaaa%6r%12agd o4 er8eeeer8eeed+r8d+ o4 d+d+d+r8d+d+d+dr8ddd o4 dr8
+A dddc+r8c+c+c+c+c+c+ o4 c+eg+>cr8ccccr8c o5 cc<br8bbbbr8bbb o4 a+r8a+a+a+a+r8
+A a+a+a+ar8a o4 aaaaaagd
+; FM 1
+OP3A C288 l8 vm2
+OP3A @138 v61 p3 ?KE1 o4 br16 v68 br16 v78 br16 v84 br16 v90 br16br16 o4 br16b
+OP3A r16br16br16br16 o4 br16br16 v87 >er16 v86 g+r16 v84 b8. v90 o4 b8.b8.b8.
+OP3A b8.b8.b8. o4 b8.b8.b8.b8.b8. o4 b8. v84 o6 g+8. v86 e8. v87 <b8. v90 g+8.
+OP3A o4 a8.a8.a8.a8.a8.a8. o4 a8.a8.a8.a8.a8. o4 a8. v84 o6 g8. v86 d8. v87 <
+OP3A a8.
+OP3A L @138 v90 p3 ?KE1 o5 g8. [ o4 b8.b8.b8.b8.b8.]2 o4 b8.b8. v84 o6 g+8. v86
+OP3A e8. v87 <b8. v90 o5 g+8.<a8.a8.a8. o4 a8.a8.a8.a8.a8. o4 a8.a8.a8.a8. v84
+OP3A o6 g8. v86 o6 d8. v87 <a8.g8. v90 <b8.b8. o4 b8.b8.b8.b8.b8.b8. o4 b8.b8.
+OP3A b8.b8. v84 o6 g+8. v86 o6 e8. v87 <b8. v90 g+8.<a8.a8. o4 a8.a8.a8.a8.a8.
+OP3A a8. o4 a8.a8.a8.a8. v84 o6 g8. v86 o6 d8. v87 <a%42r%12
+; FM 2
+OP3B C288 l8 vm2
+OP3B r%18 @138 v65 p3 o5 er16 v72 er16 v80 er16 v86 er16 v90 er16 o5 er16er16e
+OP3B r16er16er16er16 o5 er16er16 v87 g+r16 v86 br16 v84 >e v90 o5 e16e8.e8.e8.e
+OP3B e16e8. o5 e8.e8.ee16e8.e8.e8. o5 e& v84 e16>e& v86 e16<b& v87 b16g+& v90
+OP3B g+16e o5 d16d8.d8.d8.dd16d8. o5 d8.d8.dd16d8.d8.d8. o5 d& v84 d16>d& v86
+OP3B d16<a& v87 a16g& v90 g16
+OP3B L @138 v90 p3 o5 de16e8.e8.e8.ee16e8. o5 e8.e8.ee16e8. o5 e8.e8.e& v84 e16
+OP3B >e& v86 e16<b& v87 b16g+& v90 g+16 o5 ed16d8.d8.d8. o5 dd16d8.d8.d8.d o5
+OP3B d16d8.d8.d8.d& v84 d16>d& v86 d16 o5 a& v87 a16g8.d v90 e16e8.e8. o5 e8.e
+OP3B e16e8.e8.e8. o5 ee16e8.e8.e8.e& v84 e16>e& v86 e16 o5 b& v87 b16g+& v90
+OP3B g+16ed16d8.d8. o5 d8.dd16d8.d8.d8. o5 dd16d8.d8.d8.d& v84 d16>d& v86 d16
+OP3B o5 a& v87 a16g%24r%30
+; FM 3
+OP3C C288 l8 vm2
+OP3C r%36 @138 v66 p3 ?KE1 o5 ar16 v74 ar16 v82 ar16 v87 a16& v90 a16r16g+r16
+OP3C o5 g+r16g+r16g+r16ar16ar16 o5 ar16ar16g+16& v87 g+16r16b16& v86 b16r16>
+OP3C e16& v84 e16r16g+16 v90 o5 aa8.a8.a8.a16g+g+8. o5 g+8.g+8.g+16aa8.a8. o5
+OP3C a8.a16& v84 ab16& v86 bg+16& v87 g+e16& v90 e<b16 o5 gg8.g8.g8.g16gg8. o5
+OP3C g8.g8.g16gg8.g8. o5 g8.g16& v84 ga16& v86 ag16& v87 gd16& v90 d
+OP3C L @138 v90 p3 ?KE1 o4 a16>aa8.a8.a8.a16g+ o5 g+8.g+8.g+8.g+16aa8. o5 a8.
+OP3C a8.a16& v84 ab16& v86 bg+16& v87 g+ o5 e16& v90 e<b16>gg8.g8.g8. o5 g16g
+OP3C g8.g8.g8.g16 o5 gg8.g8.g8.g16& v84 g o5 a16& v86 ag16& v87 gd8.<a16 v90 >a
+OP3C a8.a8. o5 a8.a16g+g+8.g+8.g+8. o5 g+16g+a8.a8.a8.a16& v84 a o5 b16& v86 b
+OP3C g+16& v87 g+e16& v90 e<b16>gg8.g8. o5 g8.g16gg8.g8.g8. o5 g16gg8.g8.g8.
+OP3C g16& v84 g o5 a16& v86 ag16& v87 gd%6r%48
+; FM 4
+OP3D C288 l16 vm2
+OP3D r%2592
+OP3D L r%1728 @109 v96 p2 ?KE2 o4 b8br8. p1 o4 b8br8. p2 b8br8. p1 b8br8. p2 o4
+OP3D b8br8. p1 b8br8. p2 b8 o4 br8. p1 b8br8. p2 a8ar8. p1 o4 a8ar8. p2 a8>ar8.
+OP3D p1 <a8>ar8. p2 o5 a8<ar8. p1 a8>ar8. p3 gd o4 a>d<agagd%6& p1 d%12gd<a
+; FM 5
+B C288 l16 vm2
+B r%240r%240r%240r%240r%240r%240r%240r%240r%240r%240r%192
+B L r2r2r2r2r2r2r2r2r2r2r2r2 @209 v92 p2 o5 D4 M0,2,-1,16 e8er8. p1 o5 e8er8.
+B p2 e8er8. p1 e8er8. p2 o5 e8er8. p1 e8er8. p2 e8 o5 er8. p1 e8er8. p2 D3 d8d
+B r8. p1 o5 d8dr8. p2 d8>dr8. p1 <d8>dr8. p2 o6 d8<dr8. p1 d8>dr8. p2 D4 g D3 d
+B o5 D5 a> D3 d< D5 a D4 g D5 a D4 g D3 d D4 g D3 d< D5 a
+; FM 6
+OP3E C288 l16 vm2
+OP3E r%864r%1512 @100 v99 p2 ?KE3 o5 a%150 ?KE4 a%12>d8 o6 b2^8
+OP3E L @100 v99 p2 ?KE4 o6 abag+%150 o5 a%12>e8b2^8 o6 aba ?KE5 g+%150 ?KE4 o6
+OP3E g+%12a8b%168b%12 o7 e8 ?KE6 d4^8. ?KE4 <b8.g%42 o6 a%12a8. v97 a8. v95 a8.
+OP3E v93 a8. v91 a8. v89 o6 a8. v87 a8.r8. @109 v96 ?KE7 <a8ar8. p1 o5 a8ar8.
+OP3E p2 g+8g+r8. p1 g+8g+r8. p2 o5 a8ar8. p1 a8ar8. p2 g+8 o5 g+r8. p1 g+8g+r8.
+OP3E p2 g8gr8. p1 o5 g8gr8. p2 g8>gr8. p1 <g8>gr8. p2 o6 g8<gr8. p1 g8>gr8.>gd
+OP3E o6 a>d<agagd%6 @100 v100 p2 ?KE4 <a%12>d8b& v99 b2^16
+; FM 7
+OP3F C288 l16 vm2
+OP3F r%900r%1512
+OP3F L @100 v97 p1 ?KE8 o5 a4. ?KE9 a8.>d8 o6 b2^8abag+%150 o5 a%12>e8b2^8 o6 a
+OP3F ba ?KE10 g+%150 ?KE9 o6 g+%12a8b%168b%12 o7 e8 ?KE11 d4^8. ?KE9 <b8.g%42
+OP3F o6 a%66 v95 a8. v93 a8. v91 a8. v89 a8. v87 o6 a8. v85 a8.r%1566
+; C140 voice 0
+WAVA C288 l16
+WAVA r%646 @1 ?TL43 ?PA0 D0 o1 b>eg+ ?TL38 eg+b ?TL35 g+b>e ?TL33 <b>eg+
+WAVA L [ @1 ?TL33 ?PA0 D0 o2 er8eeeer8eeed+r8d+ @1 ?TL33 ?PA0 D0 o2 d+d+d+r8d+
+WAVA d+d+dr8ddddr8 @1 ?TL33 ?PA0 D0 o2 dddc+r8c+c+c+c+c+c+c+eg+ @1 ?TL33 ?PA0
+WAVA D0 o3 cr8ccccr8ccc<br8b @1 ?TL33 ?PA0 D0 o2 bbbr8bbba+r8a+a+a+a+r8 @1
+WAVA ?TL33 ?PA0 D0 o2 a+a+a+ar8aaaaaaagd]2
+; C140 voice 1
+WAVB C288 l8
+WAVB r%214 @2 ?TL116 ?PA0 D4 o2 br16 ?TL71 br16 ?TL55 o2 br16 ?TL47 br16 ?TL41
+WAVB br16 ?TL38 br16 ?TL35 br16 ?TL34 o2 br16 ?TL31 br16 ?TL30 >er16 ?TL28 g+
+WAVB r16 ?TL23 b8.
+WAVB L @3 ?TL33 ?PA0 D4 o3 b2^8.r16b2^8. *1 o3 b2^8.r16b2^8. *1
+; C140 voice 2
+WAVC C288 l8
+WAVC r%214r16 @2 ?TL91 ?PA0 D0 o3 er16 ?TL65 o3 er16 ?TL52 er16 ?TL45 er16
+WAVC ?TL41 er16 ?TL37 er16 ?TL35 er16 ?TL33 o3 er16 ?TL31 er16 ?TL29 g+r16
+WAVC ?TL27 br16 ?TL21 >e
+WAVC L @3 ?TL33 ?PA0 D0 o4 e2^8.r16e2^8. *2 o4 e2^8.r16e2^8. *2
+; C140 voice 3
+WAVD C288 l16
+WAVD r%232r @2 ?TL79 ?PA0 D4 o3 g+8r ?TL61 o3 g+8r ?TL49 g+8r ?TL43 g+& ?TL38
+WAVD g+ra& ?TL37 ara& ?TL34 ar o3 a& ?TL33 ara& ?TL30 arg+& ?TL29 g+rb& ?TL25 b
+WAVD r>e& ?TL20 erg+
+WAVD L @3 ?TL33 ?PA0 D4 o4 a2^8.rg+2^8. *3 o4 a2^8.rg+2^8. *3
+; C140 voice 20 (drums)
+WAVE C288 l16
+WAVE r%647 @21 o4 c4 @22 c4 @23 c @24 ccc
+WAVE L [ @25 o4 c4. @24 ccc4 [ o4 ccc4ccc4]3 ]4
+; C140 voice 21 (drums)
+WAVF C288 l4
+WAVF r%665 @26 o4 c @27 c @23 c8.
+WAVF L [ [ @28 o4 c8. @29 c8. @28 c8. @27 c8.]3 @28 o4 c8. @29 c8. @30 c8. @31
+WAVF c8.]4
+; C140 voice 22 (drums)
+WAVG C288 l8
+WAVG r%683 @29 o4 c4 @27 c4 @32 c
+WAVG L [ @33 o4 c4 @27 c4. @32 c4. [ @27 o4 c4. @32 c4.]2 @22 o4 c @34 c16 @23
+WAVG c @34 c16 @35 c]4
+; C140 voice 23 (drums)
+WAVH C288 l16
+WAVH r%701 @22 o4 c4 @30 c4 @31 c
+WAVH L [ [ @34 o4 c4^16 @32 c4. @28 c]3 @34 o4 c4^16 @27 c8. @32 c8. @28 c]4
+; Tempo: the timer has no 8.156 ms; t228 and t227 in turn (3 to 1) is 8.159
+WAVI C288 [t228 r%48 t227 r%16]68
+WAVI L [t228 r%48 t227 r%16]54
