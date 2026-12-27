@@ -337,7 +337,7 @@ def compat(folder, name, mub, out):
     twin, own, i, own_rows = ['#opl4'], [], 0, False
     while i < len(lines):
         l = lines[i]
-        m = re.match(r'([ \t]*OP3)([A-L]+)([ \t].*)', l)
+        m = re.match(r'([ \t]*OP3)([A-L]+)([0-9]?[ \t].*)', l)
         if m:
             theirs = [c for c in m.group(2) if 'OP3' + c in rows]; others_ = [c for c in m.group(2) if 'OP3' + c not in rows]
             twin.append(''.join('ABCHIJ'[ord(c) - 65] for c in theirs) + m.group(3) if theirs else '')

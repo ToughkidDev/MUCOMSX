@@ -1,0 +1,12 @@
+#title compat-fm3ex
+#driver mucomDotNET
+; FM3's special mode: OP3C's pages play its operators at pitches and with keys of their own
+; (algorithm 4: two 2-operator voices; the second row's notes start while the first row's hold)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3C0 EXON EX12 @1 v13 o3 l2 c g c1
+OP3C1 EX34 @1 v13 o5 l8 c e g r e g >c< r c1

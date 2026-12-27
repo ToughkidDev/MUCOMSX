@@ -118,7 +118,7 @@ public static class Opl4Mub
             + (st.LoopTick >= 0 ? $"; repeats from tick {st.LoopTick} ({restore.Count} writes to get back)" : "; ends")
             + (cv.UsesOpll ? "; MSX-MUSIC on the OPL4's FM" + (cv.OpllChannels != "" ? $" (FM {cv.OpllChannels})" : "") : "") + (cv.UsesScc ? sccPlus ? "; SCC+" : "; SCC" : "") + (cv.Balance != "" ? "; with the YM2608: " + cv.Balance : "")
             + (cv.DroppedPsgNotes > 0 ? $"; the MSX PSG parts are left out (the PSG plays the YM2608's SSG parts; {cv.DroppedPsgNotes} notes)" : "")
-            + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices without their third OPL channel" : "")
+            + (cv.LostHelpers > 0 ? $"; {cv.LostHelpers} FM channel(s) play algorithm 2, 3 or 5 voices (or FM3 notes of their own) without their third OPL channel" : "")
             + (cv.DroppedOpll > 0 ? $"; {cv.DroppedOpll} MSX-MUSIC channel(s) left out (no OPL channel free)" : "")
             + (cv.DroppedSamples > 0 ? $"; {cv.DroppedSamples} sample(s) beyond the 128 RAM waves left out" : "")
             + (cv.LongSamples > 0 ? $"; {cv.LongSamples} sample(s) longer than {Opl4Converter.MaxWaveSamples} samples made into fewer samples that play faster" : "")

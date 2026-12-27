@@ -75,6 +75,11 @@ public sealed class Opl4Converter
         public bool key, fit, pair;
         public int ffn, fblk;
         public Op[] ops = { new(), new(), new(), new() };
+        // The third channel's special mode, in which each operator has a pitch and a key of its own
+        // (S1, S2, S3; S4's pitch is the channel's): what plays them, set at key on (Split).
+        public bool mode, split;
+        public int keys, fresh;
+        public readonly int[] xfn = new int[4], xblk = new int[4], xlatch = new int[4], xffn = new int[4], xfblk = new int[4];
     }
 
     readonly Ch[] ch = { new(), new(), new(), new(), new(), new() };
@@ -84,6 +89,12 @@ public sealed class Opl4Converter
     readonly int[] wave = new int[0x100];
     readonly int[] ssg = new int[16];
     readonly bool[] dirty = new bool[6], retrig = new bool[6], offNow = new bool[6];
+    // The song plays the third channel's operators at pitches or with keys of their own, and those of
+    // them (bits: S1 S2 S3 S4) that went off, or off and on again, in this tick.
+    // apart: its carriers of algorithm 7 that differ (1: S1 and S2, 2: S3 and S4).
+    bool splits;
+    int apart;
+    int offOps, retrigOps;
     readonly Dictionary<int, int> d = new();        // one channel as registers: bank << 8 | register -> value
     List<int> o;                                    // the tick being written
 
@@ -275,6 +286,7 @@ public sealed class Opl4Converter
         if (port == 1 && reg <= 0x10) { AdpcmWrite(reg, val, true); return; }
         if (port == 0 && reg == 0x22) { lfo = val & 15; for (int i = 0; i < 6; i++) dirty[i] = true; return; }
         if (port == 0 && reg == 0x26) { if (t != null) t.Period = (256 - val) * TimerBUnit; return; }
+        if (port == 0 && reg == 0x27) { ch[2].mode = (val & 0xC0) != 0; return; }
         if (port == 0 && reg == 0x28)
         {
             int c = val & 7;
@@ -287,6 +299,12 @@ public sealed class Opl4Converter
                 if (offNow[c]) retrig[c] = true;
             }
             if (!on && k.key) offNow[c] = true;
+            if (c == 2)
+            {
+                int keys = val >> 4, now = keys & ~k.keys;
+                offOps |= k.keys & ~keys; retrigOps |= now & offOps; k.fresh |= now; k.keys = keys;
+                if (now != 0 && splits && k.mode) k.fit = false;
+            }
             k.key = on; dirty[c] = true; return;
         }
         if (reg < 0x30 || reg >= 0xB8) return;
@@ -308,7 +326,14 @@ public sealed class Opl4Converter
         }
         else if (reg < 0xA4) { h.fn = (h.latch & 7) << 8 | val; h.blk = (h.latch >> 3) & 7; }
         else if (reg < 0xA8) h.latch = val;
-        else if (reg < 0xB0) return;                // the third channel's operator pitches: not converted
+        else if (reg < 0xB0)                        // the third channel's operator pitches: A8h S3, A9h S1, AAh S2
+        {
+            if (port != 0) return;
+            n = 2; h = ch[2]; int i = (reg & 3) switch { 0 => 2, 1 => 0, _ => 1 };
+            if (reg >= 0xAC) { h.xlatch[i] = val; return; }
+            h.xfn[i] = (h.xlatch[i] & 7) << 8 | val; h.xblk[i] = (h.xlatch[i] >> 3) & 7;
+            if (!splits) return;
+        }
         else if (reg < 0xB4) { h.alg = val & 7; h.fb = (val >> 3) & 7; }
         else { h.L = val >> 7; h.R = (val >> 6) & 1; h.ams = (val >> 4) & 3; h.pms = val & 7; }
         dirty[n] = true;
@@ -342,7 +367,8 @@ public sealed class Opl4Converter
                 if (attack && Rn >= 62) return (15, 0.0);
                 int t = Rn - 6;
                 int r = t - k > 0 ? (int)((t - k) / 4.0 + 0.5) : 0;
-                if (r < 1) r = release || t - k >= 1 ? 1 : 0;
+                // (an attack slower than the OPL's slowest takes that one: with 0 the note would never sound)
+                if (r < 1) r = release || (attack && Rn >= 2) || t - k >= 1 ? 1 : 0;
                 r = Math.Min(r, 15);
                 if (attack && r == 15) r = 56 + k < 60 ? 14 : 15;
                 return (r, r != 0 ? Math.Abs(4 * r + k - t) : 1.0);
@@ -369,8 +395,19 @@ public sealed class Opl4Converter
 
     // At key on: what the envelope rates are fitted for, and whether the note runs as separate
     // 2-operator channels (feedback on more than one pair, or carriers detuned apart).
-    static void Decide(Ch k)
+    void Decide(Ch k)
     {
+        k.xfn[3] = k.fn; k.xblk[3] = k.blk;
+        if (k.mode && splits)
+        {
+            // Its first two operators and its last two are 2-operator channels with a pitch and a key
+            // each (algorithms 4 to 7), or all four one channel at S4's pitch (0 to 3).
+            for (int i = 0; i < 4; i++)
+                if ((k.fresh >> i & 1) != 0 || !k.split) { k.xffn[i] = k.xfn[i]; k.xfblk[i] = k.xblk[i]; }
+            k.ffn = k.xffn[3]; k.fblk = k.xfblk[3]; k.fresh = 0; k.split = true; k.pair = k.alg >= 4; k.fit = true;
+            return;
+        }
+        k.fresh = 0; k.split = false;
         Op S1 = k.ops[0], S2 = k.ops[1], S3 = k.ops[2], S4 = k.ops[3];
         bool Ok(Op[] ops) => ops.All(p => p.ml == 1 || (p.ml != 0 && p.ml % 2 == 0));
         bool pair = false;
@@ -381,7 +418,19 @@ public sealed class Opl4Converter
         k.ffn = k.fn; k.fblk = k.blk; k.pair = pair; k.fit = true;
     }
 
-    int Build(int c, bool keyed)
+    // An operator's multiple for the OPL when the channel plays at another pitch than the operator's
+    // own (the third channel's special mode): the nearest the OPL has (0 is a half; no 11, 13, 14).
+    static int Multiple(int ml, double ratio)
+    {
+        if (Math.Abs(ratio - 1) < 0.03) return ml;
+        double want = Math.Log((ml == 0 ? 0.5 : ml) * ratio); int best = 0;
+        foreach (int m in new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15 })
+            if (Math.Abs(Math.Log(m == 0 ? 0.5 : m) - want) < Math.Abs(Math.Log(best == 0 ? 0.5 : best) - want)) best = m;
+        return best;
+    }
+
+    // keys: which operators' keys are on (0 or 15 but for a split channel).
+    int Build(int c, int keys)
     {
         Ch k = ch[c]; int b = c / 3, kk = c % 3, A = kk, B = kk + 3, H = kk + 6;
         d.Clear();
@@ -389,7 +438,10 @@ public sealed class Opl4Converter
         bool pair = k.pair;
         int kc = k.fblk << 2 | FK[k.ffn >> 7];
         OplPitch(k.ffn, k.fblk, out int fb2, out int ff2); int kcl = fb2 << 1 | ff2 >> 9;
-        OplPitch(k.fn, k.blk, out int blk2, out int fn2);
+        int fnc = k.fn, blkc = k.blk;           // the pitch and the key of the OPL channel being set up
+        bool split = k.split, keyed = split ? (keys & 8) != 0 : keys != 0;
+        if (split) { k.xfn[3] = k.fn; k.xblk[3] = k.blk; }
+        OplPitch(fnc, blkc, out int blk2, out int fn2);
         int pan = (k.L != 0 ? 0x10 : 0) | (k.R != 0 ? 0x20 : 0);
         bool lfoOn = (lfo & 8) != 0;
         int vib = lfoOn && k.pms != 0 ? 1 : 0;
@@ -398,9 +450,16 @@ public sealed class Opl4Converter
         {
             int r = chn % 3 + 8 * (chn / 3) + 3 * which;
             if (p == null) { d[b << 8 | 0x20 + r] = 0x21; d[b << 8 | 0x40 + r] = 0x3F; d[b << 8 | 0x60 + r] = 0x00; d[b << 8 | 0x80 + r] = 0xFF; return; }
-            RateFit(p, kc, Math.Min(15, kcl + 2 * up), keyed, out int ksr, out int egt, out int a, out int dd, out int rr);
+            int ml = up != 0 ? p.ml >> 1 : p.ml, opKc = kc;
+            if (split)
+            {
+                int i = Array.IndexOf(k.ops, p);
+                opKc = k.xfblk[i] << 2 | FK[k.xffn[i] >> 7];
+                ml = Multiple(ml, k.xfn[i] * Math.Pow(2, k.xblk[i]) / Math.Max(1, fnc * Math.Pow(2, blkc)));
+            }
+            RateFit(p, opKc, Math.Min(15, kcl + 2 * up), keyed, out int ksr, out int egt, out int a, out int dd, out int rr);
             int am = lfoOn && p.am != 0 && k.ams != 0 ? 1 : 0;
-            d[b << 8 | 0x20 + r] = am << 7 | vib << 6 | egt << 5 | ksr << 4 | (up != 0 ? p.ml >> 1 : p.ml);
+            d[b << 8 | 0x20 + r] = am << 7 | vib << 6 | egt << 5 | ksr << 4 | ml;
             d[b << 8 | 0x40 + r] = Math.Max(0, Math.Min(63, p.tl + tlAdd));
             d[b << 8 | 0x60 + r] = a << 4 | dd;
             d[b << 8 | 0x80 + r] = p.sl << 4 | rr;
@@ -421,13 +480,31 @@ public sealed class Opl4Converter
         // A 2-operator channel. second: the second half of a 4-operator channel (no pitch or key of its own).
         void Chan(int chn, Op o1, Op o2, int fb, int cnt, bool second = false, int t1 = 0, int t2 = 0, Op tune = null, Op[] group = null)
         {
+            if (split && !second && tune != null)
+            {
+                int i = Array.IndexOf(k.ops, tune), on = 0;
+                for (int j = 0; j < 4; j++) if ((k.ops[j] == o2 || (cnt != 0 && k.ops[j] == o1)) && (keys >> j & 1) != 0) on = 1;
+                fnc = k.xfn[i]; blkc = k.xblk[i]; keyed = on != 0;
+                OplPitch(fnc, blkc, out blk2, out fn2);
+                OplPitch(k.xffn[i], k.xfblk[i], out int xb, out int xf); kcl = xb << 1 | xf >> 9;
+            }
             if (!second) upNow = OctaveUp(group ?? new[] { o1, o2 });
             int up = upNow;
             PutOp(chn, 0, o1, t1, up); PutOp(chn, 1, o2, t2, up);
+            if (split && !second && cnt != 0 && tune == o1 && o2 != null)
+            {
+                // Two carriers in one channel: the second is left out while the note is not its own too.
+                int i = Array.IndexOf(k.ops, o1), j = Array.IndexOf(k.ops, o2);
+                double ratio = k.xfn[j] * Math.Pow(2, k.xblk[j]) / Math.Max(1, k.xfn[i] * Math.Pow(2, k.xblk[i]));
+                int mul = Multiple(o2.ml, ratio); double off = (mul == 0 ? 0.5 : mul) / ((o2.ml == 0 ? 0.5 : o2.ml) * ratio);
+                int s1 = keys >> i & 1, s2 = keys >> j & 1;
+                if (s2 == 0 && s1 != 0 || s2 != 0 && s1 != 0 && Math.Abs(off - 1) > 0.03) d[b << 8 | 0x43 + chn % 3 + 8 * (chn / 3)] = 0x3F;
+                if (s1 == 0 && s2 != 0) d[b << 8 | 0x40 + chn % 3 + 8 * (chn / 3)] = 0x3F;
+            }
             d[b << 8 | 0xC0 + chn] = pan | fb << 1 | cnt;
             if (second) { d[b << 8 | 0xB0 + chn] = 0; return; }
             int f = fn2;
-            if (tune != null) f = Math.Max(1, Math.Min(1023, fn2 + (int)Math.Round(DetSteps(tune, k.fn, k.blk))));
+            if (tune != null) f = Math.Max(1, Math.Min(1023, fn2 + (int)Math.Round(DetSteps(tune, fnc, blkc))));
             d[b << 8 | 0xA0 + chn] = f & 255;
             d[b << 8 | 0xB0 + chn] = (keyed ? 0x20 : 0) | (blk2 + up) << 2 | f >> 8;
         }
@@ -501,10 +578,15 @@ public sealed class Opl4Converter
             if (pair)
             {
                 Chan(A, S1, S2, fbk, 0, tune: S2);
-                if (hp && St(S3, k) != St(S4, k)) { Chan(B, S3, null, 0, 1, tune: S3); Chan(H, S4, null, 0, 1, tune: S4); useH = true; }
+                if (hp && (split || St(S3, k) != St(S4, k))) { Chan(B, S3, null, 0, 1, tune: S3); Chan(H, S4, null, 0, 1, tune: S4); useH = true; }
                 else Chan(B, S3, S4, 0, 1, tune: S3);
             }
             else { Chan(A, S3, S1, 0, 1, group: k.ops); Chan(B, S2, S4, 0, 1, true); }          // 1 + (2 -> 3) + 4
+        }
+        else if (split && hp && apart != 0)     // four carriers at pitches of their own: one more channel
+        {
+            Chan(A, S1, (apart & 1) != 0 ? null : S2, fbk, 1, tune: S1); Chan(B, S3, apart == 2 ? null : S4, 0, 1, tune: S3);
+            Chan(H, apart == 2 ? S4 : S2, null, 0, 1, tune: apart == 2 ? S4 : S2); useH = true;
         }
         else { Chan(A, S1, S2, fbk, 1, tune: S1); Chan(B, S3, S4, 0, 1, tune: S3); }           // four carriers
         if (hp && !useH) Unused(H);
@@ -745,10 +827,24 @@ public sealed class Opl4Converter
     void Scan(List<Tick> ticks)
     {
         double need = 0;
+        int mode = 0; int[] r3 = new int[0x100];
         foreach (Tick t in ticks)
             foreach (int w in t.In)
             {
                 int port = w >> 16, reg = (w >> 8) & 255, val = w & 255;
+                if (port == 0 && reg == 0x27) mode = val & 0xC0;
+                else if (port == 0 && reg is >= 0xA2 and <= 0xAE) r3[reg] = val;
+                // (A block and F-number is written high byte first: compared at a key on, both are there.)
+                if (port == 0 && reg == 0x28 && mode != 0 && (val & 7) == 2 && (val & 0xF0) != 0 && !splits)
+                    splits = (val & 0xF0) != 0xF0 || new[] { 0xA8, 0xA9, 0xAA }.Any(x => r3[x] != r3[0xA2] || ((r3[x + 4] ^ r3[0xA6]) & 0x3F) != 0);
+                if (port == 0 && reg == 0x28 && mode != 0 && (val & 7) == 2 && (val & 0xF0) != 0 && scanAlg[2] >= 6)
+                {
+                    double Hz(int x) => ((r3[x + 4] & 7) << 8 | r3[x]) * Math.Pow(2, r3[x + 4] >> 3 & 7);
+                    int Differ(int x, int y, int keys) => keys is 1 or 2 ? 2 : keys == 0 || Hz(x) == Hz(y) ? 0 : Math.Abs(Hz(x) / Math.Max(1, Hz(y)) - 1) > 0.03 ? 2 : 1;
+                    int d12 = scanAlg[2] == 7 ? Differ(0xA9, 0xAA, val >> 4 & 3) : 0, d34 = Differ(0xA8, 0xA2, val >> 6);
+                    if (scanAlg[2] == 7) apart |= (d12 != 0 ? 1 : 0) | (d34 != 0 ? 2 : 0);
+                    needH[2] = Math.Max(needH[2], Math.Max(d12, d34));
+                }
                 if (port == 0 && reg == 0x28 && (val & 0xF0) != 0 && (val & 3) != 3)
                 {
                     int c = (val & 3) + ((val & 4) != 0 ? 3 : 0), alg = scanAlg[c];
@@ -977,17 +1073,19 @@ public sealed class Opl4Converter
         {
             if (!dirty[c] || !usedFm[c]) continue;        // a channel that never plays keeps no OPL channels
             Ch k = ch[c];
-            if (retrig[c] || (offNow[c] && !k.key))
+            bool split = c == 2 && splits;            // (each half of the channel has its own key)
+            if (retrig[c] || (offNow[c] && !k.key) || (split && (retrigOps != 0 || (offOps & ~k.keys) != 0)))
             {
-                int f = Build(c, false); Emit(d);                // the true release rates, then key off
+                int f = Build(c, split ? k.keys & ~retrigOps : 0); Emit(d);     // the true release rates, then key off
                 if (!k.key) SetFour(c, f);
             }
             if (k.key || !offNow[c])
             {
-                int f = Build(c, k.key);
+                int f = Build(c, split ? k.keys : k.key ? 15 : 0);
                 SetFour(c, f); Globals(); Emit(d);
             }
         }
+        offOps = retrigOps = 0;
         Array.Clear(dirty); Array.Clear(retrig); Array.Clear(offNow);
     }
 

@@ -742,7 +742,7 @@ public static class Opl4Mml
         }
 
         // A row with YM2608 voices is played by that chip's driver, and of what it writes the FM
-        // part's registers come over (22h, 28h, 30h to B6h). A y to another register (the SSG's,
+        // part's registers come over (22h, 27h for FM3's mode, 28h, 30h to B6h). A y to another register (the SSG's,
         // the rhythm's, the ADPCM's, a timer's) has nowhere to go on the OPL4: it is left out, and said.
         void LostWrites(string name, List<Ch> s)
         {
@@ -767,7 +767,7 @@ public static class Opl4Mml
                 // y reg,value; y chip,port,reg,value (the song's first YM2608 is chip 0).
                 if (values.Count != 2 && values.Count != 4) continue;
                 int reg = values[values.Count - 2] & 255;
-                bool fm = reg is 0x22 or 0x28 or (>= 0x30 and <= 0xB6);
+                bool fm = reg is 0x22 or 0x27 or 0x28 or (>= 0x30 and <= 0xB6);
                 if (values.Count == 4 && values[0] != 0) { if (lost.Count == 0) first = s[i]; lost.Add($"chip {values[0]}"); }
                 else if (!fm) { if (lost.Count == 0) first = s[i]; lost.Add($"{reg:X2}h"); }
                 i = j - 1;

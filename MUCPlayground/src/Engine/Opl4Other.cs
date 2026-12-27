@@ -69,6 +69,7 @@ internal sealed class Opl4Other
         Opl4Other o = Start(mub, open, "OP3 rows with YM2608 voices", out MucPlayer.TickLog log, out int count, out error, traced, settle: true, bent: bent);
         if (o == null) return null;
         o.Timer = new int[o.full];
+        int mode = 0;
         for (int i = 0; i < o.full; i++)
         {
             List<int> to = new(); o.Ticks.Add(to); o.Timer[i] = -1;
@@ -77,6 +78,8 @@ internal sealed class Opl4Other
                 int src = w >> 16, reg = (w >> 8) & 255, val = w & 255;
                 if (src > 1) continue;
                 if (src == 0 && reg == 0x26) { o.Timer[i] = val; continue; }
+                // FM3's special mode (bits 6 and 7; the rest is the timers'), when it changes
+                if (src == 0 && reg == 0x27) { if ((val & 0xC0) != mode) { mode = val & 0xC0; to.Add(w); } continue; }
                 // the hardware LFO, the keys, and the channels' registers
                 if ((src == 0 && (reg == 0x22 || reg == 0x28)) || (reg >= 0x30 && reg <= 0xB6)) { to.Add(w); if (i < count) o.Writes++; }
             }
