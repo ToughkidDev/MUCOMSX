@@ -6,6 +6,8 @@
 //   node o4w.mjs unpack drums.o4w folder                                     (.wav, or .fui for what a wav cannot hold)
 //   node o4w.mjs bundle song.muc out.muc                                     (the song's #opl4wav lines into out.o4w)
 //   node o4w.mjs unbundle song.muc out.muc                                   (the other way: out_*.wav and .fui next to it)
+//   node o4w.mjs outside song.mub drums.o4w out.mub                          (a MUB without the samples the package has)
+//   node o4w.mjs inside song.mub drums.o4w out.mub                           (the other way: they go into it again)
 //
 // pack: 10=file gives the file number 10; the others take the next free numbers. An existing
 // package among the files puts its instruments at their own numbers where those are free. A name
@@ -14,10 +16,11 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSy
 import { join, basename, dirname } from 'node:path';
 import { newPack, readPack, writePack, importWaves, instrumentFile, instrumentSize, bundleSong, unbundleSong, PACK_SLOTS } from '../opl4-pack.js';
 import { noteName } from '../opl4-wave.js';
+import { takeWavesOut, putWavesIn } from '../mub-o4w.js';
 
 const [what, file, ...rest] = process.argv.slice(2);
 const stop = (text) => { console.error(text); process.exit(1); };
-if (!['pack', 'list', 'unpack', 'bundle', 'unbundle'].includes(what) || !file) stop('node o4w.mjs pack out.o4w files...  |  list file.o4w  |  unpack file.o4w folder  |  bundle song.muc out.muc  |  unbundle song.muc out.muc');
+if (!['pack', 'list', 'unpack', 'bundle', 'unbundle', 'outside', 'inside'].includes(what) || !file) stop('node o4w.mjs pack out.o4w files...  |  list file.o4w  |  unpack file.o4w folder  |  bundle song.muc out.muc  |  unbundle song.muc out.muc  |  outside song.mub file.o4w out.mub  |  inside song.mub file.o4w out.mub');
 const open = () => { try { return readPack(readFileSync(file)); } catch (e) { stop(`${file}: ${e.message}`); } };
 
 if (what === 'pack') {
@@ -69,6 +72,17 @@ if (what === 'pack') {
   writeFileSync(out, made.text.replace(/^#opl4wavs[ \t]+[^;\r\n]+/im, `#opl4wavs ${name}`), 'latin1');
   writeFileSync(join(dirname(out), name), bytes);
   console.log(`${out}: ${made.moved.length} instruments in ${name} (${bytes.length} bytes)${made.left.length ? `; left as they are: ${made.left.join(' ')}` : ''}`);
+} else if (what === 'outside' || what === 'inside') {
+  const [pack, out] = rest;
+  if (!pack || !out) stop(`${what} song.mub drums.o4w out.mub`);
+  const mub = new Uint8Array(readFileSync(file)), waves = new Uint8Array(readFileSync(pack));
+  let made;
+  try { made = what === 'outside' ? takeWavesOut(mub, waves, basename(pack)) : putWavesIn(mub, [waves]); } catch (e) { stop(`${file}: ${e.message}`); }
+  if (!made) stop(`${file}: not an OPL4 song's stream MUB with samples of ${pack}`);
+  if (what === 'inside' && !made.pieces) stop(`${file}: its samples are in it`);
+  if (made.missing) stop(`${file}: ${made.missing} of its ${made.pieces} samples are not in ${pack}`);
+  writeFileSync(out, made.mub);
+  console.log(`${out}: ${made.mub.length} bytes (${mub.length} before), ${made.pieces} samples ${what === 'outside' ? `stay in ${basename(pack)}` : `out of ${basename(pack)}`}`);
 } else if (what === 'unbundle') {
   const out = rest[0];
   if (!out) stop('unbundle song.muc out.muc');

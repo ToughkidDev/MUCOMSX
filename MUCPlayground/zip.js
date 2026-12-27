@@ -12,8 +12,9 @@ const CRC = (() => {
   return t;
 })();
 
-export function crc32(data) {
-  let c = 0xffffffff;
+// before: the CRC of what comes before the data (0: nothing does).
+export function crc32(data, before = 0) {
+  let c = before ^ 0xffffffff;
   for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }

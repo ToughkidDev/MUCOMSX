@@ -35,7 +35,8 @@ songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its 
                same streams as the songs named -plain.
 songs/pack     #opl4wavs: the instruments of a package (.o4w), and #opl4wav lines that name them, against the
                same song with wavs and .fui files (pack-plain). pack-adpb: its waves and ADPB's together.
-               (packs.py: every song here with its #opl4wav lines moved into a package.)
+               (packs.py: every song here with its #opl4wav lines moved into a package.) Their MUBs with the
+               samples left in the package, and put back: outside.mjs.
 songs/unroll-* three rounds against the song with its repeat written out: the OPL4's FM and wave registers
                after every tick, and the keys struck.
 songs/round-*  one round of the stream against the same (rows whose repeats never meet: the stream is the length
@@ -823,6 +824,11 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the song with %s' % swap[1] if alike else ', writes or samples DIFFER from those of the song with %s' % swap[1]
             ok = ok and alike
+        if name in ('pack', 'pack-many', 'pack-adpb'):
+            tag = re.search(r'(?m)^#opl4wavs[ \t]+(\S+)', open(os.path.join(tmp, f), encoding='latin1').read()).group(1)
+            r = subprocess.run(['node', os.path.join(here, 'outside.mjs'), mub, os.path.join(tmp, tag)], capture_output=True, text=True)
+            note += ', the same with its samples left in the .o4w and put back' if r.returncode == 0 else ', samples left in the .o4w: ' + (r.stdout + r.stderr).strip()
+            ok = ok and r.returncode == 0
         if name == 'adpick-many':
             # 129 waves chosen, 125 played: the stream and the samples are those of the song without
             # the four samples it only chooses, and with the whole bank kept the song is refused.
