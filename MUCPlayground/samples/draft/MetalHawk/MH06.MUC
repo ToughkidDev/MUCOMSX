@@ -9,37 +9,38 @@
 ; WAVC=PCM5 WAVD=PCM20 WAVE=PCM21 WAVF=PCM22 WAVG=PCM23
 
 ; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
-#opl4wav 1, I17, MHS02.WAV, 100, o4c {?VE1 ?KT1}
-#opl4wav 2, I19, MHS20.WAV, 100, o4c {?VE2 ?KT2}
-#opl4wav 3, I09, MHS21.WAV, 100, o4c {?VE2 ?KT3}
+#opl4wavs MH.o4w
+#opl4wav 1, I17, @2, 100, o4c {?VE1 ?KT1}
+#opl4wav 2, I19, @20, 100, o4c {?VE2 ?KT2}
+#opl4wav 3, I09, @21, 100, o4c {?VE2 ?KT3}
 ; Drums (the driver's presets: sample, level, pan and speed)
-#opl4wav 21, D56, MHS05.WAV, 62, o3e {D41}
-#opl4wav 22, D3B, MHS07.WAV, 74, o4c
-#opl4wav 23, D13, MHS08.WAV, 74, o4c
-#opl4wav 24, D11, MHS08.WAV, 62, o4c
-#opl4wav 25, D0E, MHS08.WAV, 48, o4c
-#opl4wav 26, D31, MHS17.WAV, 74, o3a+ {D48}
-#opl4wav 27, D12, MHS08.WAV, 68, o4c
-#opl4wav 28, D0F, MHS08.WAV, 52, o4c
-#opl4wav 29, D6E, MHS06.WAV, 31, o4c
-#opl4wav 30, D3A, MHS07.WAV, 68, o4c
-#opl4wav 31, D38, MHS07.WAV, 57, o4c
-#opl4wav 32, D33, MHS07.WAV, 31, o4c
-#opl4wav 33, D37, MHS07.WAV, 52, o4c
-#opl4wav 34, D2C, MHS17.WAV, 48, o3a+ {D48}
-#opl4wav 35, D2B, MHS17.WAV, 42, o3a+ {D48}
-#opl4wav 36, D2E, MHS17.WAV, 57, o3a+ {D48}
-#opl4wav 37, D58, MHS05.WAV, 62, o4c
-#opl4wav 38, D5E, MHS04.WAV, 62, o3f {D2}
-#opl4wav 39, D5B, MHS04.WAV, 62, o4e {?PA-7 D14}
-#opl4wav 40, D57, MHS05.WAV, 62, o3g+ {D-14}
-#opl4wav 41, D6B, MHS09.WAV, 14, o4c {?PA-4}
-#opl4wav 42, D66, MHS11.WAV, 14, o4c {?PA-4}
-#opl4wav 43, D67, MHS11.WAV, 17, o4c {?PA-3}
-#opl4wav 44, D68, MHS11.WAV, 21, o4c {?PA-3}
-#opl4wav 45, D6C, MHS09.WAV, 17, o4c {?PA-3}
-#opl4wav 46, D6A, MHS09.WAV, 13, o4c {?PA-5}
-#opl4wav 47, D65, MHS11.WAV, 13, o4c {?PA-5}
+#opl4wav 21, D56, @5, 62, o3e {D41}
+#opl4wav 22, D3B, @7, 74, o4c
+#opl4wav 23, D13, @8, 74, o4c
+#opl4wav 24, D11, @8, 62, o4c
+#opl4wav 25, D0E, @8, 48, o4c
+#opl4wav 26, D31, @17, 74, o3a+ {D48}
+#opl4wav 27, D12, @8, 68, o4c
+#opl4wav 28, D0F, @8, 52, o4c
+#opl4wav 29, D6E, @6, 31, o4c
+#opl4wav 30, D3A, @7, 68, o4c
+#opl4wav 31, D38, @7, 57, o4c
+#opl4wav 32, D33, @7, 31, o4c
+#opl4wav 33, D37, @7, 52, o4c
+#opl4wav 34, D2C, @17, 48, o3a+ {D48}
+#opl4wav 35, D2B, @17, 42, o3a+ {D48}
+#opl4wav 36, D2E, @17, 57, o3a+ {D48}
+#opl4wav 37, D58, @5, 62, o4c
+#opl4wav 38, D5E, @4, 62, o3f {D2}
+#opl4wav 39, D5B, @4, 62, o4e {?PA-7 D14}
+#opl4wav 40, D57, @5, 62, o3g+ {D-14}
+#opl4wav 41, D6B, @9, 14, o4c {?PA-4}
+#opl4wav 42, D66, @11, 14, o4c {?PA-4}
+#opl4wav 43, D67, @11, 17, o4c {?PA-3}
+#opl4wav 44, D68, @11, 21, o4c {?PA-3}
+#opl4wav 45, D6C, @9, 17, o4c {?PA-3}
+#opl4wav 46, D6A, @9, 13, o4c {?PA-5}
+#opl4wav 47, D65, @11, 13, o4c {?PA-5}
 
 ?KT1={0, 1, -5, 0, -1, -2, -1, -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1,
   0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, -1}

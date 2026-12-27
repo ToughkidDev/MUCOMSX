@@ -10,48 +10,49 @@
 ; WAVJ=PCM11 WAVK=PCM20 WAVL=PCM21 WAVM=PCM22 WAVN=PCM23
 
 ; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
-#opl4wav 1, I17, MHS02.WAV, 100, o4c {?VE1 ?KT1}
-#opl4wav 2, I0A, MHS13.WAV, 100, o4c {?VE1 ?KT2}
-#opl4wav 3, I18, MHS14.WAV, 100, o4c {?VE1 ?KT3}
-#opl4wav 4, I12, MHS15.WAV, 100, o4c {?VE1 ?KT4}
-#opl4wav 5, I10, MHS16.WAV, 100, o4c {?VE1 ?KT3}
-#opl4wav 6, I14, MHS03.WAV, 100, o4c {?VE1 ?KT3}
+#opl4wavs MH.o4w
+#opl4wav 1, I17, @2, 100, o4c {?VE1 ?KT1}
+#opl4wav 2, I0A, @13, 100, o4c {?VE1 ?KT2}
+#opl4wav 3, I18, @14, 100, o4c {?VE1 ?KT3}
+#opl4wav 4, I12, @15, 100, o4c {?VE1 ?KT4}
+#opl4wav 5, I10, @16, 100, o4c {?VE1 ?KT3}
+#opl4wav 6, I14, @3, 100, o4c {?VE1 ?KT3}
 ; Drums (the driver's presets: sample, level, pan and speed)
-#opl4wav 21, D32, MHS07.WAV, 21, o4c
-#opl4wav 22, D36, MHS07.WAV, 48, o4c
-#opl4wav 23, D3A, MHS07.WAV, 68, o4c
-#opl4wav 24, D09, MHS12.WAV, 74, o4c
-#opl4wav 25, D34, MHS07.WAV, 37, o4c
-#opl4wav 26, D37, MHS07.WAV, 52, o4c
-#opl4wav 27, D3B, MHS07.WAV, 74, o4c
-#opl4wav 28, D0F, MHS08.WAV, 52, o4c
-#opl4wav 29, D39, MHS07.WAV, 62, o4c
-#opl4wav 30, D05, MHS12.WAV, 52, o4c
-#opl4wav 31, D06, MHS12.WAV, 57, o4c
-#opl4wav 32, D5D, MHS04.WAV, 62, o3g+ {?PA-7 D-14}
-#opl4wav 33, D55, MHS05.WAV, 62, o3c
-#opl4wav 34, D57, MHS05.WAV, 62, o3g+ {D-14}
-#opl4wav 35, D6C, MHS09.WAV, 17, o4c {?PA-3}
-#opl4wav 36, D33, MHS07.WAV, 31, o4c
-#opl4wav 37, D56, MHS05.WAV, 62, o3e {D41}
-#opl4wav 38, D35, MHS07.WAV, 42, o4c
-#opl4wav 39, D27, MHS17.WAV, 74, o4c
-#opl4wav 40, D67, MHS11.WAV, 17, o4c {?PA-3}
-#opl4wav 41, D25, MHS17.WAV, 62, o4c
-#opl4wav 42, D26, MHS17.WAV, 68, o4c
-#opl4wav 43, D63, MHS10.WAV, 52, o3a {D16}
-#opl4wav 44, D38, MHS07.WAV, 57, o4c
-#opl4wav 45, D5E, MHS04.WAV, 62, o3f {D2}
-#opl4wav 46, D58, MHS05.WAV, 62, o4c
-#opl4wav 47, D1F, MHS17.WAV, 31, o4c
-#opl4wav 48, D21, MHS17.WAV, 42, o4c
-#opl4wav 49, D6B, MHS09.WAV, 14, o4c {?PA-4}
-#opl4wav 50, D66, MHS11.WAV, 14, o4c {?PA-4}
-#opl4wav 51, D6A, MHS09.WAV, 13, o4c {?PA-5}
-#opl4wav 52, D65, MHS11.WAV, 13, o4c {?PA-5}
-#opl4wav 53, D00, MHS12.WAV, 21, o4c
-#opl4wav 54, D20, MHS17.WAV, 37, o4c
-#opl4wav 55, D23, MHS17.WAV, 52, o4c
+#opl4wav 21, D32, @7, 21, o4c
+#opl4wav 22, D36, @7, 48, o4c
+#opl4wav 23, D3A, @7, 68, o4c
+#opl4wav 24, D09, @12, 74, o4c
+#opl4wav 25, D34, @7, 37, o4c
+#opl4wav 26, D37, @7, 52, o4c
+#opl4wav 27, D3B, @7, 74, o4c
+#opl4wav 28, D0F, @8, 52, o4c
+#opl4wav 29, D39, @7, 62, o4c
+#opl4wav 30, D05, @12, 52, o4c
+#opl4wav 31, D06, @12, 57, o4c
+#opl4wav 32, D5D, @4, 62, o3g+ {?PA-7 D-14}
+#opl4wav 33, D55, @5, 62, o3c
+#opl4wav 34, D57, @5, 62, o3g+ {D-14}
+#opl4wav 35, D6C, @9, 17, o4c {?PA-3}
+#opl4wav 36, D33, @7, 31, o4c
+#opl4wav 37, D56, @5, 62, o3e {D41}
+#opl4wav 38, D35, @7, 42, o4c
+#opl4wav 39, D27, @17, 74, o4c
+#opl4wav 40, D67, @11, 17, o4c {?PA-3}
+#opl4wav 41, D25, @17, 62, o4c
+#opl4wav 42, D26, @17, 68, o4c
+#opl4wav 43, D63, @10, 52, o3a {D16}
+#opl4wav 44, D38, @7, 57, o4c
+#opl4wav 45, D5E, @4, 62, o3f {D2}
+#opl4wav 46, D58, @5, 62, o4c
+#opl4wav 47, D1F, @17, 31, o4c
+#opl4wav 48, D21, @17, 42, o4c
+#opl4wav 49, D6B, @9, 14, o4c {?PA-4}
+#opl4wav 50, D66, @11, 14, o4c {?PA-4}
+#opl4wav 51, D6A, @9, 13, o4c {?PA-5}
+#opl4wav 52, D65, @11, 13, o4c {?PA-5}
+#opl4wav 53, D00, @12, 21, o4c
+#opl4wav 54, D20, @17, 37, o4c
+#opl4wav 55, D23, @17, 52, o4c
 
 ?KT1={0, 1, -5, 0, -1, -2, -1, -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1,
   0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, -1,

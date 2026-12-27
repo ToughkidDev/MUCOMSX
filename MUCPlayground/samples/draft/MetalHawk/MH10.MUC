@@ -12,21 +12,22 @@
 ; WAVI=PCM22 WAVJ=PCM23
 
 ; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
-#opl4wav 1, I0D, MHS13.WAV, 100, o4c {?VE1 ?KT1}
-#opl4wav 2, I18, MHS14.WAV, 100, o4c {?VE1 ?KT1}
-#opl4wav 3, I16, MHS23.WAV, 100, o4c {?VE1 ?KT2}
-#opl4wav 4, I10, MHS16.WAV, 100, o4c {?VE1 ?KT3}
+#opl4wavs MH.o4w
+#opl4wav 1, I0D, @13, 100, o4c {?VE1 ?KT1}
+#opl4wav 2, I18, @14, 100, o4c {?VE1 ?KT1}
+#opl4wav 3, I16, @23, 100, o4c {?VE1 ?KT2}
+#opl4wav 4, I10, @16, 100, o4c {?VE1 ?KT3}
 ; Drums (the driver's presets: sample, level, pan and speed)
-#opl4wav 21, D28, MHS17.WAV, 21, o3a+ {D48}
-#opl4wav 22, D2A, MHS17.WAV, 37, o3a+ {D48}
-#opl4wav 23, D2C, MHS17.WAV, 48, o3a+ {D48}
-#opl4wav 24, D31, MHS17.WAV, 74, o3a+ {D48}
-#opl4wav 25, D29, MHS17.WAV, 31, o3a+ {D48}
-#opl4wav 26, D2B, MHS17.WAV, 42, o3a+ {D48}
-#opl4wav 27, D07, MHS12.WAV, 62, o4c
-#opl4wav 28, D08, MHS12.WAV, 68, o4c
-#opl4wav 29, D2E, MHS17.WAV, 57, o3a+ {D48}
-#opl4wav 30, D2D, MHS17.WAV, 52, o3a+ {D48}
+#opl4wav 21, D28, @17, 21, o3a+ {D48}
+#opl4wav 22, D2A, @17, 37, o3a+ {D48}
+#opl4wav 23, D2C, @17, 48, o3a+ {D48}
+#opl4wav 24, D31, @17, 74, o3a+ {D48}
+#opl4wav 25, D29, @17, 31, o3a+ {D48}
+#opl4wav 26, D2B, @17, 42, o3a+ {D48}
+#opl4wav 27, D07, @12, 62, o4c
+#opl4wav 28, D08, @12, 68, o4c
+#opl4wav 29, D2E, @17, 57, o3a+ {D48}
+#opl4wav 30, D2D, @17, 52, o3a+ {D48}
 
 ?KT1={-9, -8, -13, -8, -9, -2, -1, -6, -5, 0, 0, -6, 0, 1, -5, 0, -1, -2, -1,
   -1, 0, 0, 0, -2, 0, 1, -1, 0, -1, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0,

@@ -1,7 +1,7 @@
 After Burner II (Sega 1987, X Board 아케이드) -> OPL4 MML 변환  (2026-12-27)
 
 연주: MUCPlayground (https://toughkiddev.github.io/MUCOMSX/MUCPlayground/)
-  "Folder..."로 이 폴더를 열고 곡을 고르면 .WAV까지 함께 읽습니다.
+  "Folder..."로 이 폴더를 열고 곡을 고르면 샘플 패키지 AB2.o4w까지 함께 읽습니다.
   MUB 폴더의 .mub(msPs 0102)는 샘플이 들어 있어 파일 하나로 열립니다.
   필요한 음원: YM2608(FM 2채널) + OPL4. MSX 툴체인은 아직 이 형식을 지원하지 않습니다.
 
@@ -25,7 +25,7 @@ After Burner II (Sega 1987, X Board 아케이드) -> OPL4 MML 변환  (2026-12-2
   키온 없음 94h          &                    FM 피치 표 87h        D M
   PCM 악기 9Ah           @n (#opl4wav)        PCM 좌우 음량 82h     ?TL ?PA
   PCM 스텝 표            ?KT                  PCM 피치 표 87h       ?KE
-  PCM 채널 찾기          ?PY                  샘플 반복 9Bh 9Ch     smpl 루프가 있는 WAV
+  PCM 채널 찾기          ?PY                  샘플 반복 9Bh 9Ch     루프가 있는 샘플 (패키지 @124)
   * PCM의 쉼표는 드럼 소리를 끊지 않습니다. 그래서 드럼은 릴리스 0({?HE...,0}),
     ?PY 줄에서는 ^ 로 적었습니다.
 

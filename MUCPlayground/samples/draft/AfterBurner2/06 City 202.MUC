@@ -12,23 +12,24 @@
 ;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
 ; WAVX      = tempo only
 
-#opl4wav 1, PCM01, AB2_01.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 3, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 4, PCM04, AB2_04.WAV, 100, o4c {?KT0,36}
-#opl4wav 5, PCM05, AB2_05.WAV, 100, o4c {?KT1,32}
-#opl4wav 6, PCM06, AB2_06.WAV, 100, o4c {?HE15,0,0,0,15,8}
-#opl4wav 7, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
-#opl4wav 8, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,4}
-#opl4wav 9, PCM09, AB2_09.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 10, PCM10, AB2_10.WAV, 100, o4c
-#opl4wav 11, PCM11, AB2_11.WAV, 100, o4c {?HE15,0,0,0,15,13}
-#opl4wav 12, PCM12, AB2_12.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
-#opl4wav 25, PCM25, AB2_25.WAV, 100, o3d+ {?KT3,16}
-#opl4wav 30, PCM30, AB2_30.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
-#opl4wav 61, PCM06, AB2_06.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 62, PCM10, AB2_10.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 63, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT1,32}
-#opl4wav 64, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,36}
+#opl4wavs AB2.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 4, PCM04, @4, 100, o4c {?KT0,36}
+#opl4wav 5, PCM05, @5, 100, o4c {?KT1,32}
+#opl4wav 6, PCM06, @6, 100, o4c {?HE15,0,0,0,15,8}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,4}
+#opl4wav 9, PCM09, @9, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 10, PCM10, @10, 100, o4c
+#opl4wav 11, PCM11, @11, 100, o4c {?HE15,0,0,0,15,13}
+#opl4wav 12, PCM12, @12, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
+#opl4wav 25, PCM25, @25, 100, o3d+ {?KT3,16}
+#opl4wav 30, PCM30, @30, 100, o4c {?HE15,0,0,0,15,0 ?KT2,38}
+#opl4wav 61, PCM06, @6, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 62, PCM10, @10, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 63, PCM05, @5, 100, o4c {?HE15,0,0,0,15,0 ?KT1,32}
+#opl4wav 64, PCM04, @4, 100, o4c {?HE15,0,0,0,15,0 ?KT0,36}
 
 ?KT0={0,0,31,0,0,0,0,0,0,0,0,0,0}
 ?KT1={-18,0,0,0,0,0,31,0,0,0,0,0,0}

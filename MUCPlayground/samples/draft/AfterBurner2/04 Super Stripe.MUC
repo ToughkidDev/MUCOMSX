@@ -12,24 +12,25 @@
 ;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
 ; WAVX      = tempo only
 
-#opl4wav 1, PCM01, AB2_01.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 2, PCM02, AB2_02.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
-#opl4wav 3, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
-#opl4wav 4, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,7 ?KT1,38}
-#opl4wav 5, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,13 ?KT1,38}
-#opl4wav 7, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
-#opl4wav 8, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT2,33}
-#opl4wav 10, PCM10, AB2_10.WAV, 100, o4c {?KT1,38}
-#opl4wav 11, PCM11, AB2_11.WAV, 100, o4c {?HE15,0,0,0,15,9 ?KT1,38}
-#opl4wav 12, PCM12, AB2_12.WAV, 100, o4c {?HE15,0,0,0,15,7 ?KT1,38}
-#opl4wav 24, PCM24, AB2_24.WAV, 100, o3d+ {?KT3,19}
-#opl4wav 30, PCM30, AB2_30.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
-#opl4wav 38, PCM38, AB2_38.WAV, 100, o3c+ {?KT4,24}
-#opl4wav 61, PCM08, AB2_08.WAV, 100, o4c {?KT2,33}
-#opl4wav 62, PCM12, AB2_12.WAV, 100, o4c {?HE15,0,0,0,15,12 ?KT1,38}
-#opl4wav 63, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,9 ?KT1,38}
-#opl4wav 64, PCM02, AB2_02.WAV, 100, o4c {?KT0,33}
-#opl4wav 74, PCM24, AB2_24L.WAV, 100, o3d+ {?KT3,19}
+#opl4wavs AB2.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 2, PCM02, @2, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
+#opl4wav 4, PCM04, @4, 100, o4c {?HE15,0,0,0,15,7 ?KT1,38}
+#opl4wav 5, PCM05, @5, 100, o4c {?HE15,0,0,0,15,13 ?KT1,38}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,0 ?KT2,33}
+#opl4wav 10, PCM10, @10, 100, o4c {?KT1,38}
+#opl4wav 11, PCM11, @11, 100, o4c {?HE15,0,0,0,15,9 ?KT1,38}
+#opl4wav 12, PCM12, @12, 100, o4c {?HE15,0,0,0,15,7 ?KT1,38}
+#opl4wav 24, PCM24, @24, 100, o3d+ {?KT3,19}
+#opl4wav 30, PCM30, @30, 100, o4c {?HE15,0,0,0,15,0 ?KT1,38}
+#opl4wav 38, PCM38, @38, 100, o3c+ {?KT4,24}
+#opl4wav 61, PCM08, @8, 100, o4c {?KT2,33}
+#opl4wav 62, PCM12, @12, 100, o4c {?HE15,0,0,0,15,12 ?KT1,38}
+#opl4wav 63, PCM05, @5, 100, o4c {?HE15,0,0,0,15,9 ?KT1,38}
+#opl4wav 64, PCM02, @2, 100, o4c {?KT0,33}
+#opl4wav 74, PCM24, @124, 100, o3d+ {?KT3,19}
 
 ?KT0={33,0,0,0,0,0,36,0,0,0,0,0,0}
 ?KT1={31,0,0,0,0,0,0,0,0,0,0,0,0}

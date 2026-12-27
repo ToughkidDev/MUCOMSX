@@ -12,15 +12,16 @@
 ;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
 ; WAVX      = tempo only
 
-#opl4wav 1, PCM01, AB2_01.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,32}
-#opl4wav 2, PCM02, AB2_02.WAV, 100, o4c
-#opl4wav 3, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 4, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 5, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,1}
-#opl4wav 7, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 8, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 24, PCM24, AB2_24.WAV, 100, o3d+ {?KT1,23}
-#opl4wav 38, PCM38, AB2_38.WAV, 100, o3c+ {?KT2,16}
+#opl4wavs AB2.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0 ?KT0,32}
+#opl4wav 2, PCM02, @2, 100, o4c
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 4, PCM04, @4, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 5, PCM05, @5, 100, o4c {?HE15,0,0,0,15,1}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 24, PCM24, @24, 100, o3d+ {?KT1,23}
+#opl4wav 38, PCM38, @38, 100, o3c+ {?KT2,16}
 
 ?KT0={-18,0,0,0,0,0,0,0,0,0,0,0,0}
 ?KT1={-10,-10,-16,0,0,0,0,0,0,0,0,0,0}

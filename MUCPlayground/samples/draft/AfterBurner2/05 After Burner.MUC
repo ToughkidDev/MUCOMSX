@@ -12,42 +12,43 @@
 ;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
 ; WAVX      = tempo only
 
-#opl4wav 1, PCM01, AB2_01.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 2, PCM02, AB2_02.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 3, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
-#opl4wav 4, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,12}
-#opl4wav 5, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT1,32}
-#opl4wav 7, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 8, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
-#opl4wav 9, PCM09, AB2_09.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 11, PCM11, AB2_11.WAV, 100, o4c {?HE15,0,0,0,15,13}
-#opl4wav 12, PCM12, AB2_12.WAV, 100, o4c
-#opl4wav 15, PCM15, AB2_15.WAV, 100, o4c {?KT2,29}
-#opl4wav 24, PCM24, AB2_24.WAV, 100, o3d+ {?KT3,16}
-#opl4wav 25, PCM25, AB2_25.WAV, 100, o3d+ {?KT4,16}
-#opl4wav 30, PCM30, AB2_30.WAV, 100, o4c {?HE15,0,0,0,15,0}
-#opl4wav 31, PCM31, AB2_31.WAV, 100, o4c {?KT2,29}
-#opl4wav 38, PCM38, AB2_38.WAV, 100, o3c+ {?KT5,16}
-#opl4wav 47, PCM47, AB2_24.WAV, 100, o3d+ {?KT6,17}
-#opl4wav 48, PCM48, AB2_48.WAV, 100, o3d+ {?KT7,21}
-#opl4wav 49, PCM49, AB2_49.WAV, 100, o3c+ {?KT8,16}
-#opl4wav 54, PCM24, AB2_24.WAV, 100, o3d+ {?KT9,16}
-#opl4wav 55, PCM25, AB2_25.WAV, 100, o3d+ {?KT10,16}
-#opl4wav 61, PCM24, AB2_24L.WAV, 100, o3d+ {?KT9,16}
-#opl4wav 62, PCM01, AB2_01.WAV, 100, o4c
-#opl4wav 63, PCM07, AB2_07.WAV, 100, o4c {?HE15,0,0,0,15,12}
-#opl4wav 64, PCM12, AB2_12.WAV, 100, o4c {?HE15,0,0,0,15,11}
-#opl4wav 65, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,8 ?KT1,32}
-#opl4wav 66, PCM03, AB2_03.WAV, 100, o4c {?HE15,0,0,0,15,14 ?KT0,33}
-#opl4wav 67, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,13 ?KT0,33}
-#opl4wav 68, PCM38, AB2_38.WAV, 100, o3c+ {?KT11,16}
-#opl4wav 69, PCM05, AB2_05.WAV, 100, o4c {?HE15,0,0,0,15,10 ?KT1,32}
-#opl4wav 70, PCM08, AB2_08.WAV, 100, o4c {?HE15,0,0,0,15,11 ?KT0,33}
-#opl4wav 71, PCM04, AB2_04.WAV, 100, o4c {?HE15,0,0,0,15,7}
-#opl4wav 72, PCM09, AB2_09.WAV, 100, o4c
-#opl4wav 78, PCM48, AB2_48.WAV, 100, o3d+ {?KT12,21}
-#opl4wav 79, PCM49, AB2_49.WAV, 100, o3c+ {?KT13,16}
-#opl4wav 97, PCM47, AB2_24L.WAV, 100, o3d+ {?KT6,17}
+#opl4wavs AB2.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 2, PCM02, @2, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
+#opl4wav 4, PCM04, @4, 100, o4c {?HE15,0,0,0,15,12}
+#opl4wav 5, PCM05, @5, 100, o4c {?HE15,0,0,0,15,0 ?KT1,32}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
+#opl4wav 9, PCM09, @9, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 11, PCM11, @11, 100, o4c {?HE15,0,0,0,15,13}
+#opl4wav 12, PCM12, @12, 100, o4c
+#opl4wav 15, PCM15, @15, 100, o4c {?KT2,29}
+#opl4wav 24, PCM24, @24, 100, o3d+ {?KT3,16}
+#opl4wav 25, PCM25, @25, 100, o3d+ {?KT4,16}
+#opl4wav 30, PCM30, @30, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 31, PCM31, @31, 100, o4c {?KT2,29}
+#opl4wav 38, PCM38, @38, 100, o3c+ {?KT5,16}
+#opl4wav 47, PCM47, @24, 100, o3d+ {?KT6,17}
+#opl4wav 48, PCM48, @48, 100, o3d+ {?KT7,21}
+#opl4wav 49, PCM49, @49, 100, o3c+ {?KT8,16}
+#opl4wav 54, PCM24, @24, 100, o3d+ {?KT9,16}
+#opl4wav 55, PCM25, @25, 100, o3d+ {?KT10,16}
+#opl4wav 61, PCM24, @124, 100, o3d+ {?KT9,16}
+#opl4wav 62, PCM01, @1, 100, o4c
+#opl4wav 63, PCM07, @7, 100, o4c {?HE15,0,0,0,15,12}
+#opl4wav 64, PCM12, @12, 100, o4c {?HE15,0,0,0,15,11}
+#opl4wav 65, PCM05, @5, 100, o4c {?HE15,0,0,0,15,8 ?KT1,32}
+#opl4wav 66, PCM03, @3, 100, o4c {?HE15,0,0,0,15,14 ?KT0,33}
+#opl4wav 67, PCM08, @8, 100, o4c {?HE15,0,0,0,15,13 ?KT0,33}
+#opl4wav 68, PCM38, @38, 100, o3c+ {?KT11,16}
+#opl4wav 69, PCM05, @5, 100, o4c {?HE15,0,0,0,15,10 ?KT1,32}
+#opl4wav 70, PCM08, @8, 100, o4c {?HE15,0,0,0,15,11 ?KT0,33}
+#opl4wav 71, PCM04, @4, 100, o4c {?HE15,0,0,0,15,7}
+#opl4wav 72, PCM09, @9, 100, o4c
+#opl4wav 78, PCM48, @48, 100, o3d+ {?KT12,21}
+#opl4wav 79, PCM49, @49, 100, o3c+ {?KT13,16}
+#opl4wav 97, PCM47, @124, 100, o3d+ {?KT6,17}
 
 ?KT0={33,0,0,0,0,0,0,0,0,0,0,0,0}
 ?KT1={-18,0,0,0,0,0,0,0,0,0,0,0,0}
