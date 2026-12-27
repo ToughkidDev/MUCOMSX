@@ -24,6 +24,14 @@
 ; OPNA1) before the next. Both waits give up after 256 reads, so a chip that
 ; never answers does not stop the program: call opnaid first and do not load
 ; when it finds none.
+; The chip's interrupts must be off while the block goes in: every byte sets the
+; BRDY flag, and with the flags let through (10h = 00h, as the driver writes) a
+; cartridge that passes the chip's IRQ on holds the MSX's INT line down from then
+; on. So the host loads with interrupts disabled from adbeg to adend, or writes
+; 29h = 80h on port 0 first (the chip's IRQ enables off, six FM channels), as the
+; WebMSX test host does. Seen in WebMSX (2026-12-27), whose Makoto cartridge
+; passes the IRQ on: without it the program never came back from the first
+; interrupt after adbeg. Not known for the real cartridge.
 ; Not run on the cartridge: test/loadsim.py runs it against a model of the
 ; chip's ADPCM memory (what MAME's and fmgen's emulation of it do with the same
 ; writes), and checks the memory against the block.

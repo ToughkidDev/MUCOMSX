@@ -1,0 +1,10 @@
+#title compat-fm3
+; the YM2608's third FM channel with a detune of its own for an operator (S): alone the OP3 rows with YM2608
+; voices are a MUCOM88 song for the mucom compiler, and the driver adds the detune to the F-number as it is
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3C @1 v13 S100,0,0,0 o3 l4 b r b r

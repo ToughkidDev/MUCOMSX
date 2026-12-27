@@ -1,0 +1,10 @@
+; expect: Write \=2,4 in this row
+; (a warning) the echo's setting of an OP3 row with a YM2608 voice does not reach a row of the MSX's PSG
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3A @1 v13 \=2,4 o4 l8 c e g e
+MSXD @0 v12 o5 l8 c d \ e

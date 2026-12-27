@@ -1,0 +1,11 @@
+#title compat-fm3-dotnet
+#driver mucomDotNET
+; compat-fm3 with #driver mucomDotNET: the rows are compiled in mucomDotNET mode, whose driver moves the
+; block when the detuned F-number passes its range (the note comes out at another pitch than in compat-fm3)
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3C @1 v13 S100,0,0,0 o3 l4 b r b r

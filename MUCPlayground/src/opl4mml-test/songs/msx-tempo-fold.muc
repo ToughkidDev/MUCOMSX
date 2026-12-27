@@ -1,0 +1,14 @@
+#title msx-tempo-fold
+#opl4wav 1, Tone, tone16.wav, 100
+; a PSG row that only sets the tempo, going between two tempos every 19 ticks (a tempo in between),
+; beside a WAV row and an OP3 row with a YM2608 voice that repeat every 128: the stream repeats every
+; 128 ticks (not every 2,432, where the three meet), and the tempo's repeat starts again with it
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+MSXF C128 L t198 r%9 t199 r%10
+WAVA C128 @1 v12 o4 L l8 c e g e c e g e
+OP3A C128 @1 v13 o3 L l4 c g c g

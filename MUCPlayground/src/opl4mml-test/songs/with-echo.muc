@@ -1,0 +1,11 @@
+#title with-echo
+; the echo (\) on an OP3 row with a YM2608 voice and on a row of the MSX's PSG. Each row sets \= itself and
+; echoes its own notes, so the rows, compiled apart, play as they would together: no warning
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3A @1 v13 \=2,4 o4 L l8 c e \ g \ e \ c \
+MSXD @0 v12 \=1,3 o5 L l8 c \ d \ e \ f \

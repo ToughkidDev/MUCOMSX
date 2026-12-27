@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "MucPlaygroundWeb",
   "resources": {
-    "hash": "sha256-7izfjMO4dbDqHbpfjaTASUIFj5NTu2KMFH+KF3khch0=",
+    "hash": "sha256-GqeAbwjmVTooCwDvVUkCqfJLsnyDRj/SN9TE//sJrF0=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.o4cm7qh3rc.js": "sha256-CCZ0eIkThlqTzMtBzi2AY5YQBHI0ixvlEac/ztxWvAU="
     },
@@ -9,15 +9,15 @@
       "dotnet.runtime.8.0.34.8s0kggyei6.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-Yp5sV7PRs4upKGuhiggEO1NN0shSlhHmKFpN0PIuKqA="
+      "dotnet.native.wasm": "sha256-qEX6hofKbCuJxuovtDMUfy0ceJY7EmBTINqMWt0qlYI="
     },
     "assembly": {
-      "MDSound.wasm": "sha256-PuGEhuXujkbPfTeTgT1AerneS+KXzDcOAS31FlWHaPE=",
-      "MucEngine.wasm": "sha256-7ZKBu2KUW+j59eqtezpIEPZ6zMJwZdwKh03SMd9UTyE=",
+      "MDSound.wasm": "sha256-sUPuZUQjmvdHCjqnu3+3Co8FmLRqBvjGCcD06ndH/Bo=",
+      "MucEngine.wasm": "sha256-mL/khvN0BNcWb4nznSbkixR8VIqvb2M5wzFIQFKSPb8=",
       "mucomDotNETCommon.wasm": "sha256-t6I//cdWjXA5FxPG8A/bcrxzsfRnbnKNAAuZjfnA9a8=",
-      "mucomDotNETCompiler.wasm": "sha256-eWNaoH4JnhkY3SvSf3TrosC0dNkhyaDn9TMH8xKyKAc=",
-      "mucomDotNETDriver.wasm": "sha256-RVsjCnDnNfyjl0EnzwYM5mNjsT/868cFhXJMiX/0mLk=",
-      "MucPlaygroundWeb.wasm": "sha256-cftx65+FZLdPQIcMGuvyvu5m+IsfUDxME7xmswu6TIs=",
+      "mucomDotNETCompiler.wasm": "sha256-8VEeZlK8jaZHQkEMGI4Qjk01UMbqpdD+iS1l4jnzv6Q=",
+      "mucomDotNETDriver.wasm": "sha256-1uJVFC7YU6ycetGRpWTTriO5twnoFBuo11N3o9gODAY=",
+      "MucPlaygroundWeb.wasm": "sha256-XdmQJskmAazSGXxVdb6eigsJLfw41jovJwQ0c8cUkvI=",
       "musicDriverInterface.wasm": "sha256-lTTNsHR2pS1u6wioXWfqcN3KJc5KtFOl3PFmFgeegz0=",
       "netstandard.wasm": "sha256-Jogvi6rZbh0d/xIQU5eyVa4x658sRJ5OF6m9+rXZTwQ=",
       "System.Collections.Concurrent.wasm": "sha256-1Cef5/vq8nAPIGn36t9BxQsWgyet0MvUrtqE5LjeTz8=",

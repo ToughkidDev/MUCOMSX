@@ -616,6 +616,7 @@ public static class Opl4Mml
             if (Result.Errors.Count > 0) return;
             if (otherRow >= 0) ReadOther(lines, mine, otherRow, macroRows);
             if (Result.Errors.Count > 0) return;
+            if (compatText != null && otherText != null) EchoApart();
             // #opl4psg, #opl4scc: what the rows' driver wrote to the PSG and the SCC, turned down.
             bool psgPlays = (Other != null && (Other.Chips & 4) != 0) || YPsg, sccPlays = Other != null && (Other.Chips & 0x20) != 0;
             if (psgRow > 0 && !psgPlays) Warn(psgRow, 1, "#opl4psg: the song has no rows that play the MSX PSG (MSXD, MSXE, MSXF and the PSG's part of MSXG) and no y5,3.");
@@ -765,7 +766,8 @@ public static class Opl4Mml
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
             }
             int row = compatRows.Min(x => x.row);
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open);
+            compatText = TextFor(lines, take, macroRows);
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(compatText), Open);
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
@@ -786,7 +788,8 @@ public static class Opl4Mml
         {
             string[] take = new string[lines.Length];
             for (int i = 0; i < lines.Length; i++) take[i] = mine[i] ? null : lines[i];
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(TextFor(lines, take, macroRows)), Open, traceMsx: true);
+            otherText = TextFor(lines, take, macroRows);
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(otherText), Open, traceMsx: true);
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
@@ -798,6 +801,144 @@ public static class Opl4Mml
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(otherRow, 1, "The rows of the other chips could not be compiled apart from the OP3, WAV, RHTM and ADPB rows.");
             Other = Opl4Other.Build(r.Mub, Open, out string error, r.Data);
             if (Other == null) throw new Refused(otherRow, 1, error ?? "The rows of the other chips could not be played.");
+        }
+
+        // ---- the echo (\) across the rows compiled apart ------------------------------------------
+        // mucom88's compiler keeps the echo's setting (\=n,m) and the last nine notes from one row to
+        // the next: a \ plays the n-th note back, whichever row played it. Here the OP3 rows with
+        // YM2608 voices and the rows of the other chips are compiled as two songs, so what a row of
+        // the one set or played does not reach a row of the other. The rows are read here the way
+        // that compiler reads them (the YM2608's A to K, then the MSX rows, then the SCC's; a row's
+        // lines in the order they are written; a repeat's and a macro's notes once), once together
+        // and once apart, and a \ that would not play the same is said.
+        string compatText, otherText;
+        sealed class EchoEvent { public char Kind; public int N, M, Row, Col; public string Part; public int Lot; }
+        static readonly Regex EchoRow = new(@"^([A-Z][A-Z0-9]*)[ \t]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        static readonly Regex EchoMacro = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        static List<(string part, int rank, List<EchoEvent> events)> EchoRead(string text, int lot)
+        {
+            string[] lines = text.Split('\n');
+            Dictionary<int, List<(char c, int row, int col)>> macros = new();
+            Dictionary<string, List<(char c, int row, int col)>> parts = new(); List<string> order = new();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].TrimEnd('\r');
+                Match mm = EchoMacro.Match(line);
+                if (mm.Success)
+                {
+                    List<(char, int, int)> body = new(); int at = mm.Length; bool closed = false;
+                    for (int k = i; k < lines.Length && !closed; k++, at = 0)
+                    {
+                        string l = lines[k].TrimEnd('\r');
+                        for (; at < l.Length; at++) { if (l[at] == '}') { closed = true; break; } if (l[at] == ';') break; body.Add((l[at], k + 1, at + 1)); }
+                        body.Add((' ', k + 1, l.Length + 1));
+                        if (closed) i = k;
+                    }
+                    if (int.TryParse(mm.Groups[1].Value, out int number)) macros[number] = body;
+                    continue;
+                }
+                Match m = EchoRow.Match(line);
+                if (!m.Success) continue;
+                string head = m.Groups[1].Value, prefix = head.Length > 3 && (head.StartsWith("MSX") || head.StartsWith("SCC")) ? head.Substring(0, 3) : "";
+                foreach (char l in head.Substring(prefix.Length))
+                {
+                    if (char.IsDigit(l)) continue;
+                    string name = prefix + l;
+                    if (!parts.TryGetValue(name, out var list)) { parts[name] = list = new(); order.Add(name); }
+                    for (int c = m.Length; c < line.Length; c++) list.Add((line[c], i + 1, c + 1));
+                    list.Add(('\n', i + 1, line.Length + 1));
+                }
+            }
+            List<(string, int, List<EchoEvent>)> o = new();
+            foreach (string name in order)
+            {
+                List<EchoEvent> events = new();
+                EchoScan(parts[name], macros, name, lot, events, 0);
+                int rank = name.Length == 1 ? name[0] - 'A' : (name.StartsWith("MSX") ? 100 : 200) + name[3] - 'A';
+                o.Add((name, rank, events));
+            }
+            return o;
+        }
+
+        static void EchoScan(List<(char c, int row, int col)> s, Dictionary<int, List<(char c, int row, int col)>> macros, string part, int lot, List<EchoEvent> events, int depth)
+        {
+            for (int i = 0; i < s.Count; i++)
+            {
+                char c = s[i].c;
+                if (c == ';') { while (i < s.Count && s[i].c != '\n') i++; continue; }
+                if (c == '"') { i++; while (i < s.Count && s[i].c != '"' && s[i].c != '\n') i++; continue; }
+                if (c == '$') { while (i + 1 < s.Count && Uri.IsHexDigit(s[i + 1].c)) i++; continue; }
+                if (c == '?' || c == '@') { while (i + 1 < s.Count && char.IsAsciiLetter(s[i + 1].c)) i++; continue; }
+                if (c == '*')
+                {
+                    int j = i + 1, n = 0; bool any = false;
+                    while (j < s.Count && char.IsAsciiDigit(s[j].c) && n < 100_000) { n = n * 10 + s[j++].c - '0'; any = true; }
+                    if (any && depth < 8 && macros.TryGetValue(n, out var body)) EchoScan(body, macros, part, lot, events, depth + 1);
+                    i = j - 1; continue;
+                }
+                if (c == '\\')
+                {
+                    int j = i + 1;
+                    if (j < s.Count && s[j].c == '=')
+                    {
+                        int[] v = { 0, 0 }; j++;
+                        for (int k = 0; k < 2; k++)
+                        {
+                            while (j < s.Count && s[j].c is ' ' or '\t') j++;
+                            while (j < s.Count && char.IsAsciiDigit(s[j].c) && v[k] < 1000) v[k] = v[k] * 10 + s[j++].c - '0';
+                            while (j < s.Count && s[j].c is ' ' or '\t') j++;
+                            if (k == 0 && j < s.Count && s[j].c == ',') j++; else break;
+                        }
+                        events.Add(new EchoEvent { Kind = '=', N = Math.Clamp(v[0], 1, 9), M = v[1], Row = s[i].row, Col = s[i].col, Part = part, Lot = lot });
+                        i = j - 1; continue;
+                    }
+                    events.Add(new EchoEvent { Kind = '\\', Row = s[i].row, Col = s[i].col, Part = part, Lot = lot });
+                    continue;
+                }
+                if (c >= 'a' && c <= 'g') events.Add(new EchoEvent { Kind = 'n', Row = s[i].row, Col = s[i].col, Part = part, Lot = lot });
+            }
+        }
+
+        // What each \ of the rows plays: its setting and the note it echoes (null: none yet).
+        static Dictionary<EchoEvent, (int n, int m, EchoEvent set, EchoEvent note)> EchoPlay(IEnumerable<(string part, int rank, List<EchoEvent> events)> rows)
+        {
+            Dictionary<EchoEvent, (int, int, EchoEvent, EchoEvent)> o = new();
+            int n = 1, m = 0; EchoEvent set = null; List<EchoEvent> notes = new();
+            foreach (var (_, _, events) in rows.OrderBy(r => r.rank))
+                foreach (EchoEvent e in events)
+                {
+                    if (e.Kind == '=') { n = e.N; m = e.M; set = e; }
+                    else if (e.Kind == 'n') { notes.Add(e); if (notes.Count > 9) notes.RemoveAt(0); }
+                    else o[e] = (n, m, set, notes.Count >= n ? notes[notes.Count - n] : null);
+                }
+            return o;
+        }
+
+        void EchoApart()
+        {
+            var a = EchoRead(compatText, 0); var b = EchoRead(otherText, 1);
+            if (!a.Concat(b).Any(r => r.events.Any(e => e.Kind == '\\'))) return;
+            string Name(EchoEvent e) => e.Lot == 0 && e.Part.Length == 1 && "ABCHIJ".IndexOf(e.Part[0]) >= 0 ? "OP3" + (char)('A' + "ABCHIJ".IndexOf(e.Part[0])) : e.Part;
+            var together = EchoPlay(a.Concat(b)); var apartA = EchoPlay(a); var apartB = EchoPlay(b);
+            HashSet<string> saidSet = new(), saidNote = new();
+            foreach (var row in a.Concat(b).OrderBy(r => r.rank))
+                foreach (EchoEvent e in row.events)
+                {
+                    if (e.Kind != '\\') continue;
+                    var one = together[e]; var own = (e.Lot == 0 ? apartA : apartB)[e];
+                    string name = Name(e), kinds = "the OP3 rows with YM2608 voices and the rows of the other chips are compiled apart";
+                    if ((one.n != own.n || one.m != own.m) && one.set != null && one.set.Lot != e.Lot)
+                    {
+                        if (saidSet.Add(name))
+                            Warn(e.Row, e.Col, $"{name}: on mucom88 this echo (\\) plays with the \\={one.n},{one.m} of row {Name(one.set)}. Here {kinds}, so that setting does not reach this row and the echo plays with \\={own.n},{own.m}{(own.set == null ? " (the setting a song starts with)" : "")}. Write \\={one.n},{one.m} in this row, before the echo.");
+                    }
+                    else if (one.note != null && one.note != own.note && one.note.Lot != e.Lot)
+                    {
+                        if (saidNote.Add(name))
+                            Warn(e.Row, e.Col, $"{name}: this echo (\\) comes before the row has played {one.n} note(s) of its own. On mucom88 it would play a note of the row compiled before it again (row {Name(one.note)}'s, were the rows of this song one song there). Here {kinds}, so that note does not reach this row and the echo plays {(own.note == null ? "no note of the song (the lowest pitch)" : $"a note of row {Name(own.note)} instead")}. Write the note out in place of the \\.");
+                    }
+                }
         }
 
         // ---- ADPB: the #pcm bank ---------------------------------------------------------------
@@ -1746,19 +1887,44 @@ public static class Opl4Mml
         // which a repeat of theirs has to come twice to be seen) or than MaxTicks is taken as never.
         const int MeetSeconds = Opl4Other.MaxSeconds / 2;
         bool NeverMeet(long period, int timerB) => period > MaxTicks || period * (256 - timerB) * Opl4Converter.TimerBUnit > MeetSeconds;
-        void Outsides(bool endSilent, int timerB)
+        // A repeat of those rows that only sets the tempo (no register is written in it: a row that goes
+        // between two tempos to play one in between, as Fantasy Zone II DX's F rows do) and does not fit
+        // the repeat of the other rows: on mucom88 it goes on beside them, and the whole comes round only
+        // after the least common multiple of the two (ten minutes of stream for a repeat of one). Here the
+        // stream repeats with the other rows, and the tempo row starts its repeat again where the stream
+        // comes back, as it was the first time round (tempoCut; a tick is at most a few ms from where
+        // mucom88 has it).
+        bool tempoCut;
+        void Outsides(bool endSilent, int timerB, long ownPeriod)
         {
             long period = 1; int loop = -1, ended = 0;
             outLoop = -1; outCount = 0; outPeriod = 0; outSilent = false;
+            List<Opl4Other> quiet = new();
             foreach (Opl4Other side in new[] { Other, Compat })
             {
                 if (side == null) continue;
                 side.TailUsed = false;
                 if (side.Loop < 0) { ended = Math.Max(ended, side.Count); continue; }
                 if (endSilent && side.SilentCount >= 0) { ended = Math.Max(ended, side.SilentCount); outSilent = side.TailUsed = true; continue; }
+                if (side.SilentCount >= 0 && side.Exact && Enumerable.Range(side.Loop, side.Period).All(i => i < side.Ticks.Count && side.Ticks[i].Count == 0)) { quiet.Add(side); continue; }
                 loop = Math.Max(loop, side.Loop);
                 long g = period, b = side.Period; while (b != 0) (g, b) = (b, g % b);
                 period = period / g * side.Period;
+            }
+            foreach (Opl4Other side in quiet)
+            {
+                long others = loop >= 0 ? period : 1;
+                if (ownPeriod > 0) { long g = others, b = ownPeriod; while (b != 0) (g, b) = (b, g % b); others = others / g * ownPeriod; }
+                if ((loop >= 0 || ownPeriod > 0) && others % side.Period != 0)
+                {
+                    tempoCut = true; ended = Math.Max(ended, side.Loop);       // (what those rows wrote before their repeat stays before the stream's)
+                    long g2 = others, b2 = side.Period; while (b2 != 0) (g2, b2) = (b2, g2 % b2);
+                    Warn(-1, -1, $"{(side == Other ? "The rows of the other chips" : "The OP3 rows with YM2608 voices")} only set the tempo in their repeat (every {side.Period} ticks), and that does not fit the repeat of the other rows ({others} ticks): the stream repeats with the other rows, and the tempo's repeat starts again there as it was the first time round. (On mucom88 it goes on beside them, and the whole comes round after {others / g2 * side.Period} ticks.)");
+                    continue;
+                }
+                loop = Math.Max(loop, side.Loop);
+                long g3 = period, b3 = side.Period; while (b3 != 0) (g3, b3) = (b3, g3 % b3);
+                period = period / g3 * side.Period;
             }
             if (loop < 0) { outCount = ended; return; }
             if (NeverMeet(period, timerB))
@@ -1922,7 +2088,7 @@ public static class Opl4Mml
                 ownEnds = true; first = new(this, 0); first.Play(-1, 0, out _, out _);
                 remarks.Add("the rows' repeat (L) has no sound in it: taken as their end");
             }
-            Outsides(first.Loop < 0, first.FirstTimerB);
+            Outsides(first.Loop < 0, first.FirstTimerB, first.Loop >= 0 ? first.Period : 0);
             if (tracks.Any(t => t.Rhythm || t.Adpcm))
             {
                 // As the #opl4 converter: the FM part comes down by 3 dB steps (9 dB at most) until the
@@ -1972,17 +2138,17 @@ public static class Opl4Mml
                     // at the repeat's end is not the one the intro left at its start: the stream's repeat
                     // starts in a tick that sets one, so that the tempo there is the same every time round.
                     int Before(long tick) { for (long i = tick - 1; i >= 0; i--) { int x = OutTimerAt((int)i); if (x >= 0) return x; } return -1; }
-                    if (!unequal && !OutInexact && OutTimerAt((int)from) < 0 && from + period < MaxTicks && Before(from) != Before(from + period))
+                    if (!unequal && !tempoCut && !OutInexact && OutTimerAt((int)from) < 0 && from + period < MaxTicks && Before(from) != Before(from + period))
                         for (int k = 0; k < Math.Min(outPeriod, 100000); k++)
                             if (OutTimerAt((int)from + k) >= 0) { from += k; break; }
                 }
-                used = new(this, headroom) { OnePass = cutOwn };
+                used = new(this, headroom) { OnePass = cutOwn, OwnPeriod = outLoop >= 0 && !unequal && !OutInexact ? first.Period : 0 };
                 ticks = used.Play((int)from, period, out loopTick, out restore);
                 if (!used.Settled && !cutOwn)
                     Warn(-1, -1, "The rows do not come back to the same volumes, pans and instruments when the song repeats: the stream repeats what was played, with the registers put back.");
                 // A repeat that is not the song's own (one pass played again, the registers put back):
                 // the tempo too is the first time round's when the stream comes back.
-                loopTempo = !used.Settled || unequal || OutInexact;
+                loopTempo = !used.Settled || unequal || tempoCut || OutInexact;
             }
             if (Outside) Merge(used);
             else if (YPsg) Thin(ticks.Count);
@@ -2033,6 +2199,12 @@ public static class Opl4Mml
             // stretch of that length is the stream's repeat, and a key that is on at its end and was
             // off at its start is put off.
             public bool OnePass;
+            // The rows' own period, when the stream's (Play's `period`) is a multiple of it because rows of
+            // other chips repeat with another length. The rows here are at a repeat's start every OwnPeriod
+            // ticks, so the stream's repeat can start at any of those: when the song is not at `loop` as it
+            // will be a period later (what the intro left), the repeat starts OwnPeriod ticks on, where it is,
+            // and not a whole period on (which wrote the long period out twice).
+            public long OwnPeriod;
             // The rows' own repeats (L) never meet (their least common multiple is over 600 s or
             // MaxTicks): Period is the longest of them, and the rows and their lengths are named here.
             public string Uneven;
@@ -2060,7 +2232,7 @@ public static class Opl4Mml
             // (The rows of other chips do not repeat exactly, or the repeats never meet: one pass is the stream's
             // repeat, the registers put back. The tempo too is then the first time round's, and is not looked at here.)
             // (A tempo the rows of other chips set in this very tick is the tick's, whatever the tick before left.)
-            string State(int tick) => (song.OutInexact || song.unequal ? "" : song.OutTimerAt(tick) >= 0 ? song.OutTimerAt(tick).ToString() : timerB + (glideClocks > 0 ? "~" + glideFrom + "." + glideTo + "." + glideClocks + "." + glideAt : "")) + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
+            string State(int tick) => (song.OutInexact || song.unequal || song.tempoCut ? "" : song.OutTimerAt(tick) >= 0 ? song.OutTimerAt(tick).ToString() : timerB + (glideClocks > 0 ? "~" + glideFrom + "." + glideTo + "." + glideClocks + "." + glideAt : "")) + "|" + string.Join(',', wave) + "|" + string.Join(',', channelWave) + "|" + (hasFm ? string.Join(',', fm) + "|" : "")
                 + string.Join('|', Voices.Select(v => v.Key(tick) + (v.P.Many ? (v.P.Current == v ? "*" : "/") + v.PageNote : "")));
 
             List<Voice> MakeVoices()
@@ -2137,9 +2309,16 @@ public static class Opl4Mml
                 foreach (Voice v in voices) if (v.Tones != null && v.Tones.Length > 1) round = round / Gcd(round, v.Tones.Length) * v.Tones.Length;
                 if (round > 1) most = (int)Math.Min(26, round + 2);
                 if (OnePass) most = 1;
+                Dictionary<int, string> later = new();
+                bool stepped = loop >= 0 && !OnePass && OwnPeriod > 0 && OwnPeriod < period && period % OwnPeriod == 0;
                 for (int tick = 0; ; tick++)
                 {
                     if (tick >= MaxTicks) throw new Refused(-1, -1, $"The song runs over {MaxTicks} ticks without ending or repeating as a whole.");
+                    if (stepped && tick > loop && tick < loop + period && (tick - loop) % OwnPeriod == 0 && later.Count < 8) later[tick] = State(tick);
+                    if (stepped && tick > loop + period && later.TryGetValue((int)(tick - period), out string was) && was == State(tick))
+                    {
+                        loopTick = (int)(tick - period); return Ticks;
+                    }
                     if (loop >= 0 && tick == start && seen.Count == 0)
                     {
                         seen[State(tick)] = tick; regsBefore = (int[])wave.Clone(); fmBefore = (int[])fm.Clone();

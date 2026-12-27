@@ -1,0 +1,10 @@
+; expect: Write the note out in place of the \
+; (a warning) the first echo of the MSX row would play a note of the OP3 row again
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0
+  31, 8, 0, 7, 2, 30, 0, 2, 0
+  31, 8, 0, 7, 2,  0, 0, 1, 0,"test"}
+OP3A @1 v13 o4 l8 c e g e
+MSXD @0 v12 o5 l8 \ c d e

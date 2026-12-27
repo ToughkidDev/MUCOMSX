@@ -62,7 +62,10 @@ songs/msx-tempo*   t and T on rows of the MSX's PSG, played where they are writt
 songs/level-*  #opl4psg and #opl4scc: the stream of the song without the tags, with the PSG's volumes and
                the SCC's waveforms and volumes turned down as the tags say.
 songs/y-psg    y5,3,register,value: a write to the MSX's PSG from a row of the OPL4, with #opl4psg on its volumes.
+songs/compat-fm3*  the mode the OP3 rows with YM2608 voices are compiled in: MUCOM88's alone, mucomDotNET's with #driver mucomDotNET.
+songs/msx-tempo-fold   a row that only sets the tempo, with a repeat that does not fit the other rows': the stream repeats with those.
 songs/own-uneven   repeats (L) of the song's own rows that never meet: the stream repeats the longest.
+songs/with-echo    the echo (\\) on rows compiled apart that set and echo their own: no warning (refused/echo-*: the warnings).
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
 
 --only=a,b     the songs a and b alone (nothing of what comes after the songs).
@@ -304,7 +307,7 @@ def compat(folder, name, mub, out):
             opna = len(re.findall(r'-?[0-9]+', text.split('{', 1)[1].split('"')[0])) == 38
             for k in range(i, j + 1): twin.append(lines[k] if opna else ''); own.append(lines[k])
             i = j
-        elif re.match(r'#[ \t]*\*', l) or l.startswith('#title') or l.startswith('#voice') or not l.strip() or l[0] in ' \t;':
+        elif re.match(r'#[ \t]*\*', l) or l.startswith('#title') or l.startswith('#voice') or l.startswith('#driver') or not l.strip() or l[0] in ' \t;':
             twin.append(l); own.append(l)                                   # macros, comments: both
         elif l[0] == '#': twin.append(''); own.append(l)                    # #opl4wav, #opl3voice, #pcm
         else:
@@ -713,7 +716,7 @@ with tempfile.TemporaryDirectory() as tmp:
             d1, h1 = msps.read(mub); nx = []; w1, t1, s1, e1, _ = msps.play(d1, h1, passes=2, nexts=nx)
             first = [x for x in t1 if x[0] <= s1][-1][1:]; back = [x for x in t1 if x[0] == e1 - (e1 - s1) // 2]
             before = [x for x in t1 if x[0] < e1 - (e1 - s1) // 2][-1][1:]
-            good = s1 is not None and len(back) == 1 and back[0][1:] == first and before != first and 'do not meet again within 600 s' in out
+            good = s1 is not None and len(back) == 1 and back[0][1:] == first and before != first and 'only set the tempo in their repeat (every 1001 ticks)' in out
             note += ', the tempo of the loop tick is set again when the stream comes back' if good else ', the tempo is NOT set again when the stream comes back'
             ok = ok and good
         if name == 'y-psg':
@@ -724,6 +727,24 @@ with tempfile.TemporaryDirectory() as tmp:
             wantp = [(0, 3, 7, 0xB8), (0, 3, 0, 200), (0, 3, 1, 1), (0, 3, 8, 10), (32, 3, 8, 1), (32, 3, 6, 31), (64, 3, 8, 0x10), (64, 3, 13, 9), (96, 3, 8, 0)]
             good = sorted(psg) == sorted(wantp) and h1['chips'] & 4 and 'MSX PSG -6 dB' in out
             note += ', the 9 writes of y5,3 are on the MSX PSG, the volumes 6 dB down' if good else ', the writes of y5,3 are NOT as expected: %r' % (sorted(psg),)
+            ok = ok and good
+        if name == 'with-echo':
+            good = 'this echo' not in out
+            note += ', no warning of the echo (each row sets and echoes its own)' if good else ', a warning of the echo that should NOT be there'
+            ok = ok and good
+        if name == 'compat-fm3-dotnet':
+            shutil.copy(os.path.join(here, 'songs', 'compat-fm3.muc'), tmp); _, plain = compile_song(tmp, 'compat-fm3')
+            d1, h1 = msps.read(mub); w1 = msps.play(d1, h1)[0]; d0, h0 = msps.read(plain); w0 = msps.play(d0, h0)[0]
+            pitch = lambda q: q[1] < 2 and (0xA0 <= q[2] <= 0xA8 or 0xB0 <= q[2] <= 0xB8)
+            good = [q for q in w1 if not pitch(q)] == [q for q in w0 if not pitch(q)] and [q for q in w1 if pitch(q)] != [q for q in w0 if pitch(q)]
+            note += ', the notes have another F-number than in compat-fm3 (the mucomDotNET driver\'s rule), all else is the same' if good else ', is NOT compat-fm3 with other F-numbers alone'
+            ok = ok and good
+        if name == 'msx-tempo-fold':
+            d1, h1 = msps.read(mub); w1, t1, s1, e1, _ = msps.play(d1, h1, passes=3)
+            a = [(t - s1, p, r, v) for t, p, r, v in w1 if s1 + 128 <= t < s1 + 256]; b = [(t - s1 - 128, p, r, v) for t, p, r, v in w1 if s1 + 256 <= t < s1 + 384]
+            ta = [(t - s1, x, y) for t, x, y in t1 if s1 + 128 <= t < s1 + 256]; tb = [(t - s1 - 128, x, y) for t, x, y in t1 if s1 + 256 <= t < s1 + 384]
+            good = h1['flags'] & 1 and h1['ticks'] - h1['loop_tick'] == 128 and 'only set the tempo in their repeat (every 19 ticks)' in out and a == b and ta == tb and len({x for _, x, _ in ta}) == 2
+            note += ', repeats every 128 ticks with the tempo\'s repeat started again (two tempos in a round, every round the same)' if good else ', does NOT repeat every 128 ticks with the tempo started again'
             ok = ok and good
         if name == 'own-uneven':
             hd = msps.read(mub)[1]; good = hd['flags'] & 1 and hd['ticks'] - hd['loop_tick'] == 997 and "The rows' repeats (L) have lengths that do not meet again within 600 s" in out
