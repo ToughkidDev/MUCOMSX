@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS } from './editor-assist.js';
+import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227f';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -4635,8 +4635,8 @@ const TRACK_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUV';
 // A part's colour in the tracker and the oscilloscope (A, MSXD, SCCB, 2A on a second chip …).
 function partColor(name) {
   // the rows of OPL4 MML: the colours of their play positions (partInfo)
-  const own = /^(OP3|WAV)([A-X])|^(RHTM|ADPB)/.exec(name);
-  if (own) return PART_COLORS[own[3] ? (own[3] === 'ADPB' ? 10 : 9) % PART_COLORS.length : (own[2].charCodeAt(0) - 65 + (own[1] === 'OP3' ? 7 : 8)) % PART_COLORS.length];
+  const own = opl4Color(name);
+  if (own) return own;
   name = name.replace(/^\d/, '');
   const prefix = name.startsWith('SCC') ? 2 : name.startsWith('MSX') ? 1 : 0;
   return PART_COLORS[(TRACK_LETTERS.indexOf(name[prefix ? 3 : 0]) + prefix * 4) % PART_COLORS.length];

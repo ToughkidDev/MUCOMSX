@@ -12,11 +12,25 @@ export const PART_COLORS = ['#e4572e', '#e09f1f', '#7fa83a', '#1f9e89', '#3d7cc9
 // the shared-definition rows of the MucoMSX chip extensions (PSGS, SCCS, OPLS).
 const PART_LINE = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+|PSGS|SCCS|OPLS)(?=[ \t])/;
 export const SCC_COLOR = '#0fa3b8';
+// The rows of OPL4 MML (OP3A–OP3L, WAVA–WAVX, RHTM, ADPB, with their pages), and their colours: those of their
+// play positions, the tracker and the oscilloscope. null: the name is not one of theirs.
+const OPL4_LINE = /^([ \t]*)((?:OP3(?:[A-L][0-9]*)+|WAV(?:[A-X][0-9]*)+|(?:RHTM|ADPB)[0-9]*))(?=[ \t;]|$)/;
+export function opl4Color(name) {
+  const m = /^(?:(OP3|WAV)([A-X])|(RHTM|ADPB))/.exec(name);
+  if (!m) return null;
+  const i = m[3] ? (m[3] === 'ADPB' ? 10 : 9) : m[2].charCodeAt(0) - 65 + (m[1] === 'OP3' ? 7 : 8);
+  return PART_COLORS[i % PART_COLORS.length];
+}
 const MACRO_DEF = /^#\s*\*(\d+)\s*\{/;
 const VOICE_DEF = /^[ \t]+@(%?\d+)/;
+// A voice in the @n:{ … } form may start its line (OPL voices of OPL4 MML).
+const VOICE_HEAD = /^@(\d+)(?=[ \t]*:[ \t]*\{)/;
+// The lines under a voice's first: numbers, the last with the name and the } that ends it.
+const VOICE_ROW = /^[ \t]*(?=[\d}"\-])[\d,\s\-]*(?:"[^"]*"?)?\s*\}?\s*(;.*)?$/;
 // MucoMSX global resources, at the start of a line: ?WD0={…} SCC wave, ?WS1,2,1 bank wave,
 // ?IU0={…} OPLL voice, ?IT0={…} drum kit, ?KT0={…} pitch table, ?IM0={…} instrument program.
-const RESOURCE_DEF = /^\?(WD|WS|IU|IT|KT|IM)\s*\d+/;
+// OPL4 MML: ?VE1={…} volume, ?KE1={…} pitch and ?PE1={…} pan table.
+const RESOURCE_DEF = /^\?(WD|WS|IU|IT|KT|IM|VE|KE|PE)\s*\d+/;
 // SCC5 inline wave: @W0:{ … }, read as MUCOMSX's compiler reads it: spaces and : or = are
 // optional (@W1 : { … }, @W1={ … }, @W1 { … }), and @W1 alone heads a 64-sample wave.
 const WAVE_DEF = /^[ \t]+@W(\d+)(?=[ \t]*(?:[:={;]|$))/;
@@ -91,6 +105,8 @@ export function highlightLine(line) {
   }
   const r = RESOURCE_DEF.exec(line);
   if (r) return span('t-mac', r[0]) + mml(line.slice(r[0].length));
+  const o = OPL4_LINE.exec(line);
+  if (o) return o[1] + `<span class="t-part" style="color:${opl4Color(o[2])}">${esc(o[2])}</span>` + mml(line.slice(o[0].length));
   const p = PART_LINE.exec(line);
   if (p) {
     const letter = p[1] === 'PSGS' ? 'D' : p[1] === 'OPLS' ? 'A' : p[1].replace(/^MSX/, '')[0];
@@ -103,12 +119,12 @@ export function highlightLine(line) {
     const sep = /^[ \t]*[:=]/.exec(line.slice(w[0].length))?.[0] || '';
     return esc(w[0].slice(0, w[0].indexOf('@'))) + span('t-mac', '@W' + w[1]) + (sep ? esc(sep.slice(0, -1)) + span('t-str', sep.slice(-1)) : '') + mml(line.slice(w[0].length + sep.length));
   }
-  const v = VOICE_DEF.exec(line);
+  const v = VOICE_DEF.exec(line) || VOICE_HEAD.exec(line);
   if (v) {
     const [body, comment] = commentSplit(line.slice(v[0].length));
     return esc(v[0].slice(0, v[0].indexOf('@'))) + span('t-mac', '@' + v[1]) + span('t-num', body) + (comment ? span('t-com', comment) : '');
   }
-  if (/^[ \t]+[\d,\s\-]+(;.*)?$/.test(line)) {
+  if (VOICE_ROW.test(line)) {
     const [body, comment] = commentSplit(line);
     return span('t-num', body) + (comment ? span('t-com', comment) : '');
   }
