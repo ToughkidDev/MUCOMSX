@@ -5,7 +5,7 @@ import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
-import { voiceAt, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
+import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
 import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
 import { Keyboard } from './keyboard.js';
@@ -1014,7 +1014,7 @@ function updateWave(row) {
   if (fm) {
     const carriers = { 0: '4', 1: '4', 2: '4', 3: '4', 4: '2, 4', 5: '2, 3, 4', 6: '2, 3, 4', 7: '1, 2, 3, 4' }[def.alg] ?? '?';
     head.querySelector('b').textContent = `@${def.id}`;
-    head.querySelector('span').textContent = t('fmInfo', def.alg ?? '?', def.fb ?? '?', carriers);
+    head.querySelector('span').textContent = t('fmInfo', def.alg ?? '?', def.fb ?? '?', carriers) + (def.name ? ` · ${def.name}` : '');
     const legend = document.createElement('span');
     legend.className = 'fm-legend';
     legend.innerHTML = OP_COLORS.map((c, k) => `<i style="color:${c}">OP${k + 1}</i>`).join(' ') + ' · ';
@@ -1058,7 +1058,7 @@ function placeWave(box, row, endRow, col) {
 
 // ---------- OPL3 voices (the brace form of docs/OPL4_MML.TXT section 4: 26 or 50 values) ----------
 // The OPL voice under the caret, or null. A 38-value brace voice is MUCOM88's OPN voice:
-// not ours.
+// not ours (voiceAt in fm-preview.js has it).
 function oplPreviewAt(row) {
   const near = lines.slice(Math.max(0, row - 8), row).some((l) => /@\d+[ \t]*:[ \t]*\{/.test(l.split(';')[0]));
   if (!near) return null;
@@ -4482,6 +4482,14 @@ function writeVoice(voice) {
   if (waveEdit.dat) { bankWriteVoice(waveEdit.dat, voice, waveEdit.name); return; }
   const def = voiceAt(lines, waveEdit.row);
   if (!def || def.row !== waveEdit.row) return;
+  if (def.format === 'brace') {
+    const put = writeBraceVoice(def, voice).join('\n'), had = def.brace.src.join('\n');
+    const from = lines.slice(0, def.row - 1).reduce((n, l) => n + l.length + 1, 0);
+    if (put === had) return;
+    code.setRangeText(put, from, from + had.length, 'preserve');
+    code.dispatchEvent(new Event('input'));
+    return;
+  }
   const old = lines.slice(def.row, def.row + 5);
   const text = formatVoice(voice, old).join('\n');
   const starts = [0];
@@ -5636,9 +5644,9 @@ const bank = new BankView($('bank'), {
       read: (bytes) => readDat(bytes).map((d) => ({ n: d.n, data: d.voice, name: d.name })),
       put: (bytes, n, data, name) => writeDatSlot(bytes || newDatBytes(), n, data, name),
       validFile: (b) => b.length % 32 === 0 && b.length >= 64 && b.length <= 8192 && !isScwd(b),
-      muc: () => mucVoices(code.value).map((m) => ({ ...m, data: m.voice, editable: m.form === 'plain' })),
+      muc: () => mucVoices(code.value).map((m) => ({ ...m, data: m.voice, editable: m.form !== '%' })),
       key: voiceKey,
-      usage: () => usageFor(/^[ABCHIJLMNQRS][0-9]?$/),
+      usage: () => usageFor(/^(?:[ABCHIJLMNQRS]|OP3[A-F])[0-9]?$/),
       describe: (v) => `ALG ${v.alg} FB ${v.fb}`,
       drawMini: drawAlgMini,
       preview: (v) => previewInst({ kind: 'fm', voice: v }),

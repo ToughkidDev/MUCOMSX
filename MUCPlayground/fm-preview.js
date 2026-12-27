@@ -8,6 +8,8 @@
 //   6 lines of 4      DT/ML, TL, KS/AR, AM/D1R, D2R, D1L/RR, each in slot order
 //                     (OP1, OP3, OP2, OP4); decimal or $hex
 //   1 line            FB/ALG
+// or MUCOM88's brace form (the OP3 rows of an OPL4 MML song play these too), in any layout:
+//   "  @n:{ FB,ALG, OP1, OP2, OP3, OP4 [,"name"] }"      nine values an operator, as above: 38
 // The drawings are a guide, not an emulation: the wave is computed the OPN way (phase
 // modulation, TL in 0.75 dB steps, ML multiples, OP1 feedback) at full envelope level,
 // ignoring DT and KS; envelope times follow the OPN rate table roughly.
@@ -34,8 +36,11 @@ const nums = (s) => s.split(';')[0].split(',').map((x) => x.trim()).filter((x) =
 
 // The voice the 1-based row belongs to, or null:
 // { id, fb, alg, ops: [{AR,…,DT}], row, endRow, col, focus (0-3 an operator, -1 the
-//   header or FB/ALG line), problems: [{ op (-1 = FB/ALG), field, value?, count? }] }
+//   header or FB/ALG line), problems: [{ op (-1 = FB/ALG), field, value?, count? }],
+//   format: 25 or 'brace' for those forms; a brace voice has its name and tokens too }
 export function voiceAt(lines, row) {
+  const braced = braceVoiceAt(lines, row);
+  if (braced) return braced;
   for (let head = row; head >= Math.max(1, row - 7); head--) {
     const h25 = HEAD25.exec(lines[head - 1] || '');
     if (h25) return row > head + 7 ? null : voice25(lines, row, head, Number(h25[1]));
@@ -64,6 +69,98 @@ export function voiceAt(lines, row) {
       focus: row - head >= 2 ? row - head - 2 : -1, problems };
   }
   return null;
+}
+
+// ---------- the brace form ----------
+const BRACE_HEAD = /@(\d+)[ \t]*:[ \t]*\{/;
+// The YM2608 voice in braces the 1-based row belongs to, or null (an OPL voice, 26 or 50 values,
+// is opl-voice.js's). One with a wrong number of values is taken as a YM2608 voice when it is
+// written as one: FB,ALG on a line, then lines nearer to 9 values than to an OPL operator's 12.
+export function braceVoiceAt(lines, row) {
+  for (let head = row; head >= Math.max(1, row - 48); head--) {
+    const line = lines[head - 1] || '', m = BRACE_HEAD.exec(line);
+    if (m && !line.slice(0, m.index).includes(';')) return readBrace(lines, row, head, m);
+    if (head < row && line.replace(/"[^"]*"/g, '').split(';')[0].includes('}')) return null;
+  }
+  return null;
+}
+function readBrace(lines, row, head, m) {
+  const tokens = [];                      // the values, where each is: { row, at, text, value }
+  let name = null, close = null, r = head, i = m.index + m[0].length;
+  for (; r <= lines.length && !close; r++, i = 0) {
+    const l = lines[r - 1];
+    if (r > head && (r > head + 48 || BRACE_HEAD.test(l))) break;       // (no closing brace)
+    while (i < l.length) {
+      const c = l[i];
+      if (c === ';') break;
+      if (c === '}') { close = { row: r, at: i }; break; }
+      if (c === '"') {
+        const end = l.indexOf('"', i + 1);
+        if (end < 0) break;
+        name = { row: r, at: i, text: l.slice(i + 1, end) };
+        i = end + 1;
+      } else if (/[\s,]/.test(c)) i++;
+      else {
+        const text = /^[^\s,;}"]+/.exec(l.slice(i))[0];
+        tokens.push({ row: r, at: i, text, value: /^\d+$/.test(text) ? Number(text) : /^\$[0-9a-f]+$/i.test(text) ? parseInt(text.slice(1), 16) : NaN });
+        i += text.length;
+      }
+    }
+  }
+  if (!close || row > close.row) return null;
+  const count = tokens.length, rows = [];
+  for (const k of tokens) { if (rows.at(-1)?.[0].row !== k.row) rows.push([]); rows.at(-1).push(k); }
+  if (count !== 38) {
+    const per = rows.length > 1 ? (count - rows[0].length) / (rows.length - 1) : 0;
+    if (count === 26 || count === 50 || rows[0]?.length > 2 || rows.length < 3 || !(per > 6 && per < 10.5)) return null;
+  }
+  const part = count === 38 ? [tokens.slice(0, 2), ...[0, 1, 2, 3].map((k) => tokens.slice(2 + 9 * k, 11 + 9 * k))] : [0, 1, 2, 3, 4].map((k) => rows[k] || []);
+  const problems = [];
+  if (part[0].length !== 2) problems.push({ op: -1, count: part[0].length, need: 2 });
+  const [fb, alg] = part[0].map((k) => k.value);
+  if (!(fb >= 0 && fb <= 7)) problems.push({ op: -1, field: 'FB', value: fb });
+  if (!(alg >= 0 && alg <= 7)) problems.push({ op: -1, field: 'ALG', value: alg });
+  const ops = part.slice(1).map((p, k) => {
+    if (p.length !== 9) problems.push({ op: k, count: p.length, need: 9 });
+    return Object.fromEntries(FIELDS.map((f, n) => {
+      if (n < p.length && !(p[n].value >= 0 && p[n].value <= LIMITS[n])) problems.push({ op: k, field: f, value: p[n].value, max: LIMITS[n] });
+      return [f, p[n]?.value];
+    }));
+  });
+  if (count !== 38 && !problems.length) problems.push({ op: 3, count: count - 29, need: 9 });       // (more lines than four)
+  const focus = Math.max(-1, part.findIndex((p) => p.some((k) => k.row === row)) - 1);
+  return { id: Number(m[1]), fb, alg, ops, row: head, endRow: close.row, col: m.index, focus, problems, format: 'brace',
+    name: name?.text ?? '', brace: { tokens, name, close, open: m.index + m[0].length, src: lines.slice(head - 1, close.row) } };
+}
+// The lines of a brace voice (braceVoiceAt) with another voice in it: { fb, alg, ops, name }.
+// What did not change stays as it is written: only the values that did are put in, in columns
+// when the voice is written in columns, and the name.
+export function writeBraceVoice(def, voice) {
+  const { tokens, name, close, open, src } = def.brace, out = src.slice(), first = def.row;
+  const values = [voice.fb, voice.alg, ...voice.ops.flatMap((o) => FIELDS.map((f) => o[f]))], label = voice.name ?? def.name;
+  if (tokens.length !== 38) {
+    const pad = (v) => ' ' + v.map((x) => String(x).padStart(3)).join(',');
+    return [src[0].slice(0, open), pad(values.slice(0, 2)), ...[0, 1, 2, 3].map((k) => pad(values.slice(2 + 9 * k, 11 + 9 * k)) + (k < 3 ? '' : (label || name ? `,"${label}"` : '') + src.at(-1).slice(close.at)))];
+  }
+  const columns = src.some((l) => /,[ \t]+\d/.test(l.split(';')[0]));
+  const put = (at, from, to, text) => { const l = out[at - first]; out[at - first] = l.slice(0, from) + text + l.slice(to); };
+  // From the end, so that the places before stay right.
+  if (label !== (name?.text ?? '')) {
+    if (name && label) put(name.row, name.at + 1, name.at + 1 + name.text.length, label);
+    else if (label) put(close.row, close.at, close.at, `,"${label}"`);
+    else {
+      const comma = /,[ \t]*$/.exec(out[name.row - first].slice(0, name.at));
+      put(name.row, comma ? comma.index : name.at, name.at + name.text.length + 2, '');
+    }
+  }
+  for (let k = tokens.length - 1; k >= 0; k--) {
+    const { row, at, text, value } = tokens[k];
+    if (value === values[k]) continue;
+    const l = out[row - first], blanks = row === first && at === open ? 0 : /[ \t]*$/.exec(l.slice(row === first ? open : 0, at))[0].length;
+    const wide = columns ? String(values[k]).padStart(Math.min(blanks, Math.max(0, 3 - text.length)) + text.length) : String(values[k]);
+    put(row, columns ? at - Math.min(blanks, Math.max(0, 3 - text.length)) : at, at + text.length, wide);
+  }
+  return out;
 }
 
 const ok = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;

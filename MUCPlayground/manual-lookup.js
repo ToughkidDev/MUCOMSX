@@ -216,11 +216,13 @@ export function targetAt(lines, row, col) {
   if (own) return opl4Target(own[1], line.slice(own[1].length), col - own[1].length);
   const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*(?:,[ \t\d,]*)?=/.exec(line);
   if (table) return OPL4('?' + table[1]);
-  if (/^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');
+  // (the lines inside the braces of a YM2608 voice as its first one)
+  const braced = voiceAt(lines, row)?.format === 'brace';
+  if ((braced || /^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line)) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');
   // MucoMSX global resources (?WD0={…}, ?IU0={…} …) and braced FM voices (@1:{…}).
   const res = /^\?(WD|WS|IU|IT|KT|IM)/.exec(line);
   if (res) return MSX(/^W/.test(res[1]) ? '?' + res[1] : `?${res[1]}=`);
-  if (/^[ \t]+@%?\d+[ \t]*:[ \t]*\{/.test(line)) return MSX('@n:{ }');
+  if (braced || /^[ \t]+@%?\d+[ \t]*:[ \t]*\{/.test(line)) return MSX('@n:{ }');
   // FM voice and SCC wave definitions.
   if (/^[ \t]+@W\d/.test(line)) return EXT('@W');
   // (only on indented lines: a part line right below a voice is music)

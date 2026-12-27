@@ -13,6 +13,8 @@
 // A voice here: { fb, alg, ops: [{ AR, D1R, D2R, RR, D1L, TL, KS, ML, DT } × 4] }, the
 // operators in OP1..OP4 order as in an inline definition (fm-preview.js).
 
+import { braceVoiceAt } from './fm-preview.js';
+
 export const FIELDS = ['AR', 'D1R', 'D2R', 'RR', 'D1L', 'TL', 'KS', 'ML', 'DT'];
 export const DAT_SIZE = 8192;
 const REG_ORDER = [0, 2, 1, 3];            // register slot -> operator (OP1 OP3 OP2 OP4)
@@ -95,13 +97,20 @@ export function newDat() { return new Uint8Array(DAT_SIZE); }
 
 // ---------- voices written in a MUC ----------
 // "  @n" then FB,ALG and four operator rows (the usual form), or "  @%n" and the 25 register
-// values in six rows of four and FB/ALG (the compiler's other form). The @M (OPM) form is
-// not read. [{ n, voice, row, endRow, form: 'plain' | '%' }], rows 1-based.
+// values in six rows of four and FB/ALG (the compiler's other form), or MUCOM88's braces
+// (@n:{ 38 values [,"name"] }). The @M (OPM) form is not read.
+// [{ n, voice, row, endRow, form: 'plain' | '%' | 'brace', name (brace) }], rows 1-based.
 export function mucVoices(text) {
   const lines = text.split('\n');
   const nums = (s) => (s || '').split(';')[0].split(',').map((x) => x.trim()).filter((x) => x !== '').map(Number);
   const out = [];
   for (let i = 0; i < lines.length; i++) {
+    const b = lines[i].includes('{') ? braceVoiceAt(lines, i + 1) : null;
+    if (b && b.row === i + 1) {
+      if (!b.problems.length) out.push({ n: b.id, voice: { fb: b.fb, alg: b.alg, ops: b.ops }, name: b.name, row: b.row, endRow: b.endRow, form: 'brace' });
+      i = b.endRow - 1;
+      continue;
+    }
     const m = /^ .@(%?)(\d+)[ \t]*(?:;.*)?$/.exec(lines[i]);
     if (!m) continue;
     const n = +m[2];
@@ -253,7 +262,7 @@ export async function importVoices(fileName, bytes, decodeText = (b) => new Text
     return { kind: 'dat', voices: readDat(bytes).map((e) => ({ voice: e.voice, name: e.name || label(e.n), n: e.n })) };
   }
   if (ext === 'muc' || ext === 'txt') {
-    return { kind: 'muc', voices: mucVoices(decodeText(bytes)).map((e) => ({ voice: e.voice, name: label(e.n), n: e.n })) };
+    return { kind: 'muc', voices: mucVoices(decodeText(bytes)).map((e) => ({ voice: e.voice, name: e.name || label(e.n), n: e.n })) };
   }
   return { kind: null, voices: [] };
 }

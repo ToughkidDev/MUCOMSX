@@ -6,8 +6,10 @@
 //   "  @n"            (left as it is)
 //   "   FB,ALG"
 //   4 lines           OP1..OP4: AR,D1R,D2R,RR,D1L,TL,KS,ML,DT
+// A voice in braces ("  @n:{ … ,"name"}") is edited in the same way, with its name.
 
-import { ALGS, FIELDS, LIMITS, OP_COLORS, drawVoice, envelope } from './fm-preview.js';
+import { ALGS, FIELDS, LIMITS, OP_COLORS, drawVoice, envelope, braceVoiceAt, writeBraceVoice } from './fm-preview.js';
+import { cleanName } from './opl-voice.js';
 
 const TEXT = {
   title: { en: 'FM voice editor (OPNA)', ko: 'FM 음색 편집 (OPNA)', ja: 'FM音色エディタ（OPNA）' },
@@ -25,6 +27,7 @@ const TEXT = {
   cancelTip: { en: 'Return to the text without writing (changes already applied stay)', ko: '쓰지 않고 텍스트로 돌아가기 (이미 적용한 것은 남음)', ja: '書き込まずにテキストへ戻る（適用済みの変更は残る）' },
   alg: { en: 'Algorithm', ko: '알고리즘', ja: 'アルゴリズム' },
   fb: { en: 'Feedback (OP1)', ko: '피드백 (OP1)', ja: 'フィードバック（OP1）' },
+  name: { en: 'Name', ko: '이름', ja: '名前' },
   carrier: { en: 'carrier', ko: '캐리어', ja: 'キャリア' },
   modulator: { en: 'modulator', ko: '모듈레이터', ja: 'モジュレータ' },
   carrierNote: { en: 'Heard directly: TL is its loudness.', ko: '직접 들리는 오퍼레이터: TL이 음량입니다.', ja: '直接聞こえるオペレータ: TLが音量です。' },
@@ -37,6 +40,7 @@ const TEXT = {
   mml: { en: 'In the song', ko: '곡에 쓰이는 형태', ja: '曲に書かれる形' },
   textTip: { en: 'Edit the numbers directly (FB,ALG then OP1-OP4), then leave the box', ko: '숫자를 직접 고친 뒤 칸을 벗어나세요 (FB,ALG 다음 OP1-OP4)', ja: '数値を直接編集して欄を離れます（FB,ALGの後にOP1-OP4）' },
   badText: { en: 'Needs 5 lines: FB,ALG (0-7) and 9 numbers for each operator, in range.', ko: '5줄이 필요합니다: FB,ALG(0-7)와 오퍼레이터마다 범위 안의 숫자 9개.', ja: '5行が必要です: FB,ALG（0-7）と各オペレータの範囲内の数値9個。' },
+  badBrace: { en: 'Needs @n:{ … } with 38 numbers in range: FB,ALG (0-7), then 9 for each operator.', ko: '@n:{ … } 안에 범위 안의 숫자 38개가 필요합니다: FB,ALG(0-7)와 오퍼레이터마다 9개.', ja: '@n:{ … }の中に範囲内の数値が38個必要です: FB,ALG（0-7）と各オペレータの9個。' },
   approx: { en: 'Drawings and Listen are a guide (no DT, no LFO); Play in the toolbar uses the real chip.', ko: '그림과 듣기는 참고용입니다 (DT, LFO 제외). 툴바의 재생은 실제 칩으로 연주합니다.', ja: '図と試聴は目安です（DT・LFOなし）。ツールバーの再生は実際のチップで鳴ります。' },
   AR: { en: 'Attack rate (0-31): how fast the sound rises; 0 = never sounds', ko: '어택 레이트 (0-31): 소리가 올라오는 속도. 0이면 소리가 안 남', ja: 'アタックレート（0-31）: 立ち上がりの速さ。0は鳴らない' },
   D1R: { en: 'Decay rate, D1R (0-31): fall from the peak to SL', ko: '디케이 레이트 D1R (0-31): 정점에서 SL까지 내려가는 속도', ja: 'ディケイレート D1R（0-31）: ピークからSLまで下がる速さ' },
@@ -63,7 +67,8 @@ export const INIT = {
 };
 
 const clampTo = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
-const copyVoice = (v) => ({ fb: v.fb, alg: v.alg, ops: v.ops.map((o) => ({ ...o })) });
+// (name: only of a voice in braces)
+const copyVoice = (v) => ({ fb: v.fb, alg: v.alg, ops: v.ops.map((o) => ({ ...o })), ...v.name === undefined ? {} : { name: v.name } });
 const nums = (s) => s.split(';')[0].split(',').map((x) => x.trim()).filter((x) => x !== '').map((x) => (/^\d+$/.test(x) ? Number(x) : NaN));
 
 // The five value lines of a voice, in the layout the old lines use: "31,0,0,7" stays
@@ -119,6 +124,7 @@ export class FmEditor {
     this.voice = {
       fb: clampTo(def.fb, 7), alg: clampTo(def.alg, 7),
       ops: def.ops.map((o) => Object.fromEntries(FIELDS.map((f) => [f, clampTo(o[f], LIMIT[f])]))),
+      ...def.format === 'brace' ? { name: def.name } : {},
     };
     this.history = [];
     this.future = [];
@@ -237,6 +243,7 @@ export class FmEditor {
               ${ALGS.map((_, a) => `<button type="button" role="radio" data-alg="${a}" title="ALG ${a}"><canvas></canvas><span>${a}</span></button>`).join('')}
             </div>
             <label class="fe-fb">${T('fb')} <input type="range" min="0" max="7" step="1" data-fb><input type="number" min="0" max="7" data-fb-num></label>
+            <label class="fe-fb" hidden>${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false"></label>
             <p class="we-note">${T('approx')}</p>
           </div>
         </div>
@@ -267,7 +274,8 @@ export class FmEditor {
     q('[data-act="undo"]').onclick = () => this.undo();
     q('[data-act="redo"]').onclick = () => this.redo();
     q('[data-act="listen"]').onclick = () => this.playNote();
-    q('[data-act="init"]').onclick = () => this.set(INIT);
+    q('[data-act="init"]').onclick = () => this.set({ ...INIT, name: this.voice.name });
+    q('.oe-name').onchange = (e) => { this.snapshot(); this.voice.name = cleanName(e.target.value); this.render(); };
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.playNote(); };
     q('[data-act="apply"]').onclick = () => this.onApply(copyVoice(this.voice));
     q('[data-act="done"]').onclick = () => { this.onApply(copyVoice(this.voice)); this.close(); this.onClose(); };
@@ -313,7 +321,7 @@ export class FmEditor {
     const text = q('.fe-text');
     text.addEventListener('change', () => {
       const v = this.parse(text.value);
-      q('.we-bad').textContent = v ? '' : this.t('badText');
+      q('.we-bad').textContent = v ? '' : this.t(this.def.format === 'brace' ? 'badBrace' : 'badText');
       if (v) this.set(v);
     });
     this.root.addEventListener('keydown', (e) => {
@@ -326,6 +334,10 @@ export class FmEditor {
 
   // The five lines of the text box back into a voice, or null when they do not fit.
   parse(text) {
+    if (this.def.format === 'brace') {
+      const d = braceVoiceAt(text.split('\n'), 1);
+      return d && !d.problems.length ? { fb: d.fb, alg: d.alg, ops: d.ops, name: d.name } : null;
+    }
     const rows = text.split('\n').map(nums).filter((r) => r.length);
     if (rows.length !== 5 || rows[0].length !== 2 || rows.slice(1).some((r) => r.length !== 9)) return null;
     if (!rows.flat().every(Number.isFinite) || rows[0].some((x) => x > 7)) return null;
@@ -336,6 +348,7 @@ export class FmEditor {
 
   // The definition's five value lines as they will be written.
   lines() {
+    if (this.def?.format === 'brace') return writeBraceVoice(this.def, this.voice);
     return formatVoice(this.voice, this.def?.oldLines);
   }
 
@@ -351,6 +364,8 @@ export class FmEditor {
     all('[data-alg]').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.alg === v.alg)));
     q('[data-fb]').value = v.fb;
     q('[data-fb-num]').value = v.fb;
+    q('.oe-name').closest('label').hidden = v.name === undefined;
+    if (document.activeElement !== q('.oe-name')) q('.oe-name').value = v.name ?? '';
     const busy = document.activeElement;
     all('[data-f]').forEach((el) => { if (el !== busy) el.value = v.ops[+el.dataset.k][el.dataset.f]; });
     all('[data-n]').forEach((el) => { if (el !== busy) el.value = v.ops[+el.dataset.k][el.dataset.n]; });
