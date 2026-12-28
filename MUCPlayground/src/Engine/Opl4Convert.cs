@@ -392,7 +392,9 @@ public sealed class Opl4Converter
                 if (r < 1) r = release || (attack && Rn >= 2) || t - k >= 1 ? 1 : 0;
                 r = Math.Min(r, 15);
                 if (attack && r == 15) r = 56 + k < 60 ? 14 : 15;
-                return (r, r != 0 ? Math.Abs(4 * r + k - t) : 1.0);
+                // 0 stops the envelope: it is as far off as the rate it replaces is fast, so a slow decay
+                // is kept with the other KSR value when that one has a rate for it.
+                return (r, r != 0 ? Math.Abs(4 * r + k - t) : Math.Max(1.0, t));
             }
             var (qa, ea) = Q(Ra, attack: true); var (qd, ed) = Q(Rd); var (qs, es) = Q(Rs); var (qr, er) = Q(Rr, release: true);
             double err = ea + (p.sl != 0 ? ed : 0) + (p.sr != 0 ? es : 0) + er;
