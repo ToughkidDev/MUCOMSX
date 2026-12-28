@@ -435,6 +435,8 @@ MUB 파일의 태그 블록에는 처음 헤더 구간의 `#` 행(태그와 `#*n
 ## 8. FM 음색 준비하기
 
 > **FM 음색 편집:** MUCPlayground의 **FM 뱅크**와 **FM 음색 편집기**로 VOICE.DAT 형식 파일이나 MUC 안의 인라인 음색을 만들고 고칠 수 있습니다. [가이드 4장](../shared/docs/MUCPLAYGROUND.md#4-fm-음색-편집) · [공식 사용 설명서](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ko#banks)
+>
+> **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)
 
 FM 음색은 주로 외부 라이브러리에서 가져오거나, MUC 안에 직접 정의합니다.
 
@@ -508,6 +510,8 @@ MUC2MUB는 인라인 정의를 음색 영역에 반영한 뒤 실제로 사용�
 ## 9. PCM과 ADPCM
 
 > **PCM 뱅크 만들기:** WAV 등의 소리는 MUCPlayground의 **PCM 뱅크**에서 대상을 **BIN**으로 두고 가져온 뒤 **저장**하면 이 도구에서 쓰는 PCM 뱅크 파일이 됩니다(MSX 컴파일러는 `#@pcm`의 WAV 변환을 하지 않습니다). [가이드 6장](../shared/docs/MUCPLAYGROUND.md#6-pcm-편집)
+>
+> **▶ 영상으로 배우기** [PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
 
 ### 어떤 파일을 준비하나
 
@@ -1126,6 +1130,8 @@ MUC 파일명 / 실제 바이트 수 / 인코딩 / 개행:
 ## SCC 전용 악보
 
 `SCCA`–`SCCE`는 SCC/SCC+ 1–5번 채널입니다. `SCCABC` 같은 복수 선택과 페이지 0–9를 지원합니다. 악보 앞쪽의 `#sccvoice SCCVOICE.DAT`로 SCWD v1 뱅크(MUCPlayground의 SCC 뱅크에서 저장)를 지정하고, 각 SCC 파트에서 `@0`–`@255`로 정의된 파형을 고릅니다. DAT는 MUC와 같은 작업 폴더에 DOS 8.3 이름으로 두세요. 기본 파일명은 `SCCVOICE.DAT`입니다.
+
+**▶ 영상으로 배우기** [SCC 뱅크를 DAT로 저장하고 SCCA로 연주하기 (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 예: `SCCA @0 o4 v15 l8 cdefgab>c`
 

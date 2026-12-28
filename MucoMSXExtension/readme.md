@@ -104,6 +104,8 @@ MSXD @0 v12 o5 l8 cdefgab>c
 
 The five wave channels of the SCC/SCC+ cartridge. @n picks a 32-sample wave (?WDn={…}, the older @Wn:{…} or #sccvoice); v0–15 is linear. On a plain SCC channels 4 and 5 share one wave.
 
+**▶ Video tutorial** [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)
+
 ```
   @W0:{ 0,25,49,71,90,106,117,125,127,125,117,106,90,71,49,25,0,-25,-49,-71,-90,-106,-117,-125,-127,-125,-117,-106,-90,-71,-49,-25 }
 SCCA @0 E255,0,8,2,160,32 v12 o5 l8 cdefgab>c

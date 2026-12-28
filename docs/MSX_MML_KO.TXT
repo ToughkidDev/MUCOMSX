@@ -645,6 +645,8 @@ SCWD 파일의 음색(0..255)을 곡의 로컬 음색 슬롯(0..63)에 가져온
 호스트 참조 컴파일러는 assets={"BANK.DAT": bytes}로 파일을 받는다.
 재생 명령을 추가하지 않는 컴파일 전용 기능이며 기존 곡 재생 검증을 뜻하지 않는다.
 
+영상으로 배우기 · MUCPlayground · SCC 파형 만들기 · https://youtu.be/_j-AyaMZ8ek
+
 원본 드라이버의 OPLL/PSG 제어 보강 (PN6)
   compact OPLL 선율의 ?KT번호[,시작]은 12개 F-number(1..1023)를 선택합니다.
   512 이상은 주파수 값을 반으로 하고 block을 올립니다. ?KT-는 기본 표로

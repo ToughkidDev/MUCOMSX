@@ -498,6 +498,8 @@ There is one session at a time, and `/RELEASE` releases it from whichever direct
 ## 11. Managing voice and PCM files
 
 > **Making voice and PCM files:** edit FM voice files, SCC wave files and PCM banks in [MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/), download them with **Save** and copy them into this folder. See the [MUCPlayground editing guide](../shared/docs/MUCPLAYGROUND.en.md#3-the-round-trip-with-the-msx) for the steps.
+>
+> **▶ Video tutorials** [Create FM voices](https://youtu.be/shzcwZWtg9w) · [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek) · [Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
 
 Copying just the MUC sometimes will not give you the same sound as the original song. Think of the voice data and PCM data included with the album as part of the music too.
 
@@ -703,6 +705,8 @@ For `#SSGExtend`, `@I`, `@W`, `pe` and `#PCMInvert`, see the [SCC+ SSG guide](..
 ## Dedicated SCC scores
 
 `SCCA`–`SCCE` select SCC/SCC+ channels 1–5, with multi-channel selectors such as `SCCABC` and pages 0–9. Put `#sccvoice SCCVOICE.DAT` in the initial header and use `@0`–`@255` to select defined waves from an SCWD v1 bank (saved from MUCPlayground's SCC bank). Keep the bank beside the MUC in the working directory under a plain DOS 8.3 name. The default is `SCCVOICE.DAT`.
+
+**▶ Video tutorial** [Save an SCC bank as DAT and play it on SCCA (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 Example: `SCCA @0 o4 v15 l8 cdefgab>c`
 

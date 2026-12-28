@@ -129,6 +129,8 @@ MUCEditは、Windows用のVS Code自体をMSXへ移植したプログラムで�
 ### 2.2 ファイルはまず同じディレクトリにまとめてください
 
 > **音色・PCMファイルを作る:** FM音色ファイル、SCC波形ファイル、PCMバンクは[MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/)で編集し、**保存**でダウンロードしてこのフォルダにコピーします。手順は[MUCPlayground編集ガイド](../shared/docs/MUCPLAYGROUND.ja.md#3-msxとの往復の手順)を参照してください。
+>
+> **▶ 動画で学ぶ** [FM音色を作る](https://youtu.be/shzcwZWtg9w) · [SCC波形を作る](https://youtu.be/_j-AyaMZ8ek) · [PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg)
 
 最初は次のように曲ごとのフォルダを作ることをおすすめします。
 
@@ -650,6 +652,8 @@ D T120 C128 o4 l4 cdefgab>c
 ## 16. 音色・音量・パン・チャンネル別表現
 
 > **FM音色の編集:** MUCPlaygroundの**FMバンク**と**FM音色エディタ**で、VOICE.DAT形式のファイルやMUC内のインライン音色を作り、直せます。[ガイド4章](../shared/docs/MUCPLAYGROUND.ja.md#4-fm音色の編集) · [公式ユーザーガイド](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ja#banks)
+>
+> **▶ 動画で学ぶ** [FM音色を作る](https://youtu.be/shzcwZWtg9w)
 
 ### 16.1 音量 v
 
@@ -733,6 +737,8 @@ Gは通常のメロディチャンネルではなく、リズムチャンネル�
 ### 16.7 PCM K
 
 Kチャンネルは、PCMサンプルを選んで演奏するために使います。`@n`の意味と実際に出る音は、使用中のPCMバンクによって変わります。
+
+**▶ 動画で学ぶ** [Kパートにドラムのリズムを書く (1:47)](https://youtu.be/jhM0_JX8Ucg?t=107s)
 
 ```text
 #pcm PCM01.BIN
@@ -1304,6 +1310,8 @@ MUCPLAYセッションの場所は、ファイルではなくシステムRAM(F60
 ## SCC専用楽譜
 
 `SCCA`〜`SCCE`はSCC/SCC+のチャンネル1〜5です。`SCCABC`などの複数選択とページ0〜9に対応します。先頭ヘッダーの`#sccvoice SCCVOICE.DAT`でSCWD v1バンク（MUCPlaygroundのSCCバンクから保存）を指定し、各SCCパートの`@0`〜`@255`で定義済み波形を選びます。DATはMUCと同じ作業フォルダーにDOS 8.3名で置いてください。既定名は`SCCVOICE.DAT`です。
+
+**▶ 動画で学ぶ** [SCCバンクをDATで保存してSCCAで演奏する (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 例：`SCCA @0 o4 v15 l8 cdefgab>c`
 

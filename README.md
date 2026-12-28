@@ -160,6 +160,9 @@ MUBPlay 시연 · MUBPlay デモ
 
 MUC(MML)를 입력하고 바로 들어볼 수 있는 웹 에디터입니다. 설치할 것이 없습니다. 오류는 줄 번호와 함께 표시되고, 저장소의 샘플 곡을 그대로 불러와 고쳐 볼 수 있습니다.
 
+**▶ 튜토리얼 영상**<br>
+[FM 음색 만들기](https://youtu.be/shzcwZWtg9w)<br>[SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek)<br>[PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
+
 </td>
 <td width="33%" valign="top">
 
@@ -167,12 +170,18 @@ MUC(MML)를 입력하고 바로 들어볼 수 있는 웹 에디터입니다. 설
 
 MUC（MML）を書いてすぐに試聴できるWebエディタです。インストールは不要です。エラーは行番号付きで表示され、リポジトリのサンプル曲をそのまま読み込んで編集できます。
 
+**▶ 日本語字幕付き動画**<br>
+[FM音色を作る](https://youtu.be/shzcwZWtg9w)<br>[SCC波形を作る](https://youtu.be/_j-AyaMZ8ek)<br>[PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg)
+
 </td>
 <td width="33%" valign="top">
 
 **English**
 
 Errors are listed with their line numbers, and the repository's sample songs load straight into the editor. Save your song as a Shift-JIS `.MUC` to take it to the MSX.
+
+**▶ Videos with English subtitles**<br>
+[Create FM voices](https://youtu.be/shzcwZWtg9w)<br>[Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)<br>[Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
 
 </td>
 </tr>

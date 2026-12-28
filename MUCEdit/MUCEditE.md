@@ -129,6 +129,8 @@ Playback continues when a chip is missing. You hear the parts for the available 
 ### 2.2 Keep the files in one directory to start with
 
 > **Making voice and PCM files:** edit FM voice files, SCC wave files and PCM banks in [MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/), download them with **Save** and copy them into this folder. See the [MUCPlayground editing guide](../shared/docs/MUCPLAYGROUND.en.md#3-the-round-trip-with-the-msx) for the steps.
+>
+> **▶ Video tutorials** [Create FM voices](https://youtu.be/shzcwZWtg9w) · [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek) · [Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
 
 At first, a per-song folder like this is recommended.
 
@@ -650,6 +652,8 @@ Tempo affects the song's playback clock. Rather than scattering different tempos
 ## 16. Voices, volume, pan, per-channel expression
 
 > **Editing FM voices:** MUCPlayground's **FM bank** and **FM voice editor** make and change VOICE.DAT-form files or inline voices in the MUC. [Guide chapter 4](../shared/docs/MUCPLAYGROUND.en.md#4-fm-voices) · [Official user's guide](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#banks)
+>
+> **▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)
 
 ### 16.1 Volume: v
 
@@ -733,6 +737,8 @@ When building a rhythm part for the first time, start from the G channel of a so
 ### 16.7 PCM: K
 
 The K channel is used to select and play PCM samples. What `@n` means, and what you actually hear, depends on the PCM bank in use.
+
+**▶ Video tutorial** [Write a drum rhythm on part K (1:47)](https://youtu.be/jhM0_JX8Ucg?t=107s)
 
 ```text
 #pcm PCM01.BIN
@@ -1304,6 +1310,8 @@ For `#SSGExtend`, `@I`, `@W`, `pe` and `#PCMInvert`, see the [SCC+ SSG guide](..
 ## Dedicated SCC scores
 
 `SCCA`–`SCCE` select SCC/SCC+ channels 1–5, with multi-channel selectors such as `SCCABC` and pages 0–9. Put `#sccvoice SCCVOICE.DAT` in the initial header and use `@0`–`@255` to select defined waves from an SCWD v1 bank (saved from MUCPlayground's SCC bank). Keep the bank beside the MUC in the working directory under a plain DOS 8.3 name. The default is `SCCVOICE.DAT`.
+
+**▶ Video tutorial** [Save an SCC bank as DAT and play it on SCCA (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 Example: `SCCA @0 o4 v15 l8 cdefgab>c`
 

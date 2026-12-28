@@ -435,6 +435,8 @@ MUBファイルのタグブロックには、最初のヘッダ区間の`#`行(�
 ## 8. FM音色を用意する
 
 > **FM音色の編集:** MUCPlaygroundの**FMバンク**と**FM音色エディタ**で、VOICE.DAT形式のファイルやMUC内のインライン音色を作り、直せます。[ガイド4章](../shared/docs/MUCPLAYGROUND.ja.md#4-fm音色の編集) · [公式ユーザーガイド](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ja#banks)
+>
+> **▶ 動画で学ぶ** [FM音色を作る](https://youtu.be/shzcwZWtg9w)
 
 FM音色は主に外部ライブラリから持ってくるか、MUCの中に直接定義します。
 
@@ -508,6 +510,8 @@ MUC2MUBはインライン定義を音色領域へ反映したうえで、実際�
 ## 9. PCMとADPCM
 
 > **PCMバンクを作る:** WAVなどの音声はMUCPlaygroundの**PCMバンク**で追加先を**BIN**にして取り込み、**保存**すると、このツールで使うPCMバンクファイルになります（MSXのコンパイラは`#@pcm`のWAV変換を行いません）。[ガイド6章](../shared/docs/MUCPLAYGROUND.ja.md#6-pcmの編集)
+>
+> **▶ 動画で学ぶ** [PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg)
 
 ### どのファイルを用意するのか
 
@@ -1126,6 +1130,8 @@ MUCのファイル名 / 実際のバイト数 / エンコーディング / 改�
 ## SCC専用楽譜
 
 `SCCA`〜`SCCE`はSCC/SCC+のチャンネル1〜5です。`SCCABC`などの複数選択とページ0〜9に対応します。先頭ヘッダーの`#sccvoice SCCVOICE.DAT`でSCWD v1バンク（MUCPlaygroundのSCCバンクから保存）を指定し、各SCCパートの`@0`〜`@255`で定義済み波形を選びます。DATはMUCと同じ作業フォルダーにDOS 8.3名で置いてください。既定名は`SCCVOICE.DAT`です。
+
+**▶ 動画で学ぶ** [SCCバンクをDATで保存してSCCAで演奏する (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 例：`SCCA @0 o4 v15 l8 cdefgab>c`
 

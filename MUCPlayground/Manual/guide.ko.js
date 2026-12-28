@@ -394,6 +394,7 @@ export default [
     title: '음색·파형·PCM 뱅크와 편집기',
     html: `
 <h3>FM 뱅크</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/shzcwZWtg9w" target="_blank" rel="noopener noreferrer">FM 음색 만들기</a></p>
 <p>오른쪽 <b>🎛 FM 뱅크</b>는 오른쪽 프레임에 곡의 FM 음색 목록을 엽니다. 음색 파일(<code>#voice</code>)의 음색과 MUC 안에 정의한 음색이 함께 나오고, 각각 <code>DAT</code>, <code>MUC</code>, <code>MUC▸DAT</code>(같은 번호가 둘 다 있으면 MUC가 이김)로 표시됩니다. 이름, 알고리즘, 피드백, 곡에서 쓰인 횟수가 나옵니다.</p>
 <table>
   <tr><th>버튼</th><th>키</th><th>하는 일</th></tr>
@@ -411,9 +412,11 @@ export default [
 <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+클릭, <kbd>Shift</kbd>+클릭으로 여러 개를 골라 한꺼번에 삭제·이동할 수 있습니다. <kbd>F6</kbd>는 텍스트와 뱅크 사이를 오가고, <kbd>?</kbd>는 키 목록을 보여 줍니다. <b>대상</b>으로 추가·가져온 음색이 파일로 갈지 MUC로 갈지 정합니다.</p>
 
 <h3>SCC 뱅크</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/_j-AyaMZ8ek" target="_blank" rel="noopener noreferrer">SCC 파형 만들기</a></p>
 <p><b>〰 SCC 뱅크</b>는 SCC 파형(<code>#sccvoice</code> 파일, MUC의 <code>@Wn:{…}</code>, <code>?WDn={…}</code>)을 같은 방식으로 다룹니다. 파형 그림과 모양(사인, 톱니, 사각, 펄스, 삼각)이 나오며, <code>.dat</code>(SCWD), <code>.muc</code>, <code>.vgm</code>/<code>.vgz</code>, Furnace <code>.fur</code>/<code>.fuw</code>에서 가져올 수 있습니다.</p>
 
 <h3>PCM 뱅크</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/jhM0_JX8Ucg" target="_blank" rel="noopener noreferrer">PCM 뱅크 만들기</a></p>
 <p><b>🥁 PCM 뱅크</b>는 ADPCM 파트(<code>K</code>)의 샘플 <code>@1</code>–<code>@32</code>를 보여 줍니다. PCM 파일(<code>#pcm</code>, 이름이 없으면 <code>MUCOMPCM.BIN</code>)이나 MUC의 <code>#@pcm</code> 줄에서 읽으며, 파형, 길이, 크기, 쓰인 횟수와 칩 용량(256 KB) 중 사용량이 나옵니다. 누르면 칩과 같은 소리로 들립니다. <code>.wav</code>, mp3·ogg·flac 등 브라우저가 읽을 수 있는 소리, PCM 뱅크, <code>.mub</code>, <code>.vgm</code>/<code>.vgz</code>에서 가져올 수 있습니다.</p>
 
 <h3>OPL4 뱅크 (웨이브 패키지)</h3>
@@ -432,12 +435,15 @@ export default [
 <p><b>→O4W</b>에서 번호가 겹치면 빈 번호를 주고 곡에서 고르는 곳도 함께 고칩니다. 옮기기 전후의 <code>.mub</code>를 비교해 연주가 달라지면 옮기지 않습니다. 뱅크의 <b>↶</b>나 글의 <kbd>Ctrl+Z</kbd> 한 번으로 곡과 패키지가 함께 돌아옵니다. <b>번호</b>를 바꿀 때는 이 곡에서 그 번호를 쓰는 곳도 함께 바꿀지 묻습니다. <code>#opl4wavs</code>가 있는 곡은 <code>#opl3voice</code> 파일을 읽지 않습니다. 그래서 그 파일을 쓰던 곡에 첫 패키지를 만들면 음색을 패키지에 함께 넣을지 묻습니다. MML에서 쓰는 법은 레퍼런스의 OPL4 MML에 있습니다.</p>
 
 <h3>FM 음색 편집기</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/shzcwZWtg9w?t=39s" target="_blank" rel="noopener noreferrer">FM 알고리즘과 MULT·TL 조절 (0:39)</a></p>
 <p>FM 음색 미리보기나 FM 뱅크의 <b>편집</b>으로 엽니다. Furnace의 FM 악기 편집기를 본뜬 화면으로 알고리즘 8가지 그림, OP1 피드백, 오퍼레이터마다 AR, DR(D1R), SL(D1L), D2R, RR, TL, KS, MULT, DT 슬라이더와 엔벨로프 그림이 있습니다. 캐리어의 TL이 0이 아니면 경고합니다. <b>▶ 듣기</b>(o1–o7, 근사 소리), 오퍼레이터 복사·붙여넣기, <b>초기화</b>, 되돌리기를 쓸 수 있고, <b>적용</b>/<b>완료</b>는 원래 줄 모양과 주석을 지키며 다시 씁니다.</p>
 
 <h3>SCC 파형 편집기</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/_j-AyaMZ8ek?t=58s" target="_blank" rel="noopener noreferrer">삼각파 그리기와 펄스파 듀티 조절 (0:58)</a></p>
 <p>파형 미리보기의 <b>✎ 편집</b>으로 엽니다. 마우스나 손가락으로 그리거나, <i>모양</i> 탭(사인·삼각·톱니·펄스, 배음 16개)이나 <i>FM</i> 탭(오퍼레이터 4개)으로 만들고, <i>도구</i>(이동, 부드럽게, 증폭, 정규화, 반전, 뒤집기 등)로 다듬습니다. 값을 10진수·16진수로 직접 칠 수도 있고, <b>▶ 듣기</b>로 o2–o6에서 들어 봅니다. <b>적용</b>은 <code>@Wn:{…}</code>(MucoMSX 파형은 <code>?WDn={…}</code>) 한 줄로 다시 씁니다.</p>
 
 <h3>PCM 샘플 편집기</h3>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://youtu.be/jhM0_JX8Ucg?t=54s" target="_blank" rel="noopener noreferrer">킥 샘플의 파형 편집 (0:54)</a></p>
 <p>PCM 뱅크의 <b>편집</b>으로 엽니다(Furnace 샘플 편집기 스타일). 파형을 끌어 선택하고 휠로 확대하며, <b>자르기</b>, <b>삭제</b>, <b>무음</b>, <b>페이드 인/아웃</b>, <b>정규화</b>, <b>증폭 %</b>, <b>뒤집기</b>, <b>반전</b>, <b>DC 제거</b>, <b>리샘플</b>(o1 c 16.1 kHz 등)을 씁니다. <b>▶ 듣기</b>는 원래 속도나 음 높이로, <i>칩처럼</i>을 켜면 ADPCM-B로 인코딩했다 되살린 소리로 들려줍니다.</p>
 
 <h3>OPL4의 편집기</h3>

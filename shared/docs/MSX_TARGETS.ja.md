@@ -111,6 +111,8 @@ SCCA @7 o4 v15 l8 cdefgab>c
 
 MUCPlaygroundのSCC波形エディター（SCCバンクの**編集**）は、直した波形を`@W番号:{ ... }`の定義としてMUCに挿入します（[MUCPlaygroundユーザーガイド](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ja#banks)、文書ZIPの`shared/docs/MUCPLAYGROUND.ja.md`の5章）。定義のみを挿入するため、上記のようにSCCA–SCCEの演奏行を追加してください。512KiBマッパー条件と既存のMUC/音楽DATA上限は変わりません。`#SSGExtend On`の64サンプル`@W`とは別のSCC専用定義です。両モードは混在できません。
 
+**▶ 動画で学ぶ** [SCC波形を作る](https://youtu.be/_j-AyaMZ8ek)
+
 ## SCC制御・効果表・実行時フレーズ
 
 [SCC control engine](SCC_CONTROL.ja.md)

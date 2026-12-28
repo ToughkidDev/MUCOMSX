@@ -394,6 +394,7 @@ export default [
     title: 'Voice, wave and PCM banks and editors',
     html: `
 <h3>FM bank</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/shzcwZWtg9w" target="_blank" rel="noopener noreferrer">Create FM voices</a></p>
 <p><b>🎛 FM bank</b> on the right opens the song's list of FM voices in the right-hand frame. The voices of the voice file (<code>#voice</code>) and the voices defined in the MUC are listed together, marked <code>DAT</code>, <code>MUC</code> and <code>MUC▸DAT</code> (when both have the same number, the MUC wins). Each shows its name, algorithm, feedback and how many times the song uses it.</p>
 <table>
   <tr><th>Button</th><th>Key</th><th>What it does</th></tr>
@@ -411,9 +412,11 @@ export default [
 <p>Pick several with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click or <kbd>Shift</kbd>+click to delete or move them all at once. <kbd>F6</kbd> switches between the text and the bank, and <kbd>?</kbd> shows the list of keys. <b>To</b> sets whether voices you add or import go to the file or to the MUC.</p>
 
 <h3>SCC bank</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/_j-AyaMZ8ek" target="_blank" rel="noopener noreferrer">Draw SCC waveforms</a></p>
 <p><b>〰 SCC bank</b> handles SCC waves (the <code>#sccvoice</code> file, and <code>@Wn:{…}</code> and <code>?WDn={…}</code> in the MUC) the same way. It shows a picture of each wave and its shape (sine, saw, square, pulse, triangle), and can import from <code>.dat</code> (SCWD), <code>.muc</code>, <code>.vgm</code>/<code>.vgz</code> and Furnace <code>.fur</code>/<code>.fuw</code>.</p>
 
 <h3>PCM bank</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/jhM0_JX8Ucg" target="_blank" rel="noopener noreferrer">Build a PCM bank</a></p>
 <p><b>🥁 PCM bank</b> shows the samples <code>@1</code>–<code>@32</code> of the ADPCM part (<code>K</code>). It reads them from the PCM file (<code>#pcm</code>; without a name, <code>MUCOMPCM.BIN</code>) or from the <code>#@pcm</code> lines of the MUC, and shows each sample's wave, length, size and how many times it is used, and how much of the chip's memory (256 KB) is in use. Click a sample to hear it as the chip plays it. It can import from <code>.wav</code>, any sound the browser can read (mp3, ogg, flac and so on), PCM banks, <code>.mub</code> and <code>.vgm</code>/<code>.vgz</code>.</p>
 
 <h3>OPL4 bank (wave packages)</h3>
@@ -432,12 +435,15 @@ export default [
 <p>Where a number is taken, <b>→O4W</b> gives a free one and changes the places of the song that pick it. The <code>.mub</code> before and after is compared, and nothing moves if the song would play another way. One <b>↶</b> in the bank, or one <kbd>Ctrl+Z</kbd> in the text, takes both back. When you give something another <b>number</b>, you are asked whether the places of this song that take it follow. A song with <code>#opl4wavs</code> does not read <code>#opl3voice</code> files, so when a song that has used them gets its first package, you are asked whether their voices go into it. How to use it all in MML is in the reference, under OPL4 MML.</p>
 
 <h3>FM voice editor</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/shzcwZWtg9w?t=39s" target="_blank" rel="noopener noreferrer">Adjust the FM algorithm, MULT and TL (0:39)</a></p>
 <p>Open it from an FM voice preview or with <b>Edit</b> in the FM bank. Modelled on Furnace's FM instrument editor, it has pictures of the 8 algorithms, OP1 feedback, and for each operator sliders for AR, DR (D1R), SL (D1L), D2R, RR, TL, KS, MULT and DT, with a picture of the envelope. It warns you when a carrier's TL is not 0. You can use <b>▶ Listen</b> (o1–o7, an approximate sound), copy and paste operators, <b>Init</b> and undo. <b>Apply</b>/<b>Done</b> write the voice back, keeping the original line layout and comments.</p>
 
 <h3>SCC wave editor</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/_j-AyaMZ8ek?t=58s" target="_blank" rel="noopener noreferrer">Draw a triangle wave and adjust the pulse width (0:58)</a></p>
 <p>Open it with <b>✎ Edit</b> on a wave preview. Draw with the mouse or a finger, or build a wave on the <i>Shapes</i> tab (sine, triangle, saw, pulse, 16 harmonics) or the <i>FM</i> tab (4 operators), then polish it with <i>WaveTools</i> (offset, smooth, amplify, normalize, invert, reverse and more). You can also type the values in decimal or hex, and hear the wave in o2–o6 with <b>▶ Listen</b>. <b>Apply</b> writes it back as one <code>@Wn:{…}</code> line (<code>?WDn={…}</code> for a MucoMSX wave).</p>
 
 <h3>PCM sample editor</h3>
+<p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/jhM0_JX8Ucg?t=54s" target="_blank" rel="noopener noreferrer">Edit the kick drum waveform (0:54)</a></p>
 <p>Open it with <b>Edit</b> in the PCM bank (in the style of Furnace's sample editor). Drag on the wave to select and zoom with the wheel, and use <b>Trim</b>, <b>Delete</b>, <b>Silence</b>, <b>Fade in / out</b>, <b>Normalize</b>, <b>Amplify %</b>, <b>Reverse</b>, <b>Invert</b>, <b>Remove DC</b> and <b>Resample to</b> (o1 c 16.1 kHz and so on). <b>▶ Listen</b> plays it at its own speed or at a chosen pitch; turn on <i>As the chip</i> to hear it encoded to ADPCM-B and decoded again.</p>
 
 <h3>OPL4 editors</h3>

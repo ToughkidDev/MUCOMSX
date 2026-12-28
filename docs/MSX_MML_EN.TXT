@@ -620,6 +620,8 @@ local slots are errors. Only imported local waves are serialized into the MUB.
 Keep the DAT beside the MUC. The host reference compiler receives file bytes via
 assets={"BANK.DAT": bytes}. This is compile-only support, with no new playback opcode.
 
+MUCPlayground video · Draw SCC waveforms · https://youtu.be/_j-AyaMZ8ek
+
 Source-driver OPLL/PSG controls (PN6)
   ?KTid[,start] on compact OPLL melody selects twelve nonzero F-numbers
   (1..1023); values >=512 are halved with the block advanced. ?KT- restores

@@ -394,6 +394,7 @@ export default [
     title: '音色・波形・PCMバンクとエディタ',
     html: `
 <h3>FMバンク</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/shzcwZWtg9w" target="_blank" rel="noopener noreferrer">FM音色を作る</a></p>
 <p>右の<b>🎛 FMバンク</b>は、右フレームに曲のFM音色の一覧を開きます。音色ファイル（<code>#voice</code>）の音色とMUCの中で定義した音色が一緒に表示され、それぞれ<code>DAT</code>、<code>MUC</code>、<code>MUC▸DAT</code>（同じ番号が両方にあればMUCが優先）と表示されます。名前、アルゴリズム、フィードバック、曲で使われている回数が表示されます。</p>
 <table>
   <tr><th>ボタン</th><th>キー</th><th>はたらき</th></tr>
@@ -411,9 +412,11 @@ export default [
 <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+クリック、<kbd>Shift</kbd>+クリックで複数を選び、まとめて削除・移動できます。<kbd>F6</kbd>はテキストとバンクを行き来し、<kbd>?</kbd>はキー一覧を表示します。<b>追加先</b>で、追加・インポートした音色をファイルに入れるかMUCに入れるかを決めます。</p>
 
 <h3>SCCバンク</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/_j-AyaMZ8ek" target="_blank" rel="noopener noreferrer">SCC波形を作る</a></p>
 <p><b>〰 SCCバンク</b>は、SCC波形（<code>#sccvoice</code>ファイル、MUCの<code>@Wn:{…}</code>、<code>?WDn={…}</code>）を同じ方法で扱います。波形の図と形（サイン、のこぎり、矩形、パルス、三角）が表示され、<code>.dat</code>（SCWD）、<code>.muc</code>、<code>.vgm</code>/<code>.vgz</code>、Furnaceの<code>.fur</code>/<code>.fuw</code>からインポートできます。</p>
 
 <h3>PCMバンク</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/jhM0_JX8Ucg" target="_blank" rel="noopener noreferrer">PCMバンクを作る</a></p>
 <p><b>🥁 PCMバンク</b>は、ADPCMパート（<code>K</code>）のサンプル<code>@1</code>–<code>@32</code>を表示します。PCMファイル（<code>#pcm</code>、名前がなければ<code>MUCOMPCM.BIN</code>）やMUCの<code>#@pcm</code>行から読み込み、波形、長さ、サイズ、使われている回数と、チップ容量（256 KB）のうちの使用量が表示されます。押すとチップと同じ音で聴けます。<code>.wav</code>、mp3・ogg・flacなどブラウザが読める音声、PCMバンク、<code>.mub</code>、<code>.vgm</code>/<code>.vgz</code>からインポートできます。</p>
 
 <h3>OPL4バンク（ウェーブパッケージ）</h3>
@@ -432,12 +435,15 @@ export default [
 <p><b>→O4W</b>で番号が重なると空き番号を与え、曲の中で選んでいる所も一緒に直します。前後の<code>.mub</code>を比べ、演奏が変わるときは移しません。バンクの<b>↶</b>かテキストの<kbd>Ctrl+Z</kbd>の1回で、曲とパッケージが一緒に戻ります。<b>番号</b>を変えるときは、この曲でその番号を使っている所も一緒に変えるか尋ねます。<code>#opl4wavs</code>のある曲は<code>#opl3voice</code>ファイルを読みません。そのため、それを使っていた曲に最初のパッケージを作ると、音色をパッケージに一緒に入れるか尋ねます。MMLでの使い方はリファレンスのOPL4 MMLにあります。</p>
 
 <h3>FM音色エディタ</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/shzcwZWtg9w?t=39s" target="_blank" rel="noopener noreferrer">FMのアルゴリズムとMULT・TLを調整する (0:39)</a></p>
 <p>FM音色のプレビューやFMバンクの<b>編集</b>で開きます。FurnaceのFM楽器エディタを模した画面で、8種類のアルゴリズムの図、OP1のフィードバック、オペレータごとにAR、DR（D1R）、SL（D1L）、D2R、RR、TL、KS、MULT、DTのスライダーとエンベロープの図があります。キャリアのTLが0でないと警告します。<b>▶ 試聴</b>（o1–o7、近似の音）、オペレータのコピー・貼り付け、<b>初期化</b>、元に戻すが使え、<b>適用</b>/<b>完了</b>は元の行の形とコメントを保ったまま書き直します。</p>
 
 <h3>SCC波形エディタ</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/_j-AyaMZ8ek?t=58s" target="_blank" rel="noopener noreferrer">三角波を描き、パルス波のデューティ比を調整する (0:58)</a></p>
 <p>波形プレビューの<b>✎ 編集</b>で開きます。マウスや指で描くか、<i>シェイプ</i>タブ（サイン・三角・のこぎり・パルス、倍音16個）や<i>FM</i>タブ（オペレータ4個）で作り、<i>ツール</i>（オフセット、スムーズ、増幅、ノーマライズ、上下反転、左右反転など）で整えます。値を10進・16進で直接入力することもでき、<b>▶ 試聴</b>でo2–o6で聴いてみます。<b>適用</b>は<code>@Wn:{…}</code>（MucoMSXの波形は<code>?WDn={…}</code>）の1行に書き直します。</p>
 
 <h3>PCMサンプルエディタ</h3>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://youtu.be/jhM0_JX8Ucg?t=54s" target="_blank" rel="noopener noreferrer">キックの波形を編集する (0:54)</a></p>
 <p>PCMバンクの<b>編集</b>で開きます（Furnaceのサンプルエディタ風）。波形をドラッグして選択し、ホイールで拡大して、<b>トリム</b>、<b>削除</b>、<b>無音</b>、<b>フェードイン/アウト</b>、<b>ノーマライズ</b>、<b>増幅 %</b>、<b>逆再生</b>、<b>位相反転</b>、<b>DC除去</b>、<b>リサンプル</b>（o1 c 16.1 kHzなど）を使います。<b>▶ 試聴</b>は元の速度や音の高さで、<i>チップの音で</i>をオンにするとADPCM-Bにエンコードしてから戻した音で聴かせます。</p>
 
 <h3>OPL4のエディタ</h3>

@@ -226,6 +226,8 @@ SCCA @7 o4 v15 l8 cdefgab>c
 
 MUCPlayground의 SCC 파형 편집기(SCC 뱅크의 **편집**)는 고친 파형을 `@W번호:{ ... }` 정의로 MUC에 넣어 줍니다([MUCPlayground 사용 설명서](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ko#banks), 문서 ZIP의 `shared/docs/MUCPLAYGROUND.md` 5장). 파형 정의만 들어갑니다. 위처럼 `SCCA`–`SCCE` 연주 행을 추가하세요. 512KiB 매퍼 조건과 기존 MUC/음악 DATA 한도는 그대로입니다. 기존 `#SSGExtend On`의 64샘플 `@W`와는 다른 SCC 전용 정의이며 두 모드는 함께 사용할 수 없습니다.
 
+**▶ 영상으로 배우기** [SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek)
+
 ## SCC 효과 표와 런타임 구절
 
 기존 명령 호환성과 SCC 전용 y 제어, 반복/릴리스 표, 실행 중 구절 호출은 [SCC 제어 안내](SCC_CONTROL.md)를 참조하세요.

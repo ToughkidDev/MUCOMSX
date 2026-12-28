@@ -50,6 +50,8 @@ MUCPlayground's compiler, driver and chip emulation are MDPlayer4Mac's, built fo
 
 ## 4. FM voices
 
+**▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)
+
 ### 4.1 FM bank
 
 ![FM bank](img/PG_FM_BANK_EN.png)
@@ -78,6 +80,8 @@ From a VGM, the voice of every key-on is taken (YM2203, YM2608, YM2610, YM2612; 
 
 ### 4.2 FM voice editor
 
+**▶ Video tutorial** [Adjust the FM algorithm, MULT and TL (0:39)](https://youtu.be/shzcwZWtg9w?t=39s)
+
 ![FM voice editor](img/PG_FM_EDITOR_EN.png)
 
 Open it with **Edit** in the FM bank, or with **✎ Edit** on the preview that appears when the caret is on an inline voice in the MUC. The screen is modelled on Furnace's FM instrument editor.
@@ -93,11 +97,15 @@ Voices in MUCOM88's 25-byte form (`  @%n`) are previewed but do not open the edi
 
 ### 4.3 Using them on the MSX
 
+**▶ Video tutorial** [Save VOICE.DAT and write the MUC (2:29)](https://youtu.be/shzcwZWtg9w?t=149s)
+
 - Voice file: write `#voice MYVOICE.DAT` at the top of the MUC and pick voices with `@n` in the parts. The file is in MUCOM88 form, 256 records of 32 bytes (8,192 bytes).
 - Inline voices: the definitions in the MUC are compiled as they are. When the file has the same number, the MUC's is used.
 - MUCPlayground's voice file format was checked against the compiler: a song plays the same with its voices written into a file.
 
 ## 5. SCC waves
+
+**▶ Video tutorial** [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)
 
 ### 5.1 SCC bank
 
@@ -113,6 +121,8 @@ Voices in MUCOM88's 25-byte form (`  @%n`) are previewed but do not open the edi
 
 ### 5.2 SCC wave editor
 
+**▶ Video tutorial** [Draw a triangle wave and adjust the pulse width (0:58)](https://youtu.be/_j-AyaMZ8ek?t=58s)
+
 ![SCC wave editor](img/PG_SCC_EDITOR_EN.png)
 
 Open it with **Edit** in the SCC bank, or with **✎ Edit** on the wave preview that appears when the caret is on an `@Wn:{…}` line. The screen is modelled on Furnace's wavetable editor.
@@ -127,12 +137,16 @@ Open it with **Edit** in the SCC bank, or with **✎ Edit** on the wave preview 
 
 ### 5.3 Using them on the MSX
 
+**▶ Video tutorial** [Save an SCC bank as DAT and play it on SCCA (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
+
 - A wave is 32 signed 8-bit values (-128–127).
 - Ordinary SCC shares wave RAM between channels 4 and 5 (`SCCD` and `SCCE`). Five different waves at once need SCC+.
 - The 64-sample `@W` of `#SSGExtend On` is a different feature; do not mix it with SCC-only scores. MUCPlayground previews and edits 64-sample `@W` too, but the MSX SCC parts use 32 samples.
 - A `#sccvoice` file named in the MUC but missing from the MSX working folder is a compile error. Keep the file beside the MUC under a DOS 8.3 name. See the SCC section of [Native MSX targets](MSX_TARGETS.en.md) for the syntax.
 
 ## 6. PCM
+
+**▶ Video tutorial** [Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
 
 ### 6.1 PCM bank
 
@@ -147,6 +161,8 @@ Open it with **Edit** in the SCC bank, or with **✎ Edit** on the wave preview 
 
 ### 6.2 PCM sample editor
 
+**▶ Video tutorial** [Edit the kick drum waveform (0:54)](https://youtu.be/jhM0_JX8Ucg?t=54s)
+
 ![PCM sample editor](img/PG_PCM_EDITOR_EN.png)
 
 Open it with **Edit** in the PCM bank. The screen is in the style of Furnace's sample editor.
@@ -158,6 +174,8 @@ Open it with **Edit** in the PCM bank. The screen is in the style of Furnace's s
 - ADPCM-B loses detail, so while the page is open edits start from the audio the sample was imported from, and **Apply** encodes it again.
 
 ### 6.3 Using them on the MSX
+
+**▶ Video tutorial** [Save the PCM bank as BIN and play it on part K (1:34)](https://youtu.be/jhM0_JX8Ucg?t=94s)
 
 - Write a DOS 8.3 name such as `#pcm DRUMS.BIN` at the top of the MUC, and pick samples with `@n` in part `K`.
 - On MSX a note in part K requires `#pcm`. A missing tag gives error 20. A tag without a filename selects `MUCOMPCM.BIN`. If the specified file is missing, the compiler reports error 19.

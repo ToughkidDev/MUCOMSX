@@ -119,6 +119,8 @@ When used with an external SCWD bank, inline definitions override matching IDs. 
 
 MUCPlayground's SCC wave editor (**Edit** in the SCC bank) inserts the edited wave into the MUC as an `@Wnumber:{ ... }` definition ([MUCPlayground user's guide](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#banks); chapter 5 of `shared/docs/MUCPLAYGROUND.en.md` in the documentation ZIP). It adds definitions only; add SCCA–SCCE score lines as above. The 512KiB mapper requirement and existing MUC/music DATA limits are unchanged. This is separate from the 64-sample `@W` in `#SSGExtend On`; do not combine the two modes.
 
+**▶ Video tutorial** [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)
+
 ## SCC controls, tables and runtime phrases
 
 [SCC control engine](SCC_CONTROL.en.md)

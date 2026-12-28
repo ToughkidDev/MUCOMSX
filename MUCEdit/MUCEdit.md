@@ -129,6 +129,8 @@ MUCEdit은 Windows용 VS Code 자체를 MSX로 옮긴 프로그램은 아닙니�
 ### 2.2 파일은 우선 같은 디렉터리에 모아 주세요
 
 > **음색·PCM 파일 만들기:** FM 음색 파일, SCC 파형 파일, PCM 뱅크는 [MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/)에서 편집해 **저장**으로 내려받은 뒤 이 폴더로 복사합니다. 순서는 [MUCPlayground 편집 가이드](../shared/docs/MUCPLAYGROUND.md#3-msx와-오가는-기본-순서)를 보세요.
+>
+> **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w) · [SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek) · [PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
 
 처음에는 다음처럼 곡별 폴더를 구성하는 것을 권합니다.
 
@@ -650,6 +652,8 @@ D T120 C128 o4 l4 cdefgab>c
 ## 16. 음색·음량·팬·채널별 표현
 
 > **FM 음색 편집:** MUCPlayground의 **FM 뱅크**와 **FM 음색 편집기**로 VOICE.DAT 형식 파일이나 MUC 안의 인라인 음색을 만들고 고칠 수 있습니다. [가이드 4장](../shared/docs/MUCPLAYGROUND.md#4-fm-음색-편집) · [공식 사용 설명서](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=ko#banks)
+>
+> **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)
 
 ### 16.1 음량 v
 
@@ -733,6 +737,8 @@ G는 일반 멜로디 채널이 아니라 리듬 채널입니다. FM·SSG의 음
 ### 16.7 PCM K
 
 K 채널은 PCM 샘플을 선택하고 연주하는 데 사용합니다. `@n`의 의미와 실제로 나오는 소리는 사용 중인 PCM 뱅크에 따라 달라집니다.
+
+**▶ 영상으로 배우기** [K 파트에 드럼 리듬 쓰기 (1:47)](https://youtu.be/jhM0_JX8Ucg?t=107s)
 
 ```text
 #pcm PCM01.BIN
@@ -1304,6 +1310,8 @@ MUCEDIT의 편집 한계는 줄바꿈 정규화 후 60,000바이트입니다. �
 ## SCC 전용 악보
 
 `SCCA`–`SCCE`는 SCC/SCC+ 1–5번 채널입니다. `SCCABC` 같은 복수 선택과 페이지 0–9를 지원합니다. 악보 앞쪽의 `#sccvoice SCCVOICE.DAT`로 SCWD v1 뱅크(MUCPlayground의 SCC 뱅크에서 저장)를 지정하고, 각 SCC 파트에서 `@0`–`@255`로 정의된 파형을 고릅니다. DAT는 MUC와 같은 작업 폴더에 DOS 8.3 이름으로 두세요. 기본 파일명은 `SCCVOICE.DAT`입니다.
+
+**▶ 영상으로 배우기** [SCC 뱅크를 DAT로 저장하고 SCCA로 연주하기 (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 예: `SCCA @0 o4 v15 l8 cdefgab>c`
 

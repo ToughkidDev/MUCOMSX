@@ -576,6 +576,8 @@ SCC の逐次波形補間とエンベロープ段階音色（compact SCC）
 同じフォルダーに置く。ホスト参照コンパイラーにはassets={"BANK.DAT": bytes}
 で渡す。再生命令の追加はなく、コンパイル時だけの機能である。
 
+動画で学ぶ · MUCPlayground · SCC波形を作る · https://youtu.be/_j-AyaMZ8ek
+
 原ドライバに対応する OPLL/PSG 制御 (PN6)
   compact OPLL メロディの ?KT番号[,開始] は12個の F-number (1..1023)
   を選択します。512以上は値を半分にして block を進めます。?KT- は

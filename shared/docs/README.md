@@ -16,6 +16,7 @@ Command syntax, target-chip mappings and file compatibility.
 | SCC control | [SCC](SCC_CONTROL.md) | [SCC](SCC_CONTROL.en.md) | [SCC](SCC_CONTROL.ja.md) |
 | SCC/SCC+ SSG extension | [SSG](SSG_EXTEND.md) | [SSG](SSG_EXTEND.en.md) | [SSG](SSG_EXTEND.ja.md) |
 | MUCPlayground | [음색과 PCM](MUCPLAYGROUND.md) | [Voices and PCM](MUCPLAYGROUND.en.md) | [音色と PCM](MUCPLAYGROUND.ja.md) |
+| MUCPlayground · YouTube | [FM 음색 만들기](https://youtu.be/shzcwZWtg9w) · [SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek) · [PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg) | [Create FM voices](https://youtu.be/shzcwZWtg9w) · [Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek) · [Build a PCM bank](https://youtu.be/jhM0_JX8Ucg) | [FM音色を作る](https://youtu.be/shzcwZWtg9w) · [SCC波形を作る](https://youtu.be/_j-AyaMZ8ek) · [PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg) |
 | 2026-10-13 update note | [안내](RELEASE_UPDATE_261013.md) | [Guide](RELEASE_UPDATE_261013.en.md) | [案内](RELEASE_UPDATE_261013.ja.md) |
 
 [Tool manuals](../../README.md#-documentation--문서--ドキュメント) · [MSX MML](../../docs/README.md) · [Samples](../../Samples/README.md)

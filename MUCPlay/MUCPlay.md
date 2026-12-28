@@ -498,6 +498,8 @@ MUCPLAY /PLAY
 ## 11. 음색·PCM 파일 관리
 
 > **음색·PCM 파일 만들기:** FM 음색 파일, SCC 파형 파일, PCM 뱅크는 [MUCPlayground](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/)에서 편집해 **저장**으로 내려받은 뒤 이 폴더로 복사합니다. 순서는 [MUCPlayground 편집 가이드](../shared/docs/MUCPLAYGROUND.md#3-msx와-오가는-기본-순서)를 보세요.
+>
+> **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w) · [SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek) · [PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
 
 MUC 하나만 복사해서는 원래 곡과 같은 소리가 나지 않는 경우가 있습니다. 앨범에 포함된 음색 데이터와 PCM 데이터도 음악의 일부로 생각해 주세요.
 
@@ -703,6 +705,8 @@ MUCPLAY /RELEASE
 ## SCC 전용 악보
 
 `SCCA`–`SCCE`는 SCC/SCC+ 1–5번 채널입니다. `SCCABC` 같은 복수 선택과 페이지 0–9를 지원합니다. 악보 앞쪽의 `#sccvoice SCCVOICE.DAT`로 SCWD v1 뱅크(MUCPlayground의 SCC 뱅크에서 저장)를 지정하고, 각 SCC 파트에서 `@0`–`@255`로 정의된 파형을 고릅니다. DAT는 MUC와 같은 작업 폴더에 DOS 8.3 이름으로 두세요. 기본 파일명은 `SCCVOICE.DAT`입니다.
+
+**▶ 영상으로 배우기** [SCC 뱅크를 DAT로 저장하고 SCCA로 연주하기 (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 예: `SCCA @0 o4 v15 l8 cdefgab>c`
 

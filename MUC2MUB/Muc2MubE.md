@@ -435,6 +435,8 @@ Tags outside the header may produce a warning that they were ignored. Unrecogniz
 ## 8. Preparing FM voices
 
 > **Editing FM voices:** MUCPlayground's **FM bank** and **FM voice editor** make and change VOICE.DAT-form files or inline voices in the MUC. [Guide chapter 4](../shared/docs/MUCPLAYGROUND.en.md#4-fm-voices) · [Official user's guide](https://toughkiddev.github.io/MUCOMSX/MUCPlayground/Manual/?lang=en#banks)
+>
+> **▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)
 
 FM voices come mainly from an external library, or are defined directly inside the MUC.
 
@@ -508,6 +510,8 @@ Not every faulty inline definition is detected as a clear error. Keep the count,
 ## 9. PCM and ADPCM
 
 > **Making a PCM bank:** import WAVs and other audio into MUCPlayground's **PCM bank** with To set to **BIN**, then **Save**: that is the PCM bank file this tool uses (the MSX compiler does not convert WAVs from `#@pcm`). [Guide chapter 6](../shared/docs/MUCPLAYGROUND.en.md#6-pcm)
+>
+> **▶ Video tutorial** [Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
 
 ### Which file to prepare
 
@@ -1126,6 +1130,8 @@ For `#SSGExtend`, `@I`, `@W`, `pe` and `#PCMInvert`, see the [SCC+ SSG guide](..
 ## Dedicated SCC scores
 
 `SCCA`–`SCCE` select SCC/SCC+ channels 1–5, with multi-channel selectors such as `SCCABC` and pages 0–9. Put `#sccvoice SCCVOICE.DAT` in the initial header and use `@0`–`@255` to select defined waves from an SCWD v1 bank (saved from MUCPlayground's SCC bank). Keep the bank beside the MUC in the working directory under a plain DOS 8.3 name. The default is `SCCVOICE.DAT`.
+
+**▶ Video tutorial** [Save an SCC bank as DAT and play it on SCCA (2:12)](https://youtu.be/_j-AyaMZ8ek?t=132s)
 
 Example: `SCCA @0 o4 v15 l8 cdefgab>c`
 
