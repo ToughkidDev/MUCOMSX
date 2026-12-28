@@ -6,7 +6,7 @@
 
 import { RANGE, MAX_CLOCKS, TableRun, clockMs, copyTable, drawTable, howUsed, layout, tableAt, valueRange, writeTable } from './opl4-table.js';
 import { clockTimer, pickText, timerMs } from './opl4-pack-edit.js';
-import { onlyButton, placeLine, placeText, placeTitle } from './edit-place.js';
+import { onlyButton, placeLine, placeText, placeTitle, wireName } from './edit-place.js';
 
 const TEXT = {
   title: { en: { KE: 'pitch envelope (cents)', VE: 'volume envelope (0-255)', PE: 'pan envelope (-7 left, 7 right)', KT: 'tuning table (cents a note)' }, ko: { KE: '피치 엔벨로프 (센트)', VE: '음량 엔벨로프 (0~255)', PE: '팬 엔벨로프 (-7 왼쪽, 7 오른쪽)', KT: '음높이 표 (음마다 센트)' }, ja: { KE: 'ピッチエンベロープ（セント）', VE: '音量エンベロープ（0〜255）', PE: 'パンエンベロープ（-7左、7右）', KT: '音高の表（音ごとのセント）' } },
@@ -63,7 +63,7 @@ const TEXT = {
   baseTip: { en: 'What a row\'s ?KEn,speed,depth is measured by (?KEn,speed,depth={…}): 100 makes them percents, 256 is as many game drivers count', ko: '줄의 ?KEn,속도,깊이를 재는 기준 (?KEn,속도,깊이={…}). 100이면 퍼센트, 256이면 여러 게임 드라이버의 단위', ja: '行の?KEn,速度,深さを測る基準（?KEn,速度,深さ={…}）。100ならパーセント、256は多くのゲームドライバの単位' },
   trial: { en: 'Listen with', ko: '들을 때', ja: '試聴の条件' },
   how: { en: 'speed, depth, start', ko: '속도, 깊이, 시작', ja: '速度、深さ、開始' },
-  howTip: { en: 'As in ?KEn,speed,depth,start of a row. Only for listening: the first use in the song to begin with. Not written into the song.', ko: '줄의 ?KEn,속도,깊이,시작과 같습니다. 듣기에만 쓰고 곡에는 쓰지 않습니다. 처음 값은 곡에서 이 표를 처음 고른 곳의 것입니다.', ja: '行の?KEn,速度,深さ,開始と同じです。試聴だけに使い、曲には書きません。最初は曲で最初に使われた所の値です。' },
+  howTip: { en: 'As in ?KEn,speed,depth,start of a row. Only for listening: the first use in the song to begin with. Not written into the song. The start is counted in the base speed: with a base of 100, 3200 is 32 clocks in.', ko: '줄의 ?KEn,속도,깊이,시작과 같습니다. 듣기에만 쓰고 곡에는 쓰지 않습니다. 처음 값은 곡에서 이 표를 처음 고른 곳의 것입니다. 시작은 기준속도로 잰 값입니다: 기준속도가 100이면 3200이 32클럭 위치입니다.', ja: '行の?KEn,速度,深さ,開始と同じです。試聴だけに使い、曲には書きません。最初は曲で最初に使われた所の値です。開始は基準速度で数えます: 基準速度が100なら3200が32クロックの位置です。' },
   clock: { en: 'a clock (ms)', ko: '한 클럭 (ms)', ja: '1クロック（ms）' },
   clockTip: { en: 'From the song\'s first t or T. Only for listening.', ko: '곡의 첫 t나 T에서 계산합니다. 듣기에만 씁니다.', ja: '曲の最初のtかTから計算します。試聴だけに使います。' },
   hold: { en: 'key on (clocks)', ko: '누르는 클럭', ja: 'キーオン（クロック）' },
@@ -314,14 +314,14 @@ export class TableEditor {
   endActs() {
     return {
       apply: () => this.onApply(this.result()),
-      done: () => { this.onApply(this.result()); this.close(); this.onClose(); },
+      done: () => { if (this.onApply(this.result()) === false) return; this.close(); this.onClose(); },
       cancel: () => { this.close(); this.onClose(); },
       only: () => { const r = this.result(); this.close(); this.onOnly(r); },
     };
   }
   wirePlace() {
     const name = this.root.querySelector('.ep-name'), sel = this.root.querySelector('.te-with');
-    if (name) name.oninput = () => { this.name = name.value; };
+    if (name) { name.oninput = () => { this.name = name.value; }; wireName(name, { lang: this.lang, get: () => this.place.name || '', set: (v) => { this.name = v; } }); }
     if (sel) sel.onchange = () => { this.with = sel.value; this.stop(); this.render(); this.play(); };
   }
 
@@ -365,7 +365,7 @@ export class TableEditor {
           </div>
           <div class="te-box">
             <b>${T('trial')}</b>
-            ${ke ? `<div class="te-row" title="${T('howTip')}"><span>${T('how')}</span><input type="number" data-how="speed" min="1" max="9999" aria-label="${T('how')} 1"><input type="number" data-how="depth" min="-9999" max="9999" aria-label="${T('how')} 2"><input type="number" data-how="start" min="0" max="9999" aria-label="${T('how')} 3"></div>` : ''}
+            ${ke ? `<div class="te-row" title="${T('howTip')}"><span>${T('how')}</span><input type="number" data-how="speed" min="1" max="9999" aria-label="${T('how')} 1"><input type="number" data-how="depth" min="-9999" max="9999" aria-label="${T('how')} 2"><input type="number" data-how="start" min="0" max="9999" aria-label="${T('how')} 3"><output class="ow-clocks"></output></div>` : ''}
             <label class="te-row"><span>${T('hold')}</span><input type="number" data-in="hold" min="1" max="9999"></label>
             <label class="te-row" title="${T('clockTip')}"><span>${T('clock')}</span><input type="number" data-in="ms" min="0.3" max="1000" step="0.01"></label>
           </div>
@@ -563,6 +563,8 @@ export class TableEditor {
     put('[data-in="speed"]', t.speed); put('[data-in="depth"]', t.depth);
     const how = this.plain ? { speed: t.speed, depth: t.depth, start: 0 } : this.how;
     for (const k of ['speed', 'depth', 'start']) put(`[data-how="${k}"]`, how[k]);
+    const at = q('.ow-clocks');
+    if (at) at.textContent = placeText(this.lang(), 'clocks', how.start, this.table.speed);
     put('[data-in="hold"]', this.hold); put('[data-in="ms"]', this.ms);
     q('[data-act="prev"]').disabled = this.sel === 0;
     q('[data-act="next"]').disabled = this.sel === this.count - 1;

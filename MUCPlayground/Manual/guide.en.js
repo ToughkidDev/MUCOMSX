@@ -432,6 +432,7 @@ export default [
   <li>Fill it with <b>Import</b> or <b>Folder</b>, or pick what the song already has and press <b>→O4W</b>. The tables an instrument's commands take go along with it.</li>
   <li><b>Save</b> downloads the <code>.o4w</code>; keep it in the song's folder. A changed package is played at once, but the file on your disk changes only when you save it.</li>
 </ol>
+<p>A sample of the OPL4 has 65,534 values at most. For a longer WAV you are asked whether to keep its length and loop at a lower rate or to cut it. A <code>.fui</code> or <code>.wav</code> does not hold an instrument's volume, commands and tables, so <b>Take out</b> and <b>Save .fui</b> say first what would be left out. Save the <code>.o4w</code> to keep everything.</p>
 <p>Where a number is taken, <b>→O4W</b> gives a free one and changes the places of the song that pick it. The <code>.mub</code> before and after is compared, and nothing moves if the song would play another way. One <b>↶</b> in the bank, or one <kbd>Ctrl+Z</kbd> in the text, takes both back. When you give something another <b>number</b>, you are asked whether the places of this song that take it follow. A song with <code>#opl4wavs</code> does not read <code>#opl3voice</code> files, so when a song that has used them gets its first package, you are asked whether their voices go into it. How to use it all in MML is in the reference, under OPL4 MML.</p>
 
 <h3>FM voice editor</h3>
@@ -449,10 +450,11 @@ export default [
 <h3>OPL4 editors</h3>
 <p>Open them with <b>Edit</b> in the OPL4 bank, or in the preview that shows when the caret is on <code>@5</code> or <code>?VE3</code> of a row. The top of the editor says whether it is the song's own or the package's. For one of the package, <b>Change in this song only</b> writes the changed one into the song under the same number and leaves the package as it is.</p>
 <ul>
-  <li><b>Wave instrument editor</b>: samples and loops, envelope, LFO, ranges. <i>Movement and commands</i> is where you choose the tables and commands that go with the instrument.</li>
+  <li><b>Wave instrument editor</b>: samples and loops, envelope, LFO, ranges. A note in no range plays the sample of the nearest one, and one button fills the gaps. The base note is written as <code>o4a</code> or <code>A4</code>. <i>Movement and commands</i> is where you choose the tables and commands that go with the instrument.</li>
   <li><b>OPL FM voice editor</b>: voices of 2 or 4 operators.</li>
   <li><b>Table editors</b>: drag points to draw volume, pitch or pan, or tune each note with a bar for <code>?KT</code>. <b>▶ Listen</b> plays the table on an instrument or OPL voice you choose, made by the same compiler as the song.</li>
 </ul>
+<p>If you open another song or package with changes not applied, you choose between <b>Apply, then go on</b>, <b>Drop them and go on</b> and <b>Cancel</b>, which leaves the editor as it was. When a package cannot be written (commands too long, for one), the editor stays open and says why.</p>
 `,
   },
   {

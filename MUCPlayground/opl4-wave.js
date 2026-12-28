@@ -39,9 +39,27 @@ export const cloneSample = (s) => ({ ...s, data: s.data.slice() });
 export const cloneInstrument = (x) => ({ ...x, samples: x.samples.map(cloneSample), map: x.map ? x.map.map((r) => ({ ...r })) : null,
   env: { ...x.env }, lfo: { ...x.lfo } });
 
-// The sample a note plays and the rate it plays at (Hz).
+// The range a note plays with (null: the instrument has none, one sample plays every note): the first
+// that holds it, else the nearest, the lower one of two as near (Opl4Mml.cs ZoneFor).
+export function rangeFor(inst, midi) {
+  const at = (note) => (note < 0 || note > 127 ? null : inst.map.find((m) => m.lo <= note && note <= m.hi && inst.samples[m.sample]) || null);
+  if (!inst.map) return null;
+  let r = at(midi);
+  for (let d = 1; d < 128 && !r; d++) r = at(midi - d) || at(midi + d);
+  return r;
+}
+// The notes no range holds, as ranges of their own. -> [{ lo, hi }]
+export function mapGaps(inst) {
+  const out = [];
+  if (inst.map) for (let note = 0; note < 128; note++) {
+    if (inst.map.some((m) => m.lo <= note && note <= m.hi && inst.samples[m.sample])) continue;
+    if (out.at(-1)?.hi === note - 1) out.at(-1).hi = note; else out.push({ lo: note, hi: note });
+  }
+  return out;
+}
+// The sample a note plays and the rate it plays at (Hz), as the compiler has it.
 export function noteSample(inst, midi) {
-  const r = inst.map?.find((m) => m.lo <= midi && midi <= m.hi);
+  const r = rangeFor(inst, midi);
   const index = r ? r.sample : inst.init;
   const s = inst.samples[index];
   if (!s) return null;
@@ -440,6 +458,14 @@ export function noteNumber(s) {
   if (!m) return null;
   const pc = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[m[2].toLowerCase()];
   return 12 * (Number(m[1]) + 1) + pc + (m[3] === '-' ? -1 : m[3] ? 1 : 0);
+}
+
+// A note as it is typed into a field: o4a as in MML, or A4, C#4, Bb3 and the C-4 of Furnace and the
+// tracker (its - is no flat). -> 0 to 127, null: none of these.
+export function typedNote(s) {
+  const text = String(s).trim(), m = /^([a-g])([#+b-]?)(\d)$/i.exec(text);
+  const n = m ? noteNumber(`o${m[3]}${m[1]}${m[2] === 'b' || m[2] === 'B' ? '-' : m[2] === '-' ? '' : m[2]}`) : noteNumber(text);
+  return n !== null && n >= 0 && n <= 127 ? n : null;
 }
 
 // The #opl4wav lines of a text: [{ n, name, file, volume, base, lo, hi, line, error }]

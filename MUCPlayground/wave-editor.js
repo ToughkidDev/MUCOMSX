@@ -367,7 +367,7 @@ export class WaveEditor {
     q('[data-act="listen"]').onclick = () => (this.listening ? this.stopListen() : this.startListen());
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; if (this.listening) this.startListen(); };
     q('[data-act="apply"]').onclick = () => this.onApply(this.values.slice());
-    q('[data-act="done"]').onclick = () => { this.onApply(this.values.slice()); this.close(); this.onClose(); };
+    q('[data-act="done"]').onclick = () => { if (this.onApply(this.values.slice()) === false) return; this.close(); this.onClose(); };
     q('[data-act="cancel"]').onclick = () => { this.close(); this.onClose(); };
     all('[data-style]').forEach((b) => { b.onclick = () => { this.style = b.dataset.style; this.render(); }; });
     all('[data-tab]').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.syncControls(); }; });

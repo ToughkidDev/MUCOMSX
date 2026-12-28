@@ -5,14 +5,14 @@ import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
 import { silentParts } from '../silence-check.js';
-import { fitName, fitNames, newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
+import { fitName, fitNames, fitSample, instrumentState, instrumentWhole, leftOut, newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
   tableItem, tableKey, tableUsers, voiceDef, voiceItem, withPick, withRest } from '../opl4-pack-edit.js';
 import { formatVoice, newVoice } from '../opl-voice.js';
 import { moveFromPack, moveToPack, op3Voices, rowPicks, sameMub, tagPicks } from '../opl4-move.js';
 import { BankView } from '../bank-view.js';
 import { importMap } from './import-map.mjs';
-import { newInstrument } from '../opl4-wave.js';
+import { mapGaps, newInstrument, noteSample, typedNote } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
 
 // A macro over several lines ends at its own brace: not at one in a voice's name, nor in a comment.
@@ -198,4 +198,29 @@ assert.deepEqual([fitName('박'.repeat(14)), fitName('a'.repeat(32)), fitName('a
 }
 // The page's modules have the versions that index.html gives them.
 assert.deepEqual(importMap(true).wrong, [], 'run node src/import-map.mjs');
+// A note no range holds plays the nearest range, the lower of two as near (Opl4Mml.cs ZoneFor), its shift and volume with it.
+{
+  const smp = (name, k) => ({ name, bits: 16, rate: 22000, fileRate: 22000, loopStart: -1, loopEnd: -1, data: Int16Array.from({ length: 64 }, (_, i) => ((i * k) % 64) * 256) });
+  const x = { ...newInstrument('m'), samples: [smp('a', 1), smp('b', 3), smp('c', 5)], init: 0, map: [{ lo: 72, hi: 83, sample: 2, shift: 12, volume: 50 }, { lo: 60, hi: 63, sample: 1, shift: 0 }] };
+  assert.deepEqual([0, 59, 60, 67, 68, 72, 127].map((n) => noteSample(x, n).index), [1, 1, 1, 1, 2, 2, 2]);
+  assert.equal(noteSample(x, 90).volume, 50); assert.equal(noteSample(x, 90).rate, 22000 * 2 ** (42 / 12));
+  assert.deepEqual(mapGaps(x), [{ lo: 0, hi: 59 }, { lo: 64, hi: 71 }, { lo: 84, hi: 127 }]);
+  assert.equal(noteSample({ ...x, map: null }, 5).index, 0); assert.deepEqual(mapGaps({ ...x, map: null }), []);
+  const p = newPack('p'), back = () => readPack(writePack(p)).instruments.get(1); p.instruments.set(1, x);
+  for (let n = 0; n < 128; n++) { const a = noteSample(x, n), b = noteSample(back(), n); assert.ok(a.sample.name === b.sample.name && Math.abs(a.rate - b.rate) < 1e-9 && a.volume === b.volume, `note ${n}`); }
+  // What no note plays is kept, and is a change: a sample added, the one for the other notes, a name.
+  const plain = { ...newInstrument('m'), samples: [smp('a', 1)] }, more = { ...plain, samples: [...plain.samples, smp('b', 3)] };
+  assert.notEqual(instrumentState(plain), instrumentState(more)); assert.notEqual(instrumentWhole(plain), instrumentWhole(more));
+  assert.notEqual(instrumentState(x), instrumentState({ ...x, init: 2 })); assert.equal(instrumentState(x), instrumentState({ ...x, samples: x.samples.map((s) => ({ ...s, data: s.data.slice() })) }));
+  p.instruments.set(1, more); assert.deepEqual(back().samples.map((s) => s.name), ['a', 'b']);
+  p.instruments.set(1, { ...x, init: 2 }); assert.equal(back().samples[back().init].name, 'c');
+  // A long sample: its length kept at a lower rate, its loop too, or cut.
+  const long = { ...smp('l', 7), data: new Int16Array(88000).fill(900), loopStart: 66000, loopEnd: 88000 }, fit = fitSample(long), cut = fitSample(long, true);
+  assert.ok(fit.slower && Math.abs(fit.sample.data.length / fit.sample.fileRate - 4) < 0.001 && fit.sample.loopEnd === fit.sample.data.length && Math.abs(fit.sample.loopStart / fit.sample.fileRate - 3) < 0.001);
+  assert.ok(cut.cut && cut.sample.data.length === 65534 && cut.sample.loopStart === -1 && cut.sample.fileRate === 22000);
+  assert.equal(leftOut(plain), null); assert.equal(leftOut({ ...plain, volume: 80 }).volume, 80); assert.equal(leftOut(x).ranges, true); assert.equal(leftOut({ ...plain, commands: ' ?VE1 ' }).commands, '?VE1');
+}
+// The notes a field takes (a #opl4wav line keeps to o4a).
+assert.deepEqual(['o4a', 'A4', 'a4', 'C-4', 'c#4', 'Bb3', 'o4b-', 'C4'].map(typedNote), [69, 69, 69, 60, 61, 58, 70, 60]);
+assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, null, null, null, null, null]);
 console.log('page rules OK');

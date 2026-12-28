@@ -35,7 +35,7 @@ import { OplEditor, drawPreview as drawOplPreview, computeWave as oplWave } from
 import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui, newVoice as newOplVoice, FUI_TYPE_OPL } from './opl-voice.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
 import { wavTags, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB, FUI_TYPE_MULTIPCM } from './opl4-wave.js';
-import { newPack, readPack, writePack, fitName, fitNames, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
+import { newPack, readPack, writePack, fitName, fitNames, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, MAX_TEXT, instrumentWhole, instrumentState, leftOut, fitSample, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
 import { TABLE_KINDS, tableTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, pickedWith,
   renumberLines, oneLine, copyPack, tableUsers, freeTable, renumberTable, carryTables, timerMs, clockTimer, LISTEN_FILE, listenSong } from './opl4-pack-edit.js';
 import { moveToPack, op3Voices, openKinds, rowPicks, sameMub, tableLines, tagPicks } from './opl4-move.js';
@@ -1203,7 +1203,7 @@ function writeTableDef({ table, name = '' }) {
         if (old && ['text', 'speed', 'depth', 'name'].every((f) => old[f] === made[f])) return false;
         pack.tables.set(key, made);
       });
-    } catch (err) { e.table.say(String(err.message || err)); return; }
+    } catch (err) { e.table.say(String(err.message || err)); return false; }
     e.table.def = tableDef(made);
   } else if (e.fresh) {
     e.row = putSongTable(withTable(newTable(e.fresh.kind, e.fresh.n), table));
@@ -1432,7 +1432,7 @@ function writeOplVoice(voice) {
         if (old && old.text === made.text && old.name === made.name) return false;
         pack.voices.set(n, made);
       });
-    } catch (err) { oplEditor.say(String(err.message || err)); }
+    } catch (err) { oplEditor.say(String(err.message || err)); return false; }
     return;
   }
   const d = oplVoiceAt(code.value, waveEdit.row);
@@ -1560,7 +1560,7 @@ const findTable = (kind, n) => { const own = songTable(kind, n); return own ? ow
 // The tables of a kind a song can take: its own first, then the package's.
 function tableList(kind) {
   const own = songTableList().filter((x) => x.kind === kind), have = new Set(own.map((x) => x.n));
-  return [...own.map((x) => ({ n: x.n, name: '', song: true })), ...[...packNow()?.tables.values() || []].filter((x) => x.kind === kind && !have.has(x.n)).sort((a, b) => a.n - b.n).map((x) => ({ n: x.n, name: x.name, song: false }))];
+  return [...own.map((x) => ({ n: x.n, name: '', song: true, speed: x.item?.speed })), ...[...packNow()?.tables.values() || []].filter((x) => x.kind === kind && !have.has(x.n)).sort((a, b) => a.n - b.n).map((x) => ({ n: x.n, name: x.name, song: false, speed: x.speed }))];
 }
 const getPack = (n) => { const f = packFile().file; return (f && packOf(f.data)?.instruments.get(n)) || null; };
 const wavFile = (name) => { const f = files.get(name.split(/[\\/]/).pop().toLowerCase()); return f ? new Uint8Array(f.data) : null; };
@@ -1747,7 +1747,7 @@ function editedFile(file, n) {
   return others.has(file.toLowerCase()) ? file.replace(/\.fui$/i, `_${n}.fui`) : file;
 }
 function writeWavInstrument({ inst, volume }) {
-  if (waveEdit?.pack !== undefined) { bankWritePack(waveEdit.pack, { ...inst, volume }); return; }
+  if (waveEdit?.pack !== undefined) return bankWritePack(waveEdit.pack, { ...inst, volume });
   const n = waveEdit?.wav?.n;
   if (!n) return;
   const tags = wavTags(code.value).filter((x) => x.n === n && !x.error);
@@ -2203,6 +2203,7 @@ function renderFiles() {
     b.setAttribute('aria-label', `${t('remove')} ${f.name}`);
     b.addEventListener('click', async () => {
       if (!(await guardPackFiles([f.name], 'packDropText')) || files.get(key) !== f) return;
+      dropEditOf(f.name);
       bank.forget(f.name);
       detach(key);
       unwanted.add(key);
@@ -3348,7 +3349,7 @@ const songToKeep = () => ({ text: code.value, name: sourceName, place: songPlace
   files: [...files].map(([key, f]) => ({ name: f.name, data: f.data, origin: f.origin || null, ...(packOpen(key) ? { unsaved: true } : {}) })) });
 // What was asked about in one open: the text, the packages, and the files there were as it began.
 // (settled: all of it, for a share link, which keeps the song aside itself)
-const newAsked = (settled = false) => ({ text: settled ? code.value : null, packs: new Set(settled ? [...packSaved.keys()].filter(packOpen).map((key) => packOf(files.get(key).data)) : []), files: [...files.values()], keep: false, lose: false, saved: false });
+const newAsked = (settled = false) => ({ text: settled ? code.value : null, packs: new Set(settled ? [...packSaved.keys()].filter(packOpen).map((key) => packOf(files.get(key).data)) : []), files: [...files.values()], keep: false, lose: false, saved: false, draft: '' });
 const filesSame = (list) => list.length === files.size && list.every((f) => files.get(f.name.toLowerCase()) === f);
 // Your song cannot be kept aside: save what is not saved, go on and lose it, or stay.
 async function askWithoutBackup(text = editorChanged()) {
@@ -3369,6 +3370,7 @@ async function keepAside(asked) {
 }
 async function guardEditor(live) {
   const asked = live.asked;
+  if (!(await guardDraft(asked))) return false;
   if (!(await guardPack(asked))) return false;
   if (editorChanged() && code.value !== asked.text) {
     const text = code.value;
@@ -5004,6 +5006,8 @@ const wavEditor = new Opl4WaveEditor($('wavEditor'), {
   onApply: (r) => writeWavInstrument(r),
   tables: () => Object.fromEntries(TABLE_KINDS.map((k) => [k, tableList(k)])),
   onTable: (kind, n) => tableFromWave(kind, n),
+  long: (s, many) => askLong(s, many),
+  saveFile: (inst, n) => saveEditedFui(inst, n),
   onClose: () => closeWaveEditor(),
   audio: () => { unlockAudio(); return ctx; },
   volume: () => (+$('volume').value / 100) ** 2,
@@ -5068,15 +5072,77 @@ function openFmEditor(def) {
   fmEditor.open({ ...def, oldLines: lines.slice(def.row, def.row + 5) });
   $('fmEditor').querySelector('.we-bar button')?.focus?.();
 }
-// Writes what the open editor holds into the song.
+// ---------- what an editor holds that is not applied ----------
+// (docs/OPL4_MML.TXT 3.6, stage 37) state(): all of it as text; base: as it was opened or last applied; write(): Apply.
+let pcmIds = new WeakMap(), pcmIdLast = 0;
+const pcmId = (x) => pcmIds.get(x) || (pcmIds.set(x, ++pcmIdLast), pcmIdLast);
+const DRAFT = new Map([
+  [waveEditor, { name: () => t('draftName').wave, state: () => waveEditor.values.join(), get: () => waveEditor.values.slice() }],
+  [fmEditor, { name: () => t('draftName').fm, state: () => JSON.stringify(fmEditor.voice), get: () => fmEditor.voice }],
+  [oplEditor, { name: () => t('draftName').opl, state: () => JSON.stringify(oplEditor.voice), get: () => oplEditor.voice }],
+  [wavEditor, { name: () => t('draftName').wav(`@${wavEditor.n}`), state: () => `${wavEditor.vol} ${wavEditor.inst.commands?.trim() || ''} ${instrumentState(wavEditor.inst)}`, get: () => wavEditor.result() }],
+  ...[tableEditor, stepsEditor].map((ed) => [ed, { name: () => t('draftName').table(`?${ed.table.kind}${ed.table.n}`), state: () => JSON.stringify(ed.result()), get: () => ed.result() }]),
+  [pcmEditor, { name: () => t('draftName').pcm, state: () => [pcmId(pcmEditor.samples), pcmEditor.rate, pcmEditor.vol, pcmEditor.name].join(), get: () => pcmEditor.result() }],
+]);
+for (const [ed, d] of DRAFT) {
+  const open = ed.open, apply = ed.onApply;
+  ed.open = (...a) => { open.apply(ed, a); d.base = d.state(); };
+  // (false: it could not be written, and the editor stays as it is)
+  ed.onApply = (r) => {
+    try { if (apply(r) === false) return false; } catch (err) {
+      const why = String(err.message || err);
+      ed.say?.(why); bank.info(why); setStatus(why, true);
+      return false;
+    }
+    d.base = d.state();
+    return true;
+  };
+}
+const editorOf = (e) => (e.pcm ? pcmEditor : e.table ? e.table : e.opl ? oplEditor : e.wav || e.pack !== undefined ? wavEditor : e.fm ? fmEditor : waveEditor);
+// The editors open (a table's over the instrument's) with something not applied, the uppermost first.
+function draftsNow() {
+  const out = [];
+  for (let e = waveEdit; e; e = e.back) { const ed = editorOf(e); if (DRAFT.get(ed).state() !== DRAFT.get(ed).base) out.push(ed); }
+  return out;
+}
+const draftKey = (list = draftsNow()) => list.map((ed) => DRAFT.get(ed).state()).join('\n');
+// Something is about to take the place of what is being edited: apply it, drop it or stay. asked: one open's answers.
+async function guardDraft(asked) {
+  const el = document.activeElement, inside = waveEdit && [...DRAFT.keys()].some((ed) => ed.root.contains(el));
+  if (inside) el.blur();     // (what was typed and not entered counts)
+  const list = draftsNow(), key = draftKey(list);
+  if (!list.length || key === asked.draft) return true;
+  const a = await ask(t('draftTitle'), t('draftText', list.map((ed) => DRAFT.get(ed).name()).join(', ')), [['apply', t('draftApply'), true], ['drop', t('draftDrop')], ['cancel', t('guardCancel')]]);
+  if (a === 'cancel') { if (inside && el.isConnected) el.focus(); return false; }
+  if (a === 'drop') { asked.draft = draftKey(); return true; }
+  const had = filesSame(asked.files);
+  while (waveEdit) {
+    if (!writeEdit()) return false;
+    if (!waveEdit.back) break;
+    closeWaveEditor();
+  }
+  // (written into a file of the song: it is kept aside with the song, and not asked about again)
+  if (had && !filesSame(asked.files)) asked.keep = asked.lose = true;
+  return true;
+}
+// The file (lower case) the open editor writes to, '': the song's text.
+function editFile() {
+  const e = waveEdit;
+  if (!e) return '';
+  if (e.back && e.back.pack !== undefined || e.pack !== undefined || e.ptable || e.pvoice !== undefined) return packFile().name.toLowerCase();
+  if (e.op3file) return e.op3file.file.toLowerCase();
+  const kind = e.dat ? 'fm' : e.scc !== undefined ? 'scc' : e.pcm && !e.pcm.def ? 'pcm' : '';
+  return kind ? (bank.o.kinds[kind].file().name || '').toLowerCase() : '';
+}
+// That file goes, or another takes its name: the editor of what was in it closes.
+function dropEditOf(name) {
+  if (waveEdit && editFile() === name.toLowerCase()) while (waveEdit) closeWaveEditor();
+}
+// Writes what the open editor holds into the song. -> whether it was
 function writeEdit() {
-  if (!waveEdit) return;
-  if (waveEdit.pcm) writePcm(pcmEditor.result());
-  else if (waveEdit.table) writeTableDef(waveEdit.table.result());
-  else if (waveEdit.opl) writeOplVoice(oplEditor.voice);
-  else if (waveEdit.wav || waveEdit.pack !== undefined) writeWavInstrument(wavEditor.result());
-  else if (waveEdit.fm) writeVoice(fmEditor.voice);
-  else writeWave(waveEditor.values.slice());
+  if (!waveEdit) return true;
+  const ed = editorOf(waveEdit);
+  return ed.onApply(DRAFT.get(ed).get());
 }
 
 function writeVoice(voice) {
@@ -5158,20 +5224,21 @@ function closeWaveEditor() {
     updateCursor();
   }
 }
-// Leaving the editor any other way keeps what was drawn.
+// Leaving the editor any other way keeps what was drawn. -> false: it could not be written, and stays open
 function leaveWaveEditor() {
   while (waveEdit) {
     const now = waveEdit;
-    writeEdit();
+    if (!writeEdit()) return false;
     closeWaveEditor();
-    if (waveEdit === now) return;
+    if (waveEdit === now) return true;
   }
+  return true;
 }
 
 function setView(mode, auto = false) {
+  if (mode === 'channels' && !leaveWaveEditor()) return;
   // The channel view always opens fitted to the frame; Size changes it from there.
   if (mode === 'channels' && viewMode !== 'channels') setZoom(DEFAULT_SCALE);
-  if (mode === 'channels') leaveWaveEditor();
   viewMode = mode === 'channels' ? 'channels' : 'editor';
   autoChannels = viewMode === 'channels' && auto;
   const channels = viewMode === 'channels';
@@ -5433,7 +5500,7 @@ function keysNoteOn(id, midi, inst) {
         keysNode.port.postMessage({ type: 'sample', key, data: Int16Array.from(s.data) });
       }
       const made = inst.made.inst, lfo = made.lfo || {};
-      inst = { kind: 'sample', key, rate: hit.rate, loopStart: s.loopStart ?? -1, loopEnd: s.loopEnd ?? -1, gain: Math.min(1, (inst.made.volume ?? 100) / 100),
+      inst = { kind: 'sample', key, rate: hit.rate, loopStart: s.loopStart ?? -1, loopEnd: s.loopEnd ?? -1, gain: Math.min(1, ((inst.made.volume ?? 100) * hit.volume) / 10000),
         env: made.env ? { AR: made.env.AR, D1R: made.env.D1R, DL: made.env.DL, D2R: made.env.D2R, RR: made.env.RR } : null,
         lfoHz: LFO_HZ[lfo.LFO & 7], vibCents: VIB_CENTS[lfo.VIB & 7], amDb: AM_DB[lfo.AM & 7] };
     }
@@ -6124,7 +6191,7 @@ function writePcm(r) {
   const p = waveEdit?.pcm;
   if (!p) return;
   const adpcm = encodeAdpcm(r.samples);
-  if (adpcm.length > 65536) return;
+  if (adpcm.length > 65536) throw new Error(t('pcmTooLong'));
   pcmSources.set(pcmKey(adpcm), { samples: r.samples, rate: r.rate });
   if (p.def) {
     const def = mucPcms(code.value).find((x) => x.row === p.def.row && x.n === p.def.n) || p.def;
@@ -6138,7 +6205,7 @@ function writePcm(r) {
     return;
   }
   bank.kind = 'pcm';
-  try { bank.put(p.n, { adpcm, volume: r.volume, extra: p.extra }, r.name); } catch (err) { bank.info(String(err.message || err)); }
+  bank.put(p.n, { adpcm, volume: r.volume, extra: p.extra }, r.name);
   bank.refresh();
 }
 // The bank's file for the FM editor / wave editor writing a file entry.
@@ -6158,7 +6225,7 @@ const PACK_DEFAULT = 'waves' + PACK_EXT;
 // The package's bytes, with what is in them kept as it is.
 function packBytes(pack) {
   let made;
-  try { made = writePack(fitNames(pack)); } catch (err) { throw err.code === 'samples' ? new Error(t('o4wFull', err.count)) : err; }
+  try { made = writePack(fitNames(pack)); } catch (err) { throw err.code === 'samples' ? new Error(t('o4wFull', err.count)) : err.bytes ? new Error(t('packTextLong', err.table, err.bytes.toLocaleString('en-US'), MAX_TEXT.toLocaleString('en-US'))) : err; }
   packsRead.set(made.buffer, pack);
   return made;
 }
@@ -6179,11 +6246,12 @@ function bankWritePack(n, inst) {
   try {
     changePack('wav', (pack) => {
       const old = pack.instruments.get(n);
-      if (old && old.name === inst.name && instrumentKey(old) === instrumentKey(inst)) return false;
+      if (old && instrumentState(old) === instrumentState(inst)) return false;
       pack.instruments.set(n, inst);
     });
     bank.info('');
-  } catch (err) { bank.info(String(err.message || err)); wavEditor.say(String(err.message || err)); }
+    return true;
+  } catch (err) { bank.info(String(err.message || err)); wavEditor.say(String(err.message || err)); return false; }
 }
 // The wave editor on instrument n of the package. row: where to go back to in the text (0: the bank).
 function bankEditPack(n, row = 0) {
@@ -6234,10 +6302,12 @@ async function guardPack(asked) {
   for (const key of [...packSaved.keys()]) if (packOpen(key) && !(await askPack(files.get(key).name, 'packGuardText', asked))) return false;
   return true;
 }
+const sameBytes = (a, b) => a.byteLength === b.byteLength && new Uint8Array(a).every((x, i) => x === b[i]);
 // The same before a package is taken away, or another file comes in under its name (list: names, or { name, data };
 // the same bytes again change nothing).
 async function guardPackFiles(list, text = 'packReplaceText', asked = newAsked()) {
-  const same = (a, b) => a.byteLength === b.byteLength && new Uint8Array(a).every((x, i, all) => x === b[i]);
+  const same = sameBytes, edited = editFile();
+  if (edited && list.some((x) => { const key = (x.name ?? x).split(/[\\/]/).pop().toLowerCase(); return key === edited && !(x.data && files.has(key) && same(x.data, new Uint8Array(files.get(key).data))); }) && !(await guardDraft(asked))) return false;
   for (const x of list) {
     const base = (x.name ?? x).split(/[\\/]/).pop(), key = base.toLowerCase();
     if (!packOpen(key) || (x.data && same(x.data, new Uint8Array(files.get(key).data)))) continue;
@@ -6247,10 +6317,12 @@ async function guardPackFiles(list, text = 'packReplaceText', asked = newAsked()
 }
 // A file you opened, attached: what the bank's Undo kept was of the one before it.
 function attachGiven(f) {
-  bank.forget(f.name.split(/[\\/]/).pop());
+  const name = f.name.split(/[\\/]/).pop(), old = files.get(name.toLowerCase());
+  if (!old || !sameBytes(f.data, new Uint8Array(old.data))) dropEditOf(name);
+  bank.forget(name);
   attach(f.name, f.data);
 }
-window.addEventListener('beforeunload', (e) => { if (packUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (packUnsaved() || draftsNow().length) { e.preventDefault(); e.returnValue = ''; } });
 // The numbers the song's #opl4wav lines define, each with the instrument its lines make.
 function mucWaveInstruments() {
   const tags = wavTags(code.value), out = [];
@@ -6359,7 +6431,12 @@ const PACK_KIND = {
   back: (pack) => packBytes(pack),
   held: (pack) => [...pack.instruments.values()].flatMap((x) => x.samples.map((s) => s.data.buffer)),
   dropFile: (name) => { detach(name.toLowerCase()); scheduleCheck(); },
-  mayReplace: async (name, bytes, asked = newAsked()) => (await guardPackFiles([packFile().name].filter(Boolean), 'packLeaveText', asked)) && guardPackFiles([{ name, data: bytes.buffer }], 'packReplaceText', asked),
+  mayReplace: async (name, bytes, asked = newAsked()) => {
+    const now = packFile().name;
+    if (!(await guardPackFiles([now].filter(Boolean), 'packLeaveText', asked)) || !(await guardPackFiles([{ name, data: bytes.buffer }], 'packReplaceText', asked))) return false;
+    dropEditOf(now); dropEditOf(name);
+    return true;
+  },
   fitName,
   unsaved: () => { const key = packFile().name.toLowerCase(); return packOpen(key); },
   saved: () => packWasSaved(),
@@ -6520,6 +6597,37 @@ function tablesToSong(inst, find = null) {
   for (const [key, x] of all.tables) if (!had.has(key)) putSongTable(x);
   if (c.added || c.short.length) bank.o.kinds.wav.note = [c.added && t('packTables', c.added), c.short.length && t('packShort', c.short.join(' '))].filter(Boolean).join(' · ');
   return c.inst;
+}
+// A sample longer than the OPL4 takes: 'fit' (a lower rate), 'cut' or null. many: others may follow.
+async function askLong(s, many = false) {
+  const own = Math.round(s.fileRate || s.rate), fit = fitSample(s).sample, cut = fitSample(s, true).sample, sec = (n, rate = own) => (n / rate).toFixed(2);
+  const loop = (x, rate) => (x.loopStart >= 0 ? t('longLoop', sec(x.loopStart, rate), sec(x.loopEnd, rate)) : ''), hz = (x) => Math.round(x.fileRate || x.rate).toLocaleString('en-US');
+  const a = await ask(t('longTitle', s.name || '-'), t('longText', s.data.length.toLocaleString('en-US'), sec(s.data.length), loop(s, own), many), [
+    ['fit', t('longFit'), true, t('longFitTip', hz(fit), sec(fit.data.length, fit.fileRate), loop(fit, fit.fileRate))],
+    ['cut', t('longCut'), false, t('longCutTip', hz(cut), sec(cut.data.length), s.loopStart >= 0 ? t('longNoLoop') : '')],
+    ['cancel', t('guardCancel')]], { choices: true });
+  return a === 'cancel' ? null : a;
+}
+// (asked once for the files of one import)
+let longAsked = {};
+const askLongOnce = async (s) => { if (longAsked.how === undefined) longAsked.how = await askLong(s, longAsked.many); return longAsked.how; };
+// Instruments about to be saved as .fui or .wav: what those do not hold is said first. pack: the package's name
+// when it can be saved instead ('': there is none). -> whether to go on
+async function askLeftOut(list, pack, savePackNow = () => savePack(pack)) {
+  const some = list.map((inst) => ({ inst, out: leftOut(inst) })).filter((x) => x.out);
+  if (!some.length) return true;
+  const say = ({ inst, out }) => [out.volume !== 100 && t('leftVolume', out.volume), out.ranges && t('leftRanges'), out.commands && t('leftCommands', out.commands.length > 80 ? `${out.commands.slice(0, 80)} …` : out.commands)].filter(Boolean).map((x) => `· ${some.length > 1 ? `@${inst.n}: ` : ''}${x}`).join('\n');
+  const title = some.length === 1 ? `@${some[0].inst.n} ${some[0].inst.name || ''}`.trim() : some.slice(0, 6).map((x) => `@${x.inst.n}`).join(', ') + (some.length > 6 ? ' …' : '');
+  const text = some.slice(0, 6).map(say).join('\n') + (some.length > 6 ? '\n…' : '');
+  const a = await ask(t('leftTitle', title), t(pack ? 'leftText' : 'leftLine', text), [...pack ? [['pack', t('leftPack', pack), true]] : [], ['go', t('leftGo'), !pack], ['cancel', t('guardCancel')]]);
+  if (a === 'pack') savePackNow();
+  return a === 'go';
+}
+// Save .fui of the wave editor: the instrument as it is there, or the package with it applied.
+async function saveEditedFui(inst, n) {
+  const pack = waveEdit?.pack !== undefined ? packFile().name : '';
+  if (!(await askLeftOut([{ ...inst, n }], pack, () => { if (writeEdit()) savePack(pack); }))) return;
+  download(`${(inst.name || `opl4wav_${n}`).replace(/[\\/:*?"<>|]/g, '_')}.fui`, writeWaveFui(quieterRanges(inst).inst), 'application/octet-stream');
 }
 function takeFiles(out, tail = '') {
   if (!out.length) return '';
@@ -6749,7 +6857,7 @@ const bank = new BankView($('bank'), {
         return made;
       },
       muc: mucWaveInstruments,
-      key: instrumentKey,
+      key: instrumentWhole,
       usage: () => usageFor(/^WAV[A-X][0-9]?$/),
       describe: (x) => {
         if (x.problem) return `⚠ ${x.problem}`;
@@ -6797,16 +6905,19 @@ const bank = new BankView($('bank'), {
       },
       editMuc: (m) => openWavEditor(m.n, ''),
       editFile: (n) => bankEditPack(n),
+      importBegin: (count) => { longAsked = { many: count > 1 }; },
       importFile: async (name, bytes) => {
         const kind = fuiType(name, bytes), from = isPack(bytes) ? packOf(bytes.slice().buffer) : null;
         if (kind === FUI_TYPE_OPL) return Object.assign([], { other: { opl: oplFromFui(name, bytes) } });
         if (kind !== null && kind !== FUI_TYPE_MULTIPCM) return Object.assign([], { note: kind === FUI_TYPE_OPNA ? t('packOpna', name) : t('packFuiType', name, kind) });
-        const got = await importWaveInstruments(name, bytes, decodeAudioFile);
+        const got = await importWaveInstruments(name, bytes, decodeAudioFile, askLongOnce);
         const list = got.list.map((x) => ({ n: x.n, data: x.inst, name: x.name, find: from ? (k, n) => from.tables.get(k + n) : undefined }));
-        if (got.slower) list.note = `${name}: ${t('o4wSlower', got.slower)}`;
+        if (got.left) list.note = t('longLeft', name);
+        else if (got.slower || got.cut) list.note = `${name}: ${t(got.cut ? 'o4wCut' : 'o4wSlower', got.cut || got.slower)}`;
         return list;
       },
-      takeOut: (list) => {
+      takeOut: async (list) => {
+        if (!(await askLeftOut(list.map((x) => ({ ...x.data, n: x.n, name: x.name || x.data.name })), list.some((x) => x.file) ? packFile().name : ''))) return '';
         const out = list.filter((x) => x.data.samples.length).map((x) => { const { ext, bytes } = instrumentFile({ ...x.data, name: x.name || x.data.name }); return { name: `${String(x.n).padStart(3, '0')}_${fileSafe(x.name || x.data.name) || 'wave'}${ext}`, data: bytes }; });
         return takeFiles(out);
       },
@@ -7247,6 +7358,7 @@ $('sharedRestore').addEventListener('click', async () => {
   const b = await backupStore.get();
   if (!live()) return;
   if (!b) { $('sharedNote').hidden = true; return; }
+  if (!(await guardDraft(live.asked)) || !live()) return;
   const swapped = editorChanged() || !!packUnsaved();
   if (swapped) {
     const name = sourceName;

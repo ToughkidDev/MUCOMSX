@@ -23,7 +23,8 @@ export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
 const SLOTS_1 = 128, SAMPLES_1 = 128;      // what format 1.00 holds; more is written as 2.00, tables, voices and commands as 3.00
 export const TABLE_KINDS = ['VE', 'KE', 'PE', 'KT'];
 export const tableTop = (kind) => (kind === 'KT' ? 15 : 255);        // the numbers are 0 to this
-const VOICE_KIND = 5, HEADER_3 = 80, ITEM = 64, MAX_ITEMS = 3 * 256 + 16 + 256, MAX_TEXT = 65535;
+const VOICE_KIND = 5, HEADER_3 = 80, ITEM = 64, MAX_ITEMS = 3 * 256 + 16 + 256;
+export const MAX_TEXT = 65535;
 export const PACK_EXT = '.o4w';
 const HEADER = 64, INS = 64, RANGE = 8, SAMPLE = 64, NAME = 32;
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8');
@@ -164,8 +165,8 @@ export function writePack(pack) {
   const outside = [...pack.instruments.keys()].find((n) => !(Number.isInteger(n) && n >= 1 && n <= PACK_SLOTS));
   if (outside !== undefined) throw fail('slot', `instrument number ${outside} (1 to ${PACK_SLOTS})`, { slot: outside });
   // The tables and voices in the order of the file, with their texts in bytes; the commands likewise.
-  const items = [], bad = (key, why) => { throw fail('table', `${key}: ${why}`, { table: key }); };
-  const mml = (key, s) => { const e = enc.encode(s ?? ''); if (!e.length) bad(key, 'no text'); if (e.length > MAX_TEXT) bad(key, `${e.length} bytes of text (at most ${MAX_TEXT})`); return e; };
+  const items = [], bad = (key, why, more) => { throw fail('table', `${key}: ${why}`, { table: key, ...more }); };
+  const mml = (key, s) => { const e = enc.encode(s ?? ''); if (!e.length) bad(key, 'no text'); if (e.length > MAX_TEXT) bad(key, `${e.length} bytes of text (at most ${MAX_TEXT})`, { bytes: e.length }); return e; };
   const numbered = (key, n, top) => { if (!(Number.isInteger(n) && n >= 0 && n <= top)) bad(key, `the number is 0 to ${top}`); };
   const tables = [...(pack.tables?.values() || [])].sort((x, y) => TABLE_KINDS.indexOf(x.kind) - TABLE_KINDS.indexOf(y.kind) || x.n - y.n);
   for (const t of tables) {
@@ -290,41 +291,54 @@ export function isPlain(inst, shifted = false) {
 }
 
 // A sample the OPL4 can hold: what follows its loop goes, and one that is still too long is made
-// slower (a lower rate, the same length in time) until it fits. -> { sample, slower }
-export function fitSample(s) {
+// slower (a lower rate, the same length in time) until it fits, or cut there (cut: then a loop, which
+// ends after that, goes). -> { sample, slower, cut }
+export function fitSample(s, cut = false) {
   let x = s;
   if (x.loopStart >= 0 && x.loopEnd < x.data.length) x = { ...x, data: x.data.slice(0, x.loopEnd) };
   const limit = sampleLimit(x), n = x.data.length;
-  if (n <= limit) return { sample: x, slower: false };
+  if (n <= limit) return { sample: x, slower: false, cut: false };
+  if (cut) return { sample: { ...x, data: x.data.slice(0, sampleLimit({ loopStart: -1 })), loopStart: -1, loopEnd: -1 }, slower: false, cut: true };
   const own = Number.isInteger(x.fileRate) ? x.fileRate : Math.round(x.rate);
   const to = Math.max(1, Math.floor((own * (limit - 1)) / n));
   const y = resample(Float32Array.from(x.data, (v) => v / 32768), own, to);
   const data = quantize(Int16Array.from(y.subarray(0, limit), (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32768)))), x.bits);
   const made = { ...x, data, fileRate: to, rate: (x.rate * to) / own };
   if (x.loopStart >= 0) { made.loopEnd = data.length; made.loopStart = Math.min(data.length - 1, Math.round((x.loopStart * to) / own)); }
-  return { sample: made, slower: true };
+  return { sample: made, slower: true, cut: false };
 }
 
 // Instruments out of a file: a .wav (one instrument), a .fui (one), another package (all of it), or
 // sound the caller's `decode` reads (bytes -> { samples: Float32Array, rate }).
-// -> { list: [{ inst, name, n? }], slower: how many samples were made slower to fit, notes: [readFui's warnings] }
-export async function importWaves(name, bytes, decode = null) {
+// long(sample): asked of one too long for the OPL4: 'fit' (slower, as without it), 'cut', or null (the file is not taken).
+// -> { list: [{ inst, name, n? }], slower, cut: how many samples were made slower or cut to fit, left: not taken, notes: [readFui's warnings] }
+export async function importWaves(name, bytes, decode = null, long = null) {
   const base = name.split(/[\\/]/).pop().replace(/\.[^.]*$/, '');
-  let slower = 0;
-  const fit = (inst) => ({ ...inst, samples: inst.samples.map((s) => { const r = fitSample(s); if (r.slower) slower++; return r.sample; }) });
-  if (isPack(bytes)) return { list: [...readPack(bytes).instruments].map(([n, inst]) => ({ n, inst: fit(inst), name: inst.name })), slower, notes: [] };
+  let slower = 0, cut = 0;
+  const fit = async (inst) => {
+    const samples = [];
+    for (const s of inst.samples) {
+      let r = fitSample(s);
+      if (r.slower && long) { const how = await long(s); if (!how) return null; if (how === 'cut') r = fitSample(s, true); }
+      slower += r.slower; cut += r.cut;
+      samples.push(r.sample);
+    }
+    return { ...inst, samples };
+  };
+  const taken = async (inst, name) => { const x = await fit(inst); return { list: x ? [{ inst: x, name }] : [], slower, cut, left: !x }; };
+  if (isPack(bytes)) return { list: await Promise.all([...readPack(bytes).instruments].map(async ([n, inst]) => ({ n, inst: await fit(inst), name: inst.name }))), slower, cut, left: false, notes: [] };
   if (/\.fui$/i.test(name) || String.fromCharCode(...bytes.subarray(0, 3)) === 'FIN') {
     const { inst, warnings } = readFui(bytes, { whole: true });
     if (!inst.name) inst.name = base;
-    return { list: [{ inst: fit({ ...inst, volume: 100 }), name: inst.name }], slower, notes: warnings };
+    return { ...await taken({ ...inst, volume: 100 }, inst.name), notes: warnings };
   }
   let s = sampleFromWav(bytes, base);
   if (!s && decode) {
     const { samples, rate } = await decode(bytes);
     s = { name: base, bits: 16, data: Int16Array.from(samples, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32768)))), rate, fileRate: rate, loopStart: -1, loopEnd: -1 };
   }
-  if (!s || !s.data.length) return { list: [], slower, notes: [] };
-  return { list: [{ inst: fit(plainInstrument(s)), name: s.name }], slower, notes: [] };
+  if (!s || !s.data.length) return { list: [], slower, cut, left: false, notes: [] };
+  return { ...await taken(plainInstrument(s), s.name), notes: [] };
 }
 
 // ---------------------------------------------------------------- taking instruments out
@@ -410,11 +424,28 @@ export function instrumentLines(n, inst, name, { block = '', fui = false } = {})
   return { lines, files };
 }
 
-// Same sound, same settings: the same text.
+// Same sound, same settings: the same text. (What no note plays is not in it.)
+const sampleKey = (s) => { const e = body(s), r = rateOf(s); return [e.bits, e.hash, s.data.length, r.rate, r.base, s.loopStart, s.loopEnd].join(':'); };
 export function instrumentKey(inst) {
-  const smp = (s) => { const e = body(s), r = rateOf(s); return [e.bits, e.hash, s.data.length, r.rate, r.base, s.loopStart, s.loopEnd].join(':'); };
+  const smp = sampleKey;
   return [inst.volume ?? 100, ENV_FIELDS.map((f) => inst.env[f]), LFO_FIELDS.map((f) => inst.lfo[f]), +inst.damp, +inst.reverb, +inst.lfoReset, +inst.levelDirect,
     rangesOf(inst).map((r) => [r.lo, r.hi, smp(inst.samples[r.sample]), r.shift, r.volume].join('.')).join('/'), inst.commands?.trim() || ''].join(',');
+}
+
+// All of it the package keeps, the samples no note plays and the one its editor shows for the others too.
+export function instrumentWhole(inst) {
+  const used = new Set(rangesOf(inst).map((r) => r.sample)), pick = inst.samples[inst.init] || inst.samples[0];
+  return [instrumentKey(inst), pick ? sampleKey(pick) : '', ...inst.samples.filter((s, i) => !used.has(i)).map(sampleKey).sort()].join('|');
+}
+// As it is in its editor: names, the order of the samples and the ranges as they were written, too.
+export const instrumentState = (inst) => JSON.stringify([inst.name || '', instrumentKey(inst), inst.init || 0, inst.samples.map((s) => [s.name || '', sampleKey(s)]),
+  (inst.map || []).map((r) => [r.lo, r.hi, r.sample, r.shift, r.volume ?? 100])]);
+
+// What a .fui or .wav of the instrument leaves out (docs/OPL4_MML.TXT 3.4): its volume, its commands with the
+// tables they take, and the volumes of its ranges (put into the samples). null: nothing.
+export function leftOut(inst) {
+  const volume = inst.volume ?? 100, commands = inst.commands?.trim() || '', ranges = !!rangeVolumes(inst);
+  return volume !== 100 || commands || ranges ? { volume, commands, ranges } : null;
 }
 
 // What an instrument takes: { samples, bytes (its sound data) }.

@@ -6,7 +6,11 @@
 // place: { kind: 'table' | 'voice' | 'wave', pack: the package's name | null, file: another file's | null,
 //   users: [text], over: the song has its own of that number, name }
 
+import { fitName } from './opl4-pack.js';
+
 const TEXT = {
+  nameLong: { en: (n) => `That name takes ${n} bytes; the package has room for 32. In the file it would be:`, ko: (n) => `그 이름은 ${n}바이트입니다. 패키지에는 32바이트까지라 이렇게 저장됩니다:`, ja: (n) => `その名前は${n}バイトです。パッケージは32バイトまでなので、こう保存されます:` },
+  nameBytes: { en: (n) => `${n} of 32 bytes`, ko: (n) => `${n}/32바이트`, ja: (n) => `${n}/32バイト` },
   song: { en: { table: 'the song\'s', voice: 'the song\'s', wave: 'the song\'s' }, ko: { table: '곡의 표', voice: '곡의 음색', wave: '곡의 악기' }, ja: { table: '曲の表', voice: '曲の音色', wave: '曲の楽器' } },
   of: { en: (f) => `in ${f}`, ko: (f, w) => `${f}의 ${w}`, ja: (f, w) => `${f}の${w}` },
   what: { en: { table: 'table', voice: 'voice', wave: 'instrument' }, ko: { table: '표', voice: '음색', wave: '악기' }, ja: { table: '表', voice: '音色', wave: '楽器' } },
@@ -19,6 +23,8 @@ const TEXT = {
   nameTip: { en: 'Shown in the lists; up to 32 bytes. Not part of the MML', ko: '목록에 보이는 이름, 32바이트까지. MML에는 나오지 않습니다', ja: '一覧に出る名前、32バイトまで。MMLには出ません' },
   applyPack: { en: 'Write it into the package and keep editing', ko: '패키지에 쓰고 편집을 계속합니다', ja: 'パッケージに書き込んで編集を続けます' },
   donePack: { en: 'Write it into the package and close', ko: '패키지에 쓰고 닫습니다', ja: 'パッケージに書き込んで閉じます' },
+  // ?KEn,speed,depth,start: the start is counted in the base speed (Opl4Mml.cs Env).
+  clocks: { en: (at, base) => (at ? `= ${+(at / base).toFixed(2)} clocks in` : ''), ko: (at, base) => (at ? `= ${+(at / base).toFixed(2)}클럭 위치` : ''), ja: (at, base) => (at ? `= ${+(at / base).toFixed(2)}クロックの位置` : '') },
   // Names of controls without a text, for screen readers.
   octave: { en: 'Octave', ko: '옥타브', ja: 'オクターブ' },
   pattern: { en: 'What Listen plays', ko: '시험 재생의 형식', ja: '試聴の形' },
@@ -30,6 +36,29 @@ const TEXT = {
 export const placeText = (lang, key, ...a) => { const v = TEXT[key][lang] ?? TEXT[key].en; return typeof v === 'function' ? v(...a) : v; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+// A name with no room for all of it (UTF-8, fit: what is kept): as the file would have it, to take or to change.
+// -> the name, null: given up. say(bytes): the question.
+export function askFit(name, fit, say) {
+  for (let fits; name !== null && (fits = fit(name)) !== name.trim(); ) name = prompt(say(new TextEncoder().encode(name.trim()).length), fits);
+  return name;
+}
+// The field of a name kept in a package: its bytes beside it while it is typed, and a longer one is asked about.
+export function wireName(input, { lang, get, set }) {
+  const room = input.parentElement.querySelector('.nm-room'), count = () => {
+    const n = new TextEncoder().encode(input.value.trim()).length;
+    if (room) { room.textContent = placeText(lang(), 'nameBytes', n); room.classList.toggle('over', n > 32); }
+  };
+  input.removeAttribute('maxlength');
+  input.addEventListener('input', count);
+  input.addEventListener('focus', count);
+  input.addEventListener('change', () => {
+    const name = askFit(input.value, fitName, (n) => placeText(lang(), 'nameLong', n));
+    if (name === null) input.value = get(); else { input.value = name.trim(); if (name.trim() !== get()) set(name.trim()); }
+    count();
+  });
+  count();
+}
+export const nameRoom = '<output class="nm-room"></output>';
 // "MH.o4w의 표", "곡의 표" for the title.
 export function placeTitle(lang, place) {
   if (!place) return '';
@@ -42,5 +71,5 @@ export function placeLine(lang, place, name) {
   if (!place?.pack) return '';
   const T = (k, ...a) => placeText(lang, k, ...a), list = place.users || [];
   const users = list.length ? T('users', list.slice(0, 12).join(', ') + (list.length > 12 ? ' …' : '')) : '';
-  return `<div class="ep-line">${name === undefined ? '' : `<label title="${esc(T('nameTip'))}">${T('name')} <input type="text" class="ep-name" maxlength="32" spellcheck="false" value="${esc(name)}"></label>`}<span>${esc([users, place.over ? T('over') : '', T('shared')].filter(Boolean).join(' '))}</span></div>`;
+  return `<div class="ep-line">${name === undefined ? '' : `<label title="${esc(T('nameTip'))}">${T('name')} <input type="text" class="ep-name" spellcheck="false" value="${esc(name)}">${nameRoom}</label>`}<span>${esc([users, place.over ? T('over') : '', T('shared')].filter(Boolean).join(' '))}</span></div>`;
 }

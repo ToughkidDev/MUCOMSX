@@ -332,6 +332,11 @@ textarea::selection{background:var(--sel);color:transparent}
 /* where what an editor has open is (edit-place.js) */
 .ep-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:5px 12px;border-bottom:1px solid var(--line);font-size:.8rem;color:var(--muted)}
 .ep-line label{display:flex;align-items:center;gap:5px;color:var(--ink)}
+.nm-room{color:var(--muted);font-size:.74rem;font-family:var(--mono)}
+.nm-room.over{color:var(--accent);font-weight:700}
+.nm-room:empty,.ow-clocks:empty{display:none}
+.ow-clocks{color:var(--muted);font-size:.76rem;font-family:var(--mono)}
+.ow-gaps{margin:4px 0 6px}
 .ep-name{width:14em;font-family:var(--mono);padding:2px 5px}
 .te-with{max-width:15em;padding:2px 4px}
 .te-say{font-size:.8rem;color:var(--muted)}
@@ -375,7 +380,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .ow-table select,.ow-fields select,.ow-box .fe-fb select{padding:1px 4px;border-radius:4px}
 .ow-table input[type=text]{font-family:var(--mono);width:4.5em;padding:1px 3px}
 .ow-table input[type=number]{font-family:var(--mono);width:4em;padding:1px 3px}
-@media (max-width:760px){.ow-grid{grid-template-columns:1fr}.ow-grid>.ow-box{grid-area:auto}}
+@media (max-width:760px){.ow-grid{grid-template-columns:1fr}.ow-grid>.ow-box{grid-area:auto}.ow-map{overflow-x:auto}}
 .fe-mml-label{font-size:.76rem;color:var(--muted);width:100%}
 .wavedit textarea.fe-text{position:static;flex:1;width:auto;height:auto;min-width:240px;font-family:var(--mono);font-size:.82rem;line-height:1.45;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg);color:var(--ink);resize:vertical;overflow:auto}
 .wavedit textarea.fe-text::selection{color:var(--ink)}
@@ -425,6 +430,8 @@ textarea::selection{background:var(--sel);color:transparent}
 @media (max-width:900px){.panes.split-tracker{flex-direction:column}.panes.split-tracker .splitter{cursor:row-resize}
   /* the tracker needs height on a phone: the editor area grows, the text takes a third */
   .editor-wrap:has(#tracker:not([hidden])),.editor-wrap:has(#scopeView:not([hidden])),.editor-wrap:has(#chanKeys:not([hidden])),.editor-wrap:has(#bank:not([hidden])){height:92vh;height:92dvh}
+  /* (an editor opened from the bank is as high as it is: what follows on the page comes after it) */
+  .editor-wrap:has(#bank):has(.wavedit:not([hidden])){height:auto}
   .panes.split-tracker:has(#tracker:not([hidden])) #paneA,.panes.split-tracker:has(#scopeView:not([hidden])) #paneA,.panes.split-tracker:has(#chanKeys:not([hidden])) #paneA{flex-basis:min(var(--split),34%)}}
 /* Oscilloscope mode (scope-view.js): each channel's wave right of the text, dark like the tracker */
 .scope{position:relative;flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:#07080b;color:#c8ccd6;font-family:var(--sans,system-ui),sans-serif}
@@ -897,7 +904,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 a</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 b</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -962,7 +969,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 {
  "imports": {
   "./audio-encoder.js": "./audio-encoder.js?h=3dd816c73d",
-  "./bank-view.js": "./bank-view.js?h=a9a39b2f3f",
+  "./bank-view.js": "./bank-view.js?h=b4b4e12248",
   "./channel-keys.js": "./channel-keys.js?h=0019961f60",
   "./chip-levels.js": "./chip-levels.js?h=e24f347f3b",
   "./chip-notes.js": "./chip-notes.js?h=01b3a37f3b",
@@ -980,16 +987,16 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./chview/ym2612.js": "./chview/ym2612.js?h=db84d391ad",
   "./chview/ymf278b.js": "./chview/ymf278b.js?h=f739e2ef56",
   "./diagnostics.js": "./diagnostics.js?h=947be0b8ed",
-  "./edit-place.js": "./edit-place.js?h=d6b96d409e",
+  "./edit-place.js": "./edit-place.js?h=f4339cb9d2",
   "./editor-assist.js": "./editor-assist.js?h=2fc9d35831",
   "./engine-worker.js": "./engine-worker.js?h=349e83a780",
-  "./fm-editor.js": "./fm-editor.js?h=0f03629f15",
+  "./fm-editor.js": "./fm-editor.js?h=0886fbb480",
   "./fm-preview.js": "./fm-preview.js?h=ce1d503c0d",
   "./keyboard.js": "./keyboard.js?h=1e2098ddbd",
   "./keys-worklet.js": "./keys-worklet.js?h=d1a962a02d",
   "./line-play.js": "./line-play.js?h=e989cae7bf",
   "./local-folder.js": "./local-folder.js?h=ea8b70597f",
-  "./manual-data.js": "./manual-data.js?h=57fff945a2",
+  "./manual-data.js": "./manual-data.js?h=2a7ba50902",
   "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
   "./manual.js": "./manual.js?h=6536180fb0",
   "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
@@ -1005,22 +1012,22 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./mub-outside.js": "./mub-outside.js?h=cf97c0d8dd",
   "./mub-pcm.js": "./mub-pcm.js?h=0245e2cc7c",
   "./notes-worker.js": "./notes-worker.js?h=c736022df5",
-  "./opl-editor.js": "./opl-editor.js?h=c121a6951d",
+  "./opl-editor.js": "./opl-editor.js?h=6f5127a147",
   "./opl-voice.js": "./opl-voice.js?h=a4ca54f31c",
   "./opl4-album.js": "./opl4-album.js?h=e6fdfe580a",
   "./opl4-move.js": "./opl4-move.js?h=7e7c37f5ca",
   "./opl4-notes.js": "./opl4-notes.js?h=782e3994e8",
   "./opl4-pack-edit.js": "./opl4-pack-edit.js?h=a8ab8875cf",
-  "./opl4-pack.js": "./opl4-pack.js?h=c49217dced",
+  "./opl4-pack.js": "./opl4-pack.js?h=42a4a56098",
   "./opl4-rom.js": "./opl4-rom.js?h=79d6d79a2b",
   "./opl4-steps-editor.js": "./opl4-steps-editor.js?h=86db04091e",
-  "./opl4-table-editor.js": "./opl4-table-editor.js?h=346b01872c",
+  "./opl4-table-editor.js": "./opl4-table-editor.js?h=65af1a47f0",
   "./opl4-table.js": "./opl4-table.js?h=3b19ee69e3",
-  "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=19a3204ba4",
-  "./opl4-wave.js": "./opl4-wave.js?h=714ba80536",
-  "./pack-texts.js": "./pack-texts.js?h=55205630ee",
+  "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=046491751b",
+  "./opl4-wave.js": "./opl4-wave.js?h=cb0eebad8d",
+  "./pack-texts.js": "./pack-texts.js?h=1b6d4e6c38",
   "./pcm-bank.js": "./pcm-bank.js?h=86240bd6a2",
-  "./pcm-editor.js": "./pcm-editor.js?h=7fc0a4eff3",
+  "./pcm-editor.js": "./pcm-editor.js?h=dbf7b90346",
   "./pcm-worklet.js": "./pcm-worklet.js?h=7ca3aff880",
   "./playlist.js": "./playlist.js?h=71a5ad33a9",
   "./quick-ref.js": "./quick-ref.js?h=e7c21daabf",
@@ -1032,7 +1039,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./touch-tap.js": "./touch-tap.js?h=7db6e1dc7f",
   "./tracker.js": "./tracker.js?h=ce6a4a1973",
   "./voice-bank.js": "./voice-bank.js?h=93b9c2a43a",
-  "./wave-editor.js": "./wave-editor.js?h=80f86955f9",
+  "./wave-editor.js": "./wave-editor.js?h=d329d14dbb",
   "./wave-preview.js": "./wave-preview.js?h=f86cc2370f",
   "./zip.js": "./zip.js?h=4c0a469258"
  }
@@ -1068,6 +1075,6 @@ addEventListener('error', function failed(e) {
 }, true);
 </script>
 <!-- The number after ?v= is the build shown in the footer: change both together. -->
-<script src="playground.js?v=20261229a" type="module" id="playgroundJs"></script>
+<script src="playground.js?v=20261229b" type="module" id="playgroundJs"></script>
 </body>
 </html>

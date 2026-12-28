@@ -44,6 +44,8 @@ const KEYS = {
 };
 const HISTORY_BYTES = 64 << 20;   // what Undo keeps of a file
 
+import { askFit } from './edit-place.js';
+
 export class BankView {
   // opts: t; kinds: { fm, scc, pcm, wav }; insertAt(text); text() and setText(text): the song; download(name, bytes); onKind(id) (a
   // tab was picked); tip(what, kindId) -> tooltip text for a button / control.
@@ -599,7 +601,7 @@ export class BankView {
         if (!e || !e.file) { this.info(T('bankRenameDatOnly')); return; }
         let name = prompt(T('bankRenamePrompt', k.nameRoom), e.file.name);
         // (one with no room for all of it: as the file would keep it, to take or to change)
-        for (let fits; name !== null && k.fitName && (fits = k.fitName(name)) !== name.trim(); ) name = prompt(T('bankRenameLong', new TextEncoder().encode(name.trim()).length, k.nameRoom), fits);
+        if (k.fitName) name = askFit(name, k.fitName, (n) => T('bankRenameLong', n, k.nameRoom));
         if (name === null || name.trim() === e.file.name) return;
         try { this.put(e.n, e.file.data, name); } catch (err) { this.info(String(err.message || err)); return; }
         this.refresh();
@@ -641,7 +643,7 @@ export class BankView {
       }
       case 'takeOut': {
         if (!k.takeOut || !list.length) return;
-        try { this.info(k.takeOut(list)); } catch (err) { this.info(String(err.message || err)); }
+        try { this.info(await k.takeOut(list)); } catch (err) { this.info(String(err.message || err)); }
         return;
       }
       case 'takeText': {
@@ -780,6 +782,7 @@ export class BankView {
   async importFiles(fileList) {
     const T = this.o.t, k = this.k, id = this.kind;
     const lists = new Map([[id, []]]), none = [], notes = [];
+    k.importBegin?.(fileList.length);
     for (const file of fileList) {
       let found;
       try { found = await k.importFile(file.name, new Uint8Array(await file.arrayBuffer())); }

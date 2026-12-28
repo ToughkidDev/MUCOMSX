@@ -9,10 +9,10 @@
 // Its {commands} (docs/OPL4_MML.TXT 3.6) are the box "Movement": the tables they take (?VE ?KE ?PE
 // ?KT) are picked from lists and opened from here, the rest is written as text.
 
-import { placeText } from './edit-place.js';
+import { nameRoom, placeText, wireName } from './edit-place.js';
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
-  noteName, noteNumber, quantize, readFui, sampleFromWav, writeFui } from './opl4-wave.js';
-import { quieterRanges } from './opl4-pack.js';
+  mapGaps, noteName, noteNumber, quantize, readFui, sampleFromWav, typedNote, writeFui } from './opl4-wave.js';
+import { MAX_TEXT, fitSample, quieterRanges } from './opl4-pack.js';
 import { commandMoves, withPick, withRest } from './opl4-pack-edit.js';
 
 const TEXT = {
@@ -34,7 +34,7 @@ const TEXT = {
   start: { en: 'start', ko: '시작', ja: '開始' },
   speedTip: { en: '?KEn,speed: against the table\'s base value; empty: as the table is', ko: '?KEn,속도: 표의 기준값에 대한 값. 비우면 표 그대로', ja: '?KEn,速度: 表の基準値に対する値。空欄: 表のまま' },
   depthTip: { en: '?KEn,speed,depth: against the table\'s base value, below 0 upside down; empty: as the table is', ko: '?KEn,속도,깊이: 표의 기준값에 대한 값, 음수면 뒤집힘. 비우면 표 그대로', ja: '?KEn,速度,深さ: 表の基準値に対する値、負で上下反転。空欄: 表のまま' },
-  startKeTip: { en: '?KEn,speed,depth,start: the place in the table a note begins at, in clocks', ko: '?KEn,속도,깊이,시작: 음이 시작하는 표의 위치 (클럭)', ja: '?KEn,速度,深さ,開始: 音が始まる表の位置（クロック）' },
+  startKeTip: { en: '?KEn,speed,depth,start: the place in the table a note begins at, counted in the table\'s base speed: with a base of 100, 3200 is 32 clocks in', ko: '?KEn,속도,깊이,시작: 음이 시작하는 표의 위치. 표의 기준속도로 잰 값이라 기준속도가 100이면 3200이 32클럭 위치입니다', ja: '?KEn,速度,深さ,開始: 音が始まる表の位置。表の基準速度で数えるので、基準速度が100なら3200が32クロックの位置です' },
   startKtTip: { en: '?KTn,start: the note of the first entry, counted from o1c (tables of 13 values or more)', ko: '?KTn,시작: 첫 값의 음, o1c부터 센 수 (값이 13개 이상인 표)', ja: '?KTn,開始: 最初の値の音、o1cから数えた数（値が13個以上の表）' },
   rest: { en: 'Other commands', ko: '나머지 명령', ja: 'その他の命令' },
   restTip: { en: 'As on a WAV row: p, q, D, ?PA, ?HE, ?QF, ?DT … (?SB cannot be used here)', ko: 'WAV 줄에 적는 것과 같습니다: p, q, D, ?PA, ?HE, ?QF, ?DT … (?SB는 쓸 수 없음)', ja: 'WAV行に書くものと同じ: p、q、D、?PA、?HE、?QF、?DT …（?SBは使えません）' },
@@ -71,7 +71,7 @@ const TEXT = {
   noSamples: { en: 'No samples yet: Add WAV… or Open .fui.', ko: '샘플이 없습니다: WAV 추가 또는 .fui 열기.', ja: 'サンプルがありません: WAV追加または.fuiを開く。' },
   remove: { en: 'Remove', ko: '삭제', ja: '削除' },
   base: { en: 'Base note', ko: '기준음', ja: '基準音' },
-  baseTip: { en: 'The note that plays the sample at its own rate (o4c = Furnace\'s C-4)', ko: '샘플을 원래 속도로 내는 음 (o4c = Furnace의 C-4)', ja: 'サンプルを元の速度で鳴らす音（o4c = FurnaceのC-4）' },
+  baseTip: { en: 'The note that plays the sample at its own rate, as o4a or A4 (o4c = C4, Furnace\'s C-4, MIDI 60)', ko: '샘플을 원래 속도로 내는 음. o4a나 A4처럼 적습니다 (o4c = C4, Furnace의 C-4, MIDI 60)', ja: 'サンプルを元の速度で鳴らす音。o4aやA4のように書きます（o4c = C4、FurnaceのC-4、MIDI 60）' },
   rate: { en: 'Rate on o4c', ko: 'o4c에서의 속도', ja: 'o4cでの速度' },
   bits: { en: 'Depth', ko: '비트 수', ja: 'ビット数' },
   bitsTip: { en: 'Stored depth in the OPL4\'s RAM: 8, 12 (3 bytes for 2 samples) or 16 bits', ko: 'OPL4 RAM에 넣는 비트 수: 8, 12 (두 샘플에 3바이트), 16', ja: 'OPL4のRAMに入れるビット数: 8、12（2サンプルで3バイト）、16' },
@@ -83,7 +83,16 @@ const TEXT = {
   tooLong: { en: 'Longer than 65,535 samples: the OPL4 cannot play it whole (cut when applied).', ko: '65,535샘플보다 깁니다: OPL4는 다 내지 못합니다 (적용할 때 자름).', ja: '65,535サンプルより長い: OPL4では全部鳴らせません（適用時に切る）。' },
   map: { en: 'Sample map', ko: '샘플 맵', ja: 'サンプルマップ' },
   mapTip: { en: 'Which sample each range of notes plays (Furnace\'s sample map); shift transposes', ko: '음역마다 칠 샘플 (Furnace의 샘플 맵). 이조는 음높이를 옮김', ja: '音域ごとに鳴らすサンプル（Furnaceのサンプルマップ）。移調で音程をずらす' },
-  init: { en: 'Other notes', ko: '그 밖의 음', ja: 'その他の音' },
+  init: { en: 'Every note', ko: '모든 음', ja: 'すべての音' },
+  initGaps: { en: 'Notes in no range', ko: '음역에 없는 음', ja: '音域にない音' },
+  gapNote: { en: (l) => `In no range: ${l}. They play the sample of the nearest range (the lower of two as near), here and in the song. To have this sample there, fill them in.`, ko: (l) => `음역에 없는 음: ${l}. 여기서도 곡에서도 가장 가까운 음역의 샘플로 납니다 (거리가 같으면 아래쪽). 위에서 고른 샘플로 내려면 채우세요.`, ja: (l) => `音域にない音: ${l}。ここでも曲でも一番近い音域のサンプルで鳴ります（同じ近さなら低い方）。上で選んだサンプルで鳴らすには埋めてください。` },
+  fillGaps: { en: 'Fill in with this sample', ko: '이 샘플로 채우기', ja: 'このサンプルで埋める' },
+  fillGapsTip: { en: 'Adds ranges with this sample for every note that is in none', ko: '어느 음역에도 없는 음마다 이 샘플의 음역을 더합니다', ja: 'どの音域にもない音に、このサンプルの音域を加えます' },
+  noteBad: { en: (v, now) => `“${v}” is not a note: write it as o4a or A4 (A4 is 440 Hz; neither Hz nor a MIDI number). It stays ${now}.`, ko: (v, now) => `“${v}”: 음 이름이 아닙니다. o4a나 A4처럼 적으세요 (A4가 440 Hz입니다. Hz나 MIDI 번호는 쓰지 않습니다). ${now} 그대로입니다.`, ja: (v, now) => `「${v}」は音名ではありません。o4aやA4のように書いてください（A4が440 Hzです。HzやMIDI番号は使いません）。${now}のままです。` },
+  fitted: { en: (n, hz) => `${n}: kept its length at ${hz} Hz.`, ko: (n, hz) => `${n}: ${hz} Hz로 낮춰 길이를 지켰습니다.`, ja: (n, hz) => `${n}: ${hz} Hzに下げて長さを保ちました。` },
+  cutAt: { en: (n, sec) => `${n}: cut at ${sec} s.`, ko: (n, sec) => `${n}: ${sec}초에서 잘랐습니다.`, ja: (n, sec) => `${n}: ${sec}秒で切りました。` },
+  notAdded: { en: (n) => `${n}: not added.`, ko: (n) => `${n}: 넣지 않았습니다.`, ja: (n) => `${n}: 追加しませんでした。` },
+  cmdBytes: { en: (n, top) => `${n} of ${top} bytes`, ko: (n, top) => `${n} / ${top}바이트`, ja: (n, top) => `${n} / ${top}バイト` },
   lo: { en: 'from', ko: '부터', ja: 'から' },
   hi: { en: 'to', ko: '까지', ja: 'まで' },
   shift: { en: 'shift', ko: '이조', ja: '移調' },
@@ -115,7 +124,6 @@ const TEXT = {
   fuiDepth: { en: (d) => `a sample kind the OPL4 cannot play (Furnace depth ${d}); convert it to 8 or 16-bit in Furnace`, ko: (d) => `OPL4가 낼 수 없는 샘플 종류 (Furnace depth ${d}). Furnace에서 8비트나 16비트로 바꾸세요`, ja: (d) => `OPL4で鳴らせないサンプル種類（Furnace depth ${d}）。Furnaceで8または16ビットに変換してください` },
   fuiNotFurnace: { en: 'not a Furnace instrument file', ko: 'Furnace 악기 파일이 아닙니다', ja: 'Furnaceの楽器ファイルではありません' },
   warnLoop: { en: 'Backward and ping-pong loops play forward on the OPL4.', ko: '역방향·핑퐁 루프는 OPL4에서 앞으로만 돕니다.', ja: '逆方向・ピンポンループはOPL4では順方向になります。' },
-  warnLong: { en: 'Samples past 65,536 were cut.', ko: '65,536샘플을 넘는 부분은 잘랐습니다.', ja: '65,536サンプルを超えた部分を切りました。' },
   warnIgnored: { en: (l) => `Not used: ${l} (macros and other chips' data).`, ko: (l) => `쓰지 않음: ${l} (매크로와 다른 칩의 데이터).`, ja: (l) => `使わない: ${l}（マクロと他チップのデータ）。` },
   wavBad: { en: (f) => `${f}: not a WAV this can read`, ko: (f) => `${f}: 읽을 수 없는 WAV`, ja: (f) => `${f}: 読めないWAV` },
   full: { en: 'An instrument holds 128 samples at most (the OPL4\'s RAM wave headers).', ko: '악기 하나에 샘플은 128개까지입니다 (OPL4 RAM의 웨이브 헤더 수).', ja: '1つの楽器にサンプルは128個まで（OPL4のRAMウェーブヘッダ数）。' },
@@ -127,9 +135,10 @@ const clampTo = (v, max, min = 0) => Math.max(min, Math.min(max, Math.round(Numb
 export class Opl4WaveEditor {
   // listen: async (inst, notes) => { pcm: Int16Array (stereo 44.1 kHz) }
   // onApply: (inst, volume) => void
+  // long(sample): asked of one too long for the OPL4: 'fit', 'cut' or null; saveFile(inst): the .fui is saved by the page
   // tables: (inst) => { VE: [{ n, name, song }], KE: …, PE: …, KT: … }, what its commands can take;
   // onTable(kind, n | null): opens table n, or a new one, whose number comes back through picked().
-  constructor(root, { lang, onApply, onClose, audio, volume, colors, listen, tables = () => ({}), onTable = null }) {
+  constructor(root, { lang, onApply, onClose, audio, volume, colors, listen, tables = () => ({}), onTable = null, long = async () => 'fit', saveFile = null }) {
     this.root = root;
     this.lang = lang;
     this.onApply = onApply;
@@ -140,6 +149,8 @@ export class Opl4WaveEditor {
     this.listen = listen;
     this.tables = tables;
     this.onTable = onTable;
+    this.long = long;
+    this.saveFile = saveFile;
     this.inst = newInstrument();
     this.vol = 100;
     this.n = 1;
@@ -266,10 +277,15 @@ export class Opl4WaveEditor {
   async openFui(file) {
     if (!file) return;
     try {
-      const { inst, warnings } = readFui(new Uint8Array(await file.arrayBuffer()));
-      const notes = [];
+      const { inst, warnings } = readFui(new Uint8Array(await file.arrayBuffer()), { whole: true });
+      const notes = [], asked = { many: inst.samples.length > 1 };
+      for (let i = 0; i < inst.samples.length; i++) {
+        const r = await this.fits(inst.samples[i], asked);
+        if (!r) { this.say(this.t('notAdded', file.name)); return; }
+        inst.samples[i] = r.sample;
+        if (r.said) notes.push(r.said);
+      }
       if (warnings.some((w) => w.kind === 'loop')) notes.push(this.t('warnLoop'));
-      if (warnings.some((w) => w.kind === 'long')) notes.push(this.t('warnLong'));
       const ig = warnings.filter((w) => w.kind === 'ignored').flatMap((w) => w.features);
       if (ig.length) notes.push(this.t('warnIgnored', ig.join(', ')));
       if (!inst.name) inst.name = file.name.replace(/\.fui$/i, '');
@@ -286,15 +302,31 @@ export class Opl4WaveEditor {
       this.say(this.t('fuiFailed', file.name, why));
     }
   }
+  // A sample as long as the OPL4 takes: { sample, said }, null: given up. asked: the answer, for all of one opening.
+  async fits(s, asked) {
+    const r = fitSample(s);
+    if (!r.slower) return { sample: s.data.length > r.sample.data.length && s.data.length > MAX_SAMPLE - 1 ? r.sample : s, said: '' };
+    if (asked.how === undefined) asked.how = await this.long(s, asked.many);
+    const how = asked.how;
+    if (!how) return null;
+    const x = how === 'cut' ? fitSample(s, true).sample : r.sample, rate = Math.round(x.fileRate || x.rate);
+    return { sample: x, said: how === 'cut' ? this.t('cutAt', s.name, (x.data.length / rate).toFixed(2)) : this.t('fitted', s.name, rate) };
+  }
   async addWavs(list) {
-    const bad = [];
-    this.snapshot();
+    const bad = [], add = [], asked = { many: list.length > 1 };
     for (const f of list) {
-      if (this.inst.samples.length >= 128) { bad.push(this.t('full')); break; }
+      if (this.inst.samples.length + add.length >= 128) { bad.push(this.t('full')); break; }
       const s = sampleFromWav(new Uint8Array(await f.arrayBuffer()), f.name.replace(/\.[^.]*$/, ''));
       if (!s) { bad.push(this.t('wavBad', f.name)); continue; }
       delete s.unity;
-      this.inst.samples.push(s);
+      const r = await this.fits(s, asked);
+      if (!r) { bad.push(this.t('notAdded', s.name)); continue; }
+      if (r.said) bad.push(r.said);
+      add.push(r.sample);
+    }
+    if (add.length) {
+      this.snapshot();
+      this.inst.samples.push(...add);
       this.sel = this.inst.samples.length - 1;
     }
     if (!this.inst.name && this.inst.samples.length) this.inst.name = this.inst.samples[0].name;
@@ -302,6 +334,7 @@ export class Opl4WaveEditor {
     this.say(bad.join(' '));
   }
   saveFui() {
+    if (this.saveFile) { this.saveFile({ ...this.forChip(), volume: this.vol }, this.n); return; }
     const bytes = writeFui(quieterRanges(this.forChip()).inst);
     const name = (this.inst.name || `opl4wav_${this.n}`).replace(/[\\/:*?"<>|]/g, '_') + '.fui';
     const a = document.createElement('a');
@@ -336,7 +369,7 @@ export class Opl4WaveEditor {
       </div>
       <div class="fe-main">
         <div class="ow-head">
-          <label class="fe-fb">${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false"></label>
+          <label class="fe-fb">${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false">${this.def.pack ? nameRoom : ''}</label>
           <label class="fe-fb" title="${T(this.def.pack ? 'volumePackTip' : 'volumeTip')}">${T('volume')} <input type="number" min="0" max="100" class="ow-vol"></label>
           <p class="we-note oe-status" aria-live="polite"></p>
         </div>
@@ -366,13 +399,14 @@ export class Opl4WaveEditor {
           </section>
           <section class="ow-box ow-moves">
             <header><b title="${T('movesTip')}">${T('moves')}</b></header>
-            ${['VE', 'KE', 'PE', 'KT'].map((k) => `<div class="ow-move" data-move="${k}"><span>${T(k)}</span><select aria-label="${T(k)}"></select>${this.onTable ? `<button type="button" class="btn small" data-table="edit" title="${T('editTableTip')}">${T('editTable')}</button><button type="button" class="btn small" data-table="new" title="${T('newTableTip')}">${T('newTable')}</button>` : ''}${k === 'KE' ? ['speed', 'depth', 'start'].map((f) => `<label title="${T(f === 'start' ? 'startKeTip' : f + 'Tip')}">${T(f)} <input type="number" data-arg="${f}" min="${f === 'depth' ? -9999 : f === 'speed' ? 1 : 0}" max="9999"></label>`).join('') : k === 'KT' ? `<label title="${T('startKtTip')}">${T('start')} <input type="number" data-arg="start" min="0" max="103"></label>` : ''}</div>`).join('')}
+            ${['VE', 'KE', 'PE', 'KT'].map((k) => `<div class="ow-move" data-move="${k}"><span>${T(k)}</span><select aria-label="${T(k)}"></select>${this.onTable ? `<button type="button" class="btn small" data-table="edit" title="${T('editTableTip')}">${T('editTable')}</button><button type="button" class="btn small" data-table="new" title="${T('newTableTip')}">${T('newTable')}</button>` : ''}${k === 'KE' ? ['speed', 'depth', 'start'].map((f) => `<label title="${T(f === 'start' ? 'startKeTip' : f + 'Tip')}">${T(f)} <input type="number" data-arg="${f}" min="${f === 'depth' ? -9999 : f === 'speed' ? 1 : 0}" max="9999"></label>`).join('') + '<output class="ow-clocks"></output>' : k === 'KT' ? `<label title="${T('startKtTip')}">${T('start')} <input type="number" data-arg="start" min="0" max="103"></label>` : ''}</div>`).join('')}
             <label class="ow-rest" title="${T('restTip')}"><span>${T('rest')}</span><textarea class="ow-cmds" rows="2" spellcheck="false"></textarea></label>
-            <code class="ow-all"></code>
+            <code class="ow-all"></code><output class="ow-bytes nm-room"></output>
           </section>
           <section class="ow-box ow-map">
             <header><b title="${T('mapTip')}">${T('map')}</b><span class="spacer"></span><button type="button" class="btn small" data-act="range">${T('addRange')}</button></header>
-            <label class="fe-fb">${T('init')} <select class="ow-init"></select></label>
+            <label class="fe-fb"><span class="ow-initname"></span> <select class="ow-init"></select></label>
+            <p class="we-note ow-gaps" hidden><span></span> <button type="button" class="btn small" data-act="fill" title="${T('fillGapsTip')}">${T('fillGaps')}</button></p>
             <table class="ow-table"><thead><tr><th>${T('lo')}</th><th>${T('hi')}</th><th>${T('samples')}</th><th>${T('shift')}</th><th>${T('volume')}</th><th></th></tr></thead><tbody></tbody></table>
           </section>
         </div>
@@ -395,9 +429,12 @@ export class Opl4WaveEditor {
     q('[data-file="wav"]').onchange = (e) => { this.addWavs([...e.target.files]); e.target.value = ''; };
     q('[data-act="save"]').onclick = () => this.saveFui();
     q('[data-act="apply"]').onclick = () => this.onApply(this.result());
-    q('[data-act="done"]').onclick = () => { this.onApply(this.result()); this.close(); this.onClose(); };
+    q('[data-act="done"]').onclick = () => { if (this.onApply(this.result()) === false) return; this.close(); this.onClose(); };
     q('[data-act="cancel"]').onclick = () => { this.close(); this.onClose(); };
-    q('.oe-name').onchange = (e) => this.change((x) => { x.name = e.target.value.trim(); });
+    const named = (name) => this.change((x) => { x.name = name; });
+    q('.oe-name').value = this.inst.name || '';
+    if (this.def.pack) wireName(q('.oe-name'), { lang: this.lang, get: () => this.inst.name || '', set: named });
+    else q('.oe-name').onchange = (e) => named(e.target.value.trim());
     q('.ow-vol').onchange = (e) => { this.snapshot(); this.vol = clampTo(e.target.value, 100); this.render(); };
     q('.ow-list').onchange = (e) => { this.sel = +e.target.value; this.render(); };
     q('[data-act="remove"]').onclick = () => {
@@ -414,8 +451,9 @@ export class Opl4WaveEditor {
     // The base note: the note that plays the sample at its own rate (the file's, or for a
     // sample from a .fui its rate on o4c); the rate on o4c follows.
     q('.ow-base').onchange = (e) => {
-      const m = noteNumber(e.target.value);
-      if (m === null || !cur()) { this.render(); return; }
+      if (!cur()) { this.render(); return; }
+      const m = this.typed(e.target, noteName(this.baseNote(cur())));
+      if (m === null) return;
       this.change(() => { cur().rate = cur().fileRate * 2 ** ((60 - m) / 12); });
     };
     q('.ow-bits').onchange = (e) => this.change(() => { cur().bits = +e.target.value; });
@@ -443,8 +481,15 @@ export class Opl4WaveEditor {
       });
       el.querySelectorAll('[data-table]').forEach((b) => { b.onclick = () => this.onTable(kind, b.dataset.table === 'new' ? null : now()?.n ?? null); });
     });
+    q('.ow-cmds').oninput = (e) => this.countCommands(withRest(this.inst.commands, e.target.value.replace(/[{}]/g, ' ')));
     q('.ow-cmds').onchange = (e) => this.change((x) => { x.commands = withRest(x.commands, e.target.value.replace(/[{}]/g, ' ')); });
     q('.ow-init').onchange = (e) => this.change((x) => { x.init = +e.target.value; });
+    q('[data-act="fill"]').onclick = () => this.change((x) => {
+      x.map.push(...mapGaps(x).map((g) => ({ ...g, sample: x.init, shift: 0 })));
+      // (in the order of the notes, unless one covers another: then the first of them is the one that counts)
+      const sorted = x.map.slice().sort((a, b) => a.lo - b.lo);
+      if (sorted.every((r, i) => !i || r.lo > sorted[i - 1].hi)) x.map = sorted;
+    });
     q('[data-act="range"]').onclick = () => this.change((x) => {
       const last = x.map?.at(-1);
       const lo = last ? Math.min(127, last.hi + 1) : 60;
@@ -453,10 +498,12 @@ export class Opl4WaveEditor {
     q('.ow-table').addEventListener('change', (e) => {
       const tr = e.target.closest('tr[data-r]');
       if (!tr) return;
-      const r = +tr.dataset.r, key = e.target.dataset.k;
+      const r = +tr.dataset.r, key = e.target.dataset.k, isNote = key === 'lo' || key === 'hi';
+      const note = isNote ? this.typed(e.target, noteName(this.inst.map[r][key])) : null;
+      if (isNote && note === null) return;
       this.change((x) => {
         const row = x.map[r];
-        if (key === 'lo' || key === 'hi') { const m = noteNumber(e.target.value); if (m !== null) row[key] = m; if (row.lo > row.hi) [row.lo, row.hi] = [row.hi, row.lo]; }
+        if (isNote) { row[key] = note; if (row.lo > row.hi) [row.lo, row.hi] = [row.hi, row.lo]; }
         else if (key === 'sample') row.sample = +e.target.value;
         else if (key === 'shift') row.shift = clampTo(e.target.value, 48, -48);
         else if (key === 'volume') row.volume = clampTo(e.target.value, 100, 0);
@@ -474,6 +521,13 @@ export class Opl4WaveEditor {
       else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); this.redo(); }
     });
     new ResizeObserver(() => this.draw()).observe(q('.ow-graph'));
+  }
+
+  // The note typed into a field; one that is none is told of and the field goes back. -> MIDI | null
+  typed(el, now) {
+    const m = typedNote(el.value), given = el.value.trim();
+    if (m === null) { el.value = now; this.say(this.t('noteBad', given, now)); el.focus(); el.select(); } else this.message = '';
+    return m;
   }
 
   // Dragging a loop marker on the sample graph.
@@ -528,7 +582,7 @@ export class Opl4WaveEditor {
       const bytes = s.bits === 8 ? len : s.bits === 12 ? Math.ceil(len * 1.5) : len * 2;
       q('.ow-info').textContent = this.t('sampleInfo', s.data.length, (bytes / 1024).toFixed(1)) + (s.data.length > MAX_SAMPLE ? ' ' + this.t('tooLong') : '');
       if (busy !== q('.ow-base')) q('.ow-base').value = noteName(this.baseNote(s));
-      q('.ow-rate').textContent = `o4c: ${Math.round(s.rate)} Hz`;
+      q('.ow-rate').textContent = `MIDI ${this.baseNote(s)} · o4c: ${Math.round(s.rate)} Hz`;
       q('.ow-bits').value = String(s.bits);
       q('.ow-loop').checked = s.loopStart >= 0;
       q('.ow-ls').disabled = q('.ow-le').disabled = s.loopStart < 0;
@@ -546,6 +600,11 @@ export class Opl4WaveEditor {
     const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
     const sampleOptions = (pick) => x.samples.map((smp, i) => `<option value="${i}"${i === pick ? ' selected' : ''}>${i}: ${esc((smp.name || '-').slice(0, 14))}</option>`).join('');
     q('.ow-init').innerHTML = sampleOptions(x.init);
+    q('.ow-initname').textContent = this.t(x.map ? 'initGaps' : 'init');
+    const gaps = mapGaps(x), span = (g) => (g.lo === g.hi ? noteName(g.lo) : `${noteName(g.lo)}–${noteName(g.hi)}`);
+    q('.ow-gaps').hidden = !gaps.length;
+    q('.ow-gaps span').textContent = gaps.length ? this.t('gapNote', gaps.slice(0, 6).map(span).join(', ') + (gaps.length > 6 ? ' …' : '')) : '';
+    q('[data-act="fill"]').disabled = !x.samples.length;
     q('.ow-table tbody').innerHTML = (x.map || []).map((r, i) => `<tr data-r="${i}">
       <td><input type="text" size="5" data-k="lo" value="${noteName(r.lo)}"></td><td><input type="text" size="5" data-k="hi" value="${noteName(r.hi)}"></td>
       <td><select data-k="sample">${sampleOptions(r.sample)}</select></td><td><input type="number" min="-48" max="48" data-k="shift" value="${r.shift}"></td><td><input type="number" min="0" max="100" data-k="volume" value="${r.volume ?? 100}"></td>
@@ -561,9 +620,19 @@ export class Opl4WaveEditor {
       if (edit) edit.disabled = !p || !list.some((i) => i.n === p.n);
     });
     if (busy !== q('.ow-cmds')) q('.ow-cmds').value = moves.rest;
+    const from = q('.ow-clocks'), ke = moves.KE;
+    if (from) from.textContent = ke ? placeText(this.lang(), 'clocks', ke.start || 0, (lists.KE || []).find((i) => i.n === ke.n)?.speed ?? 100) : '';
+    this.countCommands(x.commands);
     q('.ow-all').textContent = x.commands?.trim() ? `{${x.commands.trim()}}` : '';
     this.renderListen();
     this.draw();
+  }
+
+  // How much of its room in the package the commands take, once there is much of them.
+  countCommands(text) {
+    const el = this.root.querySelector('.ow-bytes'), n = new TextEncoder().encode((text || '').trim()).length;
+    el.textContent = this.def.pack && n > 1000 ? this.t('cmdBytes', n.toLocaleString('en-US'), MAX_TEXT.toLocaleString('en-US')) : '';
+    el.classList.toggle('over', n > MAX_TEXT);
   }
 
   // The note on which the sample plays at its own rate (fileRate), rounded.

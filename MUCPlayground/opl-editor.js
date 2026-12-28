@@ -8,7 +8,7 @@
 import { ALGS, LIMIT, carriers, check, cleanName, cloneVoice, formatVoice, newVoice, parseVoices,
   readFui, withOps, writeFui } from './opl-voice.js';
 import { noteNumber } from './opl4-wave.js';
-import { onlyButton, placeLine, placeText, placeTitle } from './edit-place.js';
+import { nameRoom, onlyButton, placeLine, placeText, placeTitle, wireName } from './edit-place.js';
 
 export const OP_COLORS = ['#d1495b', '#e09f3e', '#2a9d8f', '#577fd8'];
 
@@ -347,7 +347,7 @@ export class OplEditor {
               ${ALGS[v.ops].map((_, a) => `<button type="button" role="radio" data-alg="${a}" title="ALG ${a}"><canvas></canvas><span>${a}</span></button>`).join('')}
             </div>
             <label class="fe-fb">${T('fb')} <input type="range" min="0" max="7" step="1" data-fb><input type="number" min="0" max="7" data-fb-num></label>
-            <label class="fe-fb">${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false"></label>
+            <label class="fe-fb">${T('name')} <input type="text" class="oe-name" maxlength="32" spellcheck="false">${pack ? nameRoom : ''}</label>
             <p class="we-note">${T('approx')}</p>
             <p class="we-note oe-status" aria-live="polite"></p>
           </div>
@@ -391,7 +391,7 @@ export class OplEditor {
     q('.oe-pat').onchange = (e) => { this.pattern = e.target.value; this.stopNote(); this.playNote(); };
     all('[data-ops]').forEach((b) => { b.onclick = () => { if (+b.dataset.ops !== this.voice.ops) this.set(withOps(this.voice, +b.dataset.ops)); }; });
     q('[data-act="apply"]').onclick = () => this.onApply(cloneVoice(this.voice));
-    q('[data-act="done"]').onclick = () => { this.onApply(cloneVoice(this.voice)); this.close(); this.onClose(); };
+    q('[data-act="done"]').onclick = () => { if (this.onApply(cloneVoice(this.voice)) === false) return; this.close(); this.onClose(); };
     q('[data-act="cancel"]').onclick = () => { this.close(); this.onClose(); };
     if (q('[data-act="only"]')) q('[data-act="only"]').onclick = () => { const v = cloneVoice(this.voice); this.close(); this.onOnly(v); };
     all('[data-alg]').forEach((b) => { b.onclick = () => { if (+b.dataset.alg !== this.voice.alg) { this.snapshot(); this.voice.alg = +b.dataset.alg; this.render(); } }; });
@@ -402,7 +402,10 @@ export class OplEditor {
     q('[data-fb]').addEventListener('input', (e) => fb(e.target.value));
     q('[data-fb]').addEventListener('change', end);
     q('[data-fb-num]').addEventListener('change', (e) => { fb(e.target.value); end(); });
-    q('.oe-name').addEventListener('change', (e) => { this.snapshot(); this.voice.name = cleanName(e.target.value); this.render(); });
+    const named = (name) => { this.snapshot(); this.voice.name = cleanName(name); this.render(); };
+    q('.oe-name').value = this.voice.name || '';
+    if (this.def?.place?.pack) wireName(q('.oe-name'), { lang: this.lang, get: () => this.voice.name || '', set: named });
+    else q('.oe-name').addEventListener('change', (e) => named(e.target.value));
     const field = (el, key) => (value) => {
       begin();
       const k = +el.dataset.k;

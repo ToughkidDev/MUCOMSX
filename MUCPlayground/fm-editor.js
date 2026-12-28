@@ -279,7 +279,7 @@ export class FmEditor {
     q('.oe-name').onchange = (e) => { this.snapshot(); this.voice.name = cleanName(e.target.value); this.render(); };
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.playNote(); };
     q('[data-act="apply"]').onclick = () => this.onApply(copyVoice(this.voice));
-    q('[data-act="done"]').onclick = () => { this.onApply(copyVoice(this.voice)); this.close(); this.onClose(); };
+    q('[data-act="done"]').onclick = () => { if (this.onApply(copyVoice(this.voice)) === false) return; this.close(); this.onClose(); };
     q('[data-act="cancel"]').onclick = () => { this.close(); this.onClose(); };
     all('[data-alg]').forEach((b) => { b.onclick = () => { if (+b.dataset.alg !== this.voice.alg) { this.snapshot(); this.voice.alg = +b.dataset.alg; this.render(); } }; });
     // The first change of a gesture records the old voice for undo.

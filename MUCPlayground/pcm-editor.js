@@ -287,7 +287,7 @@ export class PcmEditor {
       case 'redo': this.restore(this.future, this.history); return;
       case 'play': this.play(); return;
       case 'apply': this.stop(); this.onApply(this.result()); return;
-      case 'done': this.stop(); this.onApply(this.result()); this.onClose(); return;
+      case 'done': this.stop(); if (this.onApply(this.result()) !== false) this.onClose(); return;
       case 'cancel': this.stop(); this.onClose(); return;
       case 'selAll': this.sel = this.samples.length ? [0, this.samples.length] : null; this.render(); return;
       case 'zoomSel': if (this.sel && this.sel[1] - this.sel[0] >= 8) { this.view = this.sel.slice(); this.render(); } return;
