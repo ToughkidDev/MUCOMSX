@@ -238,7 +238,7 @@ export default [
 <p>Shows the song as a Furnace-style tracker pattern. Each part has one column, and one row is as long as the <b>Row</b> setting (1/4–1/64 of a whole note). A cell shows the note that starts on that row (<code>C#4</code>), the voice (<code>@</code>) and the volume (<code>v</code>, in hex). A rest after a note is shown as <code>OFF</code>, and a held note as a bar. Notes that come from repeats or macros are shown dimmed.</p>
 <ul>
   <li>The text and the tracker follow each other. Move the caret and the tracker cursor moves with it; click a cell and the matching token in the text is marked.</li>
-  <li><b>Editing directly</b>: Click a cell and type in the form you see: <code>C#4</code>, <code>D-5</code>, <code>OFF</code>, <code>...</code> (rest); the <code>@</code>/<code>v</code> cells take two hex digits. Set <b>Input</b> to the tracker style to enter a note with one key: <kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> ….</li>
+  <li><b>Editing directly</b>: Click a cell and type in the form you see: <code>C#4</code>, <code>D-5</code>, <code>OFF</code>, <code>...</code> (rest); the <code>@</code>/<code>v</code> cells take two hex digits (three in a WAV part's <code>@</code>: <code>001</code>–<code>400</code>). Set <b>Input</b> to the tracker style to enter a note with one key: <kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> ….</li>
   <li><kbd>Delete</kbd>: make it a rest, <kbd>1</kbd>: note off (OFF), <b>Step</b>: the number of rows the cursor moves down after an entry.</li>
   <li><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd>: undo/redo tracker edits, <kbd>?</kbd>: list of keys.</li>
   <li>During playback it scrolls so the playing row stays in the middle. If you scroll by hand, this pauses for a moment.</li>

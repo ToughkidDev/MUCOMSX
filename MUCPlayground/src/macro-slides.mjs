@@ -49,9 +49,10 @@ assert.equal(readMacro('#*7{@"{ab}4" {cd}%3v10} ; }').text, '@"{ab}4" {cd}%3v10'
 assert.equal(readMacro('#*7{{cd}%3 ; }'), null);
 assert.ok(lineSnippet('#*1{{cd}%3v10}\nA *1\nA f', 3, 3).includes('v10'));
 // The rows before the played one: an echo note (\\) goes, **n stays and moves the macro numbers after it,
-// [| a | b |] keeps a text for each channel, a memo and a macro over several lines stay whole.
+// [| a | b |] keeps a text for each channel, a macro over several lines stays whole; a volume that a
+// later one replaces and a memo go.
 assert.equal(lineSnippet('#*3{v9}\n#*4{v11\nq2 c}\nWAVAB @1 c \\ \\=2,1 **2 *1 *2 [| p1 d | p2 |] \'a memo\'\nWAVAB *1 c', 5, 5).split('\n')[3],
-  "WAVAB @1 \\=2,1 **2 v9 v11 q2 [| p1 | p2 |] 'a memo'");
+  'WAVAB @1 \\=2,1 **2 v11 q2 [| p1 | p2 |]');
 assert.equal(lineSnippet('#*3{v9}\nA **2 c\nA *1 d\nA e', 4, 4).split('\n')[2], 'A v9');
 const [track] = timeline('A C128 l16 L f+ [x%1]3 yTL,2,14 >x');
 assert.equal(track.loopTick, 0);

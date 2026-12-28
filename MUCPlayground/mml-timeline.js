@@ -641,6 +641,7 @@ export function timeline(text) {
         const l = plain(lines[k]);
         let end = at;
         for (; end < l.length; end++) {
+          if (l[end] === '"' && l.indexOf('"', end + 1) > 0) { end = l.indexOf('"', end + 1); continue; }   // (a brace in a voice's name)
           if (l[end] === '{') depth++;
           if (l[end] === '}' && --depth === 0) { closed = true; break; }
         }

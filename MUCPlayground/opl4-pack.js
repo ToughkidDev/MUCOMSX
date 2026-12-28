@@ -130,8 +130,11 @@ function rangesOf(inst) {
   return out;
 }
 
-// package -> bytes. Throws 'samples' (.count) when it has more than 1024 different samples.
+// package -> bytes. Throws 'samples' (.count) when it has more than 1024 different samples, 'slot'
+// (.slot) for an instrument whose number a song could not name.
 export function writePack(pack) {
+  const outside = [...pack.instruments.keys()].find((n) => !(Number.isInteger(n) && n >= 1 && n <= PACK_SLOTS));
+  if (outside !== undefined) throw fail('slot', `instrument number ${outside} (1 to ${PACK_SLOTS})`, { slot: outside });
   const samples = [], ranges = [], byHash = new Map();
   // The sample's place in the file, and the semitones its base note there differs from its own.
   const place = (s) => {
@@ -144,7 +147,7 @@ export function writePack(pack) {
     samples.push({ e, rate, base, name: s.name || '', length: s.data.length, loopStart: loop ? s.loopStart : -1, loopEnd: loop ? s.loopEnd : -1 });
     return { at: samples.length - 1, shift: 0 };
   };
-  const list = [...pack.instruments].filter(([n]) => n >= 1 && n <= PACK_SLOTS).sort((a, b) => a[0] - b[0]);
+  const list = [...pack.instruments].sort((a, b) => a[0] - b[0]);
   const heads = list.map(([n, inst]) => {
     const first = ranges.length, used = new Set();
     for (const r of rangesOf(inst)) {

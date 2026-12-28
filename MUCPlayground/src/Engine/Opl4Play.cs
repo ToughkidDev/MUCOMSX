@@ -15,7 +15,7 @@ public sealed class Opl4Playback
     public readonly int[] OpnaAlgo = new int[6];
     public string ChipList { get; private set; } = "";      // "type:id:clock;..." for the channel view
     public string Title = "", Composer = "";
-    public bool RomTones { get; private set; }               // plays drum tones of the OPL4's ROM
+    public bool RomTones { get; private set; }               // plays tones of the OPL4's ROM
     public bool HasRom { get; private set; }
     public int Loops { get; private set; }
     public bool Ended { get; private set; }
@@ -48,6 +48,22 @@ public sealed class Opl4Playback
     public static int[] LevelOffset = { 0, 0, 0 };
     // The channel view's faders (ChannelMixer): the OPL4's FM and wave channels, the PSG's and the SCC's.
     public readonly ChannelMixer Mixer = new();
+
+    // Whether a stream keys on a wave of the OPL4's ROM (0 to 383; those after are in its RAM). The
+    // header's bit2 says it only of a converted song's rhythm, not of ?GM, ?WT and RHTM in OPL4 MML.
+    static bool KeysRomWave(int[] writes)
+    {
+        int[] wave = new int[24];
+        foreach (int w in writes)
+        {
+            int reg = (w >> 8) & 255, val = w & 255;
+            if (w >> 16 != 2) continue;
+            if (reg >= 0x08 && reg < 0x20) wave[reg - 0x08] = (wave[reg - 0x08] & 0x100) | val;
+            else if (reg >= 0x20 && reg < 0x38) wave[reg - 0x20] = (wave[reg - 0x20] & 0xFF) | (val & 1) << 8;
+            else if (reg >= 0x68 && reg < 0x80 && (val & 0x80) != 0 && wave[reg - 0x68] < 384) return true;
+        }
+        return false;
+    }
 
     // d: the msPs file. timeline: the song's own times (null: the stream's ticks, as an MSX plays it).
     // positions: where the song's rows are in its text at each tick (CompileResult.Positions), or null.
@@ -115,7 +131,7 @@ public sealed class Opl4Playback
             p.loopIndex = -1; p.end = timeline.TickAt[^1] + 1;
         }
         p.at = at.ToArray(); p.write = write.ToArray();
-        p.plus = (d[0x08] & 8) != 0; p.RomTones = (d[0x08] & 4) != 0;
+        p.plus = (d[0x08] & 8) != 0; p.RomTones = (d[0x08] & 4) != 0 || (!Opl4Mub.IsNative(d) && KeysRomWave(p.write));
         Opl4Mub.Tags(d, out p.Title, out p.Composer);
 
         bool psg = (d[0x09] & 4) != 0, scc = (d[0x09] & 0x20) != 0, opna = (d[0x09] & 8) != 0, opll = (d[0x09] & 0x10) != 0;

@@ -60,7 +60,11 @@ const trackChip = (tr) => tr.chip ?? chipOf(tr.name);
 const trackColor = (view, tr) => tr.color ?? view.o.colors(tr.name);
 const STEPS = [0, 1, 2, 3, 4, 6, 8, 12, 16];
 
-const hex2 = (v) => (v === null || v === undefined ? '..' : typeof v === 'string' ? (v.slice(0, 2) + '..').slice(0, 2) : ((v & 255).toString(16).toUpperCase().padStart(2, '0')));
+// A voice or volume in hex, at least two digits (a voice of a WAV part, @1-@1024, has three).
+const hex2 = (v, digits = 2) => (v === null || v === undefined ? '..' : typeof v === 'string' ? (v.slice(0, 2) + '..').slice(0, 2) : v.toString(16).toUpperCase().padStart(digits, '0'));
+// The digits of a part's voice numbers, and the numbers a field takes: [lowest, highest].
+const instDigits = (tr) => (/^WAV/.test(tr?.name || '') || tr?.events.some((e) => typeof e.inst === 'number' && e.inst > 255) ? 3 : 2);
+const fieldRange = (tr, col) => (col === 1 && /^WAV/.test(tr?.name || '') ? [1, 1024] : col === 1 && tr?.instDigits === 3 ? [0, 0xfff] : [0, 255]);
 
 export class Tracker {
   // opts: t(key, …args); edit(edits[]): apply [{ row, col, len, text }] to the MUC text;
@@ -185,6 +189,7 @@ export class Tracker {
     this.external = true;
     this.root.classList.add('trk-ro');
     this.tracks = tracks;
+    this.instW = 2;           // digits the @ column has room for
     this.bySource = new Map();
     this.cursor.track = Math.min(this.cursor.track, Math.max(0, this.tracks.length - 1));
     this.closeEditor?.();
@@ -196,6 +201,8 @@ export class Tracker {
     this.external = false;
     this.root.classList.remove('trk-ro');
     try { this.tracks = timeline(text); } catch { this.tracks = []; }
+    for (const tr of this.tracks) tr.instDigits = instDigits(tr);
+    this.instW = this.tracks.some((tr) => tr.instDigits === 3) ? 3 : 2;
     // Where each event is written (row:col, 1-based column like the trace) -> [track, index].
     this.bySource = new Map();
     this.tracks.forEach((tr, k) => tr.events.forEach((ev, i) => {
@@ -223,7 +230,7 @@ export class Tracker {
     const g = this.canvas.getContext('2d');
     g.font = this.font;
     const cw = g.measureText('0').width, fs = this.fontSize;
-    return { cw, rowH: Math.round(fs * 1.4), headH: Math.round(fs * 2.9), numW: Math.ceil(cw * 4 + 14), colW: Math.ceil(cw * 10 + 14) };
+    return { cw, rowH: Math.round(fs * 1.4), headH: Math.round(fs * 2.9), numW: Math.ceil(cw * 4 + 14), colW: Math.ceil(cw * (8 + (this.instW || 2)) + 14) };
   }
 
   get rows() {
@@ -254,8 +261,8 @@ export class Tracker {
   // x offset and width of a cell's note (0), @ (1) and v (2) fields.
   subColumn(col) {
     const cw = this.m.cw, gap = cw * 0.6;
-    const at = [6, 6 + cw * 3 + gap, 6 + cw * 5 + gap * 2][col];
-    return [at, col === 0 ? cw * 3 : cw * 2];
+    const at = [6, 6 + cw * 3 + gap, 6 + cw * (3 + (this.instW || 2)) + gap * 2][col];
+    return [at, cw * (col === 0 ? 3 : col === 1 ? this.instW || 2 : 2)];
   }
 
   rowY(row) { return this.m.headH + this.pad + row * this.m.rowH - this.scroller.scrollTop; }
@@ -299,7 +306,7 @@ export class Tracker {
     const first = Math.max(0, Math.floor((this.scroller.scrollTop - this.pad) / m.rowH) - 1);
     const last = Math.min(this.rows - 1, first + Math.ceil(H / m.rowH) + 2);
     const playRow = this.playTick === null ? -1 : Math.floor(this.playTick / this.rowTicks);
-    const focused = document.activeElement === this.scroller;
+    const focused = document.activeElement === this.scroller, none = '..'.padEnd(this.instW || 2);
     // row bands
     for (let r = first; r <= last; r++) {
       const y = this.rowY(r);
@@ -327,24 +334,24 @@ export class Tracker {
         if (ev && ev.kind === 'note' && ev.label !== undefined) {
           // a drum hit read from a file: the drums it strikes
           put(ev.label.length > 3 ? ev.label.slice(0, 2) + '+' : ev.label.padEnd(3), C.fx);
-          put('..', C.empty); put('..', C.empty);
+          put(none, C.empty); put('..', C.empty);
         } else if (ev && ev.kind === 'note' && ev.fx !== undefined) {
           // an effect note: XD0–XD9 (red when the song does not define it)
           const a = ev.rep ? C.dim : 1;
           const known = ev.fx < 10 && this.tracks[k].effects?.has(ev.fx);
           put(ev.tied ? '^^^' : ev.fx < 10 ? `XD${ev.fx}` : 'XD?', ev.tied ? C.hold : known ? C.fx : C.off, a);
-          put('..', C.empty);
+          put(none, C.empty);
           put(hex2(ev.vol), C.vol, a);
         } else if (ev && ev.kind === 'note') {
           const a = ev.rep ? C.dim : 1;
           const name = NAMES[ev.midi % 12] + (Math.floor(ev.midi / 12) - 1);
           put(ev.tied ? '^^^' : name, ev.tied ? C.hold : C.note, a);
-          put(hex2(ev.inst), C.inst, a);
+          put(hex2(ev.inst, this.tracks[k].instDigits).padEnd(this.instW || 2), C.inst, a);
           put(hex2(ev.vol), C.vol, a);
         } else if (ev && ev.kind === 'rest') {
           const before = this.eventAt(k, ev.tick - 1);
           put(before && before.ev.kind === 'note' ? 'OFF' : '···', before && before.ev.kind === 'note' ? C.off : C.empty, ev.rep ? C.dim : 1);
-          put('..', C.empty); put('..', C.empty);
+          put(none, C.empty); put('..', C.empty);
         } else {
           const held = this.eventAt(k, r * this.rowTicks);
           if (held && held.ev.kind === 'note') {
@@ -356,7 +363,7 @@ export class Tracker {
             tx = x + 6;
             put('   ', C.empty);
           } else put('···', C.empty);
-          if (!(held && held.ev.kind === 'note')) { put('..', C.empty); put('..', C.empty); }
+          if (!(held && held.ev.kind === 'note')) { put(none, C.empty); put('..', C.empty); }
         }
         // more than one event in this row: a dot in the corner
         if (starts.length > 1) { g.fillStyle = C.num16; g.fillRect(x + m.colW - 6, y + 3, 3, 3); }
@@ -454,7 +461,7 @@ export class Tracker {
     if (!ev) what = T('trkSayEmpty');
     else if (ev.kind === 'rest') what = T('trkSayRest', ev.len);
     else if (held) what = T('trkSayHeld', noteName(ev));
-    else what = T('trkSayNote', noteName(ev), ev.fx !== undefined ? null : hex2(ev.inst), hex2(ev.vol), ev.len);
+    else what = T('trkSayNote', noteName(ev), ev.fx !== undefined ? null : hex2(ev.inst, tr.instDigits), hex2(ev.vol), ev.len);
     const field = [T('trkSayFieldNote'), '@', 'v'][col];
     return T('trkSayCell', tr.name, trackChip(tr), row.toString(16).toUpperCase().padStart(2, '0'), what, field);
   }
@@ -644,14 +651,19 @@ export class Tracker {
       return;
     }
     if (this.cursor.col > 0) {
-      // @ / v fields: hex digits, two make the value
+      // @ / v fields: hex digits, two make the value (three a WAV part's @)
       if (/^[0-9a-f]$/i.test(e.key)) {
         e.preventDefault();
         const d = parseInt(e.key, 16);
         const fresh = this.pending?.track !== track || this.pending?.row !== row || this.pending?.col !== this.cursor.col;
-        const value = fresh ? d : (this.pending.value * 16 + d) & 255;
-        this.pending = fresh ? { track, row, col: this.cursor.col, value } : null;
-        this.setParam(this.cursor.col === 1 ? '@' : 'v', value, !fresh);
+        const tr = this.tracks[track], typed = fresh ? 1 : this.pending.typed + 1, value = fresh ? d : this.pending.value * 16 + d;
+        const depth = fresh ? this.undoStack.length : this.pending.depth;   // (what the first digits wrote goes when the last makes no number)
+        const last = typed >= (this.cursor.col === 1 ? tr?.instDigits || 2 : 2), [low, high] = fieldRange(tr, this.cursor.col);
+        this.pending = last ? null : { track, row, col: this.cursor.col, value, typed, depth };
+        const kind = this.cursor.col === 1 ? '@' : 'v';
+        if (value > high || (last && value < low)) { while (this.undoStack.length > depth) this.undo(); this.pending = null; this.showInfo(null, this.o.t('trkRange', kind, low, high)); return; }
+        if (value < low) { this.showInfo(null, this.o.t('trkParamNext', kind, value)); return; }
+        this.setParam(kind, value, last);
         return;
       }
       if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); return; }
@@ -683,22 +695,22 @@ export class Tracker {
       return NAMES[ev.midi % 12] + (Math.floor(ev.midi / 12) - 1);
     }
     const v = col === 1 ? ev.inst : ev.vol;
-    return typeof v === 'number' ? hex2(v) : '';
+    return typeof v === 'number' ? hex2(v, col === 1 ? this.tracks[track].instDigits : 2) : '';
   }
 
   // A text box over the field, in the tracker's own format; it closes by itself once the
-  // value is complete (C#4, C-4, C4, OFF, ..., two hex digits), or with Enter.
+  // value is complete (C#4, C-4, C4, OFF, ..., two hex digits, three in a WAV part's @), or with Enter.
   openEditor(initial, select = false) {
     if (this.external) return;
     this.closeEditor();
     const { track, row, col } = this.cursor;
-    const [fx, fw] = this.subColumn(col);
+    const [fx, fw] = this.subColumn(col), digits = col === 1 ? this.tracks[track]?.instDigits || 2 : 2;
     const sr = this.scroller.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
     const box = document.createElement('input');
     box.className = 'trk-cell-edit';
     box.spellcheck = false;
     box.autocomplete = 'off';
-    box.maxLength = col === 0 ? 3 : 2;
+    box.maxLength = col === 0 ? 3 : digits;
     box.style.left = `${sr.left - rr.left + this.colX(track) + fx - 4}px`;
     box.style.top = `${sr.top - rr.top + this.rowY(row)}px`;
     box.style.width = `${fw + 8}px`;
@@ -710,12 +722,12 @@ export class Tracker {
     box.focus();
     if (select) box.select();
     const fxCell = col === 0 && this.isFx(track, row);
-    this.showInfo(null, this.o.t(fxCell ? 'trkTypeFx' : col === 0 ? 'trkTypeNote' : 'trkTypeHex', col === 1 ? '@' : 'v'));
+    this.showInfo(null, this.o.t(fxCell ? 'trkTypeFx' : col === 0 ? 'trkTypeNote' : 'trkTypeHex', col === 1 ? '@' : 'v', digits, ...fieldRange(this.tracks[track], col)));
     const done = () => this.commitEditor(false);
     box.addEventListener('input', () => {
       const v = box.value.toUpperCase().replace(/\s/g, '').replace('+', '#');
       if (v !== box.value) box.value = v;
-      const complete = col === 0 ? /^([A-G][-#]?[1-8]|OFF|\.\.\.|---)$/.test(v) || (fxCell && /^XD[0-9]$/.test(v)) : /^[0-9A-F]{2}$/.test(v);
+      const complete = col === 0 ? /^([A-G][-#]?[1-8]|OFF|\.\.\.|---)$/.test(v) || (fxCell && /^XD[0-9]$/.test(v)) : v.length === digits && /^[0-9A-F]+$/.test(v);
       if (complete) done();
     });
     box.addEventListener('keydown', (e) => {
@@ -741,6 +753,8 @@ export class Tracker {
     const col = this.cursor.col;
     this.closeEditor();
     this.scroller.focus({ preventScroll: true });
+    // What the cell has already: the text stays as it is.
+    if (v && v === this.fieldText()) { this.advance(this.cursor.row); this.draw(); return; }
     if (col === 0) {
       if (v === 'OFF') { this.edit('off'); return; }
       if (v === '' || /^[.\-]+$/.test(v)) { if (v) this.edit('rest'); return; }
@@ -754,9 +768,11 @@ export class Tracker {
       this.preview(midi);
       this.edit('note', midi);
     } else {
-      if (!/^[0-9A-F]{1,2}$/.test(v)) return;
-      const { row } = this.cursor;
-      this.setParam(col === 1 ? '@' : 'v', parseInt(v, 16), true);
+      if (!/^[0-9A-F]{1,3}$/.test(v)) return;
+      const { track, row } = this.cursor, kind = col === 1 ? '@' : 'v', value = parseInt(v, 16), [low, high] = fieldRange(this.tracks[track], col);
+      if (value < low || value > high) { this.showInfo(null, this.o.t('trkRange', kind, low, high)); return; }
+      if (this.fieldText() && value === parseInt(this.fieldText(), 16)) { this.advance(row); this.draw(); return; }
+      this.setParam(kind, value, true);
       this.advance(row);
       this.draw();
     }
@@ -770,8 +786,8 @@ export class Tracker {
   }
 
   // Sets the voice (@) or volume (v) of the note starting in the cursor's row: an @n / vn
-  // just before it is changed, or one is written there. again: the second hex digit, which
-  // completes the value typed with the first.
+  // just before it is changed, or one is written there. again: the last hex digit, which
+  // completes the value typed with the ones before.
   setParam(kind, value, again) {
     if (this.external) return;
     const { track, row } = this.cursor;

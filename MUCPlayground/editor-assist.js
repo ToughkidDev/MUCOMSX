@@ -98,6 +98,7 @@ function commentSplit(text) {
 // one with the } that closes it: OPL4 MML's compiler reads both over several lines (Opl4Mml.cs).
 // A slide { } inside a macro is the macro's. One that is not closed before the next line that starts
 // a definition of its own (being typed, say) has no such lines, so what follows keeps its colours.
+// A brace inside a macro's voice name (@"a{b") is the name's.
 const TABLE_DEF = /^\?[A-Z]{2}\s*\d+[^{};]*\{/;
 export function bodyLines(lines) {
   const inside = new Uint8Array(lines.length);
@@ -111,6 +112,7 @@ export function bodyLines(lines) {
       const l = lines[k];
       if (k > i && (l[0] === '#' || (!macro && (l[0] === '?' || PART_LINE.test(l) || OPL4_LINE.test(l))))) { depth = 1; break; }
       for (; at < l.length && l[at] !== ';' && depth; at++) {
+        if (macro && l[at] === '"' && l.indexOf('"', at + 1) > 0) { at = l.indexOf('"', at + 1); continue; }
         if (l[at] === '{') depth++;
         else if (l[at] === '}') depth--;
       }

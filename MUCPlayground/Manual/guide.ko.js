@@ -238,7 +238,7 @@ export default [
 <p>곡을 Furnace 스타일의 트래커 패턴으로 보여 줍니다. 파트마다 열이 하나이고, 한 행은 <b>행</b> 설정(온음표의 1/4–1/64)만큼의 길이입니다. 칸에는 그 행에서 시작하는 음(<code>C#4</code>), 음색(<code>@</code>)과 음량(<code>v</code>, 16진수)이 나오고, 음 뒤의 쉼표는 <code>OFF</code>, 이어지는 음은 막대로 표시됩니다. 반복이나 매크로에서 온 음은 흐리게 나옵니다.</p>
 <ul>
   <li>텍스트와 트래커는 서로 따라갑니다. 커서를 옮기면 트래커 커서가, 칸을 누르면 텍스트의 해당 토큰이 표시됩니다.</li>
-  <li><b>직접 편집</b>: 칸을 누르고 보이는 형식대로 입력합니다. <code>C#4</code>, <code>D-5</code>, <code>OFF</code>, <code>...</code>(쉼표), <code>@</code>/<code>v</code> 칸은 16진수 두 자리입니다. <b>입력</b>을 트래커식으로 바꾸면 <kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> … 한 키로 음을 넣습니다.</li>
+  <li><b>직접 편집</b>: 칸을 누르고 보이는 형식대로 입력합니다. <code>C#4</code>, <code>D-5</code>, <code>OFF</code>, <code>...</code>(쉼표), <code>@</code>/<code>v</code> 칸은 16진수 두 자리입니다(WAV 파트의 <code>@</code>는 세 자리, <code>001</code>–<code>400</code>). <b>입력</b>을 트래커식으로 바꾸면 <kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> … 한 키로 음을 넣습니다.</li>
   <li><kbd>Delete</kbd>: 쉼표로, <kbd>1</kbd>: 음 끄기(OFF), <b>간격</b>: 입력 후 커서가 내려가는 행 수.</li>
   <li><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd>: 트래커 편집 되돌리기/다시, <kbd>?</kbd>: 키 목록.</li>
   <li>재생 중에는 연주하는 행이 가운데 오도록 스크롤됩니다. 손으로 스크롤하면 잠깐 멈춥니다.</li>

@@ -489,6 +489,9 @@ public static class Opl4Mml
                             string l = Plain(lines[i]);
                             for (; at < l.Length; at++)
                             {
+                                // (a brace in a voice's name, @"a{b", is the name's)
+                                int quote = l[at] == '"' ? l.IndexOf('"', at + 1) : -1;
+                                for (; at < quote; at++) body.Add(new Ch { C = l[at], Row = i + 1, Col = at + 1 });
                                 if (l[at] == '{') depth++;
                                 if (l[at] == '}' && --depth == 0) { closed = true; break; }
                                 body.Add(new Ch { C = l[at], Row = i + 1, Col = at + 1 });

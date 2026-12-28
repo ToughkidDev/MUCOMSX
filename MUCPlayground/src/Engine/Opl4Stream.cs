@@ -86,6 +86,19 @@ public static class Opl4Mub
     // source: the song's MUC text (Shift-JIS), for the tags of a MUB that does not carry them all.
     public static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out string error, out string info, out Timeline timeline, byte[] source = null)
     {
+        // (a mistake of the converter's is this song's error, not the engine's end)
+        Opl4Converter cv = new();
+        try { return Build(mub, openFile, maxSeconds, cv, out error, out info, out timeline, source); }
+        catch (Exception e)
+        {
+            info = ""; timeline = null;
+            error = $"#opl4: the converter failed{(cv.Place != "" ? " at " + cv.Place : "")}: {e.Message}";
+            return null;
+        }
+    }
+
+    static byte[] Build(byte[] mub, Func<string, Stream> openFile, int maxSeconds, Opl4Converter cv, out string error, out string info, out Timeline timeline, byte[] source)
+    {
         info = ""; timeline = null;
         // The chips the song plays on show in a short run already.
         byte[] log = MucPlayer.ExportVgm(mub, openFile, 1, out error);
@@ -100,7 +113,7 @@ public static class Opl4Mub
         bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
         timeline = new Timeline { TickAt = ticks.Select(t => t.At).ToArray(), LoopAt = loopAt, End = end };
-        Opl4Converter cv = new() { Opna = BitConverter.ToUInt32(log, 0x48) != 0 };
+        cv.Opna = BitConverter.ToUInt32(log, 0x48) != 0;
         List<int> restore = cv.Run(ticks, loopTick);
         timeline.Rows = cv.ScopeRows(); timeline.SsgOnPsg = cv.SsgOnPsg;
 

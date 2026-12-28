@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261227t';
+import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261228a';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -14,7 +14,7 @@ import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
 import { Keyboard } from './keyboard.js';
 import { Tracker } from './tracker.js';
 import { ScopeView } from './scope-view.js';
-import { isOpl4RomName, loadOpl4Rom, saveOpl4Rom, OPL4_ROM_MAX } from './opl4-rom.js';
+import { isOpl4RomName, loadOpl4Rom, saveOpl4Rom, removeOpl4Rom, opl4RomFault } from './opl4-rom.js?v=20261228';
 import { BankView } from './bank-view.js';
 import { Manual } from './manual.js';
 import { targetAt } from './manual-lookup.js';
@@ -175,10 +175,11 @@ const T = {
     trkTitle: 'Tracker', trkTip: 'Tracker mode: the song as a tracker pattern next to the text, edited from either side', trkRow: 'Row',
     trkHint: 'Click a cell and type: Z S X … / Q 2 W … notes, Delete a rest, 1 a note off; hex digits in @ and v; ↑↓←→ PgUp PgDn move, numpad / * octave; Ctrl+Z undo, ? all keys',
     trkInput: 'Input', trkInputDisplay: 'As shown (C#4, OFF, 0F)', trkInputTracker: 'Quick keys (Z S X / Q 2 W)',
-    trkHintDisplay: 'Click a cell and type it as shown: C#4 / D-5 (note, # or -, octave 1–8), OFF, ... (rest); two hex digits in @ and v; Enter edits what is there, Delete a rest; Ctrl+Z undo, ? all keys',
-    trkTypeNote: 'Note: A–G, then # or -, then the octave 1–8 (C#4, D-5); OFF; ... for a rest. Enter takes C as C at the octave shown above', trkTypeHex: (k) => `${k}: two hex digits (00–FF); Enter takes one`,
+    trkHintDisplay: 'Click a cell and type it as shown: C#4 / D-5 (note, # or -, octave 1–8), OFF, ... (rest); two hex digits in @ and v (three in a WAV part\'s @); Enter edits what is there, Delete a rest; Ctrl+Z undo, ? all keys',
+    trkTypeNote: 'Note: A–G, then # or -, then the octave 1–8 (C#4, D-5); OFF; ... for a rest. Enter takes C as C at the octave shown above', trkTypeHex: (k, n, low, high) => (n === 3 ? `${k}: three hex digits (${low.toString(16).toUpperCase().padStart(3, '0')}–${high.toString(16).toUpperCase()}: ${k}${low}–${k}${high}); Enter takes fewer` : `${k}: two hex digits (00–FF); Enter takes one`),
+    trkRange: (k, low, high) => `${k} here is ${low} to ${high} (hex ${low.toString(16).toUpperCase()}–${high.toString(16).toUpperCase()}): the text stays as it was`,
     trkRest: 'Rest', trkRestTip: 'Make the note in this cell a rest (Delete)', trkOffTip: 'Note off: a rest from this row on', trkKeysTip: 'Open the keys mode piano: its keys write notes here',
-    trkParamNote: 'Voice and volume go on a cell where a note starts', trkParamSet: (k, v) => `${k}${v} set`, trkParamNext: (k, v) => `${k}${v}: type a second hex digit for a two-digit value`,
+    trkParamNote: 'Voice and volume go on a cell where a note starts', trkParamSet: (k, v) => `${k}${v} set`, trkParamNext: (k, v) => `${k}${v}: type another hex digit for a longer value`,
     trkEnded: 'This part ends with : here; write after it in the text', trkMulti: 'this line is written by several parts (e.g. BC): an edit changes all of them',
     trkWhere: (row, tick, len) => `line ${row} · clock ${tick} · length ${len}`, trkShared: 'written once for every repeat / macro use: edits change all of them',
     trkMacro: 'in a macro', trkPastEnd: 'After the end of this part: write more MML there first', trkCannot: 'Tied, portamento and echo notes are edited in the text',
@@ -217,7 +218,8 @@ const T = {
     loadingSample: (n) => `Loading ${n}…`, sampleFailed: 'Could not load the sample: ',
     openFolder: 'Folder…', folderOther: 'Another folder…', folderFailed: 'Could not read the folder: ',
     folderTitle: (n) => `Folder: ${n}`, folderSource: (songs, all) => `${songs} songs among ${all} files. Opening one attaches the voice / PCM files it names from the folder.`,
-    folderOpened: (n) => `Opened ${n} from the folder`, opl4RomSaved: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) kept in this browser: OPL4 songs play their ROM tones with it`, opl4RomNotKept: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) taken for this visit only (this browser does not keep site data)`, opl4RomBad: (n) => `${n} is not an OPL4 sample ROM (it should be at most 4 MB, the YRW801 is 2 MB)`, opl4RomFree: 'OPL4 ROM tones from the built-in free GM wave set (FluidR3Mono), not Yamaha\'s: open your yrw801.rom (Open… or drop it) to hear the original', attachedFiles: (list) => `attached ${list}`, stillMissing: (list) => `still missing: ${list}`,
+    folderOpened: (n) => `Opened ${n} from the folder`, opl4RomSaved: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) kept in this browser: OPL4 songs play their ROM tones with it`, opl4RomNotKept: (n, b) => `OPL4 sample ROM ${n} (${(b / 1048576).toFixed(1)} MB) taken for this visit only (this browser does not keep site data)`, opl4RomBad: (n, why) => `${n} is not taken: ${why === 'size' ? 'a YRW801 sample ROM is 2 MB (4 MB at most)' : 'its waves are damaged or missing, so it is not a whole YRW801 sample ROM'}. The ROM in use stays`,
+    opl4RomDropped: (n) => `The OPL4 sample ROM ${n} kept in this browser was damaged and has been removed: the built-in free GM wave set plays instead. Open your yrw801.rom again to use it`, opl4RomFree: 'OPL4 ROM tones from the built-in free GM wave set (FluidR3Mono), not Yamaha\'s: open your yrw801.rom (Open… or drop it) to hear the original', attachedFiles: (list) => `attached ${list}`, stillMissing: (list) => `still missing: ${list}`,
     missingFile_pcm: (f) => `${f} (#pcm) is not attached. Like MucoMSX, a song whose #pcm file is missing is not compiled.`, missingFile_voice: (f) => `${f} (#voice) is not attached, so voices the MUC does not define itself cannot be found.`,
     shortMorph: (n, k) => `?WM${n}: the morph reads about 31 waves from wave ${n} on; ${k} are defined, so it wraps to the first ones.`,
     missingFile_sccvoice: (f) => `${f} (#sccvoice) is not attached, so SCC waves the MUC does not define itself cannot be found.`, missingFile_atpcm: (f, n) => `${f} (#@pcm ${n}) is not attached, so PCM sample @${n} is silent.`,
@@ -265,6 +267,8 @@ const T = {
     mubPcmCancelled: 'The .mub was not saved.',
     mubPcmZipped: (zipName, mub, file) => `Saved ${zipName}: ${mub} without the PCM bank, and ${file}. Keep the two files in the same folder.`,
     exported: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`, exportFailed: 'Could not export: ',
+    mubMsxData: (n, max) => `It plays here, but MucoMSX v1.6.1 does not make this MUB: OPNA and compact MSX parts together have ${n.toLocaleString()} bytes of DATA and its limit is ${max.toLocaleString()} (error 18, Mix >=16KiB). Shorten the song to use it on an MSX.`,
+    mubMsxPages: 'It plays here, but MucoMSX v1.6.1 does not make this MUB: numbered OPNA parts (B1, D2 …) cannot be used together with compact MSX parts (error 18).',
     exportedOpl4: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes): the #opl4 stream MUB (msPs) for the OPL4, the PSG and the SCC. Play, and this MUB opened here, sound as it does.`,
     exportingMucomsx: 'Writing the #mucomsx stream .mub: the song is played through first, which takes a while…',
     exportedMucomsx: (name, n, chips, adpcm) => `Saved ${name} (${n.toLocaleString()} bytes): the #mucomsx stream MUB (msPs 0200) for ${chips}, the song's own chip writes tick by tick for a player without a sequencer.` + (adpcm ? ` Its ADPCM block holds the ${adpcm.toLocaleString()} bytes of samples the song plays.` : '') + ' Play still plays the song itself; this MUB opened here plays as the stream does.',
@@ -414,10 +418,11 @@ const T = {
     trkTitle: '트래커', trkTip: '트래커 모드: 곡을 텍스트 옆에 트래커 패턴으로 보여 주고 양쪽 어디서든 편집', trkRow: '행',
     trkHint: '셀을 클릭하고 입력: Z S X … / Q 2 W …는 음, Delete는 쉼표, 1은 노트 오프, @·v 칸은 16진 숫자. ↑↓←→ PgUp PgDn 이동, 숫자패드 / * 옥타브. Ctrl+Z 되돌리기, ? 전체 키',
     trkInput: '입력', trkInputDisplay: '표시 형식대로 (C#4, OFF, 0F)', trkInputTracker: '빠른 키 (Z S X / Q 2 W)',
-    trkHintDisplay: '셀을 클릭하고 표시된 형식대로 입력: C#4 / D-5 (음, # 또는 -, 옥타브 1–8), OFF, ... (쉼표). @·v 칸은 16진 두 자리. Enter는 지금 값을 편집, Delete는 쉼표. Ctrl+Z 되돌리기, ? 전체 키',
-    trkTypeNote: '음: A–G, # 또는 -, 옥타브 1–8 (C#4, D-5). OFF는 노트 오프, ...는 쉼표. Enter로 C만 넣으면 위의 옥타브로', trkTypeHex: (k) => `${k}: 16진 두 자리 (00–FF). 한 자리는 Enter`,
+    trkHintDisplay: '셀을 클릭하고 표시된 형식대로 입력: C#4 / D-5 (음, # 또는 -, 옥타브 1–8), OFF, ... (쉼표). @·v 칸은 16진 두 자리(WAV의 @는 세 자리). Enter는 지금 값을 편집, Delete는 쉼표. Ctrl+Z 되돌리기, ? 전체 키',
+    trkTypeNote: '음: A–G, # 또는 -, 옥타브 1–8 (C#4, D-5). OFF는 노트 오프, ...는 쉼표. Enter로 C만 넣으면 위의 옥타브로', trkTypeHex: (k, n, low, high) => (n === 3 ? `${k}: 16진 세 자리 (${low.toString(16).toUpperCase().padStart(3, '0')}–${high.toString(16).toUpperCase()}, 곧 ${k}${low}–${k}${high}). 짧으면 Enter` : `${k}: 16진 두 자리 (00–FF). 한 자리는 Enter`),
+    trkRange: (k, low, high) => `이 칸의 ${k}는 ${low}–${high}입니다(16진 ${low.toString(16).toUpperCase()}–${high.toString(16).toUpperCase()}). 원문은 그대로 두었습니다`,
     trkRest: '쉼표', trkRestTip: '이 칸의 음을 쉼표로 (Delete)', trkOffTip: '노트 오프: 이 행부터 쉼표', trkKeysTip: '건반 모드 열기: 건반을 누르면 여기에 음이 입력됩니다',
-    trkParamNote: '음색과 볼륨은 음이 시작하는 칸에 넣습니다', trkParamSet: (k, v) => `${k}${v} 설정`, trkParamNext: (k, v) => `${k}${v}: 두 자리 값이면 16진 숫자를 하나 더 입력하세요`,
+    trkParamNote: '음색과 볼륨은 음이 시작하는 칸에 넣습니다', trkParamSet: (k, v) => `${k}${v} 설정`, trkParamNext: (k, v) => `${k}${v}: 더 긴 값이면 16진 숫자를 이어서 입력하세요`,
     trkEnded: '이 파트는 여기서 :로 끝납니다. 텍스트에서 그 뒤에 써 주세요', trkMulti: '여러 파트(예: BC)가 함께 쓰는 줄입니다. 고치면 모두 바뀝니다',
     trkWhere: (row, tick, len) => `${row}행 · ${tick}클록 · 길이 ${len}`, trkShared: '반복/매크로에서 한 번 쓴 음: 고치면 모든 반복에 적용됩니다',
     trkMacro: '매크로 안', trkPastEnd: '이 파트가 끝난 뒤입니다. 먼저 텍스트에 MML을 더 써 주세요', trkCannot: '타이, 포르타멘토, 에코 음은 텍스트에서 고쳐 주세요',
@@ -456,7 +461,8 @@ const T = {
     loadingSample: (n) => `${n} 불러오는 중…`, sampleFailed: '샘플을 불러오지 못했습니다: ',
     openFolder: '폴더…', folderOther: '다른 폴더…', folderFailed: '폴더를 읽지 못했습니다: ',
     folderTitle: (n) => `폴더: ${n}`, folderSource: (songs, all) => `파일 ${all}개 중 곡 ${songs}개. 곡을 열면 그 곡이 쓰는 음색·PCM 파일을 폴더에서 찾아 함께 첨부합니다.`,
-    folderOpened: (n) => `폴더에서 ${n}을 열었습니다`, opl4RomSaved: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이 브라우저에 저장했습니다. OPL4 곡의 ROM 음색에 쓰입니다`, opl4RomNotKept: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이번 방문에만 씁니다(이 브라우저가 사이트 데이터를 저장하지 않음)`, opl4RomBad: (n) => `${n}은 OPL4 샘플 ROM이 아닙니다(4MB 이하여야 하며, YRW801은 2MB입니다)`, opl4RomFree: 'OPL4 ROM 음색을 내장 무료 GM 웨이브 세트(FluidR3Mono)로 냅니다. 야마하 원본이 아닙니다. 가지고 있는 yrw801.rom을 열거나(열기…) 끌어다 놓으면 원래 소리로 들을 수 있습니다', attachedFiles: (list) => `첨부: ${list}`, stillMissing: (list) => `아직 없음: ${list}`,
+    folderOpened: (n) => `폴더에서 ${n}을 열었습니다`, opl4RomSaved: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이 브라우저에 저장했습니다. OPL4 곡의 ROM 음색에 쓰입니다`, opl4RomNotKept: (n, b) => `OPL4 샘플 ROM ${n}(${(b / 1048576).toFixed(1)} MB)을 이번 방문에만 씁니다(이 브라우저가 사이트 데이터를 저장하지 않음)`, opl4RomBad: (n, why) => `${n}을 받지 않았습니다. ${why === 'size' ? 'YRW801 샘플 ROM은 2MB입니다(4MB까지)' : '웨이브가 깨졌거나 빠져 있어 온전한 YRW801 샘플 ROM이 아닙니다'}. 쓰던 ROM은 그대로입니다`,
+    opl4RomDropped: (n) => `이 브라우저에 저장된 OPL4 샘플 ROM ${n}이 손상되어 지웠습니다. 이제 내장 무료 GM 웨이브 세트로 연주합니다. 원래 소리로 들으려면 yrw801.rom을 다시 여세요`, opl4RomFree: 'OPL4 ROM 음색을 내장 무료 GM 웨이브 세트(FluidR3Mono)로 냅니다. 야마하 원본이 아닙니다. 가지고 있는 yrw801.rom을 열거나(열기…) 끌어다 놓으면 원래 소리로 들을 수 있습니다', attachedFiles: (list) => `첨부: ${list}`, stillMissing: (list) => `아직 없음: ${list}`,
     missingFile_pcm: (f) => `${f}(#pcm)가 첨부되지 않았습니다. MucoMSX와 같이 #pcm 파일이 없는 곡은 컴파일하지 않습니다.`, missingFile_voice: (f) => `${f}(#voice)가 첨부되지 않아 MUC에 정의되지 않은 음색을 찾을 수 없습니다.`,
     shortMorph: (n, k) => `?WM${n}: 모핑은 파형 ${n}부터 약 31개 파형을 읽는데 ${k}개만 정의되어 있어 처음 파형으로 돌아가 읽습니다.`,
     missingFile_sccvoice: (f) => `${f}(#sccvoice)가 첨부되지 않아 MUC에 정의되지 않은 SCC 파형을 찾을 수 없습니다.`, missingFile_atpcm: (f, n) => `${f}(#@pcm ${n})가 첨부되지 않아 PCM 샘플 @${n}이 소리 나지 않습니다.`,
@@ -504,6 +510,8 @@ const T = {
     mubPcmCancelled: '.mub를 저장하지 않았습니다.',
     mubPcmZipped: (zipName, mub, file) => `${zipName} 저장: PCM 뱅크를 뺀 ${mub}와 ${file}. 두 파일을 같은 폴더에 두세요.`,
     exported: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`, exportFailed: '내보내지 못했습니다: ',
+    mubMsxData: (n, max) => `여기서는 연주되지만 MucoMSX v1.6.1은 이 MUB를 만들지 않습니다. OPNA와 압축형 MSX 파트를 합친 DATA가 ${n.toLocaleString()}바이트로 한도 ${max.toLocaleString()}바이트를 넘습니다(오류 18, Mix >=16KiB). MSX에서 쓰려면 곡을 줄이세요.`,
+    mubMsxPages: '여기서는 연주되지만 MucoMSX v1.6.1은 이 MUB를 만들지 않습니다. 번호 붙은 OPNA 파트(B1, D2 …)는 압축형 MSX 파트와 함께 쓸 수 없습니다(오류 18).',
     exportedOpl4: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트): OPL4, PSG, SCC용 #opl4 스트림 MUB(msPs)입니다. 재생 버튼과, 이 MUB를 여기서 열었을 때 모두 이 MUB가 내는 소리로 들립니다.`,
     exportingMucomsx: '#mucomsx 스트림 .mub 만드는 중: 먼저 곡을 끝까지 연주해 보므로 시간이 걸립니다…',
     exportedMucomsx: (name, n, chips, adpcm) => `${name} 저장 (${n.toLocaleString()} 바이트): ${chips}용 #mucomsx 스트림 MUB(msPs 0200)입니다. 곡이 칩에 쓰는 값을 틱 단위로 담은 것으로, 시퀀서가 없는 재생기용입니다.` + (adpcm ? ` ADPCM 블록에는 곡이 연주하는 샘플 ${adpcm.toLocaleString()} 바이트만 들어 있습니다.` : '') + ' 재생 버튼은 그대로 곡 자체를 연주하고, 이 MUB를 여기서 열면 스트림대로 연주됩니다.',
@@ -653,10 +661,11 @@ const T = {
     trkTitle: 'トラッカー', trkTip: 'トラッカーモード: 曲をテキストの横にトラッカーのパターンとして表示し、どちらからでも編集', trkRow: '行',
     trkHint: 'セルをクリックして入力: Z S X … / Q 2 W … で音、Deleteで休符、1でノートオフ、@・v欄は16進数字。↑↓←→ PgUp PgDnで移動、テンキー / * でオクターブ。Ctrl+Zで元に戻す、?で全キー',
     trkInput: '入力', trkInputDisplay: '表示どおり (C#4, OFF, 0F)', trkInputTracker: 'クイックキー (Z S X / Q 2 W)',
-    trkHintDisplay: 'セルをクリックして表示どおりに入力: C#4 / D-5（音、# か -、オクターブ1–8）、OFF、...（休符）。@・v欄は16進2桁。Enterで今の値を編集、Deleteで休符。Ctrl+Zで元に戻す、?で全キー',
-    trkTypeNote: '音: A–G、# か -、オクターブ1–8（C#4, D-5）。OFFはノートオフ、...は休符。EnterでCだけなら上のオクターブで', trkTypeHex: (k) => `${k}: 16進2桁（00–FF）。1桁はEnter`,
+    trkHintDisplay: 'セルをクリックして表示どおりに入力: C#4 / D-5（音、# か -、オクターブ1–8）、OFF、...（休符）。@・v欄は16進2桁（WAVの@は3桁）。Enterで今の値を編集、Deleteで休符。Ctrl+Zで元に戻す、?で全キー',
+    trkTypeNote: '音: A–G、# か -、オクターブ1–8（C#4, D-5）。OFFはノートオフ、...は休符。EnterでCだけなら上のオクターブで', trkTypeHex: (k, n, low, high) => (n === 3 ? `${k}: 16進3桁（${low.toString(16).toUpperCase().padStart(3, '0')}–${high.toString(16).toUpperCase()}、つまり${k}${low}–${k}${high}）。短ければEnter` : `${k}: 16進2桁（00–FF）。1桁はEnter`),
+    trkRange: (k, low, high) => `ここの${k}は${low}–${high}です（16進${low.toString(16).toUpperCase()}–${high.toString(16).toUpperCase()}）。原文はそのままです`,
     trkRest: '休符', trkRestTip: 'このセルの音を休符に（Delete）', trkOffTip: 'ノートオフ: この行から休符', trkKeysTip: '鍵盤モードを開く: 鍵盤を押すとここに音が入ります',
-    trkParamNote: '音色と音量は音が始まるセルに入れます', trkParamSet: (k, v) => `${k}${v} を設定`, trkParamNext: (k, v) => `${k}${v}: 2桁の値ならもう1つ16進数字を入力`,
+    trkParamNote: '音色と音量は音が始まるセルに入れます', trkParamSet: (k, v) => `${k}${v} を設定`, trkParamNext: (k, v) => `${k}${v}: 長い値なら16進数字を続けて入力`,
     trkEnded: 'このパートはここで : で終わります。テキストでその後に書いてください', trkMulti: '複数のパート（例: BC）が共有する行です。直すとすべて変わります',
     trkWhere: (row, tick, len) => `${row}行目 · ${tick}クロック · 長さ ${len}`, trkShared: '繰り返し/マクロで一度だけ書かれた音: 直すとすべての繰り返しに反映されます',
     trkMacro: 'マクロ内', trkPastEnd: 'このパートの終わりより後です。先にテキストにMMLを書いてください', trkCannot: 'タイ、ポルタメント、エコーの音はテキストで直してください',
@@ -695,7 +704,8 @@ const T = {
     loadingSample: (n) => `${n}を読み込み中…`, sampleFailed: 'サンプルを読み込めませんでした: ',
     openFolder: 'フォルダ…', folderOther: '別のフォルダ…', folderFailed: 'フォルダを読めませんでした: ',
     folderTitle: (n) => `フォルダ: ${n}`, folderSource: (songs, all) => `${all}ファイル中${songs}曲。曲を開くと、その曲が使う音色・PCMファイルをフォルダから探して一緒に添付します。`,
-    folderOpened: (n) => `フォルダから${n}を開きました`, opl4RomSaved: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）をこのブラウザに保存しました。OPL4の曲のROM音色に使います`, opl4RomNotKept: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）を今回の訪問だけ使います（このブラウザはサイトデータを保存しません）`, opl4RomBad: (n) => `${n}はOPL4サンプルROMではありません（4MB以下のはずで、YRW801は2MBです）`, opl4RomFree: 'OPL4のROM音色を内蔵の無料GMウェーブセット（FluidR3Mono）で鳴らしています。ヤマハのオリジナルではありません。お持ちのyrw801.romを開くか（開く…）ドロップすると元の音で聴けます', attachedFiles: (list) => `添付: ${list}`, stillMissing: (list) => `まだない: ${list}`,
+    folderOpened: (n) => `フォルダから${n}を開きました`, opl4RomSaved: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）をこのブラウザに保存しました。OPL4の曲のROM音色に使います`, opl4RomNotKept: (n, b) => `OPL4サンプルROM ${n}（${(b / 1048576).toFixed(1)} MB）を今回の訪問だけ使います（このブラウザはサイトデータを保存しません）`, opl4RomBad: (n, why) => `${n}は受け付けません。${why === 'size' ? 'YRW801のサンプルROMは2MBです（4MBまで）' : 'ウェーブが壊れているか欠けていて、完全なYRW801サンプルROMではありません'}。使用中のROMはそのままです`,
+    opl4RomDropped: (n) => `このブラウザに保存されていたOPL4サンプルROM ${n}は壊れていたため削除しました。内蔵の無料GMウェーブセットで演奏します。元の音で聴くにはyrw801.romをもう一度開いてください`, opl4RomFree: 'OPL4のROM音色を内蔵の無料GMウェーブセット（FluidR3Mono）で鳴らしています。ヤマハのオリジナルではありません。お持ちのyrw801.romを開くか（開く…）ドロップすると元の音で聴けます', attachedFiles: (list) => `添付: ${list}`, stillMissing: (list) => `まだない: ${list}`,
     missingFile_pcm: (f) => `${f}（#pcm）が添付されていません。MucoMSXと同じく#pcmファイルがない曲はコンパイルしません。`, missingFile_voice: (f) => `${f}（#voice）が添付されていないため、MUCで定義していない音色が見つかりません。`,
     shortMorph: (n, k) => `?WM${n}: モーフィングは波形${n}から約31個の波形を読みますが、${k}個しか定義されていないため最初の波形に戻って読みます。`,
     missingFile_sccvoice: (f) => `${f}（#sccvoice）が添付されていないため、MUCで定義していないSCC波形が見つかりません。`, missingFile_atpcm: (f, n) => `${f}（#@pcm ${n}）が添付されていないため、PCMサンプル@${n}が鳴りません。`,
@@ -743,6 +753,8 @@ const T = {
     mubPcmCancelled: '.mubを保存しませんでした。',
     mubPcmZipped: (zipName, mub, file) => `${zipName}を保存: PCMバンクを除いた${mub}と${file}。2つのファイルを同じフォルダに置いてください。`,
     exported: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`, exportFailed: '書き出せませんでした: ',
+    mubMsxData: (n, max) => `ここでは演奏できますが、MucoMSX v1.6.1はこのMUBを作りません。OPNAと圧縮形式のMSXパートを合わせたDATAが${n.toLocaleString()}バイトで、上限${max.toLocaleString()}バイトを超えています（エラー18、Mix >=16KiB）。MSXで使うには曲を短くしてください。`,
+    mubMsxPages: 'ここでは演奏できますが、MucoMSX v1.6.1はこのMUBを作りません。番号付きのOPNAパート（B1、D2 …）は圧縮形式のMSXパートと一緒に使えません（エラー18）。',
     exportedOpl4: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）：OPL4、PSG、SCC用の#opl4ストリームMUB（msPs）です。再生ボタンでも、このMUBをここで開いても、このMUBの音で鳴ります。`,
     exportingMucomsx: '#mucomsxストリーム.mubを作成中：まず曲を最後まで演奏するため時間がかかります…',
     exportedMucomsx: (name, n, chips, adpcm) => `${name}を保存しました（${n.toLocaleString()}バイト）：${chips}用の#mucomsxストリームMUB（msPs 0200）です。曲がチップに書く値をティック単位で収めたもので、シーケンサーを持たないプレイヤー用です。` + (adpcm ? `ADPCMブロックには曲が演奏するサンプル${adpcm.toLocaleString()}バイトだけが入っています。` : '') + '再生ボタンは曲そのものを演奏し、このMUBをここで開くとストリームのとおりに鳴ります。',
@@ -2232,10 +2244,19 @@ async function openPicked(list, playMuc) {
 // The OPL4's sample ROM (yrw801.rom), opened like any file: kept in this browser for the
 // engines (opl4-rom.js), never attached to the song or shared.
 let opl4Rom = null;   // { name, size } of the ROM the engines have, or null
-loadOpl4Rom().then((r) => { if (r && !opl4Rom) opl4Rom = { name: r.name, size: r.size }; });
+let romDropped = '';  // the name of a kept one that was damaged, for the status when the engine is ready
+// (Builds before 2026-12-28 kept any file of that name: a damaged one goes, and the free set plays.)
+loadOpl4Rom().then(async (r) => {
+  if (!r || opl4Rom) return;
+  if (!opl4RomFault(r.data)) { opl4Rom = { name: r.name, size: r.size }; return; }
+  await removeOpl4Rom();
+  romDropped = r.name;
+  if (engineReady) setStatus(t('opl4RomDropped', r.name), true);
+});
 async function takeOpl4Rom(name, data) {
   const base = name.split(/[\\/]/).pop();
-  if (data.byteLength === 0 || data.byteLength > OPL4_ROM_MAX) { setStatus(t('opl4RomBad', base), true); return; }
+  const why = opl4RomFault(data);
+  if (why) { setStatus(t('opl4RomBad', base, why), true); return; }
   const kept = await saveOpl4Rom(base, data.slice(0));
   opl4Rom = { name: base, size: data.byteLength };
   for (const w of [worker, vgmWorker]) w?.postMessage({ type: 'opl4Rom', data: data.slice(0) });
@@ -2542,7 +2563,7 @@ async function renderAudio(job, src, kind, quality, title, composer, onProgress)
   const done = await job.race(rendered);
   enc.postMessage({ type: 'end' });
   // An error is not a finished file, however much was rendered before it.
-  if (done.error) { await job.race(file).catch(() => {}); throw new Error(done.error === 'opl4RomMissing' ? t('opl4RomFailed') : done.error); }
+  if (done.error) { await job.race(file).catch(() => {}); throw new Error(done.error === 'opl4RomMissing' ? t('opl4RomFailed') : readableText(done.error)); }
   const f = await job.race(file);
   return { data: f.data instanceof Blob ? f.data : new Uint8Array(f.data), bytes: f.bytes, seconds: done.seconds, loops: done.loops, capped: done.capped };
 }
@@ -2763,6 +2784,16 @@ function exportAs(kind) {
 // saved together in a ZIP. Without a #pcm tag the MUB is saved as compiled. The last choice
 // is the default.
 const STORE_MUB_PCM = 'mucplayground.mubPcm';
+// What MucoMSX v1.6.1's MUC2MUB refuses in a song that has both OPNA and compact MSX parts (msPb 0104,
+// 0106, 0108, 010A), though it plays here; '' when it makes the same MUB. Measured with it: the DATA
+// is what is before the tags without 257 bytes of the file's directory, 16,383 at most; and
+// each part has one page (12 with the MSX parts' own).
+const MSX_MIX_MAX = 16383;
+function msxRefuses(bytes) {
+  if (bytes.length < 0x20 || !/^msPb01(04|06|08|0A)$/.test(String.fromCharCode(...bytes.subarray(0, 8)))) return '';
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), data = view.getUint32(18, true) - 257;
+  return view.getUint16(12, true) > 12 ? t('mubMsxPages') : data > MSX_MIX_MAX ? t('mubMsxData', data, MSX_MIX_MAX) : '';
+}
 async function saveMub(name, bytes) {
   // 'msPs': a #opl4 song's register stream; its samples are inside, so there is no PCM file to ask about
   // (or, the package's and the bank's, beside it: saveStreamMub)
@@ -2782,7 +2813,8 @@ async function saveMub(name, bytes) {
     return;
   }
   const tag = attachedTagFile('pcm', 'MUCOMPCM.BIN');
-  if (!tag.tagged) { download(name, bytes, 'application/octet-stream'); setStatus(t('exported', name, bytes.length)); return; }
+  const refused = msxRefuses(bytes), saved = () => setStatus(t('exported', name, bytes.length) + (refused && ' ' + refused), !!refused);
+  if (!tag.tagged) { download(name, bytes, 'application/octet-stream'); saved(); return; }
   const last = store.get(STORE_MUB_PCM) === 'zip' ? 'zip' : 'embed';
   const choice = await ask(t('mubPcmTitle'), t('mubPcmText', tag.name), [
     ['embed', t('mubPcmEmbed'), last === 'embed'],
@@ -2791,7 +2823,7 @@ async function saveMub(name, bytes) {
   ]);
   if (choice === 'cancel') { setStatus(t('mubPcmCancelled')); return; }
   store.set(STORE_MUB_PCM, choice);
-  if (choice === 'embed') { download(name, bytes, 'application/octet-stream'); setStatus(t('exported', name, bytes.length)); return; }
+  if (choice === 'embed') { download(name, bytes, 'application/octet-stream'); saved(); return; }
   // the #pcm file as attached (by its name, or the 8.3 name it was found under)
   const file = tag.file || files.get((shortName83(tag.name) || '').toLowerCase());
   const pcm = file ? new Uint8Array(file.data) : mubPcm(bytes)?.pcm;
@@ -2799,7 +2831,7 @@ async function saveMub(name, bytes) {
   const entries = [{ name, data: mubPcm(bytes)?.withoutPcm() ?? bytes }];
   if (pcm) entries.push({ name: tag.name, data: pcm });
   download(zipName, zip(entries), 'application/zip');
-  setStatus(t('mubPcmZipped', zipName, name, tag.name));
+  setStatus(t('mubPcmZipped', zipName, name, tag.name) + (refused && ' ' + refused), !!refused);
 }
 
 // A stream MUB that plays samples of a file of the song's (the #opl4wavs package of an OPL4 song, the
@@ -3138,7 +3170,7 @@ function onEngineMessage(m, source) {
       }
       engineReady = true;
       // A share link's message (opened, or not readable) outlasts the engine's start.
-      if (sharedStatus) setStatus(sharedStatus.text, sharedStatus.err); else setStatus(t('ready'));
+      if (sharedStatus) setStatus(sharedStatus.text, sharedStatus.err); else if (romDropped) setStatus(t('opl4RomDropped', romDropped), true); else setStatus(t('ready'));
       sharedStatus = null;
       if (pendingPlay) { pendingPlay = false; play(); }
       if (pendingFile) { const f = pendingFile; pendingFile = null; openFile = f; replayFile(); }
@@ -3147,7 +3179,7 @@ function onEngineMessage(m, source) {
       // A line being played is checked as part of the whole song; keep its messages.
       if (!(playingRows && m.result.ok)) { lastResult = m.result; renderMessages(m.result); }
       if (!m.result.ok) {
-        setStatus(t('compileFailedN', m.result.errors.length), true);
+        setStatus(failedStatus = t('compileFailedN', m.result.errors.length), true);
         $('nowTitle').textContent = '—';
         $('nowMeta').textContent = '';
         const first = m.result.errors.map(messagePosition).find(Boolean)
@@ -3200,12 +3232,12 @@ function onEngineMessage(m, source) {
       break;
     case 'checked':
       // Only the newest check counts; an older one describes text that has since changed.
-      if (m.id === checkId) { lastResult = m.result; renderMessages(m.result); }
+      if (m.id === checkId) { lastResult = m.result; renderMessages(m.result); if (m.result.ok) clearFailed(); }
       break;
     case 'exported': {
       const name = pendingExports.get(m.id);
       pendingExports.delete(m.id);
-      if (m.error !== undefined) setStatus(t('exportFailed') + m.error, true);
+      if (m.error !== undefined) setStatus(t('exportFailed') + readableText(m.error), true);
       else if (m.kind === 'mub') saveMub(name, new Uint8Array(m.data));
       else {
         download(name, new Uint8Array(m.data), 'application/octet-stream');
@@ -3241,7 +3273,7 @@ function onEngineMessage(m, source) {
     case 'error':
       if (source === 'vgm' && !vgmReady) setStatus(t('vgmFailed') + m.message, true);
       else if (source === 'muc' && !engineReady) failEngine(m.message);
-      else setStatus(m.message, true);
+      else setStatus(readableText(m.message), true);
       break;
   }
 }
@@ -3836,11 +3868,18 @@ function scheduleHighlight() {
 // (the id moves on at once). With nothing in the editor there is nothing to say.
 let checkTimer = 0, checkId = 0;
 const NO_MESSAGES = { ok: true, errors: [], warnings: [], locatedRow: 0 };
+// The status line that a song did not compile goes once the text does, or is empty.
+let failedStatus = '';
+function clearFailed() {
+  if (failedStatus && statusEl.textContent === failedStatus) setStatus(t('ready'));
+  failedStatus = '';
+}
 function scheduleCheck() {
   clearTimeout(checkTimer);
   checkId++;
   if (!code.value.trim()) {
     if (lastResult !== NO_MESSAGES) { lastResult = NO_MESSAGES; renderMessages(NO_MESSAGES); }
+    clearFailed();
     return;
   }
   checkTimer = setTimeout(() => {

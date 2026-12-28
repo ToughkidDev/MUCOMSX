@@ -7,7 +7,7 @@
 //   a third, for a while         renderSong / renderFile: a song as PCM for an MP3 / WAV file (audio-encoder.js),
 //                                and export for the songs of a playlist saved together
 import { CHIP_LEVELS } from './chip-levels.js';
-import { loadOpl4Rom } from './opl4-rom.js';
+import { loadOpl4Rom, opl4RomFault, isFreeOpl4Rom } from './opl4-rom.js?v=20261228';
 
 const VGM_ENGINE = new URL(import.meta.url).searchParams.get('engine') === 'vgm';
 const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';
@@ -18,12 +18,14 @@ const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';
 // MUB (wantOpl4Rom). The browser caches it.
 let freeOpl4Rom = null;
 let romLoaded = false;   // the engine has a ROM (yours or the free set)
+let freeFailed = false;  // the last fetch brought something else: past the browser's cache next time
 function fetchFreeOpl4Rom() {
   if (freeOpl4Rom) return freeOpl4Rom;
-  const asked = freeOpl4Rom = fetch(new URL('./opl4/opl4-gm-free.rom?v=20261215', import.meta.url))
-    .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  // (checked to be the file this build was made with: a page of a proxy's, or half of it, is none)
+  const asked = freeOpl4Rom = fetch(new URL('./opl4/opl4-gm-free.rom?v=20261215', import.meta.url), freeFailed ? { cache: 'reload' } : {})
+    .then((r) => (r.ok ? r.arrayBuffer() : null)).then((rom) => (rom && isFreeOpl4Rom(rom) ? rom : null)).catch(() => null);
   // A fetch that failed is not kept: the next song that needs the ROM asks again.
-  asked.then((rom) => { if (!rom && freeOpl4Rom === asked) freeOpl4Rom = null; });
+  asked.then((rom) => { freeFailed = !rom; if (!rom && freeOpl4Rom === asked) freeOpl4Rom = null; });
   return asked;
 }
 function setOpl4Rom(bytes) {
@@ -103,7 +105,8 @@ async function boot(language, mucomHeadroom) {
   // the OPL4's sample ROM: yours when you have opened one (opl4-rom.js), else the free set
   if (E.SetOpl4Rom) {
     const rom = await loadOpl4Rom();
-    if (rom) setOpl4Rom(new Uint8Array(rom.data));
+    // (a damaged one that an earlier build kept is not used; the page removes it)
+    if (rom && !opl4RomFault(rom.data)) setOpl4Rom(new Uint8Array(rom.data));
     else if (VGM_ENGINE) await useFreeOpl4Rom();
   }
   postMessage({ type: 'ready' });
@@ -189,6 +192,20 @@ function silentTail(start, score, previous, next, trace) {
   }
   return found;
 }
+
+// play and renderSong run on beside the messages: what they throw is told like any other error,
+// and the engine is left stopped, ready for the next song.
+const fault = (error) => String(error && error.message || error);
+function begin(job, id, onFault) {
+  job.catch((error) => {
+    if (id !== null && id !== session) return;
+    try { E.Stop(); } catch { /* it is being given up */ }
+    if (audio) audio.postMessage({ type: 'end' });
+    onFault(fault(error));
+  });
+}
+const playing = (id, start, score) => begin(play(id, start, score), id, (message) => postMessage({ type: 'error', message }));
+const rendering = (id, start, score, most) => begin(renderSong(id, start, score, most), null, (error) => postMessage({ type: 'renderDone', id, error }));
 
 // `start` begins the song in the engine and returns its JSON status.
 async function play(id, start, score) {
@@ -374,13 +391,13 @@ onmessage = async (event) => {
         const result = JSON.parse(E.Compile(m.text));
         result.ms = Math.round(performance.now() - t);
         postMessage({ type: 'compiled', result, play: m.play });
-        if (result.ok && m.play && await wantOpl4Rom(m.text, null)) play(session, () => E.Start(), m.text);
+        if (result.ok && m.play && await wantOpl4Rom(m.text, null)) playing(session, () => E.Start(), m.text);
         break;
       }
       case 'playFile': {
         stopPlayback();
         const data = new Uint8Array(m.data);
-        if (await wantOpl4Rom('', data)) play(session, () => E.StartFile(data), data);
+        if (await wantOpl4Rom('', data)) playing(session, () => E.StartFile(data), data);
         break;
       }
       case 'scope':
@@ -406,7 +423,7 @@ onmessage = async (event) => {
         stopPlayback();
         const result = JSON.parse(E.Compile(m.text));
         if (!result.ok) { postMessage({ type: 'renderDone', id: m.id, error: (result.errors || []).map((x) => (x.code ? x.code + ' ' : '') + (x.text || x.message || '')).join('; ') || 'compile error' }); break; }
-        if (await wantOpl4Rom(m.text, null)) renderSong(m.id, () => E.Start(), m.text, m.maxSeconds);
+        if (await wantOpl4Rom(m.text, null)) rendering(m.id, () => E.Start(), m.text, m.maxSeconds);
         else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
@@ -414,14 +431,15 @@ onmessage = async (event) => {
         // a .mub (this engine) or a .vgm / .vgz (the VGM engine) as PCM, as renderSong does a MUC
         stopPlayback();
         const data = new Uint8Array(m.data);
-        if (await wantOpl4Rom('', data)) renderSong(m.id, () => E.StartFile(data), data, m.maxSeconds);
+        if (await wantOpl4Rom('', data)) rendering(m.id, () => E.StartFile(data), data, m.maxSeconds);
         else postMessage({ type: 'renderDone', id: m.id, error: 'stopped' });
         break;
       }
       case 'export': {
-        const bytes = originalMix(() => m.kind === 'vgm' ? E.ExportVgm(m.text, EXPORT_MAX_SECONDS) : E.ExportMub(m.text));
+        let bytes = null, failed = '';
+        try { bytes = originalMix(() => m.kind === 'vgm' ? E.ExportVgm(m.text, EXPORT_MAX_SECONDS) : E.ExportMub(m.text)); } catch (error) { failed = fault(error); }
         if (!bytes) {
-          postMessage({ type: 'exported', id: m.id, kind: m.kind, error: E.ExportError() });
+          postMessage({ type: 'exported', id: m.id, kind: m.kind, error: failed || E.ExportError() });
         } else {
           const copy = bytes.slice();
           postMessage({ type: 'exported', id: m.id, kind: m.kind, data: copy.buffer }, [copy.buffer]);

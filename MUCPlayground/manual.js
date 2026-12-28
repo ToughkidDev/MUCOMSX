@@ -4,7 +4,7 @@
 // Each entry shows the command, its form, what it does, and an example drawn with the
 // editor's colours that "Insert" puts into the song.
 import { BOOKS } from './manual-data.js';
-import { highlightText } from './editor-assist.js?v=20261227t';
+import { highlightText } from './editor-assist.js?v=20261228a';
 
 const UI = {
   en: { search: 'Search commands…', insert: 'Insert', insertTip: 'Put this example into the editor (whole lines go below the caret\'s line)',

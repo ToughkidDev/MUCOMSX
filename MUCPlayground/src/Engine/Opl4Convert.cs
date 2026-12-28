@@ -239,6 +239,8 @@ public sealed class Opl4Converter
     // ---- the whole song ---------------------------------------------------------------------
     // loopTick: the first tick of the part that repeats (-1: the song ends). The writes that put
     // the chips back to their state at that point are returned for the end of the stream.
+    public string Place = "";    // where Run is, for the message of an exception (Opl4Mub.Build)
+
     public List<int> Run(List<Tick> ticks, int loopTick)
     {
         Scan(ticks);
@@ -247,6 +249,7 @@ public sealed class Opl4Converter
         {
             if (i == loopTick) atLoop = Snapshot();
             Tick t = ticks[i]; o = t.Out;
+            Place = $"tick {i} ({t.At / 44100.0:0.00} s)";
             if (i == 0) Setup();
             foreach (int w in t.In)
             {

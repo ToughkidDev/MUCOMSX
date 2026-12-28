@@ -39,7 +39,9 @@ public static class NativeStream
     public static byte[] Save(byte[] mub, Func<string, Stream> open, out string error, out string info, byte[] source = null)
     {
         info = null;
-        var made = Build(mub, open, SaveVariant, SavePack, true, out error, source);
+        List<Stream0200> made;
+        try { made = Build(mub, open, SaveVariant, SavePack, true, out error, source); }
+        catch (Exception e) { error = "#mucomsx: the stream could not be made: " + e.Message; return null; }
         if (made == null || made.Count == 0) { error ??= "#mucomsx: the stream could not be made."; return null; }
         error = null; info = made[0].Info;
         return made[0].File;

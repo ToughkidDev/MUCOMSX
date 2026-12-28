@@ -109,7 +109,10 @@ const CRASH_TEXT = /divide by zero|index was outside|object reference|exception|
 
 export function readableText(text) {
   const key = Object.keys(EXCEPTIONS).find((k) => text === k || text.startsWith(k + ','));
-  return key ? `${EXCEPTIONS[key]} (${key})` : text;
+  if (key) return `${EXCEPTIONS[key]} (${key})`;
+  // (the converters say where they were, then the exception)
+  const inside = Object.keys(EXCEPTIONS).find((k) => text.endsWith(`: ${k}`));
+  return inside ? `${text.slice(0, -inside.length)}${EXCEPTIONS[inside]} (${inside})` : text;
 }
 
 // Explanation for one message: { what, fix, form }, where form is the command's correct

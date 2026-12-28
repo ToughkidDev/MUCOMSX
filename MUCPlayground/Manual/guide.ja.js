@@ -238,7 +238,7 @@ export default [
 <p>曲をFurnace風のトラッカーのパターンで表示します。パートごとに1列で、1行は<b>行</b>の設定（全音符の1/4–1/64）の長さです。セルにはその行で始まる音（<code>C#4</code>）、音色（<code>@</code>）と音量（<code>v</code>、16進数）が表示され、音の後の休符は<code>OFF</code>、続いている音は棒で表示されます。繰り返しやマクロから来た音は薄く表示されます。</p>
 <ul>
   <li>テキストとトラッカーは互いに追従します。カーソルを動かすとトラッカーのカーソルが、セルを押すとテキストの該当するトークンが示されます。</li>
-  <li><b>直接編集</b>: セルを押し、表示どおりの形式で入力します。<code>C#4</code>、<code>D-5</code>、<code>OFF</code>、<code>...</code>（休符）、<code>@</code>/<code>v</code>欄は16進2桁です。<b>入力</b>をクイックキーに切り替えると、<kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> … の1キーで音を入れられます。</li>
+  <li><b>直接編集</b>: セルを押し、表示どおりの形式で入力します。<code>C#4</code>、<code>D-5</code>、<code>OFF</code>、<code>...</code>（休符）、<code>@</code>/<code>v</code>欄は16進2桁です（WAVパートの<code>@</code>は3桁、<code>001</code>–<code>400</code>）。<b>入力</b>をクイックキーに切り替えると、<kbd>Z S X D C</kbd> … / <kbd>Q 2 W 3 E</kbd> … の1キーで音を入れられます。</li>
   <li><kbd>Delete</kbd>: 休符に、<kbd>1</kbd>: ノートオフ（OFF）、<b>間隔</b>: 入力後にカーソルが下がる行数。</li>
   <li><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd>: トラッカーの編集を元に戻す/やり直し、<kbd>?</kbd>: キー一覧。</li>
   <li>再生中は演奏している行が中央に来るようにスクロールします。手でスクロールすると少しの間止まります。</li>

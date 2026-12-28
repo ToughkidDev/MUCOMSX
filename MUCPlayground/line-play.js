@@ -218,6 +218,7 @@ function songMacros(lines) {
     for (let at = head[0].length; k < lines.length; k++, at = 0) {
       const l = lines[k].split(';')[0];
       for (let i = at; i < l.length; i++) {
+        if (l[i] === '"' && l.indexOf('"', i + 1) > 0) { i = l.indexOf('"', i + 1); continue; }   // (a brace in a voice's name)
         if (l[i] === '{') depth++;
         if (l[i] === '}' && --depth === 0) { macros.set(+head[1], text + l.slice(at, i)); return; }
       }
