@@ -784,7 +784,9 @@ public static class Opl4Mml
         // too (a ? in a macro makes MucoMSX compile the MSX rows as a packed score): those kept are
         // the ones the rows taken, or a macro kept already, call by number (or, when they use **,
         // every macro that holds no ? command).
-        static string TextFor(string[] lines, string[] take, List<(int number, int from, int to)> macroRows)
+        // That compiler takes a macro only on one row: one over several rows is put on its first, the
+        // others left empty. places: such a row's columns (from 0) -> the row and column they are written at.
+        static string TextFor(string[] lines, string[] take, List<(int number, int from, int to)> macroRows, Dictionary<int, (int row, int col)[]> places)
         {
             bool[] macro = new bool[lines.Length], keep = new bool[lines.Length];
             foreach (var (_, from, to) in macroRows) for (int k = from; k <= to && k < lines.Length; k++) macro[k] = true;
@@ -804,10 +806,40 @@ public static class Opl4Mml
                     for (int k = from; k <= to && k < lines.Length; k++) { calls.Append(lines[k]).Append('\n'); keep[k] = true; }
                 }
             }
-            StringBuilder text = new();
-            for (int i = 0; i < lines.Length; i++) text.Append(macro[i] ? keep[i] ? lines[i] : "" : take[i] ?? "").Append('\n');
-            return text.ToString();
+            string[] rows = new string[lines.Length];
+            for (int i = 0; i < lines.Length; i++) rows[i] = macro[i] ? keep[i] ? lines[i] : "" : take[i] ?? "";
+            foreach (var (_, from, to) in macroRows)
+            {
+                if (to <= from || to >= lines.Length || !keep[from]) continue;
+                StringBuilder one = new(); List<(int row, int col)> at = new();
+                for (int k = from; k <= to; k++)
+                {
+                    string line = Plain(lines[k]); int end = line.TrimEnd(' ', '\t', '\r').Length, c = 0;
+                    if (k > from) while (c < end && line[c] is ' ' or '\t') c++;
+                    for (; c < end; c++) { one.Append(line[c]); at.Add((k + 1, c + 1)); }
+                    if (k < to) { one.Append(' '); at.Add((k + 1, end + 1)); }
+                    else at.Add((k + 1, end + 1));
+                    rows[k] = "";
+                }
+                rows[from] = one.ToString(); places[from + 1] = at.ToArray();
+            }
+            return string.Join("\n", rows) + "\n";
         }
+
+        // Where a place of the text made by TextFor is in the song.
+        static (int row, int col) Place(Dictionary<int, (int row, int col)[]> places, int row, int col)
+            => col > 0 && places.TryGetValue(row, out var at) ? at[Math.Min(col - 1, at.Length - 1)] : (row, col);
+
+        // The columns from a place to another of the same row; to the row's end when the other is on a later one.
+        int Span((int row, int col) from, (int row, int col) to)
+            => to.row == from.row ? to.col - from.col : (sourceLines != null && from.row >= 1 && from.row <= sourceLines.Length ? Plain(sourceLines[from.row - 1]).TrimEnd().Length + 1 : from.col + 1) - from.col;
+
+        static CompileMessage PlacedBy(CompileMessage e, Func<int, int, (int row, int col)> place)
+        {
+            var (row, col) = place(e.Row, e.Col);
+            return e with { Row = row, Col = col, Text = Regex.Replace(e.Text, @"row:(\d+) (col(?:umn)?):(\d+)", m => { var p = place(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[3].Value)); return $"row:{p.row} {m.Groups[2].Value}:{p.col}"; }) };
+        }
+        readonly Dictionary<int, (int row, int col)[]> compatPlaces = new(), otherPlaces = new();
 
         // The rows are compiled as a song for the YM2608 alone: OP3A B C D E F as its FM parts
         // A B C H I J (the row's name padded, so that every command keeps its column), with the
@@ -842,9 +874,9 @@ public static class Opl4Mml
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
             }
             int row = compatRows.Min(x => x.row);
-            compatText = Bends(TextFor(lines, take, macroRows), i => heads.TryGetValue(i, out var h) ? h.letters : macroRows.Any(m => i >= m.from && i <= m.to) ? "" : null) + voicesBelow;
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(compatText), Open);
-            if (bends.Count > 0) { r.Errors = r.Errors.Select(Placed).ToList(); r.Warnings = r.Warnings.Select(Placed).ToList(); }
+            compatText = Bends(TextFor(lines, take, macroRows, compatPlaces), i => heads.TryGetValue(i, out var h) ? h.letters : macroRows.Any(m => i >= m.from && i <= m.to) ? "" : null) + voicesBelow;
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(compatText), Open, joined: compatPlaces.Keys);
+            if (bends.Count + compatPlaces.Count > 0) { r.Errors = r.Errors.Select(e => PlacedBy(e, Written)).ToList(); r.Warnings = r.Warnings.Select(e => PlacedBy(e, Written)).ToList(); }
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
@@ -864,7 +896,6 @@ public static class Opl4Mml
                 Match m = e.Col > 0 && e.Col <= line.Length ? Regex.Match(line.Substring(e.Col - 1), @"^\?[A-Z]{2}", RegexOptions.CultureInvariant) : Match.Empty;
                 return m.Success && Op3Row.IsMatch(line) ? e with { Text = $"{m.Value} is not taken by an OP3 row with a YM2608 voice (38 values): it is a command of the rows with OPL voices (of the ? commands these rows take ?DT and ?KE)." } : e;
             }
-            CompileMessage Placed(CompileMessage e) => e with { Col = Written(e.Row, e.Col), Text = Regex.Replace(e.Text, @"\[row:(\d+) column:(\d+)\]", m => $"[row:{m.Groups[1].Value} column:{Written(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value))}]") };
         }
 
         // ---- ?DT and ?KE on the OP3 rows with YM2608 voices ------------------------------------------
@@ -878,7 +909,7 @@ public static class Opl4Mml
         const int BendsMost = 4 * 240;
 
         // The column of the song's row that column `col` (from 1) of the text for the driver's compiler stands for.
-        int Written(int row, int col) => col > 0 && bendCols.TryGetValue(row, out int[] m) ? m[Math.Min(col - 1, m.Length - 1)] + 1 : col;
+        (int row, int col) Written(int row, int col) => Place(compatPlaces, row, col > 0 && bendCols.TryGetValue(row, out int[] m) ? m[Math.Min(col - 1, m.Length - 1)] + 1 : col);
 
         // letters: a row's channels, "" of a macro's row, null: not a row of notes.
         string Bends(string text, Func<int, string> letters)
@@ -894,14 +925,14 @@ public static class Opl4Mml
                 for (int k = 0; k < line.Length; k++)
                 {
                     // A voice ends ?KE, as on the other rows.
-                    if (ke && line[k] == '@') Put(Mark(new BendCommand { Ke = true, N = Unset, Text = "-" }, i + 1, k + 1), k);
+                    if (ke && line[k] == '@') Put(Mark(new BendCommand { Ke = true, N = Unset, Text = "-" }, i, k), k);
                     if (line[k] != '?' || k + 2 >= line.Length || line.Substring(k + 1, 2) is not ("DT" or "KE")) { Put(line[k].ToString(), k); continue; }
-                    List<Ch> rest = new(); for (int c = k; c < line.Length; c++) rest.Add(new Ch { C = line[c], Row = i + 1, Col = c + 1 });
+                    List<Ch> rest = new(); for (int c = k; c < line.Length; c++) { var (r, w) = Place(compatPlaces, i + 1, c + 1); rest.Add(new Ch { C = line[c], Row = r, Col = w }); }
                     Track t = new() { Name = of == "" ? "" : "OP3" + of, Row = i + 1, Fm = true };
                     int used = new Parser(this, rest, t).Asked(); Ev e = t.Events[^1];
                     BendCommand b = new() { Ke = e.Kind == K.Ke, N = e.A, Plus = e.Tie, How = e.He };
                     b.Text = $"{b.N}{(b.Plus ? "+" : "")}{(b.How == null ? "" : "," + string.Join(",", b.How))}";
-                    string mark = Mark(b, i + 1, k + 1);
+                    string mark = Mark(b, i, k);
                     Put(mark.PadRight(used), k);
                     k += used - 1;
                 }
@@ -909,11 +940,12 @@ public static class Opl4Mml
             }
             return string.Join("\n", rows);
 
-            string Mark(BendCommand b, int row, int col)
+            static Refused Over((int row, int col) at, string text) => new(at.row, at.col, text);
+            string Mark(BendCommand b, int i, int k)
             {
                 int n = bends.FindIndex(x => x.Ke == b.Ke && x.Text == b.Text);
                 if (n < 0) { n = bends.Count; bends.Add(b); }
-                if (n >= BendsMost) throw new Refused(row, col, $"The OP3 rows with YM2608 voices have more than {BendsMost} different ?DT and ?KE commands.");
+                if (n >= BendsMost) throw Over(Place(compatPlaces, i + 1, k + 1), $"The OP3 rows with YM2608 voices have more than {BendsMost} different ?DT and ?KE commands.");
                 return $"ySE,{n / 240 + 1},{n % 240 + 16}";
             }
         }
@@ -1010,8 +1042,9 @@ public static class Opl4Mml
         {
             string[] take = new string[lines.Length];
             for (int i = 0; i < lines.Length; i++) take[i] = mine[i] || opnaVoice[i] ? null : lines[i];
-            otherText = TextFor(lines, take, macroRows) + voicesBelow;
-            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(otherText), Open, traceMsx: true);
+            otherText = TextFor(lines, take, macroRows, otherPlaces) + voicesBelow;
+            CompileResult r = MucEngine.Compile(Encoding.Latin1.GetBytes(otherText), Open, traceMsx: true, joined: otherPlaces.Keys);
+            if (otherPlaces.Count > 0) { r.Errors = r.Errors.Select(e => PlacedBy(e, OtherAt)).ToList(); r.Warnings = r.Warnings.Select(e => PlacedBy(e, OtherAt)).ToList(); }
             // (The rows compiled apart share the song's voices and tags: what both warn of is said once.)
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
@@ -1034,6 +1067,7 @@ public static class Opl4Mml
         // lines in the order they are written; a repeat's and a macro's notes once), once together
         // and once apart, and a \ that would not play the same is said.
         string compatText, otherText;
+        (int row, int col) OtherAt(int row, int col) => Place(otherPlaces, row, col);
         sealed class EchoEvent { public char Kind; public int N, M, Row, Col; public string Part; public int Lot; }
         static readonly Regex EchoRow = new(@"^([A-Z][A-Z0-9]*)[ \t]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         static readonly Regex EchoMacro = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -1139,8 +1173,8 @@ public static class Opl4Mml
 
         void EchoApart()
         {
-            var a = EchoRead(compatText, 0); foreach (EchoEvent e in a.SelectMany(x => x.events)) e.Col = Written(e.Row, e.Col);
-            var b = EchoRead(otherText, 1);
+            var a = EchoRead(compatText, 0); foreach (EchoEvent e in a.SelectMany(x => x.events)) (e.Row, e.Col) = Written(e.Row, e.Col);
+            var b = EchoRead(otherText, 1); foreach (EchoEvent e in b.SelectMany(x => x.events)) (e.Row, e.Col) = OtherAt(e.Row, e.Col);
             if (!a.Concat(b).Any(r => r.events.Any(e => e.Kind == '\\'))) return;
             string Name(EchoEvent e) => e.Lot == 0 && e.Part.Length == 1 && "ABCHIJ".IndexOf(e.Part[0]) >= 0 ? "OP3" + (char)('A' + "ABCHIJ".IndexOf(e.Part[0])) : e.Part;
             var together = EchoPlay(a.Concat(b)); var apartA = EchoPlay(a); var apartB = EchoPlay(b);
@@ -4063,7 +4097,12 @@ public static class Opl4Mml
                 if (Other != null)
                 {
                     List<int> m = Other.MarksAt(tick);
-                    for (int k = 0; k + 3 < m.Count; k += 4) { kept.Add(tick); for (int j = 0; j < 4; j++) kept.Add(m[k + j]); }
+                    for (int k = 0; k + 3 < m.Count; k += 4)
+                    {
+                        var at = m[k] < 0 ? (m[k + 1], m[k + 2]) : OtherAt(m[k + 1], m[k + 2]);
+                        kept.Add(tick); kept.Add(m[k]); kept.Add(at.Item1); kept.Add(at.Item2);
+                        kept.Add(m[k] >= 0 && otherPlaces.ContainsKey(m[k + 1]) ? Span(at, OtherAt(m[k + 1], m[k + 2] + m[k + 3])) : m[k + 3]);
+                    }
                 }
                 if (Compat != null)
                 {
@@ -4075,10 +4114,10 @@ public static class Opl4Mml
                         if (m[k] < 0 || m[k] >= 1000 || row3 < 0) continue;
                         // (The driver reports its commands too; as on the rows with OPL voices, the
                         // places kept are the notes, the rests and the slides.)
-                        int r = m[k + 1], c = Written(r, m[k + 2]);
+                        var (r, c) = Written(m[k + 1], m[k + 2]);
                         if (sourceLines == null || r < 1 || r > sourceLines.Length || c < 1 || c > sourceLines[r - 1].Length || "cdefgabrx{\\".IndexOf(sourceLines[r - 1][c - 1]) < 0) continue;
                         // (without the blanks the driver counts after a rest)
-                        int len = Math.Min(Written(r, m[k + 2] + m[k + 3]) - c, sourceLines[r - 1].Length - c + 1);
+                        int len = Math.Min(Span((r, c), Written(m[k + 1], m[k + 2] + m[k + 3])), sourceLines[r - 1].Length - c + 1);
                         while (len > 1 && sourceLines[r - 1][c - 1 + len - 1] is ' ' or '\t') len--;
                         kept.Add(tick); kept.Add(7000 + row3 * 10 + m[k] % 10); kept.Add(r); kept.Add(c); kept.Add(Math.Max(1, len));
                     }

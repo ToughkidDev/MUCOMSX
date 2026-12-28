@@ -151,8 +151,13 @@ public static class MucEngine
         return start == 0 && end < 0 ? text : text.Substring(start, (end < 0 ? text.Length : end) - start);
     }
 
+    static byte[] Written(byte[] source, ICollection<int> joined)
+        => joined == null || joined.Count == 0 ? source : Encoding.Latin1.GetBytes(string.Join('\n', Encoding.Latin1.GetString(source).Split('\n').Select((row, i) => joined.Contains(i + 1) ? "" : row)));
+
     // Same framing and normalization as MDPlayer4Mac's MucomDotNET.CompileMuc.
-    public static CompileResult Compile(byte[] source, Func<string, Stream> openFile, bool traceMsx = false)
+    // joined: rows of a text made for this compiler (Opl4Mml.TextFor) that hold a macro written over
+    // several: MucoMSX's limit of 1023 bytes a row is for rows as they are written.
+    public static CompileResult Compile(byte[] source, Func<string, Stream> openFile, bool traceMsx = false, ICollection<int> joined = null)
     {
         Initialize();
         CompileResult result = new();
@@ -209,7 +214,7 @@ public static class MucEngine
             // a source MucoMSX refuses before compiling (a #pcm tag naming a file that is not
             // there, a row over 1023 bytes, macros nested more than eight deep) is refused
             // with its code and message.
-            string refused = MucoMsxSourceRules.CheckPcm(source, openFile) ?? MucoMsxSourceRules.CheckRows(source)
+            string refused = MucoMsxSourceRules.CheckPcm(source, openFile) ?? MucoMsxSourceRules.CheckRows(Written(source, joined))
                 ?? MucoMsxSourceRules.CheckMacroDepth(source);
             if (refused != null)
             {

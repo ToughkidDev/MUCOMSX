@@ -7,7 +7,7 @@
 //   (MSXG)
 // Only what comes before a part's first note counts; macros (*n) are followed.
 
-import { readMacro } from './mml-macro.js';
+import { songMacros } from './line-play.js?v=20261228';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 
@@ -38,11 +38,7 @@ function byteColumn(line, index) {
 export function silentParts(text) {
   const lines = text.split(/\r\n|\r|\n/);
   const ssgExtend = /^#SSGExtend[ \t]+On\b/im.test(text);
-  const macros = new Map();
-  for (const line of lines) {
-    const m = readMacro(line);
-    if (m) macros.set(m.id, m.text);
-  }
+  const macros = songMacros(lines);
   const state = new Map();   // part -> { env, vol, done, need }
   const found = [];
 
@@ -63,7 +59,7 @@ export function silentParts(text) {
       }
       if (c === '*' && digit) {
         const n = /^\d+/.exec(s.slice(i + 1))[0];
-        if (depth < 8 && macros.has(n) && walk(macros.get(n), st, depth + 1) >= 0) return i;
+        if (depth < 8 && macros.has(+n) && walk(macros.get(+n), st, depth + 1) >= 0) return i;
         i += n.length;
       } else if ((c === '@' || c === 'E' || c === 'v' || c === 'S') && digit) {
         // S (hardware envelope) drives the level itself, so it stands for both.

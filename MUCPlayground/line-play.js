@@ -207,7 +207,7 @@ function definitions(lines) {
 
 // The song's macros by number. In a song with rows of OPL4 MML a macro runs to its closing
 // brace, over several lines (Opl4Mml.cs).
-function songMacros(lines) {
+export function songMacros(lines) {
   const macros = new Map(), over = lines.some((l) => OWN.test(partLine(l)?.name || ''));
   lines.forEach((line, k) => {
     const m = readMacro(line);

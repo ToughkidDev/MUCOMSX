@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
+import { silentParts } from '../silence-check.js';
 import { newPack, writePack, readPack } from '../opl4-pack.js';
 import { newInstrument } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
@@ -20,6 +21,14 @@ for (const name of ['}', '{', 'a']) {
   assert.deepEqual(timeline(song)[0].events.map((e) => e.midi % 12), [4, 0, 5], name);
   assert.ok(lineSnippet(song, 4, 4).includes(`@"${name}" q2`), name);
 }
+
+// What a macro sets counts for the warning of a part without sound, over several lines too (in a
+// song with OPL4 rows; mucom88's compiler reads a macro on one line).
+const psg = (macro, more = '') => silentParts(`#*7{${macro}}\nD *7 o4 c\n${more}`).length;
+assert.equal(psg('E255,255,0,0,0,255 v12'), 0);
+assert.equal(psg('E255,255,0,0,0,255 ; {\n v12', 'WAVA ?GM0 c'), 0);
+assert.equal(psg('E255,255,0,0,0,255\n v12'), 1);
+assert.equal(psg('o4\n', 'WAVA ?GM0 c'), 1);
 
 // A package keeps every instrument it is given, or says which it cannot number.
 const wave = newInstrument('a'); wave.samples = [{ name: 's', data: Int16Array.from({ length: 64 }, (_, i) => (i % 9) * 900), bits: 16, rate: 22050, loopStart: 0, loopEnd: 64 }];
