@@ -1,0 +1,173 @@
+#title Dragon Saber - Woody (Boss 3)
+#composer Shinji Hosoe
+#author ToughkidCST
+#comment Dragon Saber (Namco System 2, 1990)
+; OPL4 MML: plays in MUCPlayground (OPL4).
+; C256: one clock is one tick of the sound driver (8.156 ms); a step is 16.
+;
+; WAVA=PCM0 WAVB=PCM1 WAVC=PCM2 WAVD=PCM3 WAVE=PCM4 WAVF=PCM5 WAVG=PCM6
+; WAVH=PCM7 WAVI=PCM8 WAVJ=PCM9 WAVK=PCM10 WAVL=PCM11 WAVM=PCM16 WAVN=PCM17
+; WAVO=PCM18 WAVP=PCM19 WAVQ=PCM20 WAVR=PCM21
+
+#opl4wavs DS.o4w
+; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
+#opl4wav 1, I36, @19, 100, o4c {?VE1 ?KT1}
+#opl4wav 2, I1D, @18, 100, o4c {?VE1 ?KT2}
+#opl4wav 3, I4B, @41, 100, o4c {?VE2 ?KT3}
+; Drums (the driver's presets: sample, level, pan and speed)
+#opl4wav 21, D5F, @33, 37, o4c {?PA-3}
+#opl4wav 22, D63, @33, 60, o4c
+#opl4wav 23, D0E, @13, 44, o4c
+#opl4wav 24, D0C, @13, 26, o4c
+#opl4wav 25, D0D, @13, 34, o4c
+#opl4wav 26, D60, @13, 37, o4f+ {?PA3 ?DT50}
+#opl4wav 27, D62, @13, 60, o4f+ {?PA2 ?DT50}
+#opl4wav 28, D1A, @25, 15, o4c
+#opl4wav 29, D1B, @25, 30, o4c
+#opl4wav 30, D1D, @25, 52, o4c
+#opl4wav 31, D22, @25, 52, o4d {?DT49}
+#opl4wav 32, D27, @15, 37, o4c {?PA2}
+#opl4wav 33, D2A, @28, 19, o4c {?PA3}
+#opl4wav 34, D2B, @28, 26, o4c {?PA4}
+#opl4wav 35, D57, @16, 20, o4c {?PA-4}
+#opl4wav 36, D59, @16, 37, o4c {?PA-2}
+#opl4wav 37, D5B, @16, 15, o4a+ {?PA-7 ?DT31}
+#opl4wav 38, D5C, @16, 22, o4a+ {?PA-7 ?DT31}
+#opl4wav 39, D54, @26, 42, o4c
+#opl4wav 40, D51, @26, 7, o4c
+#opl4wav 41, D58, @16, 27, o4c {?PA-4}
+#opl4wav 42, D43, @12, 48, o2c {?DT-36}
+#opl4wav 43, D5E, @16, 44, o4a+ {?PA-7 ?DT31}
+#opl4wav 44, D41, @12, 52, o1g {?PA7 ?DT-44}
+
+?KT1={0, 1, -1, 0, -1, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0,
+  0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1}
+?KT2={0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 0, 1, -1}
+?KT3={-9, -9, -12, -7, -9, -2, -2, -6, -6, 0, -1, -7, 0, 0, -4, 0, -2, -2, -1,
+  -1, 0, 0, -1, -2, 0, 0, -1, 0, -2, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0,
+  0, 0, -1, 0, 0, 0, 1, 0, 1, -1}
+?VE1={222, 255, 40%23 / 10, 0%5}
+?VE2={255, 200%4694 / 80%13, 10%4, 60%3, 1%207, 0}
+?PE1={L 0, 3%7, 7%4, 7, 3%4, 0%8, -3%9, -7%4, -7, -3%4, 0%8}
+?PE2={L -3, 0%7, 3%9, 7%4, 3%4, 0%9, -3%8, -7%4, -7, -3%4}
+?PE3={L -1, 0%3, 3%9, 7%4, 3%4, 0%9, -3%8, -7%4, -7, -3%4, -1%4}
+?PE4={L -7, -3%3, 0%9, 3%8, 7%4, 7, 3%4, 0%8, -3%8, -7%5}
+?PE5={L 1, 3%3, 7%4, 7, 3%4, 0%8, -3%8, -7%5, -3%4, 0%9, 1%4}
+?PE6={L 3, 7%3, 7, 3%4, 0%8, -3%8, -7%5, -3%4, 0%9, 3%8}
+?PE7={L 7, 3%3, 0%9, -3%8, -7%4, -7, -3%4, 0%8, 3%9, 7%4}
+?PE8={L 0, 3%27, 7%13, 7%2, 3%14, 0%28, -3%27, -7%14, -7%3, -3%13, 0%28, 0}
+?PE9={L 3, 7%13, 7%2, 3%13, 0%28, -3%28, -7%13, -7%3, -3%14, 0%27, 3%28, 3}
+?PE10={L 7, 3%14, 0%27, -3%28, -7%14, -7%2, -3%14, 0%28, 3%27, 7%14, 7%2}
+?PE11={L -1, 0%13, 3%28, 7%14, 7%2, 3%13, 0%28, -3%28, -7%13, -7%3, -3%14,
+  -1%14}
+?PE12={L -7, -3%14, 0%28, 3%27, 7%14, 7%2, 3%14, 0%27, -3%28, -7%14, -7%2}
+?PE13={L -3, 0%27, 3%27, 7%14, 7%2, 3%14, 0%27, -3%28, -7%14, -7%2, -3%14, -3}
+?PE14={L 1, 3%12, 7%14, 7%2, 3%14, 0%27, -3%28, -7%14, -7%2, -3%14, 0%28, 1%15}
+
+; Phrases the parts share or come back to
+#*1{[ o1 a>a<aa>a<aa>a<aa>a<af+>f+<g+>g+/ o1 a>a<aa>a<aa>a<aa>a<af>f<g>g]2 [
+o1 b>b<bb>b<bb>b<bb>b<bg>g<a>a o1 b>b<bb>b<bb>b<bb>b<bg+>g+<a+>a+]2}
+#*2{o1 aa16f+g+aa16aa16aa16aa16fgaa16 o1 aa16aa16aa16f+g+ o1 bb16bb16bb16bb16
+gabb16bb16bb16 o1 bb16g+a+bb16bb16bb16bb16gabb16 o1 bb16bb16bb16g+a+}
+#*3{[ o3 brb>drd<brb>drd<g+ra+r/ o3 brb>drd<brb>drd<grar]2 [ o4 c+rc+erec+rc+
+ere<arbr o4 c+rc+erec+rc+ere<a+r>cr]2}
+#*4{[r o3 aar>ccr<aar>ccr<f+rg+/ r o3 aar>ccr<aar>ccr<frg]2 [r o3 bbr>ddr<bbr
+>ddr<grar o3 bbr>ddr<bbr>ddr<g+ra+]2}
+#*5{[ o4 eregrgeregrgc+rd+r/ o4 eregrgeregrgcrdr]2 [ o4 f+rf+araf+rf+aradrer
+o4 f+rf+araf+rf+arad+rfr]2}
+#*6{[ @32 o4 c @33 cc @32 c @33 cc @32 c @33 cc @32 c @33 cc @32 c @34 c @32
+c @34 c]4}
+#*7{@37 o4 c @38 c16 @37 c @38 c16 @37 c @38 c16 @37 c @38 c16 @39 c @36 c}
+#*8{@37 o4 c @38 c16 @37 c @38 c16 @37 c @38 c16 @37 c @38 c16 @40 c @36 c}
+#*9{?PE2 a ?PE1 a16 ?PE4 a ?PE5 a16 ?PE2}
+#*10{c8 @24 c @23 c8 @24 c @23}
+#*11{o1 a>a<aa>a<aa>a<aa>a<af>f<g>g *1}
+#*12{o1 aa16aa16aa16aa16fgaa16aa16aa16 *2}
+#*13{b16 ?PE10 b ?PE14 b16 ?PE8}
+#*14{b ?PE6 b16 ?PE1 b ?PE5 b16}
+
+; C140 voice 0
+WAVA C256 l16
+WAVA L @1 ?TL30 ?PA-7 ?DT0 *11
+; C140 voice 1
+WAVB C256 l16
+WAVB L r @1 ?TL30 ?PA-4 ?DT0 ?QD1 o3 aar>ccr<aar>ccr<frg *4
+; C140 voice 2
+WAVC C256 l16
+WAVC L @1 ?TL30 ?PA-2 ?DT0 o3 brb>drd<brb>drd<grar *3
+; C140 voice 3
+WAVD C256 l16
+WAVD L @1 ?TL30 ?PA-1 ?DT0 o4 eregrgeregrgcrdr *5
+; C140 voice 4
+WAVE C256 l16
+WAVE L @1 ?TL30 ?PA1 ?DT8 ?QD1 *11
+; C140 voice 5
+WAVF C256 l16
+WAVF L r @1 ?TL30 ?PA2 ?DT8 ?QD3 o3 aar>ccr<aar>ccr<frg *4
+; C140 voice 6
+WAVG C256 l16
+WAVG L @1 ?TL30 ?PA4 ?DT8 ?QD2 o3 brb>drd<brb>drd<grar *3
+; C140 voice 7
+WAVH C256 l16
+WAVH L @1 ?TL30 ?PA7 ?DT8 o4 eregrgeregrgcrdr *5
+; C140 voice 8
+WAVI C256 l8
+WAVI r%1
+WAVI L @2 ?TL19 ?PA-7 ?DT0 *12
+; C140 voice 9
+WAVJ C256 l8
+WAVJ r%1
+WAVJ L @2 ?TL19 ?PA7 ?DT4 ?QD1 *12
+; C140 voice 10
+WAVK C256 l8
+WAVK r%1
+WAVK L @3 ?TL24 ?PE1 ?DT0 ?QD1 o4 a ?PE2 a16 ?PE3 aa16 *9 f ?PE6 g ?PE3 aa16 *9
+WAVK o4 a ?PE6 a16 ?PE2 f+ ?PE7 g+ *9 a ?PE6 a16 ?PE2 a ?PE7 a16 ?PE3 f ?PE6 g
+WAVK ?PE4 a ?PE5 a16 ?PE2 o4 a ?PE6 a16 ?PE2 a ?PE7 a16 ?PE3 a ?PE6 a16 ?PE1 f+
+WAVK ?PE5 g+ ?PE2 o4 b ?PE6 b16 ?PE2 b ?PE7 b16 ?PE3 *14 g ?PE1 a ?PE2 b ?PE7
+WAVK b16 ?PE3 *14 o4 b ?PE1 b16 ?PE6 g+ ?PE3 a+ *14 b ?PE1 b16 ?PE6 b ?PE3 b16
+WAVK ?PE7 g ?PE2 a ?PE1 b ?PE5 b16 o4 b ?PE1 b16 ?PE6 b ?PE3 b16 ?PE7 b ?PE2
+WAVK b16 ?PE6 g+ ?PE4 a+
+; C140 voice 11
+WAVL C256 l8
+WAVL r%1
+WAVL L @3 ?TL24 ?PE8 ?DT8 ?QD3 o4 a ?PE9 a16 ?PE10 a ?PE8 a16 ?PE11 a ?PE12 a16
+WAVL ?PE13 a ?PE8 a16 ?PE14 f ?PE9 g ?PE8 a ?PE13 a16 ?PE12 a ?PE11 a16 ?PE14 a
+WAVL ?PE10 a16 ?PE9 o4 a ?PE8 a16 ?PE11 f+ ?PE12 g+ ?PE8 a ?PE9 a16 ?PE10 a
+WAVL ?PE14 a16 ?PE8 a ?PE12 a16 ?PE13 a ?PE8 a16 ?PE14 f ?PE10 g ?PE8 a ?PE13
+WAVL a16 ?PE12 o4 a ?PE11 a16 ?PE8 a ?PE10 a16 ?PE9 a ?PE8 a16 ?PE11 f+ ?PE12
+WAVL g+ ?PE11 o4 b ?PE9 *13 b ?PE13 b16 ?PE12 b ?PE8 b16 ?PE14 g ?PE10 a ?PE14
+WAVL b ?PE13 b16 ?PE12 b ?PE11 b16 ?PE8 b ?PE9 b16 ?PE10 o4 b ?PE8 b16 ?PE11 g+
+WAVL ?PE12 a+ ?PE11 b ?PE14 *13 b ?PE13 b16 ?PE12 b ?PE11 b16 ?PE14 g ?PE10 a
+WAVL ?PE14 b ?PE11 b16 ?PE13 o4 b ?PE11 b16 ?PE8 b ?PE9 *13 g+ ?PE12 a+
+; C140 voice 16 (drums)
+WAVM C256 l16
+WAVM r%145 @21 o4 c8 @22 c @23 c @24 c @25 c @23 c [ o4 *10 *10 c4]3
+WAVM L [ @23 o4 *10 *10 c4]4
+; C140 voice 17 (drums)
+WAVN C256 l16
+WAVN r%129 @26 o4 c8 @27 c8. @28 c @29 c @30 c4^16 [ @31 o4 c2^8c4.]3
+WAVN L [ @31 o4 c2^8c4.]4
+; C140 voice 18 (drums)
+WAVO C256 l16
+WAVO r%1 *6
+WAVO L *6
+; C140 voice 19 (drums)
+WAVP C256 l8
+WAVP r%209 @35 o4 c @36 c16 *7 [ *8 ]2
+WAVP L *7 [ *8 ]3
+; C140 voice 20 (drums)
+WAVQ C256 l8
+WAVQ r%225 @41 o4 c @42 o4 c16^2. @36 c @43 c2^4. @36 o4 c @43 c2^4. @36 o4 c
+WAVQ @43 c16
+WAVQ L @42 o4 c16^2. @36 c @43 c2^4. [ @36 o4 c @43 c2^4.]2 @36 o4 c @43 c16
+; C140 voice 21 (drums)
+WAVR C256 l16
+WAVR r%257 @44 o4 c1^1^1
+WAVR L @44 o4 c1^1^1^1
+; Tempo: a tick of the board is 8.17 ms, longer where its program is late
+WAVS C256
+WAVS [ t228 r%8 t227 r%3]49 t228 r%4 t227 r%2 [ t228 r%8 t227 r%3]49 t228 r%3
+WAVS t227 r%2
+WAVS L [ t228 r%45 t227 r%17]24 t228 r%12 t227 r%4 [ t228 r%8 t227 r%3]49 t228
+WAVS r%3 t227 r%2

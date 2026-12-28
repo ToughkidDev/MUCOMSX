@@ -1,0 +1,124 @@
+#title Dragon Saber - Dark (Stage 8)
+#composer Shinji Hosoe
+#author ToughkidCST
+#comment Dragon Saber (Namco System 2, 1990)
+; OPL4 MML: plays in MUCPlayground (OPL4).
+; C256: one clock is one tick of the sound driver (8.156 ms); a step is 16.
+;
+; WAVA=PCM0 WAVB=PCM1 WAVC=PCM2 WAVD=PCM3 WAVE=PCM4 WAVF=PCM5 WAVG=PCM6
+; WAVH=PCM7 WAVI=PCM8 WAVJ=PCM9 WAVK=PCM10 WAVL=PCM11 WAVM=PCM16 WAVN=PCM17
+; WAVO=PCM18 WAVP=PCM19 WAVQ=PCM20
+
+#opl4wavs DS.o4w
+; Instruments of the C140 (?VE: the driver's envelope, ?KT: its pitch table)
+#opl4wav 1, I0A, @17, 100, o5c {?VE1 ?KT1}
+#opl4wav 2, I11, @45, 100, o4c {?VE1 ?KT2}
+; Drums (the driver's presets: sample, level, pan and speed)
+#opl4wav 21, D7B, @46, 30, o4c {?PA-1}
+#opl4wav 22, D78, @47, 22, o4c
+#opl4wav 23, D70, @46, 10, o4d {?DT29}
+#opl4wav 24, D79, @47, 30, o3a+ {?PA1 ?DT-21}
+#opl4wav 25, D76, @46, 22, o4c {?PA1 ?DT-4}
+#opl4wav 26, D73, @47, 22, o4c {?PA-3 ?DT-5}
+#opl4wav 27, D74, @47, 22, o3a+ {?PA-1 ?DT-26}
+#opl4wav 28, D71, @46, 7, o4c {?DT-6}
+#opl4wav 29, D6E, @47, 10, o4c {?PA-7 ?DT-8}
+#opl4wav 30, D6F, @47, 10, o3a+ {?PA7 ?DT-29}
+#opl4wav 31, D7A, @46, 37, o4d {?DT36}
+#opl4wav 32, D7C, @46, 22, o3a+ {?DT-50}
+#opl4wav 33, D75, @46, 22, o4d {?DT32}
+#opl4wav 34, D77, @46, 22, o3b {?PA3 ?DT47}
+
+?KT1={0, 0, -1, 0, -2, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0,
+  0, 1, 0, 1, -1}
+?KT2={-9, -9, -12, -7, -9, -2, -2, -6, -6, 0, -1, -7, 0, 0, -4, 0, -2, -2, -1,
+  -1, 0, 0, -1, -2, 0, 0, -1, 0, -2, -2, -1, -1, 0, 0, 0, 1, 0, 1, -1, 0, 0,
+  0, 0, -1, 0, 0, 0, 1, 0, 1, -1}
+?VE1={156, 255, 200%4694 / 10%20, 0}
+?VE2={255, 200%4694 / 80%13, 10%4, 60%3, 1%207, 0}
+?PE1={L 0, -3%19, -7%10, -7, -3%10, 0%20, 3%20, 7%10, 7, 3%10, 0%20}
+?PE2={L 0, 3%78, 7%39, 7%6, 3%39, 0%79, -3%79, -7%39, -7%8, -3%39, 0%79, 0%2}
+?PE3={L -1, 0%4, 3%10, 7%5, 7, 3%4, 0%10, -3%10, -7%5, -7, -3%5, -1%5}
+?PE4={L 1, 3%9, 7%9, 7%2, 3%9, 0%20, -3%20, -7%10, -7%2, -3%10, 0%19, 1%11}
+?PE5={L 0, 3%9, 7%5, 3%5, 0%10, -3%10, -7%5, -7, -3%5, 0%10}
+?PE6={L 0, 3%19, 7%10, 7, 3%10, 0%20, -3%19, -7%10, -7%2, -3%10, 0%20}
+
+; C140 voice 0
+WAVA C256 l16
+WAVA @1 ?TL13 ?PA-7 ?DT0 o1 f1^1^1^1&
+WAVA L o1 f%122&
+; C140 voice 1
+WAVB C256 l16
+WAVB @1 ?TL13 ?PA7 ?DT8 ?QD1 o1 f1^1^1^1&
+WAVB L o1 f%122&
+; C140 voice 2
+WAVC C256 l16
+WAVC @1 ?TL13 ?PA-7 ?DT0 o2 f1^1^1^1&
+WAVC L o2 f%122&
+; C140 voice 3
+WAVD C256 l16
+WAVD @1 ?TL13 ?PA7 ?DT8 ?QD1 o2 f1^1^1^1&
+WAVD L o2 f%122&
+; C140 voice 4
+WAVE C256 l16
+WAVE @1 ?TL29 ?PE1 ?DT4 ?VE2 o2 f1^1^1^1&
+WAVE L o2 f%122&
+; C140 voice 5
+WAVF C256 l16
+WAVF @1 ?TL29 ?PE2 ?DT6 ?VE2 ?QD1 o2 f1^1^1^1&
+WAVF L o2 f%122&
+; C140 voice 6
+WAVG C256 l16
+WAVG @1 ?TL29 ?PE3 ?DT4 ?VE2 o1 f1^1^1^1&
+WAVG L o1 f%122&
+; C140 voice 7
+WAVH C256 l16
+WAVH @1 ?TL29 ?PE4 ?DT6 ?VE2 ?QD1 o1 f1^1^1^1&
+WAVH L o1 f%122&
+; C140 voice 8
+WAVI C256 l16
+WAVI r%541 @2 ?TL14 ?PA-7 ?DT0 o3 a1^1^1^1&
+WAVI L o3 a%122&
+; C140 voice 9
+WAVJ C256 l16
+WAVJ r%541 @2 ?TL14 ?PA7 ?DT12 ?QD10 o3 a1^1^1^1&
+WAVJ L o3 a%122&
+; C140 voice 10
+WAVK C256 l16
+WAVK r%613 @2 ?TL40 ?PE5 ?DT0 o3 a1^1^1^1&
+WAVK L o3 a%122&
+; C140 voice 11
+WAVL C256 l16
+WAVL r%577 @2 ?TL24 ?PE6 ?DT0 o3 a1^1^1^1&
+WAVL L o3 a%122&
+; C140 voice 16 (drums)
+WAVM C256 l4
+WAVM r%1729
+WAVM L @21 o4 c2^8 @22 c1^8. @23 c @24 c4^16 @23 c2^4. o4 c @22 c32^2. @23
+WAVM c4^8.c @24 c1^4^16 @23 o4 c8. @22 c%240c2. @23 c4^8. @22 c2. @24 o4 c8.
+; C140 voice 17 (drums)
+WAVN C256 l1
+WAVN r%1761
+WAVN L @25 o4 c1^16 @26 c @27 c1^4. @26 o4 c32^1. @27 c1. @26 o4 c%240c1^8.c2.
+WAVN @27 o4 c8.
+; C140 voice 18 (drums)
+WAVO C256 l1
+WAVO r%1793
+WAVO L @28 o4 c @29 c @30 c1^4^16. @29 o4 c16^1. @30 c2^16 @28 o4 c%240 @29
+WAVO c%240c1^8. o4 c
+; C140 voice 19 (drums)
+WAVP C256 l16
+WAVP r%1969
+WAVP L @31 o4 c2^8c1^16c1^4^32 o4 c8. @32 c1^4 @31 c2. o4 c2^4.c%240c1^8. o4
+WAVP c1^4.
+; C140 voice 20 (drums)
+WAVQ C256 l16
+WAVQ r%2001
+WAVQ L @33 o4 c2^8c1^16 o4 c%376 @34 c4^8. @33 c16^2.c8^1. o4 c%240c1^8. o4
+WAVQ c1^4.
+; Tempo: a tick of the board is 8.17 ms, longer where its program is late
+WAVR C256
+WAVR [ t228 r%16 t227 r%6]186 t228 r%12 t227 r%7 [ t228 r%8 t227 r%3]109 t227
+WAVR r%1
+WAVR L [ t228 r%8 t227 r%3]112 t228 r%5 t227 r%3 [ t228 r%8 t227 r%3]109 t227
+WAVR r%1
