@@ -6,6 +6,9 @@ import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
 import { silentParts } from '../silence-check.js';
 import { newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
+import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
+  tableItem, tableKey, tableUsers, voiceDef, voiceItem, voicePicks, withPick, withRest } from '../opl4-pack-edit.js';
+import { newVoice } from '../opl-voice.js';
 import { newInstrument } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
 
@@ -81,4 +84,39 @@ assert.equal(opl4RomFault(buffer(0x200000, rom.subarray(1))), 'data');      // s
 const one = Uint8Array.from(rom); one[0x1ffff0] ^= 1;
 assert.ok(!isFreeOpl4Rom(one.buffer));
 if (process.env.OPL4_ROM) assert.equal(opl4RomFault(readFileSync(process.env.OPL4_ROM)), null);
+// What a song and a package's commands take, and their numbers changed.
+const mml = ['?VE1={ 255%2 }', '?KE2,50={0%3, 5%4} ; ?VE1', 'WAVA @5 ?VE1 c ?KE2,150,,3 d ?VE- ?PE 3 ?KT4,24 ; ?VE1', 'OP3A @7 c ?VE1 d @8,7,6', 'D ?KT5 c', '#*1{ ?VE1 c }', '#opl4wav 3, a, @1, 90 {?VE1}'];
+assert.deepEqual(songPicks(mml).filter((p) => p.n !== null).map((p) => `${p.row}${p.kind}${p.n}`), ['3VE1', '3KE2', '3PE3', '3KT4', '4VE1', '6VE1', '7VE1']);
+assert.deepEqual(voicePicks(mml).map((p) => `${p.row}@${p.n}`), ['4@7', '4@8', '4@7']);
+assert.equal(renumberLines(mml, songPicks(mml).filter((p) => p.kind === 'VE' && p.n === 1), () => 12)[2], 'WAVA @5 ?VE12 c ?KE2,150,,3 d ?VE- ?PE 3 ?KT4,24 ; ?VE1');
+assert.equal(renumberLines(mml, voicePicks(mml).filter((p) => p.n === 7), () => 100)[3], 'OP3A @100 c ?VE1 d @8,100,6');
+assert.deepEqual([...pickedWith(mml)].map(([k, v]) => `${k}:${[...v]}`), ['VE1:w5,o7', 'KE2:w5', 'PE3:w5', 'KT4:w5']);
+assert.deepEqual(songTables(mml).map((x) => `${x.kind}${x.n}:${x.row}-${x.endRow}`), ['VE1:1-1', 'KE2:2-2']);
+// An instrument's commands: the boxes and the text beside them are one text.
+const cmds = '?VE1 ?KE2,150,,3 p3 ; loud\n?DT12';
+assert.deepEqual([commandMoves(cmds).VE.n, commandMoves(cmds).KE.speed, commandMoves(cmds).KE.start, commandMoves(cmds).PE], [1, 150, 3, null]);
+assert.equal(withPick(cmds, 'KE', null), '?VE1 p3 ; loud\n?DT12');
+assert.equal(commandMoves(withRest(cmds, 'q2')).rest, 'q2');
+assert.equal(commandMoves(withRest(cmds, 'q2')).KE.speed, 150);
+assert.ok(!oneLine(cmds).includes('\n') && !oneLine(cmds).includes(';'));
+// The same table is one that does the same, however it is written.
+const ve = (rows) => tableItem(rows.split('\n'));
+assert.equal(tableKey(ve('?VE1={ 255%2, ; x\n 10%3 }')), tableKey(ve('?VE9={255%2,10%3}')));
+assert.notEqual(tableKey(ve('?VE1={255%2}')), tableKey(ve('?VE1={254%2}')));
+// Into another package its tables come along: the same one is not doubled, another under its number gets a free one.
+const from = newPack('from'), into = newPack('into'), inst = { ...wave, commands: '?VE1 ?KE2 p3' };
+from.tables.set('VE1', ve('?VE1={ 1%1 }')); from.tables.set('KE2', ve('?KE2={ 5%5 }'));
+into.tables.set('VE1', ve('?VE1={ 2%2 }')); into.tables.set('KE7', ve('?KE7={5%5}'));
+const came = carryTables(into, (k, n) => from.tables.get(k + n), inst);
+assert.deepEqual([came.inst.commands, came.added, came.short.length, [...into.tables.keys()].sort().join()], ['?VE0 ?KE7 p3', 1, 0, 'KE7,VE0,VE1']);
+for (let n = 0; n < 16; n++) into.tables.set('KT' + n, { ...ve('?KT0={0,0,0,0,0,0,0,0,0,0,0,0}'), n });
+assert.equal(freeTable(into, 'KT'), -1);
+// A number changed: the commands follow; the one that had it gets the old one.
+const two = newPack('two'); two.instruments.set(1, inst); two.tables.set('VE1', from.tables.get('VE1')); two.tables.set('VE3', { ...into.tables.get('VE1'), n: 3 });
+const swapped = renumberTable(copyPack(two), 'VE', 1, 3);
+assert.deepEqual([swapped.instruments.get(1).commands, tableKey(swapped.tables.get('VE3')) === tableKey(two.tables.get('VE1')), swapped.tables.get('VE1').n], ['?VE3 ?KE2 p3', true, 1]);
+assert.equal(two.instruments.get(1).commands, inst.commands);
+assert.equal(tableUsers(two, 'VE', 1).length, 1);
+const opl = newVoice(4); assert.equal(voiceDef(voiceItem(9, opl, 'n')).ops, 4);
+assert.match(listenSong({ voice: opl, notes: [{ midi: 60, clocks: 48 }] }).text, /^#opl4wavs .+\nOP3A t\d+ @1 v15 o4 ?c%48 r%\d+\n$/);
 console.log('page rules OK');

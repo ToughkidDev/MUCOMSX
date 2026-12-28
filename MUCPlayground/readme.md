@@ -158,9 +158,8 @@ the heaviest chip); the interpreter managed 2.2× and 0.6×.
 | `wave-editor.js` | The SCC wave editor (drawing, Furnace-style generators and tools, listening) |
 | `fm-preview.js` | Reads inline FM voices and draws the algorithm, wave and envelopes |
 | `fm-editor.js` | The OPNA FM voice editor (Furnace-style operator controls, algorithm picker, listening) |
-| `opl-voice.js` | OPL voices in braces (2 / 4 operators): reading, writing, Furnace OPL `.fui` read / write, the register writes |
+| `opl-voice.js` | OPL voices in braces (2 / 4 operators): reading, writing, Furnace OPL `.fui` read / write |
 | `opl-editor.js` | The OPL voice editor (Furnace-style operators, algorithms, waveforms, listening on the OPL4) |
-| `opl-listen.js` | A few notes of an OPL voice as a small `#opl4` stream MUB, for listening |
 | `opl4-wave.js` | OPL4 wave instruments: samples from WAV, Furnace MultiPCM `.fui` read / write, `#opl4wav` lines, the listening stream |
 | `opl4-pack.js` | Packages of OPL4 waves (`.o4w`): read, write, instruments from WAV / `.fui` / packages, a song's `#opl4wav` lines moved into one (`src/o4w.mjs`: the command line) |
 | `opl4-album.js` | OPL4 albums (`.mua`, msPa): the songs read back, an album made from stream MUBs (the same bytes as `Opl4Album.cs`) |
@@ -168,6 +167,9 @@ the heaviest chip); the interpreter managed 2.2× and 0.6×.
 | `opl4-table.js` | OPL4 tables (`?KE` `?VE` `?PE`, and `?KT` of cents): read, run clock by clock as the compiler does, write back, draw |
 | `opl4-table-editor.js` | The envelope table editor (points to drag, `L` and `/`, whole-table tools, a listening tone) |
 | `opl4-steps-editor.js` | The tuning table editor (`?KT`: a bar a note, tunings, the scale played) |
+| `opl4-pack-edit.js` | Changes of a package that several editors need: tables and voices as items of it, the tables an instrument's commands take, numbers changed, the short song of "Listen" |
+| `edit-place.js` | The line of an editor that says where its table, voice or instrument is, with "Change in this song only" |
+| `pack-texts.js` | The texts of the package's parts of the page |
 | `silence-check.js` | Finds parts that compile but cannot sound (warnings PG01, PG02) |
 | `mml-timeline.js` | Reads MML into per-part notes and rests with clocks and source positions (tracker mode) |
 | `tracker.js` | The tracker view: Furnace-style pattern, cursor, note entry, playback scrolling |

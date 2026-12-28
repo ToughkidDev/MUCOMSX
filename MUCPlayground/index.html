@@ -226,6 +226,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .wave.fm canvas{height:270px}
 .wave.tbl{width:460px}
 .wave.tbl canvas{height:170px}
+.wave.note canvas{display:none}
 .wave .fm-legend{display:block;font-size:.72rem;margin-top:1px}
 .wave .fm-legend i{font-style:normal;font-family:var(--mono);font-weight:700}
 .wave .wave-note:empty{display:none}
@@ -325,6 +326,23 @@ textarea::selection{background:var(--sel);color:transparent}
 .oe-ws canvas{width:100%;height:18px;display:block}
 .oe-name{flex:1;min-width:0;font-family:var(--mono);padding:1px 4px}
 .oe-status:empty{display:none}
+/* where what an editor has open is (edit-place.js) */
+.ep-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:5px 12px;border-bottom:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.ep-line label{display:flex;align-items:center;gap:5px;color:var(--ink)}
+.ep-name{width:14em;font-family:var(--mono);padding:2px 5px}
+.te-with{max-width:15em;padding:2px 4px}
+.te-say{font-size:.8rem;color:var(--muted)}
+/* an instrument's {commands} (opl4-wave-editor.js) */
+.ow-move{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:2px 0;font-size:.8rem}
+.ow-move>span:first-child{width:6.4em;color:var(--muted)}
+.ow-move select{flex:1;min-width:9em;max-width:20em;padding:2px 4px}
+.ow-move label{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.ow-move input[type=number]{width:4.6em;font-family:var(--mono);padding:1px 3px}
+.ow-rest{display:flex;gap:6px;align-items:flex-start;font-size:.8rem;padding-top:3px}
+.ow-rest span{width:6.4em;flex:none;color:var(--muted)}
+.wavedit textarea.ow-cmds{position:static;flex:1;width:auto;height:auto;min-width:0;font-family:var(--mono);font-size:.8rem;line-height:1.4;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--code-bg);color:var(--ink);caret-color:var(--ink);white-space:pre-wrap;resize:vertical}
+.ow-all{display:block;font-family:var(--mono);font-size:.76rem;color:var(--muted);padding-top:4px;overflow-wrap:anywhere}
+.ow-all:empty{display:none}
 /* OPL4 wave instrument editor (opl4-wave-editor.js) */
 .ow-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.82rem}
 .ow-head .oe-name{width:16em;flex:none}
@@ -335,7 +353,10 @@ textarea::selection{background:var(--sel);color:transparent}
 .ow-box header{display:flex;align-items:center;gap:6px}
 .ow-box header .spacer{flex:1}
 .ow-box header .btn{padding:1px 6px;font-size:.72rem}
-.ow-samples{grid-row:span 2}
+.ow-samples{grid-area:1/1}
+.ow-env{grid-area:1/2/3}
+.ow-moves{grid-area:2/1/4}
+.ow-map{grid-area:3/2}
 .ow-list{width:100%;max-width:none;padding:2px 4px;border-radius:4px;font-family:var(--mono);font-size:.76rem;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
 .ow-graph{width:100%;height:150px;display:block;border-radius:4px;cursor:ew-resize;touch-action:none}
 .ow-info,.ow-empty{margin:0}
@@ -351,7 +372,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .ow-table select,.ow-fields select,.ow-box .fe-fb select{padding:1px 4px;border-radius:4px}
 .ow-table input[type=text]{font-family:var(--mono);width:4.5em;padding:1px 3px}
 .ow-table input[type=number]{font-family:var(--mono);width:4em;padding:1px 3px}
-@media (max-width:760px){.ow-grid{grid-template-columns:1fr}.ow-samples{grid-row:auto}}
+@media (max-width:760px){.ow-grid{grid-template-columns:1fr}.ow-grid>.ow-box{grid-area:auto}}
 .fe-mml-label{font-size:.76rem;color:var(--muted);width:100%}
 .wavedit textarea.fe-text{position:static;flex:1;width:auto;height:auto;min-width:240px;font-family:var(--mono);font-size:.82rem;line-height:1.45;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg);color:var(--ink);resize:vertical;overflow:auto}
 .wavedit textarea.fe-text::selection{color:var(--ink)}
@@ -399,7 +420,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .tlink{position:absolute;z-index:3;border:2px solid #5aa0ff;border-radius:3px;pointer-events:none;box-sizing:border-box}
 @media (max-width:900px){.panes.split-tracker{flex-direction:column}.panes.split-tracker .splitter{cursor:row-resize}
   /* the tracker needs height on a phone: the editor area grows, the text takes a third */
-  .editor-wrap:has(#tracker:not([hidden])),.editor-wrap:has(#scopeView:not([hidden])),.editor-wrap:has(#chanKeys:not([hidden])){height:92vh;height:92dvh}
+  .editor-wrap:has(#tracker:not([hidden])),.editor-wrap:has(#scopeView:not([hidden])),.editor-wrap:has(#chanKeys:not([hidden])),.editor-wrap:has(#bank:not([hidden])){height:92vh;height:92dvh}
   .panes.split-tracker:has(#tracker:not([hidden])) #paneA,.panes.split-tracker:has(#scopeView:not([hidden])) #paneA,.panes.split-tracker:has(#chanKeys:not([hidden])) #paneA{flex-basis:min(var(--split),34%)}}
 /* Oscilloscope mode (scope-view.js): each channel's wave right of the text, dark like the tracker */
 .scope{position:relative;flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:#07080b;color:#c8ccd6;font-family:var(--sans,system-ui),sans-serif}
@@ -474,7 +495,11 @@ textarea::selection{background:var(--sel);color:transparent}
 .bank-bar,.bank-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:6px 10px;border-bottom:1px solid var(--line)}
 .bank-bar b{font-size:.88rem}
 .bank-tabs .btn{padding:1px 10px;font-size:.78rem}
-.bank-tabs .btn[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:var(--on-accent2)}
+.bank-tabs .btn.unsaved{color:var(--accent)}
+.bank-subs[hidden]{display:none}
+.bank-subs .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent2) 22%,transparent);border-color:var(--accent2);color:var(--ink)}
+.keys-toggle.unsaved::after{content:' ●';color:var(--accent)}
+.bank-tabs:not(.bank-subs) .btn[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:var(--on-accent2)}
 .bank-file{font-family:var(--mono);color:var(--muted);font-size:.78rem}
 .we-spacer{flex:1}
 .pe-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 12px;border-bottom:1px solid var(--line);font-size:.82rem}
@@ -492,6 +517,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .bank-bar label{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
 .bank-bar select{padding:2px 4px}
 .bank-tools .btn{padding:2px 8px;font-size:.78rem}
+.bank-tools .tool-group{flex-wrap:wrap;max-width:100%}
 .bank-list{flex:1;min-height:0;overflow:auto;outline:none;padding:4px 0;font-family:var(--mono);font-size:.8rem}
 .bank-list:focus-visible{box-shadow:inset 0 0 0 2px var(--accent2)}
 .bank-row{display:grid;grid-template-columns:3.6em 6.6em 5.4em 46px 7.6em 1fr;align-items:center;gap:6px;padding:2px 10px;cursor:pointer;border-left:3px solid transparent}
@@ -510,8 +536,11 @@ textarea::selection{background:var(--sel);color:transparent}
 .bank-row canvas.alg{width:44px;height:20px}
 .bank-row .fa,.bank-row .uses{color:var(--muted);font-size:.74rem}
 .bank-none{margin:14px;color:var(--muted);font-family:var(--sans,system-ui),sans-serif}
-.bank[data-kind="wav"] .bank-row{grid-template-columns:3.6em minmax(6em,1fr) 6.2em 46px 14em 3em}
-@media (max-width:640px){.bank-row{grid-template-columns:3.2em 6em 4.8em 46px 1fr}.bank[data-kind="wav"] .bank-row{grid-template-columns:3.2em 1fr 6.2em 46px 3em}.bank-row .fa{display:none}}
+.bank:is([data-kind="wav"],[data-kind="opl"],[data-kind="tbl"]) .bank-row{grid-template-columns:3.6em minmax(6em,1fr) 6.2em 46px 14em 3em}
+.bank[data-kind="tbl"] .bank-row{grid-template-columns:4.6em minmax(5em,1fr) 6.2em 46px 15em 3em}
+.bank-row .fa{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.bank-row{grid-template-columns:3.2em 6em 4.8em 46px 1fr}.bank:is([data-kind="wav"],[data-kind="opl"],[data-kind="tbl"]) .bank-row{grid-template-columns:4.2em 1fr 6.2em 46px 3em}.bank-row .fa{display:none}}
+@media (max-width:640px){.bank-list{min-height:9em}.bank-info{max-height:3.4em;overflow:auto}}
 .bank-info{margin:0;padding:6px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem;min-height:1.4em}
 /* Keys mode (keyboard.js): a piano under the editor */
 .keys{flex:none;display:flex;flex-direction:column;gap:6px;padding:6px 12px 10px;border-top:1px solid var(--line);background:var(--panel)}
@@ -852,7 +881,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-28 i</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-28 j</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -913,6 +942,6 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 
 <!-- The number after ?v= is the build shown in the footer: a new one makes every browser fetch
      this script again instead of using the copy it kept. Change both together. -->
-<script src="playground.js?v=20261228i" type="module"></script>
+<script src="playground.js?v=20261228j" type="module"></script>
 </body>
 </html>

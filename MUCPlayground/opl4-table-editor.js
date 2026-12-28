@@ -1,9 +1,12 @@
 // The editor of OPL4 MML's envelope tables (?KE pitch, ?VE volume, ?PE pan; docs/OPL4_MML.TXT
 // 6.9): the shape as points to drag, L and /, the numbers of one point, changes of the whole
 // table, and a listening tone that follows it clock by clock as the compiler runs it
-// (opl4-table.js). Apply writes the {…} of the definition.
+// (opl4-table.js), or one of the song's instruments played with the table by the song's own compiler
+// and the emulated OPL4. Apply writes the {…} of the definition, in the song or in its package (.o4w).
 
 import { RANGE, MAX_CLOCKS, TableRun, clockMs, copyTable, drawTable, howUsed, layout, tableAt, valueRange, writeTable } from './opl4-table.js';
+import { clockTimer, pickText, timerMs } from './opl4-pack-edit.js';
+import { onlyButton, placeLine, placeText, placeTitle } from './edit-place.js';
 
 const TEXT = {
   title: { en: { KE: 'pitch envelope (cents)', VE: 'volume envelope (0-255)', PE: 'pan envelope (-7 left, 7 right)', KT: 'tuning table (cents a note)' }, ko: { KE: '피치 엔벨로프 (센트)', VE: '음량 엔벨로프 (0~255)', PE: '팬 엔벨로프 (-7 왼쪽, 7 오른쪽)', KT: '음높이 표 (음마다 센트)' }, ja: { KE: 'ピッチエンベロープ（セント）', VE: '音量エンベロープ（0〜255）', PE: 'パンエンベロープ（-7左、7右）', KT: '音高の表（音ごとのセント）' } },
@@ -12,6 +15,13 @@ const TEXT = {
   listen: { en: '▶ Listen', ko: '▶ 듣기', ja: '▶ 試聴' },
   stop: { en: '■ Stop', ko: '■ 멈춤', ja: '■ 停止' },
   listenTip: { en: 'A plain tone that follows this table clock by clock. Play in the toolbar plays the song\'s own instrument.', ko: '이 표를 클럭마다 따라가는 단순한 소리입니다. 곡의 악기로는 툴바의 재생으로 들으세요.', ja: 'この表をクロックごとにたどる単純な音です。曲の楽器ではツールバーの再生で聞けます。' },
+  plain: { en: 'plain tone', ko: '단순한 소리', ja: '単純な音' },
+  withTip: { en: 'What to listen with: a plain tone, or an instrument the song\'s compiler plays with this table on the emulated OPL4 (so it sounds as in a song)', ko: '무엇으로 들을지: 단순한 소리, 또는 이 표를 건 악기(곡의 컴파일러와 에뮬레이트한 OPL4로 울리므로 곡에서 나는 소리와 같음)', ja: '試聴に使うもの: 単純な音、またはこの表をかけた楽器（曲のコンパイラとエミュレートしたOPL4で鳴らすので曲と同じ音）' },
+  withUses: { en: 'taking this table', ko: '이 표를 쓰는 것', ja: 'この表を使うもの' },
+  withWav: { en: 'wave instruments', ko: '웨이브 악기', ja: 'ウェーブ楽器' },
+  withOpl: { en: 'OPL voices', ko: 'OPL 음색', ja: 'OPL音色' },
+  making: { en: 'The OPL4 is playing it…', ko: 'OPL4로 만드는 중…', ja: 'OPL4で生成中…' },
+  failed: { en: 'Could not play: ', ko: '울리지 못함: ', ja: '再生できません: ' },
   drag: { en: 'Drag', ko: '끌기', ja: 'ドラッグ' },
   dragTip: { en: 'Drag a point: up and down its value, sideways its time (the points after it stay; with Shift they move too)', ko: '점을 끕니다: 위아래는 값, 좌우는 시간 (뒤의 점들은 제자리. Shift를 누르면 함께 옮겨짐)', ja: '点をドラッグ: 上下で値、左右で時間（後の点はそのまま。Shiftで一緒に動く）' },
   draw: { en: 'Draw', ko: '그리기', ja: '描く' },
@@ -59,6 +69,7 @@ const TEXT = {
   hold: { en: 'key on (clocks)', ko: '누르는 클럭', ja: 'キーオン（クロック）' },
   length: { en: (a, l, r, ms) => `${a} clock${a === 1 ? '' : 's'}` + (l ? `, repeats every ${l}` : '') + (r ? `, ${r} after key off` : '') + ` · ${ms} ms as written`, ko: (a, l, r, ms) => `${a}클럭` + (l ? `, 되풀이 ${l}클럭` : '') + (r ? `, 키오프 뒤 ${r}클럭` : '') + ` · 적힌 그대로 ${ms} ms`, ja: (a, l, r, ms) => `${a}クロック` + (l ? `、繰り返し${l}クロック` : '') + (r ? `、キーオフ後${r}クロック` : '') + ` · 書いたまま${ms} ms` },
   mml: { en: 'In the song', ko: '곡에 쓰이는 형태', ja: '曲に書かれる形' },
+  mmlPack: { en: 'As MML', ko: 'MML로', ja: 'MMLで' },
   textTip: { en: 'Edit the text directly, then leave the box', ko: '글을 직접 고치고 칸을 벗어나면 반영됩니다', ja: '直接編集して欄を離れると反映されます' },
   // what is wrong with a table (shown by the preview too)
   number: { en: (p) => `The number is 0 to ${p.high}.`, ko: (p) => `번호는 0~${p.high}입니다.`, ja: (p) => `番号は0〜${p.high}です。` },
@@ -95,19 +106,30 @@ const SHAPES = {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 
 export class TableEditor {
-  constructor(root, { lang, onApply, onClose, audio, volume, colors }) {
-    Object.assign(this, { root, lang, onApply, onClose, audio, volume, colors });
+  // onApply({ table, name }), onOnly({ table }): into the song only (a table of the package);
+  // listen({ with, table, pick, notes: [{ midi, clocks }], ms, tail }) -> { pcm } | throws.
+  constructor(root, { lang, onApply, onOnly, onClose, audio, volume, colors, listen }) {
+    Object.assign(this, { root, lang, onApply, onOnly, onClose, audio, volume, colors, listen });
     this.history = []; this.future = [];
     this.sel = 0; this.mode = 'drag'; this.snap = 1; this.zoom = 1; this.octave = 4;
     this.how = { speed: 100, depth: 100, start: 0 }; this.ms = 8.94; this.hold = 96;
     this.playing = null; this.def = null;
+    this.place = null; this.instruments = []; this.with = 'plain'; this.listenId = 0; this.pending = false;
     root.addEventListener('keydown', (e) => this.key(e));
   }
   t(key, ...args) { return say(this.lang(), key, ...args); }
   get isOpen() { return !this.root.hidden; }
 
+  // Where the table is and what it can be heard with: place as edit-place.js has it, instruments
+  // [{ id, label, opl, uses }]. The first that takes the table is the one to begin with.
+  from({ place = null, instruments = [] } = {}) {
+    this.place = place; this.name = place?.name || ''; this.instruments = instruments;
+    this.with = instruments.find((x) => x.uses)?.id ?? 'plain';
+  }
+  result() { return { table: copyTable(this.table), name: this.name.trim() }; }
   // def: a tableAt() result that is `fixed`; lines: the song, for the listening tone's settings.
-  open(def, lines) {
+  open(def, lines, info) {
+    this.from(info);
     this.def = def;
     this.table = this.fit(def.table);
     this.history = []; this.future = [];
@@ -181,6 +203,7 @@ export class TableEditor {
     return out;
   }
   play() {
+    if (this.with !== 'plain') { this.playNote(); return; }
     const ctx = this.audio();
     if (!ctx) return;
     this.stop();
@@ -217,7 +240,47 @@ export class TableEditor {
     show();
     this.listenButton();
   }
+  // The note with the instrument chosen: its marker runs over the table as the plain tone's does.
+  playNote() {
+    const t = this.table, vals = this.values(), dt = timerMs(clockTimer(this.ms)) / 1000;
+    const how = t.kind === 'KE' && !this.plain ? { ...this.how } : {};
+    this.playReal({ pick: pickText(t.kind, { n: t.n, ...how }), notes: [{ midi: 12 * (this.octave + 1), clocks: this.hold }], tail: t.rel.reduce((s, x) => s + x.n, 0) * dt * 1000 + 700 },
+      (at) => { const i = Math.floor(at / dt); return i >= 0 && i < vals.length ? vals[i] : undefined; });
+  }
+  // what: the pick and the notes for `listen`; mark(seconds) -> what draw() marks.
+  async playReal(what, mark, one = false) {
+    const ctx = this.audio();
+    if (!ctx || !this.listen) return;
+    this.stop();
+    const id = ++this.listenId;
+    this.pending = true;
+    this.say(this.t('making'));
+    let pcm;
+    try { ({ pcm } = await this.listen({ with: this.with, table: copyTable(this.table), ms: this.ms, ...what })); }
+    catch (e) { if (id === this.listenId) { this.pending = false; this.say(this.t('failed') + (e.message || e)); } return; }
+    if (id !== this.listenId || this.root.hidden) return;
+    this.pending = false;
+    this.say('');
+    const frames = pcm.length >> 1, buffer = ctx.createBuffer(2, Math.max(1, frames), 44100), L = buffer.getChannelData(0), R = buffer.getChannelData(1);
+    for (let i = 0; i < frames; i++) { L[i] = pcm[2 * i] / 32768; R[i] = pcm[2 * i + 1] / 32768; }
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), t0 = ctx.currentTime + 0.02;
+    gain.gain.value = this.volume();
+    src.buffer = buffer; src.connect(gain).connect(ctx.destination); src.start(t0);
+    const mine = { osc: src, pan: gain, frame: 0, one };
+    src.onended = () => { if (this.playing === mine) this.stop(); };
+    this.playing = mine;
+    const show = () => {
+      if (this.playing !== mine) return;
+      this.mark = mark(ctx.currentTime - t0);
+      this.draw();
+      mine.frame = requestAnimationFrame(show);
+    };
+    show();
+    this.listenButton();
+  }
+  say(text) { const el = this.root.querySelector('.te-say'); if (el) el.textContent = text; }
   stop() {
+    this.listenId++; this.pending = false; this.say('');
     if (!this.playing) return;
     const { osc, pan, frame } = this.playing;
     this.playing = null; this.mark = undefined;
@@ -226,13 +289,42 @@ export class TableEditor {
     pan.disconnect();
     this.listenButton(); this.draw();
   }
-  again() { if (this.playing) this.play(); }
+  again() { if (this.playing || this.pending) this.play(); }
   listenButton() {
     const b = this.root.querySelector('[data-act="listen"]');
     if (b) { b.textContent = this.t(this.playing ? 'stop' : 'listen'); b.setAttribute('aria-pressed', String(!!this.playing)); }
   }
 
   // ---------- UI ----------
+  // What ?KE and ?KT tables have in common: the choice of what to listen with, the line that says
+  // where the table is, and the buttons that write it.
+  withSelect() {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), list = this.instruments;
+    if (!this.listen || !list.length) return '';
+    const group = (label, xs) => (xs.length ? `<optgroup label="${esc(label)}">${xs.map((x) => `<option value="${esc(x.id)}"${x.id === this.with ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>` : '');
+    return `<select class="te-with" title="${esc(this.t('withTip'))}" aria-label="${esc(this.t('withTip'))}"><option value="plain">${this.t('plain')}</option>${group(this.t('withUses'), list.filter((x) => x.uses))}${group(this.t('withWav'), list.filter((x) => !x.uses && !x.opl))}${group(this.t('withOpl'), list.filter((x) => !x.uses && x.opl))}</select>`;
+  }
+  endButtons(btn) {
+    const pack = this.place?.pack, P = (k) => placeText(this.lang(), k);
+    return `<span class="te-say" aria-live="polite"></span><span class="spacer"></span>
+        ${onlyButton(this.lang(), this.place)}${btn('apply', this.t('apply'), pack ? P('applyPack') : this.t('applyTip'))}${btn('done', this.t('done'), pack ? P('donePack') : this.t('doneTip'), 'primary')}${btn('cancel', this.t('cancel'), this.t('cancelTip'))}`;
+  }
+  placeLine() { return placeLine(this.lang(), this.place, this.name); }
+  title() { const w = placeTitle(this.lang(), this.place); return w ? ` · ${w}` : ''; }
+  endActs() {
+    return {
+      apply: () => this.onApply(this.result()),
+      done: () => { this.onApply(this.result()); this.close(); this.onClose(); },
+      cancel: () => { this.close(); this.onClose(); },
+      only: () => { const r = this.result(); this.close(); this.onOnly(r); },
+    };
+  }
+  wirePlace() {
+    const name = this.root.querySelector('.ep-name'), sel = this.root.querySelector('.te-with');
+    if (name) name.oninput = () => { this.name = name.value; };
+    if (sel) sel.onchange = () => { this.with = sel.value; this.stop(); this.render(); this.play(); };
+  }
+
   build() {
     if (!this.def) return;
     const T = (k) => this.t(k), kind = this.table.kind, [lo, hi] = RANGE[kind], ke = kind === 'KE';
@@ -241,14 +333,14 @@ export class TableEditor {
       <div class="we-bar">
         <b class="we-title"></b>
         <span class="tool-group">${btn('undo', '↶ ' + T('undo'))}${btn('redo', '↷ ' + T('redo'))}</span>
-        ${btn('listen', T('listen'), T('listenTip'))}
+        ${btn('listen', T('listen'), T('listenTip'))}${this.withSelect()}
         <select class="we-oct" aria-label="Octave">${[2, 3, 4, 5, 6].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
         <span class="tool-group" role="group"><button type="button" class="btn small" data-mode="drag" title="${T('dragTip')}">${T('drag')}</button><button type="button" class="btn small" data-mode="draw" title="${T('drawTip')}">${T('draw')}</button></span>
         ${ke ? `<label class="te-in" title="${T('snapTip')}">${T('snap')} <select data-in="snap">${[1, 5, 10, 25, 50, 100].map((x) => `<option${x === this.snap ? ' selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
         <label class="te-in">${T('zoom')} <input type="range" min="1" max="12" step="0.5" data-in="zoom" value="${this.zoom}"></label>
-        <span class="spacer"></span>
-        ${btn('apply', T('apply'), T('applyTip'))}${btn('done', T('done'), T('doneTip'), 'primary')}${btn('cancel', T('cancel'), T('cancelTip'))}
+        ${this.endButtons(btn)}
       </div>
+      ${this.placeLine()}
       <div class="we-main">
         <div class="we-graph">
           <div class="te-scroll"><canvas class="te-canvas" tabindex="0"></canvas></div>
@@ -280,7 +372,7 @@ export class TableEditor {
         </div>
       </div>
       <div class="we-values">
-        <span class="fe-mml-label">${T('mml')}:</span>
+        <span class="fe-mml-label">${T(this.place?.pack ? 'mmlPack' : 'mml')}:</span>
         <textarea class="fe-text" rows="4" spellcheck="false" aria-label="${T('mml')}" title="${T('textTip')}"></textarea>
         <p class="we-bad"></p>
       </div>`;
@@ -294,10 +386,8 @@ export class TableEditor {
     const each = (fn) => this.change((t) => { for (const x of [...t.main, ...t.rel]) fn(x); });
     const acts = {
       undo: () => this.undo(), redo: () => this.redo(),
-      listen: () => (this.playing ? this.stop() : this.play()),
-      apply: () => this.onApply(copyTable(this.table)),
-      done: () => { this.onApply(copyTable(this.table)); this.close(); this.onClose(); },
-      cancel: () => { this.close(); this.onClose(); },
+      listen: () => (this.playing || this.pending ? this.stop() : this.play()),
+      ...this.endActs(),
       prev: () => this.pick(this.sel - 1), next: () => this.pick(this.sel + 1),
       add: () => this.add(), del: () => this.remove(), loop: () => this.toggleLoop(), off: () => this.toggleOff(),
       scaleV: () => { const f = tool('scaleV') / 100; each((x) => { x.v = Math.sign(x.v * f) * Math.round(Math.abs(x.v * f)); }); },
@@ -306,6 +396,7 @@ export class TableEditor {
       flip: () => each((x) => { x.v = this.table.kind === 'VE' ? 255 - x.v : -x.v; }),
     };
     all('[data-act]').forEach((b) => { b.onclick = acts[b.dataset.act]; });
+    this.wirePlace();
     all('[data-mode]').forEach((b) => { b.onclick = () => { this.mode = b.dataset.mode; this.render(); }; });
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.play(); };
     const on = (k, fn) => { const el = q(`[data-in="${k}"]`); if (el) el.addEventListener('change', () => fn(el.value, el)); };
@@ -459,7 +550,7 @@ export class TableEditor {
     const q = (s) => this.root.querySelector(s), t = this.table, busy = document.activeElement;
     this.sel = clamp(this.sel, 0, this.count - 1);
     const x = this.at(this.sel), put = (s, v) => { const el = q(s); if (el && (el !== busy || el.type === 'number')) el.value = v; };
-    q('.we-title').textContent = `?${t.kind}${t.n} · ${this.t('title')[t.kind]}`;
+    q('.we-title').textContent = `?${t.kind}${t.n} · ${this.t('title')[t.kind]}${this.title()}`;
     q('[data-act="undo"]').disabled = !this.history.length;
     q('[data-act="redo"]').disabled = !this.future.length;
     this.root.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode)));

@@ -6,12 +6,37 @@
 // (the page keeps it as a .fui file the #opl4wav line names, or in the song's package, .o4w).
 // Each range of the sample map has a volume of its own (.fui has no place for it: the page then
 // writes a line and a .wav for each range).
+// Its {commands} (docs/OPL4_MML.TXT 3.6) are the box "Movement": the tables they take (?VE ?KE ?PE
+// ?KT) are picked from lists and opened from here, the rest is written as text.
 
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
   noteName, noteNumber, quantize, readFui, sampleFromWav, writeFui } from './opl4-wave.js';
 import { quieterRanges } from './opl4-pack.js';
+import { commandMoves, withPick, withRest } from './opl4-pack-edit.js';
 
 const TEXT = {
+  moves: { en: 'Movement and commands', ko: '움직임과 명령', ja: '動きと命令' },
+  movesTip: { en: 'What the compiler runs each time the instrument is chosen: its {commands}. A row\'s own commands come after it and win', ko: '악기를 고를 때마다 컴파일러가 실행하는 {명령}입니다. 줄에 적은 명령은 그 뒤에 실행되어 이깁니다', ja: '楽器を選ぶたびにコンパイラが実行する{命令}です。行に書いた命令は後に実行され、優先されます' },
+  VE: { en: 'Volume ?VE', ko: '음량 ?VE', ja: '音量 ?VE' },
+  KE: { en: 'Pitch ?KE', ko: '피치 ?KE', ja: 'ピッチ ?KE' },
+  PE: { en: 'Pan ?PE', ko: '팬 ?PE', ja: 'パン ?PE' },
+  KT: { en: 'Tuning ?KT', ko: '음높이 ?KT', ja: '調律 ?KT' },
+  none: { en: '— none —', ko: '— 없음 —', ja: '— なし —' },
+  noSuch: { en: 'not there', ko: '표가 없음', ja: '表なし' },
+  inSong: { en: 'song', ko: '곡', ja: '曲' },
+  editTable: { en: 'Edit', ko: '편집', ja: '編集' },
+  editTableTip: { en: 'Open this table in its editor; this editor comes back after it', ko: '이 표를 편집기로 엽니다. 닫으면 이 편집기로 돌아옵니다', ja: 'この表をエディタで開きます。閉じるとこのエディタに戻ります' },
+  newTable: { en: 'New', ko: '새로', ja: '新規' },
+  newTableTip: { en: 'Make a new table at the first free number and open it', ko: '첫 빈 번호에 새 표를 만들어 엽니다', ja: '最初の空き番号に新しい表を作って開きます' },
+  speed: { en: 'speed', ko: '속도', ja: '速度' },
+  depth: { en: 'depth', ko: '깊이', ja: '深さ' },
+  start: { en: 'start', ko: '시작', ja: '開始' },
+  speedTip: { en: '?KEn,speed: against the table\'s base value; empty: as the table is', ko: '?KEn,속도: 표의 기준값에 대한 값. 비우면 표 그대로', ja: '?KEn,速度: 表の基準値に対する値。空欄: 表のまま' },
+  depthTip: { en: '?KEn,speed,depth: against the table\'s base value, below 0 upside down; empty: as the table is', ko: '?KEn,속도,깊이: 표의 기준값에 대한 값, 음수면 뒤집힘. 비우면 표 그대로', ja: '?KEn,速度,深さ: 表の基準値に対する値、負で上下反転。空欄: 表のまま' },
+  startKeTip: { en: '?KEn,speed,depth,start: the place in the table a note begins at, in clocks', ko: '?KEn,속도,깊이,시작: 음이 시작하는 표의 위치 (클럭)', ja: '?KEn,速度,深さ,開始: 音が始まる表の位置（クロック）' },
+  startKtTip: { en: '?KTn,start: the note of the first entry, counted from o1c (tables of 13 values or more)', ko: '?KTn,시작: 첫 값의 음, o1c부터 센 수 (값이 13개 이상인 표)', ja: '?KTn,開始: 最初の値の音、o1cから数えた数（値が13個以上の表）' },
+  rest: { en: 'Other commands', ko: '나머지 명령', ja: 'その他の命令' },
+  restTip: { en: 'As on a WAV row: p, q, D, ?PA, ?HE, ?QF, ?DT … (?SB cannot be used here)', ko: 'WAV 줄에 적는 것과 같습니다: p, q, D, ?PA, ?HE, ?QF, ?DT … (?SB는 쓸 수 없음)', ja: 'WAV行に書くものと同じ: p、q、D、?PA、?HE、?QF、?DT …（?SBは使えません）' },
   title: { en: 'OPL4 wave instrument (WAV channels)', ko: 'OPL4 웨이브 악기 (WAV 채널)', ja: 'OPL4ウェーブ楽器（WAVチャンネル）' },
   undo: { en: 'Undo', ko: '되돌리기', ja: '元に戻す' },
   redo: { en: 'Redo', ko: '다시 하기', ja: 'やり直し' },
@@ -101,7 +126,9 @@ const clampTo = (v, max, min = 0) => Math.max(min, Math.min(max, Math.round(Numb
 export class Opl4WaveEditor {
   // listen: async (inst, notes) => { pcm: Int16Array (stereo 44.1 kHz) }
   // onApply: (inst, volume) => void
-  constructor(root, { lang, onApply, onClose, audio, volume, colors, listen }) {
+  // tables: (inst) => { VE: [{ n, name, song }], KE: …, PE: …, KT: … }, what its commands can take;
+  // onTable(kind, n | null): opens table n, or a new one, whose number comes back through picked().
+  constructor(root, { lang, onApply, onClose, audio, volume, colors, listen, tables = () => ({}), onTable = null }) {
     this.root = root;
     this.lang = lang;
     this.onApply = onApply;
@@ -110,6 +137,8 @@ export class Opl4WaveEditor {
     this.volume = volume;
     this.colors = colors;
     this.listen = listen;
+    this.tables = tables;
+    this.onTable = onTable;
     this.inst = newInstrument();
     this.vol = 100;
     this.n = 1;
@@ -150,6 +179,12 @@ export class Opl4WaveEditor {
     this.stopNote();
     this.root.hidden = true;
   }
+
+  // Set aside while a table is open in its own editor, and back again.
+  aside() { this.stopNote(); this.root.hidden = true; }
+  back() { this.root.hidden = false; this.render(); }
+  // Table n of a kind goes into the commands.
+  picked(kind, n) { const p = commandMoves(this.inst.commands)[kind]; this.change((x) => { x.commands = withPick(x.commands, kind, { ...p, n }); }); }
 
   // Each sample's own rate (the base note is counted from it): a .fui sample's is its rate on o4c.
   own(inst) { for (const s of inst.samples) s.fileRate ||= s.rate; return inst; }
@@ -238,7 +273,8 @@ export class Opl4WaveEditor {
       if (ig.length) notes.push(this.t('warnIgnored', ig.join(', ')));
       if (!inst.name) inst.name = file.name.replace(/\.fui$/i, '');
       this.snapshot();
-      this.inst = this.own(inst);
+      // (a .fui has no commands: the instrument keeps its own)
+      this.inst = this.own({ ...inst, commands: this.inst.commands });
       this.sel = inst.init || 0;
       this.render();
       this.say([this.t('fuiLoaded', file.name), ...notes].join(' '));
@@ -327,6 +363,12 @@ export class Opl4WaveEditor {
             <div class="fe-rows">${LFO_FIELDS.map(slider).join('')}</div>
             <div class="oe-flags">${['damp', 'reverb', 'lfoReset', 'levelDirect'].map((k) => `<label title="${T(k + 'Tip')}"><input type="checkbox" data-flag="${k}"> ${T(k)}</label>`).join('')}</div>
           </section>
+          <section class="ow-box ow-moves">
+            <header><b title="${T('movesTip')}">${T('moves')}</b></header>
+            ${['VE', 'KE', 'PE', 'KT'].map((k) => `<div class="ow-move" data-move="${k}"><span>${T(k)}</span><select aria-label="${T(k)}"></select>${this.onTable ? `<button type="button" class="btn small" data-table="edit" title="${T('editTableTip')}">${T('editTable')}</button><button type="button" class="btn small" data-table="new" title="${T('newTableTip')}">${T('newTable')}</button>` : ''}${k === 'KE' ? ['speed', 'depth', 'start'].map((f) => `<label title="${T(f === 'start' ? 'startKeTip' : f + 'Tip')}">${T(f)} <input type="number" data-arg="${f}" min="${f === 'depth' ? -9999 : f === 'speed' ? 1 : 0}" max="9999"></label>`).join('') : k === 'KT' ? `<label title="${T('startKtTip')}">${T('start')} <input type="number" data-arg="start" min="0" max="103"></label>` : ''}</div>`).join('')}
+            <label class="ow-rest" title="${T('restTip')}"><span>${T('rest')}</span><textarea class="ow-cmds" rows="2" spellcheck="false"></textarea></label>
+            <code class="ow-all"></code>
+          </section>
           <section class="ow-box ow-map">
             <header><b title="${T('mapTip')}">${T('map')}</b><span class="spacer"></span><button type="button" class="btn small" data-act="range">${T('addRange')}</button></header>
             <label class="fe-fb">${T('init')} <select class="ow-init"></select></label>
@@ -389,6 +431,18 @@ export class Opl4WaveEditor {
     all('[data-p]').forEach((el) => { el.addEventListener('input', (e) => param(el.dataset.p, e.target.value)); el.addEventListener('change', end); });
     all('[data-pn]').forEach((el) => el.addEventListener('change', (e) => { param(el.dataset.pn, e.target.value); end(); }));
     all('[data-flag]').forEach((el) => { el.onchange = () => this.change((x) => { x[el.dataset.flag] = el.checked; }); });
+    all('.ow-move').forEach((el) => {
+      const kind = el.dataset.move, now = () => commandMoves(this.inst.commands)[kind], put = (p) => this.change((x) => { x.commands = withPick(x.commands, kind, p); });
+      el.querySelector('select').onchange = (e) => put(e.target.value === '' ? null : { ...now(), n: +e.target.value });
+      el.querySelectorAll('[data-arg]').forEach((i) => {
+        i.onchange = () => {
+          const f = i.dataset.arg, given = i.value.trim() !== '';
+          put({ ...now(), [f]: given ? clampTo(i.value, +i.max, +i.min) : f === 'start' ? 0 : null });
+        };
+      });
+      el.querySelectorAll('[data-table]').forEach((b) => { b.onclick = () => this.onTable(kind, b.dataset.table === 'new' ? null : now()?.n ?? null); });
+    });
+    q('.ow-cmds').onchange = (e) => this.change((x) => { x.commands = withRest(x.commands, e.target.value.replace(/[{}]/g, ' ')); });
     q('.ow-init').onchange = (e) => this.change((x) => { x.init = +e.target.value; });
     q('[data-act="range"]').onclick = () => this.change((x) => {
       const last = x.map?.at(-1);
@@ -495,6 +549,18 @@ export class Opl4WaveEditor {
       <td><input type="text" size="5" data-k="lo" value="${noteName(r.lo)}"></td><td><input type="text" size="5" data-k="hi" value="${noteName(r.hi)}"></td>
       <td><select data-k="sample">${sampleOptions(r.sample)}</select></td><td><input type="number" min="-48" max="48" data-k="shift" value="${r.shift}"></td><td><input type="number" min="0" max="100" data-k="volume" value="${r.volume ?? 100}"></td>
       <td><button type="button" class="btn small" data-del="${i}">×</button></td></tr>`).join('');
+    const moves = commandMoves(x.commands), lists = this.tables(x);
+    all('.ow-move').forEach((el) => {
+      const kind = el.dataset.move, p = moves[kind], list = lists[kind] || [], sel = el.querySelector('select');
+      const items = p && !list.some((i) => i.n === p.n) ? [{ n: p.n, name: this.t('noSuch') }, ...list] : list;
+      sel.innerHTML = `<option value="">${this.t('none')}</option>` + items.map((i) => `<option value="${i.n}">${esc(`?${kind}${i.n}${i.name ? ` ${i.name}` : ''}${i.song ? ` (${this.t('inSong')})` : ''}`)}</option>`).join('');
+      sel.value = p ? String(p.n) : '';
+      el.querySelectorAll('[data-arg]').forEach((i) => { i.disabled = !p; if (i !== busy || !p) i.value = p ? (i.dataset.arg === 'start' ? p.start || '' : p[i.dataset.arg] ?? '') : ''; });
+      const edit = el.querySelector('[data-table="edit"]');
+      if (edit) edit.disabled = !p || !list.some((i) => i.n === p.n);
+    });
+    if (busy !== q('.ow-cmds')) q('.ow-cmds').value = moves.rest;
+    q('.ow-all').textContent = x.commands?.trim() ? `{${x.commands.trim()}}` : '';
     this.renderListen();
     this.draw();
   }

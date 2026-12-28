@@ -5,6 +5,7 @@
 
 import { RANGE, copyTable, drawSteps, entryNote, ktStarts, noteName, tableAt, writeTable } from './opl4-table.js';
 import { TableEditor, tableProblem } from './opl4-table-editor.js';
+import { clockTimer, pickText, timerMs } from './opl4-pack-edit.js';
 
 const TEXT = {
   hint: { en: 'Drag a bar up or down; drag across to draw over several (Shift: only the first). A click plays the note. Arrow keys: ↑↓ 1 cent (Shift ×10), ←→ previous / next note, Del 0.', ko: '막대를 위아래로 끄세요. 옆으로 그으면 여러 음을 한 번에 그립니다 (Shift: 처음 음만). 클릭하면 그 음이 울립니다. 화살표: ↑↓ 1센트 (Shift 10배), ←→ 앞뒤 음, Del 0으로.', ja: '棒を上下にドラッグ。横になぞると複数の音を描けます（Shift: 最初の音だけ）。クリックでその音が鳴ります。矢印キー: ↑↓ 1セント（Shiftで10倍）、←→ 前後の音、Delで0。' },
@@ -54,7 +55,8 @@ export function stepsInfo(t, lang, starts) {
 export class StepsEditor extends TableEditor {
   t(key, ...args) { return key in TEXT ? say(this.lang(), key, ...args) : super.t(key, ...args); }
 
-  open(def, lines) {
+  open(def, lines, info) {
+    this.from(info);
     this.def = def;
     this.table = this.fit(def.table);
     this.history = []; this.future = [];
@@ -88,8 +90,14 @@ export class StepsEditor extends TableEditor {
     const ctx = this.audio();
     if (!ctx) return;
     this.stop();
-    const n = this.table.main.length, one = count === 1;
+    const n = this.table.main.length, one = count === 1, real = this.with !== 'plain';
     const list = one ? [from] : n === 12 ? Array.from({ length: 13 }, (_, k) => from + k) : Array.from({ length: Math.min(25, n - from) }, (_, k) => from + k);
+    if (real) {
+      const clocks = Math.max(1, Math.round((one ? 900 : 240) / timerMs(clockTimer(this.ms)))), each = (clocks * timerMs(clockTimer(this.ms))) / 1000;
+      const notes = list.map((i) => ({ i, midi: 24 + (n === 12 ? i + (this.octave - 1) * 12 : entryNote(n, i, this.start)), clocks })).filter((x) => x.midi < 120);
+      this.playReal({ pick: pickText('KT', { n: this.table.n, start: n === 12 ? 0 : this.start }), notes, tail: 500 }, (at) => { const k = Math.floor(at / each); return k >= 0 && k < notes.length ? notes[k].i % n : undefined; }, one);
+      return;
+    }
     const len = one ? 0.9 : this.both ? 0.5 : 0.24, t0 = ctx.currentTime + 0.03, out = ctx.createGain(), loud = 0.26 * this.volume();
     const wave = ctx.createPeriodicWave(new Float32Array(9), new Float32Array([0, 1, 0.45, 0.3, 0.18, 0.1, 0.07, 0.04, 0.03]));
     out.connect(ctx.destination);
@@ -137,14 +145,14 @@ export class StepsEditor extends TableEditor {
       <div class="we-bar">
         <b class="we-title"></b>
         <span class="tool-group">${btn('undo', '↶ ' + T('undo'))}${btn('redo', '↷ ' + T('redo'))}</span>
-        ${btn('listen', T('listen'), T('listenTip'))}
+        ${btn('listen', T('listen'), T('listenTip'))}${this.withSelect()}
         <select class="we-oct" aria-label="Octave">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o}</option>`).join('')}</select>
-        <label class="te-in" title="${T('bothTip')}"><input type="checkbox" data-in="both"${this.both ? ' checked' : ''}> ${T('both')}</label>
+        <label class="te-in" title="${T('bothTip')}"><input type="checkbox" data-in="both"${this.both ? ' checked' : ''}${this.with !== 'plain' ? ' disabled' : ''}> ${T('both')}</label>
         <label class="te-in" title="${T('snapTip')}">${T('snap')} <select data-in="snap">${[1, 5, 10, 25, 50, 100].map((x) => `<option${x === this.snap ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
         <label class="te-in">${T('zoom')} <input type="range" min="1" max="6" step="0.5" data-in="zoom" value="${this.zoom}"></label>
-        <span class="spacer"></span>
-        ${btn('apply', T('apply'), T('applyTip'))}${btn('done', T('done'), T('doneTip'), 'primary')}${btn('cancel', T('cancel'), T('cancelTip'))}
+        ${this.endButtons(btn)}
       </div>
+      ${this.placeLine()}
       <div class="we-main">
         <div class="we-graph">
           <div class="te-scroll"><canvas class="te-canvas" tabindex="0"></canvas></div>
@@ -172,7 +180,7 @@ export class StepsEditor extends TableEditor {
         </div>
       </div>
       <div class="we-values">
-        <span class="fe-mml-label">${T('mml')}:</span>
+        <span class="fe-mml-label">${T(this.place?.pack ? 'mmlPack' : 'mml')}:</span>
         <textarea class="fe-text" rows="4" spellcheck="false" aria-label="${T('mml')}" title="${T('textTip')}"></textarea>
         <p class="we-bad"></p>
       </div>`;
@@ -189,16 +197,15 @@ export class StepsEditor extends TableEditor {
     }, clamp(this.sel + d, 0, this.count - 1));
     const acts = {
       undo: () => this.undo(), redo: () => this.redo(),
-      listen: () => (this.playing && !this.playing.one ? this.stop() : this.play()),
-      apply: () => this.onApply(copyTable(this.table)),
-      done: () => { this.onApply(copyTable(this.table)); this.close(); this.onClose(); },
-      cancel: () => { this.close(); this.onClose(); },
+      listen: () => ((this.playing && !this.playing.one) || this.pending ? this.stop() : this.play()),
+      ...this.endActs(),
       prev: () => this.pick(this.sel - 1), next: () => this.pick(this.sel + 1),
       scaleV: () => { const f = tool('scaleV') / 100; each((v) => Math.sign(v * f) * Math.round(Math.abs(v * f))); },
       shiftV: () => { const d = tool('shiftV'); each((v) => v + d); },
       flip: () => each((v) => -v), zero: () => each(() => 0), left: () => move(-1), right: () => move(1),
     };
     all('[data-act]').forEach((b) => { b.onclick = acts[b.dataset.act]; });
+    this.wirePlace();
     all('[data-start]').forEach((b) => { b.onclick = () => { this.start = +b.dataset.start; this.render(); }; });
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.play(); };
     const on = (k, fn) => q(`[data-in="${k}"]`).addEventListener('change', (e) => fn(e.target.value, e.target));
@@ -282,7 +289,7 @@ export class StepsEditor extends TableEditor {
     if (!this.def || this.root.hidden) return;
     const q = (s) => this.root.querySelector(s), t = this.table, n = t.main.length;
     this.sel = clamp(this.sel, 0, n - 1);
-    q('.we-title').textContent = `?KT${t.n} · ${super.t('title').KT}`;
+    q('.we-title').textContent = `?KT${t.n} · ${super.t('title').KT}${this.title()}`;
     q('[data-act="undo"]').disabled = !this.history.length;
     q('[data-act="redo"]').disabled = !this.future.length;
     q('.te-point').textContent = this.t('note', this.sel + 1, n, noteName(n, this.sel, this.start));
@@ -291,6 +298,7 @@ export class StepsEditor extends TableEditor {
     q('[data-in="start"]').disabled = n === 12;
     q('[data-in="count"]').value = n;
     q('.we-oct').hidden = n !== 12;
+    q('[data-in="both"]').disabled = this.with !== 'plain';
     this.root.querySelectorAll('[data-start]').forEach((b) => { b.disabled = n === 12; b.setAttribute('aria-pressed', String(+b.dataset.start === this.start)); });
     q('[data-act="prev"]').disabled = this.sel === 0;
     q('[data-act="next"]').disabled = this.sel === n - 1;

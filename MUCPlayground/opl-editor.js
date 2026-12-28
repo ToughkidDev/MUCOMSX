@@ -2,12 +2,13 @@
 // instrument editor (doc/4-instrument/fm-opl.md): 2 or 4 operators, the algorithm and
 // feedback, each operator's envelope (AR DR SL RR), level (TL KSL), tuning (MULT), wave
 // (WS) and switches (AM VIB SUS KSR). Listen plays the voice on the OPL4 the page emulates
-// (opl-listen.js), so it is the chip's own sound. Furnace instrument files (.fui) open and
+// (as an OP3 row of a short song), so it is the chip's own sound. Furnace instrument files (.fui) open and
 // save here. Apply writes the brace voice (opl-voice.js, docs/OPL4_MML.TXT section 4).
 
 import { ALGS, LIMIT, carriers, check, cleanName, cloneVoice, formatVoice, newVoice, parseVoices,
   readFui, withOps, writeFui } from './opl-voice.js';
-import { noteNumber } from './opl-listen.js';
+import { noteNumber } from './opl4-wave.js';
+import { onlyButton, placeLine, placeText, placeTitle } from './edit-place.js';
 
 export const OP_COLORS = ['#d1495b', '#e09f3e', '#2a9d8f', '#577fd8'];
 
@@ -139,10 +140,11 @@ export function computeWave(v, n = 512) {
 
 export class OplEditor {
   // listen: async (voice, notes) => { pcm: Int16Array (stereo, 44.1 kHz) } | throws
-  constructor(root, { lang, onApply, onClose, audio, volume, colors, listen }) {
+  constructor(root, { lang, onApply, onOnly, onClose, audio, volume, colors, listen }) {
     this.root = root;
     this.lang = lang;
     this.onApply = onApply;      // (voice) => void
+    this.onOnly = onOnly;        // (voice) => void: into the song only (a voice of its package)
     this.onClose = onClose;
     this.audio = audio;          // () => AudioContext
     this.volume = volume;        // () => 0..1
@@ -171,7 +173,7 @@ export class OplEditor {
 
   get isOpen() { return !this.root.hidden; }
 
-  // def: { n, voice } (a parseVoices entry, or a new voice).
+  // def: { n, voice, place } (a parseVoices entry, or a new voice; place: where it is, edit-place.js).
   open(def) {
     this.def = def;
     this.n = def.n;
@@ -207,7 +209,7 @@ export class OplEditor {
 
   // ---------- listening ----------
   notes() {
-    const c = noteNumber(`o${this.octave}c`);
+    const c = noteNumber(`o${this.octave}c`) - 12;     // as an OP3 row plays it: o4a is 220 Hz, as on MUCOM88's FM rows
     switch (this.pattern) {
       case 'chord': return [0, 4, 7].map((d) => ({ midi: c + d, ms: 1200, gap: 300, at: 0 }));
       case 'arp': return [0, 4, 7, 12].map((d) => ({ midi: c + d, ms: 220, gap: 30 }));
@@ -314,7 +316,7 @@ export class OplEditor {
   // ---------- UI ----------
   build() {
     const T = (k) => this.t(k);
-    const v = this.voice;
+    const v = this.voice, pack = this.def?.place?.pack;
     this.builtOps = v.ops;
     const opt = (value, label) => `<option value="${value}"${this.pattern === value ? ' selected' : ''}>${label}</option>`;
     this.root.innerHTML = `
@@ -330,10 +332,12 @@ export class OplEditor {
         <button type="button" class="btn small" data-act="save" title="${T('saveFuiTip')}">${T('saveFui')}</button>
         <input type="file" accept=".fui" hidden data-file>
         <span class="spacer"></span>
-        <button type="button" class="btn small" data-act="apply" title="${T('applyTip')}">${T('apply')}</button>
-        <button type="button" class="btn small primary" data-act="done" title="${T('doneTip')}">${T('done')}</button>
+        ${onlyButton(this.lang(), this.def?.place)}
+        <button type="button" class="btn small" data-act="apply" title="${pack ? placeText(this.lang(), 'applyPack') : T('applyTip')}">${T('apply')}</button>
+        <button type="button" class="btn small primary" data-act="done" title="${pack ? placeText(this.lang(), 'donePack') : T('doneTip')}">${T('done')}</button>
         <button type="button" class="btn small" data-act="cancel" title="${T('cancelTip')}">${T('cancel')}</button>
       </div>
+      ${placeLine(this.lang(), this.def?.place)}
       <div class="fe-main">
         <div class="fe-top">
           <canvas class="fe-overview"></canvas>
@@ -389,6 +393,7 @@ export class OplEditor {
     q('[data-act="apply"]').onclick = () => this.onApply(cloneVoice(this.voice));
     q('[data-act="done"]').onclick = () => { this.onApply(cloneVoice(this.voice)); this.close(); this.onClose(); };
     q('[data-act="cancel"]').onclick = () => { this.close(); this.onClose(); };
+    if (q('[data-act="only"]')) q('[data-act="only"]').onclick = () => { const v = cloneVoice(this.voice); this.close(); this.onOnly(v); };
     all('[data-alg]').forEach((b) => { b.onclick = () => { if (+b.dataset.alg !== this.voice.alg) { this.snapshot(); this.voice.alg = +b.dataset.alg; this.render(); } }; });
     let gesture = false;
     const begin = () => { if (!gesture) { this.snapshot(); gesture = true; } };
@@ -469,7 +474,7 @@ export class OplEditor {
     const all = (s) => this.root.querySelectorAll(s);
     const v = this.voice;
     const out = carriers(v);
-    q('.we-title').textContent = `@${this.n} · ${this.t('title')}`;
+    q('.we-title').textContent = [`@${this.n}`, this.t('title'), placeTitle(this.lang(), this.def.place)].filter(Boolean).join(' · ');
     q('[data-act="undo"]').disabled = !this.history.length;
     q('[data-act="redo"]').disabled = !this.future.length;
     all('[data-ops]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.ops === v.ops)));

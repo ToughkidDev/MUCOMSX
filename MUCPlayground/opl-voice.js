@@ -349,27 +349,3 @@ export function writeFui(v) {
   feature('FM', fm);
   return new Uint8Array(out);
 }
-
-// ---------------------------------------------------------------- registers
-
-// The register writes of a voice on OPL3 channel ch (0-17; a 4-operator voice uses ch and
-// ch + 3, ch being 0-2 or 9-11). Returns [[port, reg, value], ...] without key-on, block and
-// F-number. TL is the voice's own; the caller adds its volume to the carriers.
-const SLOT_OFF = [0, 1, 2, 8, 9, 10, 16, 17, 18];
-export function voiceWrites(v, ch, pan = 0x30) {
-  const port = ch >= 9 ? 1 : 0, c = ch % 9;
-  const chans = v.ops === 4 ? [c, c + 3] : [c];
-  const w = [];
-  v.op.forEach((o, k) => {
-    const cc = chans[k >> 1];
-    const slot = SLOT_OFF[cc] + ((k & 1) ? 3 : 0);
-    w.push([port, 0x20 + slot, (o.AM << 7) | (o.VIB << 6) | (o.EGT << 5) | (o.KSR << 4) | o.ML]);
-    w.push([port, 0x40 + slot, (o.KSL << 6) | o.TL]);
-    w.push([port, 0x60 + slot, (o.AR << 4) | o.DR]);
-    w.push([port, 0x80 + slot, (o.SL << 4) | o.RR]);
-    w.push([port, 0xe0 + slot, o.WS]);
-  });
-  w.push([port, 0xc0 + chans[0], pan | (v.fb << 1) | (v.alg & 1)]);
-  if (v.ops === 4) w.push([port, 0xc0 + chans[1], pan | (v.fb << 1) | ((v.alg >> 1) & 1)]);
-  return w;
-}

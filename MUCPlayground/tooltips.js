@@ -211,18 +211,24 @@ const WORDS = {
     scc: { noun: 'wave', nouns: 'waves', file: 'wave file', label: 'DAT', tag: '#sccvoice', ext: '.dat (SCWD)', editor: 'the SCC wave editor', add: 'a sine wave', name: '', from: '.dat (SCWD), .muc, .vgm / .vgz (what the SCC plays) and Furnace .fur / .fuw' },
     pcm: { noun: 'sample', nouns: 'samples', file: 'PCM bank file', label: 'BIN', tag: '#pcm', ext: '.bin', editor: 'the PCM sample editor', add: 'a short blip', name: 'up to 16 characters, bank file only', from: '.wav, mp3 / ogg / flac, PCM banks (.bin), .mub, .vgm / .vgz (YM2608 / YM2610 / Y8950 ADPCM)' },
     wav: { noun: 'wave instrument', nouns: 'wave instruments', file: 'package', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'the OPL4 wave instrument editor', add: 'a short sine', name: 'up to 32 bytes, package only', from: '.wav (its loop and base note kept), Furnace .fui, mp3 / ogg / flac and other packages (.o4w; the numbers are kept where free)' },
+    opl: { noun: 'OPL voice', nouns: 'OPL voices', file: 'package', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'the OPL FM voice editor', add: 'a plain one of 2 or 4 operators, as chosen beside', name: 'up to 32 bytes', from: 'Furnace .fui (OPL), voice text files (as for #opl3voice), .muc songs and other packages (.o4w); numbers are kept where free. YM2608 voices are not taken' },
+    tbl: { noun: 'table', nouns: 'tables', file: 'package', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'the graph editor of its kind', add: 'one of the kind chosen beside, which changes nothing yet', name: 'up to 32 bytes, package only', from: '.muc songs (their ?VE ?KE ?PE ?KT definitions) and other packages (.o4w); numbers are kept where free' },
   },
   ko: {
     fm: { noun: '음색', file: '음색 파일', label: 'DAT', tag: '#voice', ext: '.dat', editor: 'FM 음색 편집기', add: 'Furnace 기본 FM 음색', name: '6자까지, 음색 파일만', from: '.dat 음색 파일, .muc 곡, .mub, .vgm / .vgz (키 온마다의 음색, YM2203/2608/2610/2612/2151)' },
     scc: { noun: '파형', file: '파형 파일', label: 'DAT', tag: '#sccvoice', ext: '.dat (SCWD)', editor: 'SCC 파형 편집기', add: '사인파', name: '', from: '.dat (SCWD), .muc, .vgm / .vgz (SCC가 재생한 파형), Furnace .fur / .fuw' },
     pcm: { noun: '샘플', file: 'PCM 뱅크 파일', label: 'BIN', tag: '#pcm', ext: '.bin', editor: 'PCM 샘플 편집기', add: '짧은 삑 소리', name: '16자까지, 뱅크 파일만', from: '.wav, mp3 / ogg / flac, PCM 뱅크(.bin), .mub, .vgm / .vgz (YM2608 / YM2610 / Y8950 ADPCM)' },
     wav: { noun: '웨이브 악기', file: '패키지', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'OPL4 웨이브 악기 편집기', add: '짧은 사인파', name: '32바이트까지, 패키지만', from: '.wav (루프와 기준음 유지), Furnace .fui, mp3 / ogg / flac, 다른 패키지(.o4w. 번호가 비어 있으면 그대로)' },
+    opl: { noun: 'OPL 음색', file: '패키지', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'OPL FM 음색 편집기', add: '옆에서 고른 2 또는 4오퍼레이터의 기본 음색', name: '32바이트까지', from: 'Furnace .fui (OPL), 텍스트 음색 파일(#opl3voice의 파일), .muc 곡, 다른 패키지(.o4w). 번호가 비어 있으면 그대로. YM2608 음색은 받지 않음' },
+    tbl: { noun: '표', file: '패키지', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: '그 종류의 그래프 편집기', add: '옆에서 고른 종류의, 아직 아무것도 바꾸지 않는 표', name: '32바이트까지, 패키지만', from: '.muc 곡(그 안의 ?VE ?KE ?PE ?KT 정의), 다른 패키지(.o4w). 번호가 비어 있으면 그대로' },
   },
   ja: {
     fm: { noun: '音色', file: '音色ファイル', label: 'DAT', tag: '#voice', ext: '.dat', editor: 'FM音色エディタ', add: 'Furnaceの初期FM音色', name: '6文字まで、音色ファイルのみ', from: '.dat音色ファイル、.muc曲、.mub、.vgm / .vgz（キーオンごとの音色、YM2203/2608/2610/2612/2151）' },
     scc: { noun: '波形', file: '波形ファイル', label: 'DAT', tag: '#sccvoice', ext: '.dat（SCWD）', editor: 'SCC波形エディタ', add: 'サイン波', name: '', from: '.dat（SCWD）、.muc、.vgm / .vgz（SCCが鳴らした波形）、Furnace .fur / .fuw' },
     pcm: { noun: 'サンプル', file: 'PCMバンクファイル', label: 'BIN', tag: '#pcm', ext: '.bin', editor: 'PCMサンプルエディタ', add: '短いビープ音', name: '16文字まで、バンクファイルのみ', from: '.wav、mp3 / ogg / flac、PCMバンク（.bin）、.mub、.vgm / .vgz（YM2608 / YM2610 / Y8950 ADPCM）' },
     wav: { noun: 'ウェーブ楽器', file: 'パッケージ', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'OPL4ウェーブ楽器エディタ', add: '短いサイン波', name: '32バイトまで、パッケージのみ', from: '.wav（ループと基準音を保持）、Furnace .fui、mp3 / ogg / flac、他のパッケージ（.o4w。番号は空いていればそのまま）' },
+    opl: { noun: 'OPL音色', file: 'パッケージ', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'OPL FM音色エディタ', add: '隣で選んだ2または4オペレータの基本音色', name: '32バイトまで', from: 'Furnace .fui（OPL）、テキストの音色ファイル（#opl3voiceのファイル）、.muc曲、他のパッケージ（.o4w）。番号は空いていればそのまま。YM2608の音色は受け取りません' },
+    tbl: { noun: '表', file: 'パッケージ', label: 'O4W', tag: '#opl4wavs', ext: '.o4w', editor: 'その種類のグラフエディタ', add: '隣で選んだ種類の、まだ何も変えない表', name: '32バイトまで、パッケージのみ', from: '.muc曲（その中の?VE ?KE ?PE ?KTの定義）、他のパッケージ（.o4w）。番号は空いていればそのまま' },
   },
 };
 
@@ -242,6 +248,10 @@ const BANK = {
     load: (w) => `Use a ${w.ext} ${w.file} for this song (writes the ${w.tag} tag). Key: L`,
     save: (w) => `Download the ${w.file}; with none, one is made from the MUC's ${w.nouns} (same numbers). Key: S`,
     undo: (w) => `Undo the last change to the ${w.file} (changes to the text are undone in the text with Ctrl+Z). Key: U or Ctrl/⌘+Z`,
+    dup: (w) => `Copy the picked ${w.nouns} to free numbers. Key: V`,
+    takeText: (w) => `Download the picked ${w.nouns} as one text file, as #opl3voice takes it.`,
+    renumberIn: (w) => `Give the selected ${w.noun} another number; if that is taken, the two change places. The commands of the package's instruments follow, and the song's rows when you say so. Key: G`,
+    takeFui: (w) => `Download the picked ${w.nouns} as Furnace OPL instruments (.fui; several in a .zip). Key: X`,
     renumber: (w) => `Give the selected ${w.noun} of the ${w.file} another number; if that is taken, the two change places. The @n in the song are not changed. Key: G`,
     folder: (w) => `Add every .wav and .fui of a folder (its subfolders too) as ${w.nouns}, in the order of their names, at free numbers. Key: F`,
     takeOut: (w) => `Download the picked ${w.nouns} as files of their own: .wav for a plain sample, Furnace .fui for the rest (several in a .zip). Key: X`,
@@ -263,6 +273,10 @@ const BANK = {
     load: (w) => `${w.ext} ${w.file}을 이 곡에 사용합니다 (${w.tag} 태그를 씀). 단축키: L`,
     save: (w) => `${w.file}을 내려받습니다. 파일이 없으면 MUC의 ${w.noun}으로 (같은 번호로) 만들어서 받습니다. 단축키: S`,
     undo: (w) => `${w.file}의 마지막 변경을 되돌립니다 (텍스트의 변경은 텍스트에서 Ctrl+Z). 단축키: U 또는 Ctrl/⌘+Z`,
+    dup: (w) => `선택한 ${w.noun}을 빈 번호에 복제합니다. 단축키: V`,
+    takeText: (w) => `선택한 ${w.noun}을 #opl3voice가 받는 텍스트 파일 하나로 내려받습니다.`,
+    renumberIn: (w) => `선택한 ${w.noun}의 번호를 바꿉니다. 이미 쓰는 번호면 둘이 자리를 바꿉니다. 패키지의 악기의 명령도 함께 바뀌고, 곡의 줄은 물어 보고 바꿉니다. 단축키: G`,
+    takeFui: (w) => `선택한 ${w.noun}을 Furnace OPL 악기(.fui. 여러 개면 .zip)로 내려받습니다. 단축키: X`,
     renumber: (w) => `${w.file}에서 선택한 ${w.noun}의 번호를 바꿉니다. 이미 쓰는 번호면 둘이 자리를 바꿉니다. 곡의 @n은 바뀌지 않습니다. 단축키: G`,
     folder: (w) => `폴더(하위 폴더 포함)의 .wav와 .fui를 모두 이름 순서로 빈 번호에 추가합니다. 단축키: F`,
     takeOut: (w) => `선택한 ${w.noun}을 각각의 파일로 내려받습니다: 단순한 샘플은 .wav, 나머지는 Furnace .fui (여러 개면 .zip). 단축키: X`,
@@ -284,6 +298,10 @@ const BANK = {
     load: (w) => `${w.ext}の${w.file}をこの曲に使います（${w.tag}タグを書く）。キー: L`,
     save: (w) => `${w.file}をダウンロードします。なければMUCの${w.noun}から（同じ番号で）作ってダウンロードします。キー: S`,
     undo: (w) => `${w.file}の最後の変更を元に戻します（テキストの変更はテキストでCtrl+Z）。キー: U または Ctrl/⌘+Z`,
+    dup: (w) => `選んだ${w.noun}を空き番号に複製します。キー: V`,
+    takeText: (w) => `選んだ${w.noun}を#opl3voiceが受け取る1つのテキストファイルでダウンロードします。`,
+    renumberIn: (w) => `選んだ${w.noun}の番号を変えます。使用中の番号なら入れ替えます。パッケージの楽器の命令も一緒に変わり、曲の行は確認してから変えます。キー: G`,
+    takeFui: (w) => `選んだ${w.noun}をFurnaceのOPL楽器（.fui。複数なら.zip）でダウンロードします。キー: X`,
     renumber: (w) => `${w.file}で選んだ${w.noun}の番号を変えます。使用中の番号なら入れ替えます。曲の@nは変わりません。キー: G`,
     folder: (w) => `フォルダ（下位フォルダも）の.wavと.fuiをすべて名前の順に空き番号へ追加します。キー: F`,
     takeOut: (w) => `選んだ${w.noun}を個別のファイルでダウンロードします: 単純なサンプルは.wav、ほかはFurnaceの.fui（複数なら.zip）。キー: X`,
@@ -296,6 +314,6 @@ export function bankTip(lang, what, kind) {
   const L = BANK[lang] ? lang : 'en';
   const w = WORDS[L][kind] || WORDS[L].fm;
   const words = { ...w, nouns: w.nouns || w.noun };
-  const f = BANK[L][what];
+  const f = (what === 'renumber' && (kind === 'opl' || kind === 'tbl') && BANK[L].renumberIn) || (what === 'takeOut' && kind === 'opl' && BANK[L].takeFui) || BANK[L][what];
   return f ? f(words, kind === 'pcm') : '';
 }

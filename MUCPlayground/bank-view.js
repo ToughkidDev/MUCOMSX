@@ -20,7 +20,16 @@
 //   had, kept when it is free; .note on the array: what to say of it)
 // and where a kind has them, each with its button: newFile(name) -> bytes (New: an empty file for
 //   the song); folder: /pattern/ of the names a whole folder adds; renumber: true (Number);
-//   takeOut(entries) (Take out: files of their own). toFile: new entries go to the file at first.
+//   takeOut(entries) (Take out: files of their own); takeText(entries) (as one text file). toFile:
+//   new entries go to the file at first. duplicate: true (Copy).
+// Kinds with the same group share one tab, with tabs of their own under it, and one file (the OPL4's
+// waves, OPL voices and tables in a package): its bytes and its Undo are theirs together. More:
+//   sub (the name on the inner tab); numberText(n) -> how number n is written (else mark + n);
+//   choices: [[id, text]] a new entry is one of, with range(id) -> [first, last] and initData(id);
+//   freeFrom: the number new entries begin at; keep(bytes) / back(kept): what Undo keeps of a file, and the bytes of it; unsaved() and saved();
+//   usesTip(entry): what uses it, in words; has(n): whether the number is one; usedText(entries): what to ask before a delete; clash(entry): why it cannot
+//   move into the file; renumberTo(from, to) -> { text } (all of Number); drop: /names/ taken when dropped;
+//   importFile's list may have .other: { kind: [entries] } that belong on another tab.
 //   dropMuc([entry], moved) removes several definitions at once (in place of removeMuc); moved:
 //   they went to the file. namesFile(entry): the definition only names the file's entry, and
 //   ownMuc(entry) makes it one of its own. An entry's data.problem: why it cannot move there. nameRoom: what
@@ -30,7 +39,7 @@
 const KEYS = {
   insert: 'add', n: 'add', delete: 'del', backspace: 'del', enter: 'edit', e: 'edit', f2: 'rename', r: 'rename',
   d: 'toDat', m: 'toMuc', i: 'import', l: 'load', s: 'save', u: 'undo', ' ': 'listen', p: 'listen',
-  '@': 'write', t: 'target', b: 'empty', '?': 'keys', 1: 'tab1', 2: 'tab2', 3: 'tab3', 4: 'tab4', '#': 'renumber', g: 'renumber', f: 'folder', x: 'takeOut', c: 'newFile',
+  v: 'dup', '@': 'write', t: 'target', b: 'empty', '?': 'keys', 1: 'tab1', 2: 'tab2', 3: 'tab3', 4: 'tab4', '#': 'renumber', g: 'renumber', f: 'folder', x: 'takeOut', c: 'newFile',
 };
 const HISTORY_BYTES = 64 << 20;   // what Undo keeps of a file
 
@@ -42,7 +51,12 @@ export class BankView {
     this.o = opts;
     this.kind = 'fm';
     this.state = {};
-    for (const k of Object.keys(opts.kinds)) this.state[k] = { entries: [], selected: null, picked: new Set(), anchor: null, target: 'dat', targetChosen: false, history: [], message: null };
+    this.files = {};         // by group (or kind): { name, bytes, history, place }
+    this.last_ = {};         // the inner tab each group showed last
+    for (const [id, k] of Object.entries(opts.kinds)) {
+      this.state[id] = { entries: [], selected: null, picked: new Set(), anchor: null, target: 'dat', targetChosen: false, message: null, choice: k.choices?.[0][0] };
+      this.files[k.group || id] ||= { name: '', bytes: null, history: [], place: undefined };
+    }
     this.showEmpty = false;
     // On the root, not in build(): build() runs again when the language changes.
     root.addEventListener('keydown', (e) => this.key(e));
@@ -52,6 +66,15 @@ export class BankView {
   get isOpen() { return !this.root.hidden; }
   get k() { return this.o.kinds[this.kind]; }
   get s() { return this.state[this.kind]; }
+  get f() { return this.files[this.k.group || this.kind]; }
+  label(n) { return this.k.numberText ? this.k.numberText(n) : this.k.mark + n; }
+  // The tabs: one for each kind, or for a group the kind it showed last.
+  tabs() {
+    const out = [];
+    for (const k of Object.values(this.o.kinds)) if (!k.group || !out.some((x) => x.group === k.group)) out.push(k.group ? this.o.kinds[this.last_[k.group]] || k : k);
+    return out;
+  }
+  subs() { const g = this.k.group; return g ? Object.values(this.o.kinds).filter((k) => k.group === g) : []; }
   get entries() { return this.s.entries; }
   get selected() { return this.s.selected; }
 
@@ -61,15 +84,16 @@ export class BankView {
     this.root.innerHTML = `
       <div class="bank-bar">
         <b>🎛 ${T('bankTitle')}</b>
-        <span class="tool-group bank-tabs" role="tablist">${Object.values(this.o.kinds).map((k) => `<button type="button" class="btn small" role="tab" data-kind="${k.id}">${k.label}</button>`).join('')}</span>
+        <span class="tool-group bank-tabs" role="tablist">${this.tabs().map((k, i) => `<button type="button" class="btn small" role="tab" data-tab="${i}"></button>`).join('')}</span>
+        <span class="tool-group bank-tabs bank-subs" role="tablist"></span>
         <span class="bank-file"></span>
         <label class="bank-to">${T('bankTo')} <select class="bank-target"><option value="dat">DAT</option><option value="muc">MUC</option></select></label>
         <label class="bank-empty"><input type="checkbox"> ${T('bankShowEmpty')}</label>
       </div>
       <div class="bank-tools">
-        <span class="tool-group">${btn('add', T('bankAdd'))}${btn('del', T('bankDel'))}${btn('edit', T('bankEdit'))}${btn('rename', T('bankRename'))}${btn('renumber', T('bankRenumber'))}</span>
+        <span class="tool-group"><select class="bank-choice" aria-label="${T('bankAdd')}"></select>${btn('add', T('bankAdd'))}${btn('dup', T('bankDup'))}${btn('del', T('bankDel'))}${btn('edit', T('bankEdit'))}${btn('rename', T('bankRename'))}${btn('renumber', T('bankRenumber'))}</span>
         <span class="tool-group">${btn('toDat', '→DAT')}${btn('toMuc', '→MUC')}</span>
-        <span class="tool-group">${btn('import', T('bankImport'))}${btn('folder', T('bankFolder'))}${btn('takeOut', T('bankTakeOut'))}</span>
+        <span class="tool-group">${btn('import', T('bankImport'))}${btn('folder', T('bankFolder'))}${btn('takeOut', T('bankTakeOut'))}${btn('takeText', T('bankTakeText'))}</span>
         <span class="tool-group">${btn('newFile', T('bankNewFile'))}${btn('load', T('bankLoad'))}${btn('save', T('bankSave'))}</span>
         <span class="tool-group">${btn('undo', '↶')}<button type="button" class="btn small bank-help" data-act="keys">?</button></span>
       </div>
@@ -80,7 +104,9 @@ export class BankView {
     q('.bank-target').onchange = (e) => { this.s.target = e.target.value; this.s.targetChosen = true; };
     q('.bank-empty input').checked = this.showEmpty;
     q('.bank-empty input').onchange = (e) => { this.showEmpty = e.target.checked; this.render(); };
-    this.root.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => this.setKind(b.dataset.kind); });
+    this.root.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => this.setKind(this.tabs()[+b.dataset.tab].id); });
+    q('.bank-subs').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (b) this.setKind(b.dataset.sub); };
+    q('.bank-choice').onchange = (e) => { this.s.choice = e.target.value; };
     this.root.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => this.act(b.dataset.act); });
     const list = q('.bank-list');
     list.addEventListener('click', (e) => {
@@ -89,9 +115,11 @@ export class BankView {
       const range = e.shiftKey, add = (e.ctrlKey || e.metaKey) && !range;
       this.select(+r.dataset.n, { preview: !range && !add, add, range });
     });
-    list.addEventListener('dblclick', (e) => { const r = e.target.closest('.bank-row'); if (r && this.entry(+r.dataset.n)) this.o.insertAt(`@${r.dataset.n}`); });
+    list.addEventListener('dblclick', (e) => { const r = e.target.closest('.bank-row'); if (r && this.entry(+r.dataset.n)) this.o.insertAt(this.written(+r.dataset.n)); });
     this.pick = q('.bank-pick');
   }
+
+  written(n) { return this.k.numberText ? this.label(n) : `@${n}`; }
 
   focus() { this.root.querySelector('.bank-list')?.focus({ preventScroll: true }); }
 
@@ -130,16 +158,23 @@ export class BankView {
   }
 
   // ---------- the list ----------
-  refresh() {
-    const k = this.k, s = this.s;
-    const file = k.file();
-    s.fileName = file.name;
-    s.fileBytes = file.bytes;
+  refresh() { this.load(); this.render(); }
+  // The song's file as it is now. What Undo keeps is of one file of one song.
+  sync() {
+    const f = this.f, file = this.k.file(), place = `${this.o.place?.() ?? ''}/${file.name.toLowerCase()}`;
+    if (f.place !== place) { f.history = []; f.place = place; }
+    f.name = file.name;
+    f.bytes = file.bytes;
+  }
+  load() {
+    const k = this.k, s = this.s, f = this.f;
+    this.sync();
+    if (k.group) this.last_[k.group] = k.id;
     const byN = new Map();
-    for (const d of file.bytes ? k.read(file.bytes) || [] : []) byN.set(d.n, { n: d.n, file: d });
+    for (const d of f.bytes ? k.read(f.bytes) || [] : []) byN.set(d.n, { n: d.n, file: d });
     const muc = k.muc().filter((m) => m.n >= k.first && m.n <= this.last);
     // A kind whose MUC entries replace the file: the file's are not used then.
-    s.fileIgnored = !!(k.whole && muc.length && file.bytes);
+    s.fileIgnored = !!(k.whole && muc.length && f.bytes);
     if (s.fileIgnored) byN.clear();
     for (const m of muc) {
       const e = byN.get(m.n) || { n: m.n };
@@ -156,8 +191,7 @@ export class BankView {
     for (const n of [...s.picked]) if (!byN.has(n)) s.picked.delete(n);
     if (s.selected !== null && byN.has(s.selected)) s.picked.add(s.selected);
     // To: the file when the song has one, else the MUC, until chosen by hand.
-    if (!s.targetChosen) s.target = k.toFile || (file.bytes && !s.fileIgnored) ? 'dat' : 'muc';
-    this.render();
+    if (!s.targetChosen) s.target = k.toFile || (f.bytes && !s.fileIgnored) ? 'dat' : 'muc';
   }
 
   entry(n) { return this.entries.find((e) => e.n === n) || null; }
@@ -166,7 +200,7 @@ export class BankView {
   shown() {
     if (!this.showEmpty) return this.entries;
     const first = this.k.first;
-    return Array.from({ length: this.last + 1 - first }, (_, i) => this.entry(i + first) || { n: i + first, empty: true });
+    return Array.from({ length: this.last + 1 - first }, (_, i) => this.entry(i + first) || { n: i + first, empty: true }).filter((e) => !e.empty || !this.k.has || this.k.has(e.n));
   }
 
   // The entries the buttons work on: the picked ones, in number order.
@@ -181,7 +215,8 @@ export class BankView {
     if (!tip) return;
     const id = this.kind;
     this.root.querySelectorAll('[data-act]').forEach((b) => { b.title = tip(b.dataset.act, id); });
-    this.root.querySelectorAll('[data-kind]').forEach((b) => { b.title = tip('tab', b.dataset.kind); });
+    this.root.querySelectorAll('[data-tab]').forEach((b) => { b.title = tip('tab', this.tabs()[+b.dataset.tab].id); });
+    this.root.querySelectorAll('[data-sub]').forEach((b) => { b.title = tip('tab', b.dataset.sub); });
     this.root.querySelector('.bank-to').title = tip('target', id);
     this.root.querySelector('.bank-empty').title = tip('empty', id);
     this.root.querySelector('.bank-list').title = tip('list', id);
@@ -189,20 +224,31 @@ export class BankView {
 
   render() {
     if (!this.isOpen) return;
-    const T = this.o.t, k = this.k, s = this.s;
-    this.root.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === this.kind)));
+    const T = this.o.t, k = this.k, s = this.s, f = this.f, tabs = this.tabs(), subs = this.subs();
+    this.root.querySelectorAll('[data-tab]').forEach((b) => {
+      const x = tabs[+b.dataset.tab], open = x.unsaved?.();
+      b.textContent = x.label + (open ? ' ●' : '');
+      b.classList.toggle('unsaved', !!open);
+      b.setAttribute('aria-pressed', String(x === k));
+    });
+    const inner = this.root.querySelector('.bank-subs');
+    inner.hidden = !subs.length;
+    inner.innerHTML = subs.map((x) => `<button type="button" class="btn small" role="tab" data-sub="${x.id}" aria-pressed="${x === k}">${x.sub}</button>`).join('');
+    const choice = this.root.querySelector('.bank-choice');
+    choice.hidden = !k.choices;
+    choice.innerHTML = (k.choices || []).map(([id, text]) => `<option value="${id}"${id === s.choice ? ' selected' : ''}>${text}</option>`).join('');
     this.root.querySelector('.bank-target option[value="dat"]').textContent = k.fileLabel || 'DAT';
     this.root.querySelector('.bank-target').value = s.target;
     this.root.querySelector('.bank-empty input').checked = this.showEmpty;
     this.root.querySelector('[data-act="rename"]').hidden = !k.hasNames;
     this.root.dataset.kind = k.id;
-    for (const [act, has] of [['renumber', k.renumber], ['folder', k.folder], ['takeOut', k.takeOut], ['newFile', k.newFile]]) this.root.querySelector(`[data-act="${act}"]`).hidden = !has;
+    for (const [act, has] of [['dup', k.duplicate], ['takeText', k.takeText], ['renumber', k.renumber], ['folder', k.folder], ['takeOut', k.takeOut], ['newFile', k.newFile]]) this.root.querySelector(`[data-act="${act}"]`).hidden = !has;
     this.root.querySelector('[data-act="toDat"]').textContent = '→' + (k.fileLabel || 'DAT');
     this.tips();
     const file = this.root.querySelector('.bank-file');
     const count = this.entries.filter((e) => e.file).length;
-    file.textContent = s.fileIgnored ? T('bankFileIgnored', s.fileName) : s.fileBytes ? T('bankFile_' + k.id, s.fileName, count) + (k.fileNote?.(s.fileBytes) || '') : s.fileName ? T('bankFileMissing', s.fileName) : T('bankNoFile_' + k.id);
-    file.classList.toggle('missing', !s.fileBytes || s.fileIgnored);
+    file.textContent = s.fileIgnored ? T('bankFileIgnored', f.name) : f.bytes ? T('bankFile_' + k.id, f.name, count) + (k.fileNote?.(f.bytes) || '') : f.name ? T('bankFileMissing', f.name) : T('bankNoFile_' + k.id);
+    file.classList.toggle('missing', !f.bytes || s.fileIgnored);
     const list = this.root.querySelector('.bank-list');
     const keep = list.scrollTop;
     list.innerHTML = '';
@@ -220,11 +266,11 @@ export class BankView {
       row.dataset.n = e.n;
       row.setAttribute('role', 'option');
       if (e.empty) {
-        row.innerHTML = `<span class="n">${k.mark}${e.n}</span><span class="name">—</span>`;
+        row.innerHTML = `<span class="n">${this.label(e.n)}</span><span class="name">—</span>`;
       } else {
         const src = e.muc && e.file ? 'over' : e.muc ? 'muc' : 'dat';
         const srcText = src === 'dat' && k.fileLabel ? k.fileLabel : T('bankSrc_' + src).replace('DAT', k.fileLabel || 'DAT');
-        row.innerHTML = `<span class="n">${k.mark}${e.n}</span><span class="name"></span><span class="src ${src}">${srcText}</span><canvas class="alg"></canvas><span class="fa"></span><span class="uses"></span>`;
+        row.innerHTML = `<span class="n">${this.label(e.n)}</span><span class="name"></span><span class="src ${src}">${srcText}</span><canvas class="alg"></canvas><span class="fa"></span><span class="uses"></span>`;
         row.querySelector('.name').textContent = e.name || (e.muc ? T('bankInline') : '');
         row.querySelector('.fa').textContent = k.describe(e.data);
         row.querySelector('.uses').textContent = e.uses ? `×${e.uses}` : '';
@@ -241,12 +287,12 @@ export class BankView {
 
   // The numbers of entries (in order) as text; of many, runs as @1–@40.
   marks(list) {
-    const m = this.k.mark, ns = list.map((x) => x.n);
-    if (ns.length <= 12) return ns.map((n) => m + n).join(' ');
+    const m = (n) => this.label(n), ns = list.map((x) => x.n), kind = (n) => m(n).replace(/\d+$/, '');
+    if (ns.length <= 12) return ns.map(m).join(' ');
     const out = [];
     for (let i = 0, j; i < ns.length; i = j) {
-      for (j = i + 1; j < ns.length && ns[j] === ns[j - 1] + 1;) j++;
-      out.push(j - i > 2 ? `${m}${ns[i]}–${m}${ns[j - 1]}` : ns.slice(i, j).map((n) => m + n).join(' '));
+      for (j = i + 1; j < ns.length && ns[j] === ns[j - 1] + 1 && kind(ns[j]) === kind(ns[i]);) j++;
+      out.push(j - i > 2 ? `${m(ns[i])}–${m(ns[j - 1])}` : ns.slice(i, j).map(m).join(' '));
     }
     return out.length > 40 ? `${out.slice(0, 40).join(' ')} …` : out.join(' ');
   }
@@ -277,9 +323,9 @@ export class BankView {
     const e = this.entry(this.selected);
     if (!e) { p.textContent = T('bankHint'); return; }
     p.textContent = [
-      `${this.k.mark}${e.n}` + (e.name ? ` "${e.name}"` : ''),
-      e.muc && e.file ? T('bankOverTip') : e.muc ? T('bankInMuc', e.muc.row) : T('bankInDat', this.s.fileName),
-      e.uses ? T('bankUses', e.uses) : T('bankUnused'),
+      this.label(e.n) + (e.name ? ` "${e.name}"` : ''),
+      e.muc && e.file ? T('bankOverTip') : e.muc ? T('bankInMuc', e.muc.row) : T('bankInDat', this.f.name),
+      this.k.usesTip ? this.k.usesTip(e) || T('bankUnused') : e.uses ? T('bankUses', e.uses) : T('bankUnused'),
       ...(this.k.pick ? [this.k.pick([e])] : []),
     ].join(' · ');
   }
@@ -305,7 +351,7 @@ export class BankView {
     this.markPicked();
     this.info();
     const e = this.entry(n);
-    if (preview && e) this.k.preview(e.data);
+    if (preview && e) this.k.preview?.(e.data, e);
   }
 
   selectAll() {
@@ -319,24 +365,42 @@ export class BankView {
 
   // ---------- changing the file ----------
   writeFile(bytes, link = false) {
-    const s = this.s;
-    if (s.fileBytes) {
-      s.history.push(s.fileBytes);
-      let kept = s.history.reduce((n, x) => n + x.length, 0);
-      while (s.history.length > 50 || (s.history.length > 1 && kept > HISTORY_BYTES)) kept -= s.history.shift().length;
+    const f = this.f, k = this.k, size = (x) => x.length || 0;
+    if (f.bytes) {
+      f.history.push(k.keep ? k.keep(f.bytes) : f.bytes);
+      let kept = f.history.reduce((n, x) => n + size(x), 0);
+      while (f.history.length > 100 || (f.history.length > 1 && kept > HISTORY_BYTES)) kept -= size(f.history.shift());
     }
-    s.fileBytes = bytes;
-    this.k.setFile(bytes, { name: s.fileName || this.k.defaultFile, link });
+    f.bytes = bytes;
+    const history = f.history;
+    k.setFile(bytes, { name: f.name || k.defaultFile, link });
+    // (a file that has just been made has its name now)
+    this.sync();
+    f.history = history;
+  }
+
+  // A kind's file written anew by an editor, whether the list shows it or not.
+  change(kind, bytes) {
+    const was = this.kind;
+    this.kind = kind;
+    this.sync();
+    this.writeFile(bytes, !this.f.bytes);
+    this.kind = was;
+    if (!this.root.hidden) this.refresh();
   }
 
   // Writes data as number n (null: removes it) into the file, making one if there is none.
   put(n, data, name) {
-    const link = !this.s.fileBytes;
-    this.writeFile(this.k.put(this.s.fileBytes, n, data, name), link);
+    this.sync();       // (an editor writes also when the list was not open)
+    const link = !this.f.bytes;
+    this.writeFile(this.k.put(this.f.bytes, n, data, name), link);
   }
 
-  freeNumber(taken) {
-    for (let n = this.k.first; n <= this.last; n++) if (!taken.has(n)) return n;
+  // choice: one of the kind's choices, whose numbers it may be.
+  freeNumber(taken, choice = null) {
+    const [first, last] = this.k.range?.(choice) || [this.k.first, this.last];
+    for (let n = this.k.freeFrom ?? first; n <= last; n++) if (!taken.has(n)) return n;
+    for (let n = first; n <= last; n++) if (!taken.has(n)) return n;
     return -1;
   }
 
@@ -344,7 +408,7 @@ export class BankView {
   // file's entries are copied there too, so none of them stops being used.
   keepFileInMuc() {
     const k = this.k, s = this.s;
-    if (!k.whole || !s.fileBytes || s.fileIgnored || this.entries.some((x) => x.muc)) return 0;
+    if (!k.whole || !this.f.bytes || s.fileIgnored || this.entries.some((x) => x.muc)) return 0;
     const list = this.entries.filter((x) => x.file);
     for (const x of list) k.addMuc(x.n, x.file.data, x.name);
     return list.length;
@@ -372,9 +436,9 @@ export class BankView {
   // Moves MUC entries into the file under their numbers: the file is written first (it can
   // refuse an entry), then the definitions go, bottom up so the rows above stay put.
   moveToFile(list) {
-    const s = this.s;
-    const link = !s.fileBytes;
-    const { bytes, bad } = this.putList(s.fileIgnored ? null : s.fileBytes, list.map((x) => ({ n: x.n, data: x.muc.data, name: x.name || `muc${x.n}`.slice(0, 6) })));
+    const s = this.s, f = this.f;
+    const link = !f.bytes;
+    const { bytes, bad } = this.putList(s.fileIgnored ? null : f.bytes, list.map((x) => ({ n: x.n, data: x.muc.data, name: x.name || (this.k.group ? '' : `muc${x.n}`.slice(0, 6)) })));
     if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return false; }
     this.dropMuc(list.map((x) => x.muc), true);
     this.writeFile(bytes, link);
@@ -389,35 +453,60 @@ export class BankView {
 
   // ---------- the buttons ----------
   async act(what) {
-    const T = this.o.t, k = this.k, s = this.s;
+    const T = this.o.t, k = this.k, s = this.s, f = this.f;
     const e = this.entry(this.selected);
     const list = this.pickedEntries();
     const marks = (xs) => this.marks(xs);
     switch (what) {
       case 'add': {
-        const n = this.freeNumber(new Set(this.entries.map((x) => x.n)));
-        if (n < 0) { this.info(T('bankFull', this.last + 1 - k.first)); return; }
+        const n = this.freeNumber(new Set(this.entries.map((x) => x.n)), s.choice), range = k.range?.(s.choice) || [k.first, this.last];
+        if (n < 0) { this.info(T('bankFull', range[1] + 1 - range[0])); return; }
         let copied = 0;
-        if (s.target === 'dat') { try { this.put(n, k.initData(), `new${n}`.slice(0, 6)); } catch (err) { this.info(String(err.message || err)); return; } }
-        else { copied = this.keepFileInMuc(); k.addMuc(n, k.initData(), `new${n}`.slice(0, 6)); }
+        if (s.target === 'dat') { try { this.put(n, k.initData(s.choice, n), k.choices ? '' : `new${n}`.slice(0, 6)); } catch (err) { this.info(String(err.message || err)); return; } }
+        else { copied = this.keepFileInMuc(); k.addMuc(n, k.initData(s.choice, n), k.choices ? '' : `new${n}`.slice(0, 6)); }
         s.selected = n;
         s.picked = new Set([n]);
         s.anchor = n;
         this.refresh();
         this.markPicked();
-        this.info(T('bankAdded', k.mark + n, s.target === 'dat' ? k.fileLabel || 'DAT' : 'MUC') + (copied ? ' · ' + T('bankCopiedAll', copied) : ''));
+        this.info(T('bankAdded', this.label(n), s.target === 'dat' ? k.fileLabel || 'DAT' : 'MUC') + (copied ? ' · ' + T('bankCopiedAll', copied) : ''));
+        return;
+      }
+      // A copy of each picked entry at a free number, where the entry is (one in the MUC only: there).
+      case 'dup': {
+        if (!k.duplicate || !list.length) return;
+        const taken = new Set(this.entries.map((x) => x.n)), toFile = [], toMuc = [];
+        for (const x of list) {
+          const n = this.freeNumber(taken, k.choiceOf?.(x.n));
+          if (n < 0) continue;
+          taken.add(n);
+          const from = x.file || x.muc;
+          (x.file ? toFile : toMuc).push({ n, data: k.renumbered ? k.renumbered(from.data, n) : from.data, name: x.name });
+        }
+        if (toFile.length) {
+          const { bytes, bad } = this.putList(f.bytes, toFile);
+          if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
+          this.writeFile(bytes);
+        }
+        for (const x of toMuc) k.addMuc(x.n, x.data, x.name);
+        const made = [...toFile, ...toMuc].map((x) => x.n).sort((a, b) => a - b);
+        if (!made.length) { this.info(T('bankFull', this.last + 1 - k.first)); return; }
+        s.selected = made[0]; s.picked = new Set(made); s.anchor = made[0];
+        this.refresh();
+        this.markPicked();
+        this.info(T('bankDuplicated', this.marks(made.map((n) => ({ n })))));
         return;
       }
       case 'del': {
         if (!list.length) return;
-        const used = list.filter((x) => x.uses);
-        if (list.length > 1 ? !confirm(T('bankDelMany', list.length, marks(list), used.length)) : used.length && !confirm(T('bankDelUsed', k.mark + list[0].n, list[0].uses))) return;
+        const used = list.filter((x) => x.uses), asked = k.usedText?.(list);
+        if (asked !== undefined ? asked && !confirm(asked) : list.length > 1 ? !confirm(T('bankDelMany', list.length, marks(list), used.length)) : used.length && !confirm(T('bankDelUsed', this.label(list[0].n), list[0].uses))) return;
         // Definitions first (bottom up), then the file in one change (one undo step).
         const muc = list.filter((x) => x.muc);
         if (muc.length) this.dropMuc(muc.map((x) => x.muc));
         const fileOnly = list.filter((x) => !x.muc && x.file);
         if (fileOnly.length) {
-          const { bytes, bad } = this.putList(s.fileBytes, fileOnly.map((x) => ({ n: x.n, data: null })));
+          const { bytes, bad } = this.putList(f.bytes, fileOnly.map((x) => ({ n: x.n, data: null })));
           if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
           this.writeFile(bytes);
         }
@@ -425,13 +514,13 @@ export class BankView {
         this.refresh();
         const kept = muc.filter((x) => x.file).length;
         this.info(list.length > 1 ? T('bankDeletedN', list.length) + (kept ? ' · ' + T('bankKeptDat', kept, k.fileLabel || 'DAT') : '')
-          : T(list[0].muc && list[0].file ? 'bankDelMucKeepDat' : 'bankDeleted', k.mark + list[0].n));
+          : T(list[0].muc && list[0].file ? 'bankDelMucKeepDat' : 'bankDeleted', this.label(list[0].n)));
         return;
       }
       case 'edit':
         if (!e) return;
         if (e.muc) {
-          if (!e.muc.editable) { this.info(T('bankFormText')); return; }
+          if (!e.muc.editable) { this.info(k.badText?.(e.muc) || T('bankFormText')); return; }
           k.editMuc(e.muc);
         } else k.editFile(e.n, e.data, e.name);
         return;
@@ -448,21 +537,32 @@ export class BankView {
       case 'renumber': {
         if (!k.renumber) return;
         if (!e || !e.file) { this.info(T('bankRenumberFileOnly', k.fileLabel || 'DAT')); return; }
-        const text = prompt(T('bankRenumberPrompt', k.mark + e.n, k.first, this.last), String(e.n));
+        // (the numbers of its own choice: a table stays the kind it is)
+        const [first, last] = k.range?.(k.choiceOf?.(e.n)) || [k.first, this.last], base = k.choices && k.choiceOf ? first : 0;
+        const text = prompt(T('bankRenumberPrompt', this.label(e.n), first - base, last - base), String(e.n - base));
         if (text === null) return;
-        const to = Number(text.trim().replace(/^@/, ''));
-        if (!Number.isInteger(to) || to < k.first || to > this.last) { this.info(T('bankRenumberBad', k.first, this.last)); return; }
+        const to = Number(text.trim().replace(/^(?:@|\?[A-Z]{2})/i, '')) + base;
+        if (!Number.isInteger(to) || to < first || to > last) { this.info(T('bankRenumberBad', first - base, last - base)); return; }
         if (to === e.n) return;
+        if (k.renumberTo) {
+          let done;
+          try { done = k.renumberTo(e.n, to); } catch (err) { this.info(String(err.message || err)); return; }
+          s.selected = to; s.picked = new Set([to]); s.anchor = to;
+          this.refresh();
+          this.markPicked();
+          this.info(done);
+          return;
+        }
         // The two change places when the number is taken in the file.
         const other = this.entry(to)?.file || null;
-        const { bytes, bad } = this.putList(s.fileBytes, [{ n: to, data: e.file.data, name: e.file.name }, { n: e.n, data: other ? other.data : null, name: other?.name }]);
+        const { bytes, bad } = this.putList(f.bytes, [{ n: to, data: e.file.data, name: e.file.name }, { n: e.n, data: other ? other.data : null, name: other?.name }]);
         if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
         this.writeFile(bytes);
         const from = e.n;
         s.selected = to; s.picked = new Set([to]); s.anchor = to;
         this.refresh();
         this.markPicked();
-        this.info(T(other ? 'bankSwapped' : 'bankRenumbered', k.mark + from, k.mark + to));
+        this.info(T(other ? 'bankSwapped' : 'bankRenumbered', this.label(from), this.label(to)));
         return;
       }
       case 'takeOut': {
@@ -470,15 +570,22 @@ export class BankView {
         try { this.info(k.takeOut(list)); } catch (err) { this.info(String(err.message || err)); }
         return;
       }
+      case 'takeText': {
+        if (!k.takeText || !list.length) return;
+        try { this.info(k.takeText(list)); } catch (err) { this.info(String(err.message || err)); }
+        return;
+      }
       case 'newFile': {
         if (!k.newFile) return;
-        const name = prompt(T('bankNewFilePrompt') + (s.fileBytes ? '\n' + T('bankNewFileKeeps', s.fileName) : ''), k.defaultFile);
+        const name = prompt(T('bankNewFilePrompt') + (f.bytes ? '\n' + T('bankNewFileKeeps', f.name) : ''), k.defaultFile);
         if (name === null || !name.trim()) return;
         const file = k.fileNameOf(name.trim());
         if (k.taken(file) && !confirm(T('bankNewFileTaken', file))) return;
         const bytes = k.newFile(file);
-        s.history = []; s.fileName = file; s.fileBytes = bytes; s.picked = new Set(); s.selected = null; s.targetChosen = false;
+        s.picked = new Set(); s.selected = null; s.targetChosen = false;
         k.setFile(bytes, { name: file, link: true });
+        k.saved?.();
+        f.place = undefined;
         this.refresh();
         this.info(T('bankNewFileMade', file));
         return;
@@ -489,14 +596,14 @@ export class BankView {
         const moving = k.whole ? this.entries.filter((x) => x.muc) : list.filter((x) => x.muc);
         if (!moving.length) { this.info(T('bankToDatNeedsMuc')); return; }
         // (an OPL4 wave line with a file missing stays; the others go)
-        const bad = moving.filter((x) => x.data?.problem);
-        for (const x of bad) moving.splice(moving.indexOf(x), 1);
-        const why = bad.map((x) => ` · ${k.mark + x.n}: ${x.data.problem}`).join('');
+        const bad = moving.map((x) => [x, x.data?.problem || k.clash?.(x)]).filter((x) => x[1]);
+        for (const [x] of bad) moving.splice(moving.indexOf(x), 1);
+        const why = bad.map(([x, text]) => ` · ${this.label(x.n)}: ${text}`).join('');
         if (!moving.length) { this.info(why.slice(3)); return; }
         if (!this.moveToFile(moving)) return;
         this.refresh();
-        const name = s.fileName || k.defaultFile;
-        this.info((k.whole ? T('bankMovedAllToDat', moving.length, name) : moving.length > 1 ? T('bankMovedN', moving.length, name) : T('bankMovedToDat', k.mark + moving[0].n, name)) + why);
+        const name = f.name || k.defaultFile;
+        this.info((k.whole ? T('bankMovedAllToDat', moving.length, name) : moving.length > 1 ? T('bankMovedN', moving.length, name) : T('bankMovedToDat', this.label(moving[0].n), name)) + why);
         return;
       }
       case 'toMuc': {
@@ -512,7 +619,7 @@ export class BankView {
         if (!copying.length) { this.info(T(list.some((x) => x.file) ? 'bankAlreadyMuc' : 'bankToMucNeedsDat')); return; }
         for (const x of copying.sort((a, b) => (b.muc?.row || 0) - (a.muc?.row || 0))) if (x.muc) k.ownMuc(x.muc); else k.addMuc(x.n, x.file.data, x.name);
         this.refresh();
-        this.info(copying.length > 1 ? T('bankCopiedN', copying.length) : T('bankCopiedToMuc', k.mark + copying[0].n));
+        this.info(copying.length > 1 ? T('bankCopiedN', copying.length) : T('bankCopiedToMuc', this.label(copying[0].n)));
         return;
       }
       case 'import': {
@@ -534,19 +641,19 @@ export class BankView {
         if (!file) return;
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (!k.validFile(bytes)) { this.info(T('bankNotDat_' + k.id, file.name)); return; }
-        s.history = [];
-        s.fileName = file.name;
-        s.fileBytes = bytes;
+        if (k.unsaved?.() && !confirm(T('o4wLeaveAsk', f.name))) return;
         k.setFile(bytes, { name: file.name, link: true });
+        k.saved?.();
         s.targetChosen = false;
+        f.place = undefined;
         this.refresh();
         this.info(T('bankLoaded_' + k.id, file.name, (k.read(bytes) || []).length));
         return;
       }
       case 'save': {
-        if (s.fileBytes) { this.o.download(s.fileName || k.defaultFile, s.fileBytes); return; }
+        if (f.bytes) { this.o.download(f.name || k.defaultFile, f.bytes); if (k.saved) { k.saved(); this.render(); } return; }
         // No file yet: one made from the MUC's entries (same numbers).
-        const { bytes, bad } = this.putList(null, this.entries.filter((x) => x.muc).map((x) => ({ n: x.n, data: x.muc.data, name: x.name || `muc${x.n}`.slice(0, 6) })));
+        const { bytes, bad } = this.putList(null, this.entries.filter((x) => x.muc).map((x) => ({ n: x.n, data: x.muc.data, name: x.name || (k.group ? '' : `muc${x.n}`.slice(0, 6)) })));
         if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
         if (!bytes) { this.info(T('bankEmpty_' + k.id)); return; }
         this.o.download(k.defaultFile, bytes);
@@ -554,16 +661,17 @@ export class BankView {
         return;
       }
       case 'undo': {
-        const prev = s.history.pop();
+        this.sync();
+        const prev = f.history.pop();
         if (!prev) { this.info(T('bankNothingToUndo')); return; }
-        s.fileBytes = prev;
-        k.setFile(prev, { name: s.fileName || k.defaultFile, link: false });
+        k.setFile(k.back ? k.back(prev) : prev, { name: f.name || k.defaultFile, link: false });
         this.refresh();
+        this.info(T('bankUndone', f.history.length));
         return;
       }
       // Key-only actions.
-      case 'listen': if (e) k.preview(e.data); return;
-      case 'write': if (e) { this.o.insertAt(`@${e.n}`); this.focus(); } return;
+      case 'listen': if (e) (k.listen || k.preview)(e.data, e); return;
+      case 'write': if (e) { this.o.insertAt(this.written(e.n)); this.focus(); } return;
       case 'target': {
         s.target = s.target === 'dat' ? 'muc' : 'dat';
         s.targetChosen = true;
@@ -574,8 +682,9 @@ export class BankView {
       case 'empty': this.showEmpty = !this.showEmpty; this.render(); return;
       case 'keys': this.info(T('bankKeys', k.fileLabel || 'DAT')); return;
       case 'tab1': case 'tab2': case 'tab3': case 'tab4': {
-        const id = Object.keys(this.o.kinds)[+what.slice(3) - 1];
-        if (id) { this.setKind(id); this.focus(); }
+        // (a group's key again: its next inner tab)
+        const k = this.tabs()[+what.slice(3) - 1], subs = this.subs();
+        if (k) { this.setKind(k === this.k && subs.length ? subs[(subs.indexOf(k) + 1) % subs.length].id : k.id); this.focus(); }
         return;
       }
     }
@@ -595,46 +704,64 @@ export class BankView {
   // Entries from other files, added after the ones there are (to the file, or as
   // definitions in the MUC); one the bank already has is not added again.
   async importFiles(fileList) {
-    const T = this.o.t, k = this.k, s = this.s;
-    const have = new Set(this.entries.map((x) => k.key(x.data)));
-    const taken = new Set(this.entries.map((x) => x.n));
-    let added = 0, same = 0, noRoom = 0;
-    const none = [], notes = [];
-    let bytes = s.fileBytes;
-    const link = !bytes;
-    const toMuc = [], toFile = [];
-    const copied = s.target === 'muc' ? this.keepFileInMuc() : 0;
-    const fresh = [];
+    const T = this.o.t, k = this.k, id = this.kind;
+    const lists = new Map([[id, []]]), none = [], notes = [];
     for (const file of fileList) {
       let found;
       try { found = await k.importFile(file.name, new Uint8Array(await file.arrayBuffer())); }
       catch (err) { console.warn(err); found = []; }
-      if (!found.length) { none.push(file.name); continue; }
       if (found.note) notes.push(found.note);
-      for (const v of found) {
-        const key = k.key(v.data);
-        if (have.has(key)) { same++; continue; }
-        const n = v.n && !taken.has(v.n) ? v.n : this.freeNumber(taken);
-        if (n < 0) { noRoom++; continue; }
-        if (s.target === 'dat') toFile.push({ n, data: v.data, name: v.name });
-        else toMuc.push([n, v.data, v.name]);
-        have.add(key);
-        taken.add(n);
-        fresh.push(n);
-        added++;
-      }
+      if (!found.length && !found.other) { if (!found.note) none.push(file.name); continue; }
+      lists.get(id).push(...found);
+      for (const [other, list] of Object.entries(found.other || {})) lists.set(other, [...(lists.get(other) || []), ...list]);
+    }
+    const said = [];
+    for (const [other, list] of lists) {
+      if (other !== id && !list.length) continue;
+      if (other === id && !list.length && [...lists.values()].some((x) => x.length)) continue;
+      this.kind = other;
+      this.load();
+      if (other !== id) this.s.target = 'dat';
+      said.push((other !== id ? `${this.k.sub}: ` : '') + this.addEntries(list));
+    }
+    this.kind = id;
+    this.refresh();
+    if (this.s.picked.size) this.markPicked();
+    if (none.length) said.push(T('bankImportNone_' + k.id, none.join(', ')));
+    this.info([...said, ...new Set(notes)].filter(Boolean).join(' · '));
+  }
+
+  // -> what to say of it.
+  addEntries(found) {
+    const T = this.o.t, k = this.k, s = this.s, f = this.f;
+    const have = new Set(this.entries.map((x) => k.key(x.data)));
+    const taken = new Set(this.entries.map((x) => x.n));
+    let added = 0, same = 0, noRoom = 0;
+    const notes = [], toMuc = [], toFile = [], fresh = [], moved = [];
+    const copied = s.target === 'muc' ? this.keepFileInMuc() : 0;
+    for (const v of found) {
+      const key = k.key(v.data);
+      if (have.has(key)) { same++; continue; }
+      const n = v.n !== undefined && v.n !== null && (v.n || k.first === 0) && !taken.has(v.n) ? v.n : this.freeNumber(taken, k.choiceOf && v.n !== undefined ? k.choiceOf(v.n) : null);
+      if (n < 0) { noRoom++; continue; }
+      const x = { n, data: k.renumbered ? k.renumbered(v.data, n) : v.data, name: v.name, find: v.find };
+      (s.target === 'dat' ? toFile : toMuc).push(x);
+      if (k.group && v.n !== undefined && v.n !== null && n !== v.n) moved.push(`${this.label(v.n)}→${this.label(n)}`);
+      have.add(key);
+      taken.add(n);
+      fresh.push(n);
+      added++;
     }
     if (toFile.length) {
-      const made = this.putList(bytes, toFile);
+      const link = !f.bytes, made = this.putList(f.bytes, toFile);
       for (const { item, err } of made.bad) { noRoom++; added--; fresh.splice(fresh.indexOf(item.n), 1); notes.push(String(err.message || err)); }
-      bytes = made.bytes;
-      if (added) this.writeFile(bytes, link);
+      if (added) this.writeFile(made.bytes, link);
+      if (k.note) { notes.push(k.note); k.note = ''; }
     }
-    for (const [n, data, name] of toMuc) k.addMuc(n, data, name);
+    for (const x of toMuc) k.addMuc(x.n, x.data, x.name, x.find);
     // The new ones come out picked, so they can be moved or removed together.
     if (fresh.length) { s.picked = new Set(fresh); s.selected = fresh[0]; s.anchor = fresh[0]; }
-    this.refresh();
-    if (fresh.length) this.markPicked();
-    this.info([T('bankImported_' + k.id, added, s.target === 'dat' ? k.fileLabel || 'DAT' : 'MUC'), copied ? T('bankCopiedAll', copied) : '', same ? T('bankImportSame', same) : '', noRoom ? T('bankImportFull', noRoom) : '', none.length ? T('bankImportNone_' + k.id, none.join(', ')) : '', ...new Set(notes)].filter(Boolean).join(' · '));
+    s.message = null;
+    return [T('bankImported_' + k.id, added, s.target === 'dat' ? k.fileLabel || 'DAT' : 'MUC'), copied ? T('bankCopiedAll', copied) : '', same ? T('bankImportSame', same) : '', noRoom ? T('bankImportFull', noRoom) : '', moved.length ? T('bankOtherNumbers', moved.slice(0, 12).join(' ') + (moved.length > 12 ? ' …' : '')) : '', ...new Set(notes)].filter(Boolean).join(' · ');
   }
 }

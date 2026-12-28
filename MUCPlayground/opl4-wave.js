@@ -335,7 +335,8 @@ export function writeFui(inst) {
 // The notes on the emulated OPL4: a #opl4 stream MUB (msPs 0100) whose sample block puts
 // the instrument's samples into the OPL4's RAM as waves 384 and up. 12-bit samples go in as
 // 16-bit (the same values): the layout question of 12-bit RAM data stays out of listening.
-// notes: [{ midi, ms, gap, at }] as opl-listen.js; tl: 0-127.
+// notes: [{ midi, ms, gap, at }], one after another, each held ms and then released for gap ms (the last
+// one's release runs gap + tail ms); those with the same `at` sound together. tl: 0-127.
 export function listenWaveMub(inst, notes, { tl = 0, pan = 0, tail = 1500 } = {}) {
   if (inst.samples.length > 128) throw new Error('more than 128 samples');
   // sample block
