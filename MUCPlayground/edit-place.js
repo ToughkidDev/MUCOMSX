@@ -42,12 +42,14 @@ export function askFit(name, fit, say) {
   for (let fits; name !== null && (fits = fit(name)) !== name.trim(); ) name = prompt(say(new TextEncoder().encode(name.trim()).length), fits);
   return name;
 }
+// The bytes beside such a field, of what is in it now (its editor calls this where it fills the field itself).
+export function countName(input, lang) {
+  const room = input.parentElement.querySelector('.nm-room'), n = new TextEncoder().encode(input.value.trim()).length;
+  if (room) { room.textContent = placeText(lang, 'nameBytes', n); room.classList.toggle('over', n > 32); }
+}
 // The field of a name kept in a package: its bytes beside it while it is typed, and a longer one is asked about.
 export function wireName(input, { lang, get, set }) {
-  const room = input.parentElement.querySelector('.nm-room'), count = () => {
-    const n = new TextEncoder().encode(input.value.trim()).length;
-    if (room) { room.textContent = placeText(lang(), 'nameBytes', n); room.classList.toggle('over', n > 32); }
-  };
+  const count = () => countName(input, lang());
   input.removeAttribute('maxlength');
   input.addEventListener('input', count);
   input.addEventListener('focus', count);

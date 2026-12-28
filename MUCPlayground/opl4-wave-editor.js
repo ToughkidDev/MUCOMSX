@@ -9,7 +9,7 @@
 // Its {commands} (docs/OPL4_MML.TXT 3.6) are the box "Movement": the tables they take (?VE ?KE ?PE
 // ?KT) are picked from lists and opened from here, the rest is written as text.
 
-import { nameRoom, placeText, wireName } from './edit-place.js';
+import { countName, nameRoom, placeText, wireName } from './edit-place.js';
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
   mapGaps, noteName, noteNumber, quantize, readFui, sampleFromWav, typedNote, writeFui } from './opl4-wave.js';
 import { MAX_TEXT, fitSample, quieterRanges } from './opl4-pack.js';
@@ -568,7 +568,7 @@ export class Opl4WaveEditor {
     q('[data-act="undo"]').disabled = !this.history.length;
     q('[data-act="redo"]').disabled = !this.future.length;
     const busy = document.activeElement;
-    if (busy !== q('.oe-name')) q('.oe-name').value = x.name || '';
+    if (busy !== q('.oe-name')) { q('.oe-name').value = x.name || ''; countName(q('.oe-name'), this.lang()); }
     if (busy !== q('.ow-vol')) q('.ow-vol').value = this.vol;
     q('.oe-status').textContent = this.message;
     const names = x.samples.map((smp, i) => `${i}: ${smp.name || '-'} (${smp.bits}b${smp.loopStart >= 0 ? ', loop' : ''})`);

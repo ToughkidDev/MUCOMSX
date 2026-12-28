@@ -220,6 +220,28 @@ assert.deepEqual(importMap(true).wrong, [], 'run node src/import-map.mjs');
   assert.ok(cut.cut && cut.sample.data.length === 65534 && cut.sample.loopStart === -1 && cut.sample.fileRate === 22000);
   assert.equal(leftOut(plain), null); assert.equal(leftOut({ ...plain, volume: 80 }).volume, 80); assert.equal(leftOut(x).ranges, true); assert.equal(leftOut({ ...plain, commands: ' ?VE1 ' }).commands, '?VE1');
 }
+// The same sound with another base note: one sample of the file where notes play it (the range's shift says it), and one of
+// its own where only the sample can say it: unplayed, or for the notes in no range. Filling those sounds the same after a save.
+{
+  const smp = (name, base, k = 1) => ({ name, bits: 16, fileRate: 22000, rate: 22000 * 2 ** ((60 - base) / 12), loopStart: -1, loopEnd: -1, data: Int16Array.from({ length: 64 }, (_, i) => ((i * k) % 64) * 256) });
+  const save = (...list) => { const p = newPack('p'); list.forEach((x, i) => p.instruments.set(i + 1, x)); const b = writePack(p), q = readPack(b); assert.deepEqual(writePack(q), b, 'written again: the same'); return { b, q, get: (n) => q.instruments.get(n) }; };
+  const fill = (x) => ({ ...x, map: [...x.map, ...mapGaps(x).map((g) => ({ ...g, sample: x.init, shift: 0 }))] }), hear = (x) => Array.from({ length: 128 }, (_, n) => { const h = noteSample(x, n); return `${h.sample.data[1]} ${h.rate.toFixed(4)}`; });
+  const two = { ...newInstrument('m'), samples: [smp('a', 60), smp('b', 60, 3), smp('c', 69)], init: 2, map: [{ lo: 60, hi: 71, sample: 0, shift: 0 }] };
+  let r = save(two); assert.deepEqual([packSamples(r.b), r.get(1).samples.map((s) => s.unity)], [3, [60, 60, 69]]); assert.deepEqual(hear(fill(r.get(1))), hear(fill(two)));
+  const both = { ...two, map: [...two.map, { lo: 48, hi: 59, sample: 2, shift: 0 }] };      // (played as well)
+  r = save(both); assert.deepEqual(hear(r.get(1)), hear(both)); assert.deepEqual(hear(fill(r.get(1))), hear(fill(both))); assert.equal(r.get(1).samples[r.get(1).init].unity, 69);
+  const other = { ...two, samples: [smp('a', 69)], init: 0 };                                  // (another instrument has it first)
+  r = save(two, other); assert.deepEqual(hear(fill(r.get(2))), hear(fill(other)));
+  const all = { ...newInstrument('m'), samples: [smp('a', 60)] }; r = save(all, { ...all, samples: [smp('a', 69)] });
+  assert.deepEqual([packSamples(r.b), r.get(2).samples.length], [1, 1]);                         // (every note in a range: one sample)
+  let seed = 7; const rnd = (n) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 65521 % n;
+  for (let k = 0; k < 300; k++) {
+    const one = () => { const samples = Array.from({ length: 1 + rnd(4) }, (_, i) => smp(`s${i}`, 48 + rnd(3) * 12, 1 + 2 * rnd(2))), map = Array.from({ length: rnd(4) }, () => { const lo = rnd(110); return { lo, hi: lo + rnd(18), sample: rnd(samples.length), shift: rnd(25) - 12 }; });
+      return { ...newInstrument('r'), samples, init: rnd(samples.length), map: map.length ? map : null }; };
+    const list = [one(), one(), one()], got = save(...list);
+    list.forEach((x, i) => { const y = got.get(i + 1); assert.deepEqual(hear(y), hear(x)); if (x.map) assert.deepEqual(hear(fill(y)), hear(fill(x))); });
+  }
+}
 // The notes a field takes (a #opl4wav line keeps to o4a).
 assert.deepEqual(['o4a', 'A4', 'a4', 'C-4', 'c#4', 'Bb3', 'o4b-', 'C4'].map(typedNote), [69, 69, 69, 60, 61, 58, 70, 60]);
 assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, null, null, null, null, null]);

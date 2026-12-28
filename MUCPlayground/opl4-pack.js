@@ -13,10 +13,11 @@
 //   voices  Map(n -> { n, name, text })     OPL voices of the OP3 rows
 // text is what is between the braces, as it is written; speed and depth are ?KE's base values (100).
 // Samples with the same sound are one sample of the file, also when they come from different
-// instruments or are played with another base note.
+// instruments or are played with another base note (the range's shift says it). One that no note plays, and
+// the one that fills the notes in no range, have only the sample to say it: they keep a base note of their own.
 
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, newInstrument, cloneInstrument, quantize, sampleLimit, pack12, unpack12, readFui, writeFui, sampleFromWav, forChip,
-  wavTagLine, instrumentFromTags } from './opl4-wave.js';
+  mapGaps, wavTagLine, instrumentFromTags } from './opl4-wave.js';
 import { resample } from './pcm-bank.js';
 
 export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
@@ -184,11 +185,11 @@ export function writePack(pack) {
   const commands = new Map([...pack.instruments].filter(([, inst]) => inst.commands?.trim()).map(([n, inst]) => [n, mml(`{} of @${n}`, inst.commands.trim())]));
   const texts = items.length > 0 || commands.size > 0;
   const samples = [], ranges = [], byHash = new Map();
-  // The sample's place in the file, and the semitones its base note there differs from its own.
-  const place = (s) => {
+  // The sample's place in the file, and the semitones its base note there differs from its own (own: not at all).
+  const place = (s, own = false) => {
     const loop = s.loopStart >= 0 && s.loopEnd > s.loopStart, e = body(s), { rate, base } = rateOf(s);
     const alike = byHash.get(e.hash) || byHash.set(e.hash, []).get(e.hash);
-    const at = alike.find((i) => { const x = samples[i]; return x.e.bits === e.bits && x.rate === rate && x.length === s.data.length
+    const at = alike.find((i) => { const x = samples[i]; return x.e.bits === e.bits && x.rate === rate && (!own || x.base === base) && x.length === s.data.length
       && x.loopStart === (loop ? s.loopStart : -1) && x.loopEnd === (loop ? s.loopEnd : -1) && same(x.e.body, e.body); });
     if (at !== undefined) return { at, shift: samples[at].base - base };
     alike.push(samples.length);
@@ -197,17 +198,23 @@ export function writePack(pack) {
   };
   const list = [...pack.instruments].sort((a, b) => a[0] - b[0]);
   const heads = list.map(([n, inst]) => {
-    const first = ranges.length, used = new Set();
+    const first = ranges.length, used = new Set(), there = new Set();
     for (const r of rangesOf(inst)) {
       const s = inst.samples[r.sample], p = place(s);
       used.add(r.sample);
       let shift = r.shift + p.shift, at = p.at;
       // (A shift the byte cannot hold: the sample once more, with its own base note.)
       if (shift < -128 || shift > 127) { const { rate, base } = rateOf(s); samples.push({ ...samples[at], rate, base }); at = samples.length - 1; shift = r.shift; }
+      there.add(at);
       ranges.push([r.lo, r.hi, at, Math.max(0, Math.min(100, Math.round(r.volume))), shift & 255]);
     }
-    inst.samples.forEach((s, i) => { if (!used.has(i)) ranges.push([255, 255, place(s).at, 100, 0]); });
-    return { n, inst, first, count: ranges.length - first, outside: inst.samples.length ? place(inst.samples[inst.init] || inst.samples[0]).at : 0 };
+    const keep = (s) => { const { at } = place(s, true); if (!there.has(at)) { there.add(at); ranges.push([255, 255, at, 100, 0]); } return at; };
+    const kept = new Map(inst.samples.flatMap((s, i) => (used.has(i) ? [] : [[i, keep(s)]])));
+    // The sample for the notes in no range: where there are such notes it is as the editor has it.
+    const init = inst.samples[inst.init] ? inst.init : 0, s = inst.samples[init];
+    let outside = 0;
+    if (s) { outside = kept.get(init) ?? place(s, mapGaps(inst).length > 0).at; if (!there.has(outside)) keep(s); }
+    return { n, inst, first, count: ranges.length - first, outside };
   });
   if (samples.length > PACK_SAMPLES) throw fail('samples', `${samples.length} samples (at most ${PACK_SAMPLES})`, { count: samples.length });
   if (ranges.length > 65535) throw fail('ranges', `${ranges.length} ranges of notes (at most 65535)`);

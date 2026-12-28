@@ -8,7 +8,7 @@
 import { ALGS, LIMIT, carriers, check, cleanName, cloneVoice, formatVoice, newVoice, parseVoices,
   readFui, withOps, writeFui } from './opl-voice.js';
 import { noteNumber } from './opl4-wave.js';
-import { nameRoom, onlyButton, placeLine, placeText, placeTitle, wireName } from './edit-place.js';
+import { countName, nameRoom, onlyButton, placeLine, placeText, placeTitle, wireName } from './edit-place.js';
 
 export const OP_COLORS = ['#d1495b', '#e09f3e', '#2a9d8f', '#577fd8'];
 
@@ -485,7 +485,7 @@ export class OplEditor {
     q('[data-fb]').value = v.fb;
     q('[data-fb-num]').value = v.fb;
     const busy = document.activeElement;
-    if (busy !== q('.oe-name')) q('.oe-name').value = v.name || '';
+    if (busy !== q('.oe-name')) { q('.oe-name').value = v.name || ''; countName(q('.oe-name'), this.lang()); }
     all('[data-f]').forEach((el) => { if (el !== busy) el.value = v.op[+el.dataset.k][el.dataset.f]; });
     all('[data-n]').forEach((el) => { if (el !== busy) el.value = v.op[+el.dataset.k][el.dataset.n]; });
     all('[data-sw]').forEach((el) => { el.checked = !!v.op[+el.dataset.k][el.dataset.sw]; });

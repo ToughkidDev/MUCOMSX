@@ -5084,14 +5084,26 @@ const DRAFT = new Map([
   ...[tableEditor, stepsEditor].map((ed) => [ed, { name: () => t('draftName').table(`?${ed.table.kind}${ed.table.n}`), state: () => JSON.stringify(ed.result()), get: () => ed.result() }]),
   [pcmEditor, { name: () => t('draftName').pcm, state: () => [pcmId(pcmEditor.samples), pcmEditor.rate, pcmEditor.vol, pcmEditor.name].join(), get: () => pcmEditor.result() }],
 ]);
+// Why the last Apply could not be written, in the bank, the editor and the status line until the next one.
+let fault = null;
+function forgetFault() {
+  if (!fault) return;
+  const { ed, s, why } = fault;
+  fault = null;
+  if (s.message === why) { s.message = null; if (bank.isOpen) bank.info(); }
+  if (statusEl.textContent === why) setStatus('');
+  if (ed.isOpen) ed.say?.('');
+}
 for (const [ed, d] of DRAFT) {
   const open = ed.open, apply = ed.onApply;
   ed.open = (...a) => { open.apply(ed, a); d.base = d.state(); };
   // (false: it could not be written, and the editor stays as it is)
   ed.onApply = (r) => {
-    try { if (apply(r) === false) return false; } catch (err) {
+    forgetFault();
+    try { if (apply(r) === false) { fault = { ed, s: bank.s, why: bank.s.message }; return false; } } catch (err) {
       const why = String(err.message || err);
       ed.say?.(why); bank.info(why); setStatus(why, true);
+      fault = { ed, s: bank.s, why };
       return false;
     }
     d.base = d.state();
@@ -5194,6 +5206,7 @@ function writeWave(values) {
 
 function closeWaveEditor() {
   if (!waveEdit) return;
+  forgetFault();
   // (a table opened from the wave editor: back to it)
   if (waveEdit.back) {
     waveEdit = waveEdit.back;
@@ -6249,7 +6262,6 @@ function bankWritePack(n, inst) {
       if (old && instrumentState(old) === instrumentState(inst)) return false;
       pack.instruments.set(n, inst);
     });
-    bank.info('');
     return true;
   } catch (err) { bank.info(String(err.message || err)); wavEditor.say(String(err.message || err)); return false; }
 }
