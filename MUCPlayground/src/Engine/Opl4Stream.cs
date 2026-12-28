@@ -108,7 +108,7 @@ public static class Opl4Mub
             error = "#opl4: songs for a second YM2608, a YM2610 or a YM2151 cannot be converted.";
             return null;
         }
-        List<Opl4Converter.Tick> ticks = PlaySong(mub, openFile, maxSeconds, out log, out int loopTick, out int endTicks, out long loopAt, out long end, out error);
+        List<Opl4Converter.Tick> ticks = PlaySong(mub, openFile, maxSeconds, out log, out int loopTick, out int endTicks, out long loopAt, out long end, out long passAt, out long passTicks, out error);
         if (ticks == null) return null;
         bool sccPlus = (BitConverter.ToUInt32(log, 0x9C) & 0x80000000) != 0;
         if (ticks.Count == 0) { error = "#opl4: the song writes nothing."; return null; }
@@ -124,7 +124,7 @@ public static class Opl4Mub
             Ticks = ticks, LoopTick = loopTick, EndTicks = endTicks, Restore = restore, Tags = tags, Samples = samples,
             Flags = (cv.UsesRhythm ? 4 : 0) | (cv.UsesScc && sccPlus ? 8 : 0) | (ticks[0].Period == Opl4Converter.VsyncPeriod ? 0x10 : 0),
             Chips = (cv.UsesFm || cv.UsesOpll ? 1 : 0) | (cv.UsesAdpcm || cv.UsesRhythm ? 2 : 0) | (cv.UsesPsg ? 4 : 0) | (cv.UsesScc ? 0x20 : 0),
-            WaveCount = cv.Waves.Count, Headroom = cv.Headroom,
+            WaveCount = cv.Waves.Count, Headroom = cv.Headroom, PassAt = passAt, PassTicks = passTicks,
         }, out Stats st, out error);
         if (file == null) { if (error != null) error = "#opl4: " + char.ToLowerInvariant(error[0]) + error[1..]; return null; }
 
@@ -151,9 +151,9 @@ public static class Opl4Mub
     // is looked for in a longer log, taken further until it has one: 300, 600, 900, 1,200 s more and
     // maxSeconds of it. (The log is quick to make: SkipIdle in MucEngine.cs.) A song whose log has none
     // keeps the engine's pass.
-    static List<Opl4Converter.Tick> PlaySong(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out byte[] log, out int loopTick, out int endTicks, out long loopAt, out long end, out string error)
+    static List<Opl4Converter.Tick> PlaySong(byte[] mub, Func<string, Stream> openFile, int maxSeconds, out byte[] log, out int loopTick, out int endTicks, out long loopAt, out long end, out long passAt, out long passTicks, out string error)
     {
-        loopTick = -1; endTicks = 1; loopAt = end = -1;
+        loopTick = -1; endTicks = 1; loopAt = end = -1; passAt = passTicks = 0;
         MucPlayer.LongLog run = new(mub, openFile, maxSeconds, 1);
         log = run.Until(30); error = run.Error;
         if (log == null) return null;
@@ -161,6 +161,7 @@ public static class Opl4Mub
         var ticks = Opl4Converter.ReadLog(log, out loopTick, out endTicks, out loopAt, out end, passEnd);
         if (ticks.Count == 0 || (passEnd < 0 && !capped)) return ticks;     // (it ends)
         int total = ticks.Count - 1 + endTicks, pass = total - loopTick;
+        if (passEnd >= 0 && loopTick > 0 && pass > 0) { passAt = loopTick; passTicks = pass; }
         List<Opl4Converter.Tick> full;
         bool Take(List<Opl4Converter.Tick> all, out int start, out int length)
             => Opl4Converter.FindPeriod(all, passEnd >= 0, Math.Min(total, all.Count), out start, out length) && start + length < all.Count;
@@ -200,6 +201,19 @@ public static class Opl4Mub
         return ticks;
     }
 
+    // Passes this near to the stream's repeat (in ticks) are taken as the same.
+    const int PassSlack = 32;
+
+    // The song's own passes (header 37h bit 0, 40h, 44h): the tick the first ends in, and the ticks of each
+    // after it. False: they are the stream's repeats.
+    public static bool Passes(byte[] d, out long first, out long each)
+    {
+        first = each = 0;
+        if (!IsStream(d) || IsNative(d) || (d[0x37] & 1) == 0 || (d[0x08] & 1) == 0 || d.Length < HeaderSize + 8) return false;
+        first = BitConverter.ToUInt32(d, HeaderSize); each = BitConverter.ToUInt32(d, HeaderSize + 4);
+        return first > 0 && each > 0;
+    }
+
     // What a stream is put together from: the ticks' writes (Out) and periods, where it repeats,
     // the writes that bring the chips back to what they held there, the tags and the sample block.
     internal sealed class Parts
@@ -211,6 +225,10 @@ public static class Opl4Mub
         public bool LoopTempo;
         public byte[] Tags, Samples;
         public int Flags, Chips, WaveCount, Headroom;       // header 08h (bits 2-4), 09h, 35h, 36h
+        // The song's own passes: the tick in which every part has repeated once, and the ticks of each pass
+        // after it (0: not known). The stream's repeat can be another: it goes from where everything it
+        // writes comes again, which parts with repeats of different lengths do only after many passes.
+        public long PassAt = -1, PassTicks;
         public byte[] Adpcm;                                // the YM2608's ADPCM RAM (header 38h, 3Ch)
         public bool Extended;                               // 0102: ports 4-6 or the ADPCM block
     }
@@ -355,7 +373,11 @@ public static class Opl4Mub
         if (stream.Length > 255 * SegmentSize) { error = "The song is too long for the stream format."; return null; }
 
         byte[] tags = parts.Tags ?? Array.Empty<byte>(), samples = parts.Samples ?? Array.Empty<byte>(), adpcm = parts.Adpcm ?? Array.Empty<byte>();
-        byte[] file = new byte[HeaderSize + tags.Length + stream.Length + samples.Length + adpcm.Length];
+        // The song's passes are written when a player that counts the stream's repeats would count other ones.
+        long repeat = loopUnit >= 0 ? totalTicks - frameTick[loopFrame] : 0;
+        bool passes = repeat > 0 && parts.PassAt > 0 && parts.PassTicks > 0 && (Math.Abs(parts.PassAt - totalTicks) > PassSlack || Math.Abs(parts.PassTicks - repeat) > PassSlack);
+        int first = HeaderSize + (passes ? 8 : 0);
+        byte[] file = new byte[first + tags.Length + stream.Length + samples.Length + adpcm.Length];
         void U16(int at, int v) { file[at] = (byte)v; file[at + 1] = (byte)(v >> 8); }
         void U32(int at, long v) => BitConverter.GetBytes((uint)v).CopyTo(file, at);
         Encoding.ASCII.GetBytes(parts.Extended ? "msPs0102" : "msPs0101").CopyTo(file, 0);
@@ -367,7 +389,8 @@ public static class Opl4Mub
         file[0x14] = (byte)(loopUnit >= 0 ? seg[loopUnit] : 0);
         file[0x15] = (byte)((stream.Length + SegmentSize - 1) / SegmentSize);
         U16(0x16, loopUnit >= 0 ? addr[loopUnit] : 0);
-        int at = HeaderSize;
+        if (passes) { file[0x37] = 1; U32(HeaderSize, parts.PassAt); U32(HeaderSize + 4, parts.PassTicks); }
+        int at = first;
         U32(0x28, tags.Length > 0 ? at : 0); U32(0x2C, tags.Length); tags.CopyTo(file, at); at += tags.Length;
         U32(0x18, at); U32(0x1C, stream.Length); stream.CopyTo(file, at); at += stream.Length;
         U32(0x20, samples.Length > 0 ? at : 0); U32(0x24, samples.Length); samples.CopyTo(file, at); at += samples.Length;

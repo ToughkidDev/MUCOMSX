@@ -378,25 +378,29 @@ public sealed class Opl4Converter
         int kn = kc >> (3 - p.ks);
         int R(int x) => x == 0 ? 0 : Math.Min(63, 2 * x + kn);
         int Ra = R(p.ar), Rd = R(p.dr), Rs = R(p.sr), Rr = Math.Min(63, 4 * p.rr + 2 + kn);
+        // A decay slower than the OPL's slowest (2.4 dB/s at rate 4) that comes to its sustain level (3 dB a
+        // step) within 8 s takes that one: with 0 the operator would stay at its top for good, and the sustain
+        // rate, which goes on from the sustain level, would never start.
+        bool arrives = p.sl != 0 && Rd >= 2 && 3 * (p.sl == 15 ? 31 : p.sl) <= 8 * 2.4 * Math.Pow(2, (Rd - 6 - 4) / 4.0);
         double best = -1; int bk = 0, ba = 0, bd = 0, bs = 0, br = 0;
         for (int ksr = 0; ksr < 2; ksr++)
         {
             int k = ksr != 0 ? kcl : kcl >> 2;
-            (int, double) Q(int Rn, bool release = false, bool attack = false)
+            (int, double) Q(int Rn, bool release = false, bool attack = false, bool ends = false)
             {
                 if (Rn == 0) return (0, 0.0);
                 if (attack && Rn >= 62) return (15, 0.0);
                 int t = Rn - 6;
                 int r = t - k > 0 ? (int)((t - k) / 4.0 + 0.5) : 0;
                 // (an attack slower than the OPL's slowest takes that one: with 0 the note would never sound)
-                if (r < 1) r = release || (attack && Rn >= 2) || t - k >= 1 ? 1 : 0;
+                if (r < 1) r = release || (attack && Rn >= 2) || ends || t - k >= 1 ? 1 : 0;
                 r = Math.Min(r, 15);
                 if (attack && r == 15) r = 56 + k < 60 ? 14 : 15;
                 // 0 stops the envelope: it is as far off as the rate it replaces is fast, so a slow decay
                 // is kept with the other KSR value when that one has a rate for it.
                 return (r, r != 0 ? Math.Abs(4 * r + k - t) : Math.Max(1.0, t));
             }
-            var (qa, ea) = Q(Ra, attack: true); var (qd, ed) = Q(Rd); var (qs, es) = Q(Rs); var (qr, er) = Q(Rr, release: true);
+            var (qa, ea) = Q(Ra, attack: true); var (qd, ed) = Q(Rd, ends: arrives); var (qs, es) = Q(Rs); var (qr, er) = Q(Rr, release: true);
             double err = ea + (p.sl != 0 ? ed : 0) + (p.sr != 0 ? es : 0) + er;
             if (best < 0 || err < best) { best = err; bk = ksr; ba = qa; bd = qd; bs = qs; br = qr; }
         }

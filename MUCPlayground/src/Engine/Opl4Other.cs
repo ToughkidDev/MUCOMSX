@@ -21,6 +21,7 @@ internal sealed class Opl4Other
     public int[] Timer;                         // by tick: the timer-B value the rows set in it, -1: none
     public int StartTimer = -1;                 // BuildFm: the tempo the driver started with, when the rows set none
     public int Loop = -1, Period;               // ticks from Loop on come again every Period ticks; -1: the rows end
+    public int PassStart = -1, PassEnd = -1;    // the ticks in which the driver's own loop count came to 1 and to 2 (-1: it did not)
     public bool Exact = true;                   // false: the engine's pass is repeated, the registers put back
     public int SilentCount = -1;                // the repeat has no sound in it: the ticks after which the rows can be taken as ended (Opl4Mml: when its own rows end); -1: it sounds
     public byte[] Adpcm = Array.Empty<byte>();  // the YM2608's ADPCM RAM from address 0
@@ -126,7 +127,7 @@ internal sealed class Opl4Other
         List<List<int>> raw = log.Ticks; int n = raw.Count;
         bent?.Invoke(raw);                          // (?DT and ?KE on the driver's writes: Opl4Mml.Bent)
         if (n == 0) { error = $"The {what} write nothing."; return null; }
-        Opl4Other o = new() { SccPlus = log.SccPlus };
+        Opl4Other o = new() { SccPlus = log.SccPlus, PassStart = log.PassStart, PassEnd = log.PassEnd };
         for (int k = 0; k + 4 < log.Marks.Count; k += 5)
         {
             if (!o.Marks.TryGetValue(log.Marks[k], out List<int> at)) o.Marks[log.Marks[k]] = at = new();

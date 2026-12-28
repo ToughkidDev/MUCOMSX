@@ -2403,6 +2403,7 @@ public static class Opl4Mml
             outLoop = Math.Max(loop, ended); outPeriod = period; outCount = outLoop + (int)period;
         }
         bool outSilent;
+        long passStart = -1, passTicks;     // the song's own passes (Opl4Mub.Passes)
         bool OutInexact => (Other != null && Other.Loop >= 0 && !Other.Exact) || (Compat != null && Compat.Loop >= 0 && !Compat.Exact);
         // (A tempo of the OP3 rows with YM2608 voices comes after one of the rows of other chips in
         // the same tick. Rows without a t start with the compiler's own tempo: that is the song's
@@ -2570,6 +2571,13 @@ public static class Opl4Mml
                 if (sccDown > 0) remarks.Add($"SCC -{sccDown:0.#} dB (#opl4scc)");
                 remarks.Add($"FM mix {(headroom == 0 ? "0" : "-" + 3 * headroom)} dB for RHTM and ADPB" + (need > 3 * headroom + 0.05 ? $" (the loudest is {need - 3 * headroom:0.0} dB short of the YM2608's balance)" : ""));
             }
+            // The song's own passes, near to how MUCOM's driver counts them (a pass is over when every row
+            // that repeats has done so once more, music2.cs PageLooped): the first where the last of the rows
+            // has repeated once and those that end have ended, and the ones after it as long as the longest
+            // repeat.
+            foreach (var (start, each) in new[] { (first.PassStart, first.PassTicks), (Other?.PassStart ?? -1, (long)(Other?.PassEnd - Other?.PassStart ?? 0)), (Compat?.PassStart ?? -1, (long)(Compat?.PassEnd - Compat?.PassStart ?? 0)) })
+                if (start > 0 && each > 0) { passStart = Math.Max(passStart, start); passTicks = Math.Max(passTicks, each); }
+            if (passStart > 0) passStart = Math.Max(passStart, Math.Max(first.Loop < 0 ? first.Ticks.Count : first.LastEnd, outCount > 0 && outLoop < 0 ? outCount : 0));
             Pass used = first; bool cutOwn = false;
             if (first.Loop < 0) ticks = first.Ticks;
             else
@@ -2659,6 +2667,8 @@ public static class Opl4Mml
             public List<int> Marks = new();
             public List<Voice> Voices;
             public int Loop = -1; public long Period;
+            public int LastEnd;                             // where the last of the rows that end has ended
+            public long PassStart = -1, PassTicks;          // where every repeating row has repeated once, and the longest repeat
             // The rows' repeat (L) has no sound in it: no note after the L of any row that repeats
             // (rests and commands only), and no key on when the last of them has come to its L.
             public bool SilentLoop;
@@ -2911,9 +2921,11 @@ public static class Opl4Mml
                         Loop = voices.Where(v => !v.Ended).Max(v => v.FirstLoop);
                         SilentLoop = voices.Where(v => !v.Ended).All(v => v.T.LoopAt < 0 || !v.T.Events.Skip(v.T.LoopAt).Any(e => e.Kind == K.Note))
                             && !voices.Any(v => v.FmKey || v.AKey || (v.Tones != null && v.Tones.Any(x => x.Key)));
-                        foreach (Voice v in voices.Where(v => v.Ended)) Loop = Math.Max(Loop, v.EndTick);
+                        foreach (Voice v in voices.Where(v => v.Ended)) { Loop = Math.Max(Loop, v.EndTick); LastEnd = Math.Max(LastEnd, v.EndTick); }
                         Loop++;
                         Period = lcm;
+                        PassStart = voices.Where(v => !v.Ended).Max(v => (long)v.FirstLoop + v.LoopLength);
+                        PassTicks = voices.Where(v => !v.Ended).Max(v => (long)v.LoopLength);
                         return Ticks;
                     }
                 }
@@ -4075,6 +4087,7 @@ public static class Opl4Mml
                 Tags = tagText, Samples = samples, Headroom = headroom,
                 Chips = (HasFm ? 1 : 0) | (tracks.Any(t => !t.Fm) ? 2 : 0) | (Other?.Chips ?? 0) | (YPsg ? 4 : 0), WaveCount = waves.Count,
                 Flags = (tracks.Any(t => t.Rhythm) ? 4 : 0) | (Other != null && Other.SccPlus && (Other.Chips & 0x20) != 0 ? 8 : 0),
+                PassAt = passStart, PassTicks = passTicks,
                 Adpcm = Other?.Adpcm, Extended = Other != null && ((Other.Chips & 0x18) != 0 || Other.Adpcm.Length > 0),
             }, out Opl4Mub.Stats st, out string error);
             if (file == null) throw new Refused(-1, -1, error ?? "The stream could not be written.");

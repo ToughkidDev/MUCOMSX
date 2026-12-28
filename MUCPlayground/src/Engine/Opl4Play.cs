@@ -17,7 +17,7 @@ public sealed class Opl4Playback
     public string Title = "", Composer = "";
     public bool RomTones { get; private set; }               // plays tones of the OPL4's ROM
     public bool HasRom { get; private set; }
-    public int Loops { get; private set; }
+    public int Loops { get; private set; }                  // passes of the song, as its header counts them (Opl4Mub.Passes) or the stream's repeats
     public bool Ended { get; private set; }
     // Every write as it happens, in VGM terms (command, port, address, value): for the channel view.
     public Action<int, int, int, int> Log;
@@ -36,6 +36,9 @@ public sealed class Opl4Playback
     int loopIndex = -1, next;
     bool twoPasses;                         // the writes hold two passes (Opl4Mub.PlayLoop): the second starts at loopAt
     long loopAt, end, now;
+    // The song's own passes, when they are not the stream's repeats (Opl4Mub.Passes): the sample the next
+    // one ends at, counted from the start, and the sample a tick of the song played on and on comes at.
+    long passEach, passTick, passSample, played; Func<long, long> tickSample;
     bool plus;
     readonly int[][] fm = { new int[256], new int[256] };
     readonly int[] wave = new int[256];
@@ -116,6 +119,18 @@ public sealed class Opl4Playback
         p.end = timeline != null ? timeline.End : At(ticks);
         p.loopAt = timeline != null ? timeline.LoopAt : loopTime;
         if (p.loopIndex >= 0 && (p.loopAt < 0 || p.end <= p.loopAt)) p.loopIndex = -1;
+        if (p.loopIndex >= 0 && loopTick >= 0 && ticks > loopTick && Opl4Mub.Passes(d, out long passFirst, out long each))
+        {
+            long Within(long tick)
+            {
+                if (timeline != null) return tick < timeline.TickAt.Length ? timeline.TickAt[tick] : timeline.End;
+                int k = tempos.Count - 1; while (k > 0 && tempos[k].tick > tick) k--;
+                return (long)Math.Round(tempos[k].time + (tick - tempos[k].tick) * tempos[k].perTick);
+            }
+            long repeat = ticks - loopTick, length = p.end - p.loopAt;
+            p.tickSample = tick => tick <= ticks ? Within(tick) : Within(loopTick + (tick - loopTick) % repeat) + (tick - loopTick) / repeat * length;
+            p.passEach = each; p.passTick = passFirst; p.passSample = p.tickSample(passFirst);
+        }
         if (timeline != null && timeline.Unroll && p.loopIndex >= 0 && loopTick >= 0 && ticks > loopTick)
         {
             // (tests) The passes after the first at the times the timeline has for them, not at the
@@ -254,14 +269,17 @@ public sealed class Opl4Playback
     public void Step()
     {
         if (Ended) return;
-        if (twoPasses && Loops == 0 && now >= loopAt) Loops = 1;
+        if (passEach > 0)
+            while (played >= passSample) { Loops++; passTick += passEach; passSample = tickSample(passTick); }
+        else if (twoPasses && Loops == 0 && now >= loopAt) Loops = 1;
+        played++;
         for (int guard = 0; guard < 4; guard++)
         {
             while (next < write.Length && at[next] <= now) Write(write[next++]);
             while (markNext < markAt.Length && markAt[markNext] <= now) { int k = markNext++ * 5; Mark?.Invoke(marks[k + 1], marks[k + 2], marks[k + 3], marks[k + 4]); }
             if (now < end) break;
             if (loopIndex < 0) { Ended = true; return; }
-            now = loopAt; next = loopIndex; Loops++;
+            now = loopAt; next = loopIndex; if (passEach <= 0) Loops++;
             markNext = markLoop < 0 ? markAt.Length : markLoop;
         }
         now++;
