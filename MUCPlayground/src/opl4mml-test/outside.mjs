@@ -24,6 +24,12 @@ for (let k = 2; k + 1 < process.argv.length; k += 2) {
   test('name', need.name === 'test wave.o4w');
   test('size', out.mub.length < mub.length && samplesOutside(mub) === null && takeSamplesOut(out.mub, pack, 'x') === null);
   test('back', whole(putSamplesIn(out.mub, [pack])));
+  if (own) {
+    // the counts at 20h (writes to put back, ms of the last sound) are not the place of a block
+    const counts = mub.slice(); new DataView(counts.buffer).setUint32(0x20, mub.length - 1, true);
+    const r = putSamplesIn(takeSamplesOut(counts, pack, 'x').mub, [pack]);
+    test('counts at 20h', !r.missing && same(r.mub, counts));
+  }
   const other = [];
   if (own) {
     const bank = readPcmBank(pack), n = bank.entries.length;

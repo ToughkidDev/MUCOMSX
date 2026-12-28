@@ -203,7 +203,8 @@ function withBlock(file, field, block, version) {
   out.set(file.subarray(at + size), at + block.length);
   for (let i = 0; i < 4; i++) out[4 + i] = version.charCodeAt(i);
   w.setUint32(field + 4, block.length, true);
-  for (const p of BLOCKS) if (p !== field && v.getUint32(p, true) >= at + size) w.setUint32(p, v.getUint32(p, true) + block.length - size, true);
+  // (20h of a #mucomsx song's, 02xx, is no place: two counts)
+  for (const p of BLOCKS) if (p !== field && !(p === 0x20 && file[5] === 0x32) && v.getUint32(p, true) >= at + size) w.setUint32(p, v.getUint32(p, true) + block.length - size, true);
   return out;
 }
 

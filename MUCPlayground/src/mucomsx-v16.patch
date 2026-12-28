@@ -321,7 +321,7 @@ index 1441fff..dce9923 100644
          public void Rendering()
          {
 diff --git a/macos/MucomDriver/music2.cs b/macos/MucomDriver/music2.cs
-index 764f5f9..2d4d4d3 100644
+index 764f5f9..3e0a188 100644
 --- a/macos/MucomDriver/music2.cs
 +++ b/macos/MucomDriver/music2.cs
 @@ -23,4 +23,25 @@ namespace mucomDotNET.Driver
@@ -467,7 +467,21 @@ index 764f5f9..2d4d4d3 100644
 +            else PSGOUT(0x28, a);
              work.pg.useKeyOn = true;
 
-@@ -4607,4 +4688,24 @@ namespace mucomDotNET.Driver
+@@ -2582,4 +2663,6 @@ namespace mucomDotNET.Driver
+
+             if (work.soundWork.PVMODE == 0) return;
++            // (a MUB without its PCM bank, or a number that the bank does not have: the volume stays)
++            if (work.pcmTables?[work.soundWork.currentChip] == null || a >= work.pcmTables[work.soundWork.currentChip].Length) return;
+
+             work.pg.volume = (byte)work.pcmTables[work.soundWork.currentChip][a].Item2[3];
+@@ -2601,4 +2684,6 @@ namespace mucomDotNET.Driver
+
+             if (work.soundWork.PVMODE == 0) return;
++            // (a MUB without its PCM bank, or a number that the bank does not have: the volume stays)
++            if (work.pcmTables?[work.soundWork.currentChip] == null || a >= work.pcmTables[work.soundWork.currentChip].Length) return;
+
+             work.pg.volume = (byte)work.pcmTables[work.soundWork.currentChip][a].Item2[3];
+@@ -4607,4 +4692,24 @@ namespace mucomDotNET.Driver
          }
 
 +        // Portamento.asm PO_Advance uses a rational phase and floors the
@@ -492,7 +506,7 @@ index 764f5f9..2d4d4d3 100644
 +
          public void prcCTPRO1_FM()
          {
-@@ -4618,11 +4719,5 @@ namespace mucomDotNET.Driver
+@@ -4618,11 +4723,5 @@ namespace mucomDotNET.Driver
              int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -505,7 +519,7 @@ index 764f5f9..2d4d4d3 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4653,15 +4748,5 @@ namespace mucomDotNET.Driver
+@@ -4653,15 +4752,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -522,7 +536,7 @@ index 764f5f9..2d4d4d3 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              int num;
              short dlt = (short)(ushort)delta;
-@@ -4696,11 +4781,5 @@ namespace mucomDotNET.Driver
+@@ -4696,11 +4785,5 @@ namespace mucomDotNET.Driver
              int noteDisatance = Math.Abs((stOct * 12 + stNote) - (edOct * 12 + edNote));
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -535,7 +549,7 @@ index 764f5f9..2d4d4d3 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4728,15 +4807,5 @@ namespace mucomDotNET.Driver
+@@ -4728,15 +4811,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -552,7 +566,7 @@ index 764f5f9..2d4d4d3 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              delta += work.pg.fnum;
              work.pg.beforeCode = bsOct << 4;
-@@ -4770,12 +4839,5 @@ namespace mucomDotNET.Driver
+@@ -4770,12 +4843,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //音程変化範囲 * 経過クロック / ポルタメント総クロック = 開始音程からどの程度音程が変化したか
@@ -566,7 +580,7 @@ index 764f5f9..2d4d4d3 100644
 +            int iNoteDelta = SlideOffset(noteDisatance, isNeg, out int remainder);
 
              //音程からfnumを取得
-@@ -4811,15 +4873,5 @@ namespace mucomDotNET.Driver
+@@ -4811,15 +4877,5 @@ namespace mucomDotNET.Driver
              }
 
 -            //小数部からfnumを算出
@@ -583,7 +597,7 @@ index 764f5f9..2d4d4d3 100644
 +            int delta = SlideDelta(bsFnum, nxFnum, remainder);
              delta += work.pg.fnum;
              work.pg.beforeCode = bsOct << 4;
-@@ -5033,6 +5085,5 @@ namespace mucomDotNET.Driver
+@@ -5033,6 +5089,5 @@ namespace mucomDotNET.Driver
                      work.hl = (uint)work.pg.dataTopAddress;
                      a = (byte)work.pg.mData[work.hl].dat;// GET FLAG & LENGTH
 -                    work.pg.loopCounter++;
