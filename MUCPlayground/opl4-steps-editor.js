@@ -205,7 +205,11 @@ export class StepsEditor extends TableEditor {
       shiftV: () => { const d = tool('shiftV'); each((v) => v + d); },
       flip: () => each((v) => -v), zero: () => each(() => 0), left: () => move(-1), right: () => move(1),
     };
-    all('[data-act]').forEach((b) => { b.onclick = acts[b.dataset.act]; });
+    all('[data-act]').forEach((b) => {
+      const box = q(`[data-tool="${b.dataset.act}"]`);
+      // (an empty box is no number: nothing changes)
+      b.onclick = box ? () => { if (box.value.trim() === '') box.focus(); else acts[b.dataset.act](); } : acts[b.dataset.act];
+    });
     this.wirePlace();
     all('[data-start]').forEach((b) => { b.onclick = () => { this.start = +b.dataset.start; this.render(); }; });
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.play(); };

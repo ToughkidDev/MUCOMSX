@@ -414,6 +414,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .trk-bar .btn:focus-visible,.trk-bar select:focus-visible{outline:2px solid #5aa0ff;outline-offset:1px}
 .trk-help{position:absolute;z-index:6;right:10px;top:44px;max-width:min(460px,calc(100% - 20px));max-height:70%;overflow:auto;padding:10px 14px;background:#1e2230;color:#d6dae4;border:1px solid #3a4152;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:.82rem}
 .trk-help[hidden]{display:none}
+.trk-help .trk-help-close{float:right;color:#d6dae4;background:#2a3044;border-color:#3a4260}
 .trk-help dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0}
 .trk-help dt{font-family:var(--mono);color:#f0d080;white-space:nowrap}
 .trk-help dd{margin:0}
@@ -896,7 +897,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-28 m</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 a</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -1012,14 +1013,14 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./opl4-pack-edit.js": "./opl4-pack-edit.js?h=a8ab8875cf",
   "./opl4-pack.js": "./opl4-pack.js?h=c49217dced",
   "./opl4-rom.js": "./opl4-rom.js?h=79d6d79a2b",
-  "./opl4-steps-editor.js": "./opl4-steps-editor.js?h=edd9fc100d",
-  "./opl4-table-editor.js": "./opl4-table-editor.js?h=b47398d68e",
+  "./opl4-steps-editor.js": "./opl4-steps-editor.js?h=86db04091e",
+  "./opl4-table-editor.js": "./opl4-table-editor.js?h=346b01872c",
   "./opl4-table.js": "./opl4-table.js?h=3b19ee69e3",
   "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=19a3204ba4",
   "./opl4-wave.js": "./opl4-wave.js?h=714ba80536",
   "./pack-texts.js": "./pack-texts.js?h=55205630ee",
   "./pcm-bank.js": "./pcm-bank.js?h=86240bd6a2",
-  "./pcm-editor.js": "./pcm-editor.js?h=e8d8efac8b",
+  "./pcm-editor.js": "./pcm-editor.js?h=7fc0a4eff3",
   "./pcm-worklet.js": "./pcm-worklet.js?h=7ca3aff880",
   "./playlist.js": "./playlist.js?h=71a5ad33a9",
   "./quick-ref.js": "./quick-ref.js?h=e7c21daabf",
@@ -1029,9 +1030,9 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./silence-check.js": "./silence-check.js?h=d6d0144273",
   "./tooltips.js": "./tooltips.js?h=2d3caaaf72",
   "./touch-tap.js": "./touch-tap.js?h=7db6e1dc7f",
-  "./tracker.js": "./tracker.js?h=cd658fe492",
+  "./tracker.js": "./tracker.js?h=ce6a4a1973",
   "./voice-bank.js": "./voice-bank.js?h=93b9c2a43a",
-  "./wave-editor.js": "./wave-editor.js?h=e381279857",
+  "./wave-editor.js": "./wave-editor.js?h=80f86955f9",
   "./wave-preview.js": "./wave-preview.js?h=f86cc2370f",
   "./zip.js": "./zip.js?h=4c0a469258"
  }
@@ -1067,6 +1068,6 @@ addEventListener('error', function failed(e) {
 }, true);
 </script>
 <!-- The number after ?v= is the build shown in the footer: change both together. -->
-<script src="playground.js?v=20261228m" type="module" id="playgroundJs"></script>
+<script src="playground.js?v=20261229a" type="module" id="playgroundJs"></script>
 </body>
 </html>

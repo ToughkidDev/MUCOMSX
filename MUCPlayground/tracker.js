@@ -95,6 +95,10 @@ export class Tracker {
     this.holdUntil = 0;
     this.autoAt = 0;
     this.build();
+    // Esc closes the help from anywhere in the tracker (and is not Stop then).
+    this.root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !this.root.querySelector('.trk-help').hidden) { e.preventDefault(); this.toggleHelp(false); }
+    });
   }
 
   get isOpen() { return !this.root.hidden; }
@@ -113,7 +117,7 @@ export class Tracker {
         <span class="tool-group trk-edit" role="group"><button type="button" class="btn small" data-act="undo" title="${T('trkUndoTip')}" aria-label="${T('trkUndoTip')}" disabled>↶</button><button type="button" class="btn small" data-act="redo" title="${T('trkRedoTip')}" aria-label="${T('trkRedoTip')}" disabled>↷</button><button type="button" class="btn small" data-act="help" title="${T('trkHelpTip')}" aria-label="${T('trkHelpTip')}" aria-expanded="false">?</button></span>
         <span class="trk-info"></span>
       </div>
-      <div class="trk-help" hidden></div>
+      <div class="trk-help" tabindex="-1" hidden></div>
       <p class="trk-sr" id="trkKeysHelp">${T('trkSrHelp')}</p>
       <div class="trk-sr trk-live" aria-live="polite"></div>
       <div class="trk-scroll" tabindex="0" role="application" aria-roledescription="${T('trkTitle')}" aria-label="${T('trkTitle')}" aria-describedby="trkKeysHelp"><canvas class="trk-canvas" aria-hidden="true"></canvas><div class="trk-spacer"></div></div>`;
@@ -618,7 +622,6 @@ export class Tracker {
     }
     if (e.altKey) return;
     if (e.key === '?') { e.preventDefault(); this.toggleHelp(); return; }
-    if (e.key === 'Escape' && !this.root.querySelector('.trk-help').hidden) { e.preventDefault(); this.toggleHelp(false); return; }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       // across the note / @ / v fields, then to the next part
       e.preventDefault();
@@ -881,11 +884,16 @@ export class Tracker {
     const T = this.o.t;
     if (open) {
       const rows = T(this.input === 'display' ? 'trkKeysDisplay' : 'trkKeysTracker').concat(T('trkKeysCommon'));
-      box.innerHTML = `<b>${T('trkHelpTitle')}</b><dl>${rows.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`;
+      box.innerHTML = `<button type="button" class="btn small trk-help-close" aria-label="${T('trkHelpClose')}" title="${T('trkHelpClose')} (Esc)">✕</button><b>${T('trkHelpTitle')}</b><dl>${rows.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`;
+    }
+    if (open) {
+      box.querySelector('button').onclick = () => this.toggleHelp(false);
+      // under the bar, however many lines that takes
+      box.style.top = `${this.root.querySelector('.trk-bar').offsetHeight + 4}px`;
     }
     box.hidden = !open;
     this.root.querySelector('[data-act="help"]').setAttribute('aria-expanded', String(open));
-    if (!open) this.scroller.focus({ preventScroll: true });
+    this.scroller.focus({ preventScroll: true });
   }
 
   // ---------- editing ----------

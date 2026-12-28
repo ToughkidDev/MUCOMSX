@@ -395,7 +395,11 @@ export class TableEditor {
       scaleT: () => { const f = tool('scaleT') / 100; if (f > 0) each((x) => { if (x.n) x.n = Math.max(1, Math.round(x.n * f)); }); },
       flip: () => each((x) => { x.v = this.table.kind === 'VE' ? 255 - x.v : -x.v; }),
     };
-    all('[data-act]').forEach((b) => { b.onclick = acts[b.dataset.act]; });
+    all('[data-act]').forEach((b) => {
+      const box = q(`[data-tool="${b.dataset.act}"]`);
+      // (an empty box is no number: nothing changes)
+      b.onclick = box ? () => { if (box.value.trim() === '') box.focus(); else acts[b.dataset.act](); } : acts[b.dataset.act];
+    });
     this.wirePlace();
     all('[data-mode]').forEach((b) => { b.onclick = () => { this.mode = b.dataset.mode; this.render(); }; });
     q('.we-oct').onchange = (e) => { this.octave = +e.target.value; this.play(); };

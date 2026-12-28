@@ -373,7 +373,7 @@ export class WaveEditor {
     all('[data-tab]').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.syncControls(); }; });
     all('[data-radix]').forEach((b) => { b.onclick = () => { this.hex = b.dataset.radix === 'hex'; this.render(); }; });
     all('[data-tool]').forEach((b) => {
-      b.onclick = () => { const arg = q(`[data-arg="${b.dataset.tool}"]`); this.tool(b.dataset.tool, arg ? Number(arg.value) : undefined); };
+      b.onclick = () => { const arg = q(`[data-arg="${b.dataset.tool}"]`); if (arg && arg.value.trim() === '') { arg.focus(); return; } this.tool(b.dataset.tool, arg ? Number(arg.value) : undefined); };
     });
     // Generators: the first change of a gesture records the old wave for undo.
     let gesture = false;

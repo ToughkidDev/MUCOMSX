@@ -84,7 +84,7 @@ const T = {
     loopLoopTip: 'Loop: the song plays over and over until you stop it (a song without a loop starts again). Click for Random.',
     loopRandomTip: 'Random: the playlist\'s songs one after another in random order, each once (1+1). A single song plays once. Click for Once.',
     play: '▶ Play', pause: '❚❚ Pause', resume: '▶ Resume', stop: '■ Stop', volume: 'Volume', speed: 'Speed', examples: 'Examples', open: 'Open…',
-    addFiles: 'Add voice / PCM', save: 'Save', saveTip: 'Save the song to your computer as .muc, .mub, .vgm, .mp3 or .wav (Ctrl+S saves the .muc at once)', saveTitle: (n) => `Save “${n}” as`, saveAsMuc: 'The MML text (Shift-JIS), for MUCOM88, MUCOMSX and this page (this song only)', saveAsMub: 'The compiled song with its voices, for MDPlayer and other MUCOM88 players (this song only)', saveAsVgm: 'What the song writes to the chips, for any VGM player (1+1 for a song with a loop, up to 60 minutes)', saveAsMp3: 'The sound, compressed, for any music player (1+1 and a fade-out for a song with a loop, up to 60 minutes)', saveAsWav: 'The sound as it is, 44.1 kHz 16-bit stereo (about 10 MB a minute; this song only)', mp3Title: 'MP3 quality', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: 'Constant bitrate: good quality, about 1.4 MB a minute', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: 'Constant bitrate: the best, about 2.3 MB a minute', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: 'Constant bitrate: smaller, about 0.9 MB a minute', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: 'Variable bitrate, highest quality (about 245 kbps on average)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: 'Variable bitrate, standard (about 190 kbps on average)', audioTitle: (n) => `Making ${n}`, audioStarting: 'Starting the engine…', audioProgress: (time, loop) => `Rendering: ${time}${loop ? ` (loop ${loop})` : ''}`, audioEncoding: (time) => `Finishing the file (${time})…`, audioSaved: (n, mb, time, looped, capped) => `Saved ${n}: ${time}, ${mb} MB${looped ? ' (1+1 with a fade-out)' : ''}${capped ? ', cut at 60 minutes' : ''}.`, audioCancelled: (n) => `${n}: cancelled.`, audioFileFailed: (n) => `${n} could not be made: `, saveScopeTitle: (k) => `Save as ${k}: which songs`, saveScopeOne: 'This song', saveScopeOneD: (n) => `${n}, as it is in the editor`, saveScopeAlbum: (n) => `The whole playlist as one OPL4 album (${n} songs)`, saveScopeAlbumD: 'The #opl4 stream MUBs in one .mua file, each wave several songs load kept once (this page opens it as a playlist, each song the .mub it was)', notOpl4Song: 'not an #opl4 song', albumSaved: (z, n, mb, less) => `Saved ${z}: ${n} songs, ${mb} (${less} less than the .mub files).`, saveScopeAll: (n) => `The whole playlist (${n} songs)`, saveScopeAllD: 'Every song of the playlist with its voice and PCM files, in one ZIP', batchTitle: (k, n) => `Saving ${n} songs as ${k}`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `Putting ${n} files in the ZIP…`, batchSaved: (z, n, mb) => `Saved ${z}: ${n} files, ${mb} MB.`, batchSkipped: (n, list) => `Left out (${n}): ${list}.`, batchNothing: (k) => `No song of the playlist could be saved as ${k}.`, batchUnreadable: 'not readable', batchSongs: (n) => `${n} songs`, nowPlaying: 'Now playing', messages: 'Compiler messages',
+    addFiles: 'Add voice / PCM', save: 'Save', saveTip: 'Save the song to your computer as .muc, .mub, .vgm, .mp3 or .wav (Ctrl+S saves the .muc at once)', saveTitle: (n) => `Save “${n}” as`, saveAsMuc: 'The MML text (Shift-JIS), for MUCOM88, MUCOMSX and this page (this song only)', saveAsMub: 'The compiled song with its voices, for MDPlayer and other MUCOM88 players (this song only)', saveAsVgm: 'What the song writes to the chips, for any VGM player (1+1 for a song with a loop, up to 60 minutes)', saveAsMp3: 'The sound, compressed, for any music player (1+1 and a fade-out for a song with a loop, up to 60 minutes)', saveAsWav: 'The sound as it is, 44.1 kHz 16-bit stereo (about 10 MB a minute; this song only)', mp3Title: 'MP3 quality', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: 'Constant bitrate: good quality, about 1.4 MB a minute', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: 'Constant bitrate: the best, about 2.3 MB a minute', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: 'Constant bitrate: smaller, about 0.9 MB a minute', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: 'Variable bitrate, highest quality (about 245 kbps on average)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: 'Variable bitrate, standard (about 190 kbps on average)', audioTitle: (n) => `Making ${n}`, audioStarting: 'Starting the engine…', audioProgress: (time, loop) => `Rendering: ${time}${loop ? ` (loop ${loop})` : ''}`, audioEncoding: (time) => `Finishing the file (${time})…`, audioSaved: (n, mb, time, looped, capped) => `Saved ${n}: ${time}, ${mb} MB${looped ? ' (1+1 with a fade-out)' : ''}${capped ? ', cut at 60 minutes' : ''}.`, audioCancelled: (n) => `${n}: cancelled.`, audioFileFailed: (n) => `${n} could not be made: `, saveScopeTitle: (k) => `Save as ${k}: which songs`, saveScopeOne: 'This song', saveScopeOneD: (n) => `${n}, as it is in the editor`, saveScopeAlbum: (n) => `The whole playlist as one OPL4 album (${n} songs)`, saveScopeAlbumD: 'The #opl4 stream MUBs in one .mua file, each wave several songs load kept once (this page opens it as a playlist, each song the .mub it was)', notOpl4Song: 'not an #opl4 song', albumSaved: (z, n, mb, less) => `Saved ${z}: ${n} songs, ${mb} (${less}).`, albumLess: (d) => `${d} less than the .mub files`, albumMore: (d) => `${d} more than the .mub files: they share too few samples for an album to save room`, albumEven: 'as large as the .mub files', saveScopeAll: (n) => `The whole playlist (${n} songs)`, saveScopeAllD: 'Every song of the playlist with its voice and PCM files, in one ZIP', batchTitle: (k, n) => `Saving ${n} songs as ${k}`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `Putting ${n} files in the ZIP…`, batchSaved: (z, n, mb) => `Saved ${z}: ${n} files, ${mb} MB.`, batchSkipped: (n, list) => `Left out (${n}): ${list}.`, batchNothing: (k) => `No song of the playlist could be saved as ${k}.`, batchUnreadable: 'not readable', batchSongs: (n) => `${n} songs`, nowPlaying: 'Now playing', messages: 'Compiler messages',
     files: 'Voice / PCM files', filesHint: 'Files named by #voice, #sccvoice, #pcm, #@pcm, #opl4wav or #opl4wavs. Add them with the button, or drop them on the page. The bank buttons show and edit their voices, waves and samples.',
     share: 'Share', shareTip: 'Make a link to this song that opens it ready to play',
     docLink: 'Guide', docLinkTip: 'The user\'s guide: how to use MUCPlayground, the full MML reference and the messages explained (opens in a new tab)',
@@ -192,7 +192,7 @@ const T = {
     trkUndoTip: 'Undo the tracker\'s last edit (Ctrl+Z)', trkRedoTip: 'Redo (Ctrl+Y or Ctrl+Shift+Z)', trkHelpTip: 'Keys of the tracker (?)',
     trkUndone: 'Undone', trkRedone: 'Redone', trkNothingUndo: 'Nothing of the tracker\'s to undo', trkNothingRedo: 'Nothing to redo',
     trkUndoStale: 'The text was changed since: undo it in the text (Ctrl+Z there)',
-    trkHelpTitle: 'Tracker keys',
+    trkHelpClose: 'Close', trkHelpTitle: 'Tracker keys',
     trkKeysDisplay: [['C#4 · D-5 · C4', 'a note: letter, # or -, octave (C alone + Enter: the octave above)'], ['OFF · ...', 'note off · rest'], ['00–FF', 'in the @ and v fields: voice and volume'], ['0–9 · XD3', 'on an effect (?XT4) track: the effect'], ['Enter · F2', 'edit what the cell shows'], ['Delete', 'make the note a rest']],
     trkKeysTracker: [['Z S X D C …', 'notes of the lower octave'], ['Q 2 W 3 E …', 'notes of the octave above'], ['1 · `', 'note off'], ['Delete', 'make the note a rest'], ['numpad / *', 'octave down / up'], ['0–F', 'in the @ and v fields: two hex digits']],
     trkKeysCommon: [['↑ ↓ ← →', 'move (← → across note, @, v and parts)'], ['PgUp · PgDn', '16 rows'], ['Home · End', 'top · bottom'], ['Ctrl+↑ · Ctrl+↓', 'previous · next note or rest of the part'], ['Ctrl+Z · Ctrl+Y', 'undo · redo the tracker\'s edits'], ['Step', 'rows moved after an entry'], ['?', 'this list'], ['Esc', 'close it']],
@@ -232,15 +232,13 @@ const T = {
     pcmNotFound: (n) => `PCM file not found: ${n}. Playing without the ADPCM part (put the file next to the .mub, or drop it on the page with it).`,
     underrun: 'Playback is catching up; this device renders slowly.', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: 'Your song has changes', guardText: (n) => `${n} in the editor has changes that are not saved to a file. Save it before it is replaced?\n(Either way it is also kept aside: "Bring it back" returns it.)`, guardSave: 'Save as .muc, then go on', guardDiscard: 'Go on without saving', guardCancel: 'Cancel',
-    guardNoBackup: (n) => `${n} cannot be kept aside in this browser (it stores no site data, or has no room left). If you go on without saving, it is lost.`, guardLose: 'Go on and lose it',
+    guardNoBackup: (n) => `${n} cannot be kept aside in this browser (it stores no site data, or has no room left). If you go on without saving, it is lost.`, guardFiles: (n) => `Files were attached to ${n} while the other song was being read. Opening it takes them away with the song.\n(Both are kept aside: "Bring it back" returns them.)`, guardLose: 'Go on and lose it',
     restoreNotKept: (n) => `${n} in the editor has changes and could not be kept aside, so the previous song was not brought back. Save it as a file first.`,
     sharedSwapped: 'Your previous song is back. The song it replaced was kept: "Bring it back" returns it.',
     saveWaiting: (n) => `Saving ${n} once the engine has loaded…`, saveFailed: (n) => `${n} could not be saved: `,
     opl4RomFailed: 'The built-in OPL4 ROM (the free GM wave set) could not be loaded, so OPL4 ROM tones are silent. Check the connection and try again, or open your yrw801.rom',
     plAskTitle: 'The playlist has songs', plAskText: (n, m) => `The playlist has ${n} songs. Replace them with the ${m} new ones, or add these at the end?`, plAskReplace: 'New playlist', plAskAppend: 'Add at the end',
-    confirmReplace: 'Replace the editor contents? Your current text is lost unless you saved it.',
     newSong: 'New', newSongTip: 'Start a new MUC from a template', newStarted: (name) => `New song from the template ${name}, with comments on each part. Save it as .muc when you are done.`,
-    confirmNew: 'Start a new song from the template? Your current text and attached files are removed unless you saved them.',
     newTitle: 'New song from a template', newHint: 'Every template plays as it is and explains itself in comments (English and Japanese).', newGroupStd: 'MUCOM88 MML', newGroupExt: 'MucoMSX chip extension (? commands, MDPlayer4Mac v0.2.6 or later)',
     tplOption: (name) => `Template (${name})`,
     tplName_template: 'OPNA + MSX chips', tplDesc_template: 'OPNA FM, SSG and rhythm with MSX-MUSIC, the MSX PSG and the five SCC parts, in ordinary MML.',
@@ -331,7 +329,7 @@ const T = {
     loopLoopTip: '반복: 정지할 때까지 곡을 계속 반복합니다(루프가 없는 곡은 처음부터 다시). 누르면 랜덤.',
     loopRandomTip: '랜덤: 플레이리스트의 곡을 무작위 순서로 하나씩, 각각 한 번(1+1) 연주합니다. 곡이 하나뿐이면 한 번만. 누르면 한 번.',
     play: '▶ 재생', pause: '❚❚ 일시정지', resume: '▶ 계속', stop: '■ 정지', volume: '음량', speed: '속도', examples: '예제', open: '열기…',
-    addFiles: '음색 / PCM 추가', save: '저장', saveTip: '곡을 내 컴퓨터에 .muc, .mub, .vgm, .mp3, .wav 중 하나로 저장 (Ctrl+S는 바로 .muc로 저장)', saveTitle: (n) => `“${n}” 저장 형식`, saveAsMuc: 'MML 텍스트(Shift-JIS). MUCOM88, MUCOMSX, 이 페이지에서 엽니다 (지금 곡만)', saveAsMub: '음색을 포함한 컴파일된 곡. MDPlayer 등 MUCOM88 플레이어용 (지금 곡만)', saveAsVgm: '곡이 칩에 쓰는 레지스터 기록. 어떤 VGM 플레이어로도 재생 (루프가 있으면 1+1, 최대 60분)', saveAsMp3: '압축한 소리. 어떤 음악 플레이어로도 재생 (루프가 있으면 1+1 후 페이드아웃, 최대 60분)', saveAsWav: '압축하지 않은 소리, 44.1 kHz 16비트 스테레오 (1분에 약 10 MB, 지금 곡만)', mp3Title: 'MP3 음질', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '고정 비트레이트: 좋은 음질, 1분에 약 1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '고정 비트레이트: 최고 음질, 1분에 약 2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '고정 비트레이트: 작은 파일, 1분에 약 0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '가변 비트레이트, 최고 음질 (평균 약 245 kbps)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '가변 비트레이트, 표준 (평균 약 190 kbps)', audioTitle: (n) => `${n} 만드는 중`, audioStarting: '엔진을 준비하는 중…', audioProgress: (time, loop) => `렌더링: ${time}${loop ? ` (루프 ${loop})` : ''}`, audioEncoding: (time) => `파일 마무리 중 (${time})…`, audioSaved: (n, mb, time, looped, capped) => `${n} 저장: ${time}, ${mb} MB${looped ? ' (1+1 후 페이드아웃)' : ''}${capped ? ', 60분에서 자름' : ''}.`, audioCancelled: (n) => `${n}: 취소했습니다.`, audioFileFailed: (n) => `${n}을(를) 만들지 못했습니다: `, saveScopeTitle: (k) => `${k} 저장: 어떤 곡을`, saveScopeOne: '지금 곡만', saveScopeOneD: (n) => `${n}, 편집기에 있는 그대로`, saveScopeAlbum: (n) => `플레이리스트 전체를 OPL4 앨범 하나로 (${n}곡)`, saveScopeAlbumD: '#opl4 스트림 MUB를 .mua 파일 하나에. 여러 곡이 올리는 같은 웨이브는 한 번만 넣습니다 (이 페이지에서 열면 플레이리스트가 되고, 곡마다 원래의 .mub 그대로)', notOpl4Song: '#opl4 곡이 아님', albumSaved: (z, n, mb, less) => `${z} 저장: ${n}곡, ${mb} (.mub 파일들보다 ${less} 작음).`, saveScopeAll: (n) => `플레이리스트 전체 (${n}곡)`, saveScopeAllD: '플레이리스트의 모든 곡을 각자의 음색·PCM 파일과 함께 변환해 ZIP 하나로', batchTitle: (k, n) => `${n}곡을 ${k}로 저장하는 중`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `파일 ${n}개를 ZIP으로 묶는 중…`, batchSaved: (z, n, mb) => `${z} 저장: 파일 ${n}개, ${mb} MB.`, batchSkipped: (n, list) => `빠진 곡 (${n}): ${list}.`, batchNothing: (k) => `플레이리스트에서 ${k}로 저장할 수 있는 곡이 없습니다.`, batchUnreadable: '읽을 수 없음', batchSongs: (n) => `${n}곡`, nowPlaying: '재생 중', messages: '컴파일 메시지',
+    addFiles: '음색 / PCM 추가', save: '저장', saveTip: '곡을 내 컴퓨터에 .muc, .mub, .vgm, .mp3, .wav 중 하나로 저장 (Ctrl+S는 바로 .muc로 저장)', saveTitle: (n) => `“${n}” 저장 형식`, saveAsMuc: 'MML 텍스트(Shift-JIS). MUCOM88, MUCOMSX, 이 페이지에서 엽니다 (지금 곡만)', saveAsMub: '음색을 포함한 컴파일된 곡. MDPlayer 등 MUCOM88 플레이어용 (지금 곡만)', saveAsVgm: '곡이 칩에 쓰는 레지스터 기록. 어떤 VGM 플레이어로도 재생 (루프가 있으면 1+1, 최대 60분)', saveAsMp3: '압축한 소리. 어떤 음악 플레이어로도 재생 (루프가 있으면 1+1 후 페이드아웃, 최대 60분)', saveAsWav: '압축하지 않은 소리, 44.1 kHz 16비트 스테레오 (1분에 약 10 MB, 지금 곡만)', mp3Title: 'MP3 음질', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '고정 비트레이트: 좋은 음질, 1분에 약 1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '고정 비트레이트: 최고 음질, 1분에 약 2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '고정 비트레이트: 작은 파일, 1분에 약 0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '가변 비트레이트, 최고 음질 (평균 약 245 kbps)', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '가변 비트레이트, 표준 (평균 약 190 kbps)', audioTitle: (n) => `${n} 만드는 중`, audioStarting: '엔진을 준비하는 중…', audioProgress: (time, loop) => `렌더링: ${time}${loop ? ` (루프 ${loop})` : ''}`, audioEncoding: (time) => `파일 마무리 중 (${time})…`, audioSaved: (n, mb, time, looped, capped) => `${n} 저장: ${time}, ${mb} MB${looped ? ' (1+1 후 페이드아웃)' : ''}${capped ? ', 60분에서 자름' : ''}.`, audioCancelled: (n) => `${n}: 취소했습니다.`, audioFileFailed: (n) => `${n}을(를) 만들지 못했습니다: `, saveScopeTitle: (k) => `${k} 저장: 어떤 곡을`, saveScopeOne: '지금 곡만', saveScopeOneD: (n) => `${n}, 편집기에 있는 그대로`, saveScopeAlbum: (n) => `플레이리스트 전체를 OPL4 앨범 하나로 (${n}곡)`, saveScopeAlbumD: '#opl4 스트림 MUB를 .mua 파일 하나에. 여러 곡이 올리는 같은 웨이브는 한 번만 넣습니다 (이 페이지에서 열면 플레이리스트가 되고, 곡마다 원래의 .mub 그대로)', notOpl4Song: '#opl4 곡이 아님', albumSaved: (z, n, mb, less) => `${z} 저장: ${n}곡, ${mb} (${less}).`, albumLess: (d) => `.mub 파일들보다 ${d} 작음`, albumMore: (d) => `.mub 파일들보다 ${d} 큼. 함께 쓰는 샘플이 적어 앨범으로 줄지 않습니다`, albumEven: '.mub 파일들과 같은 크기', saveScopeAll: (n) => `플레이리스트 전체 (${n}곡)`, saveScopeAllD: '플레이리스트의 모든 곡을 각자의 음색·PCM 파일과 함께 변환해 ZIP 하나로', batchTitle: (k, n) => `${n}곡을 ${k}로 저장하는 중`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `파일 ${n}개를 ZIP으로 묶는 중…`, batchSaved: (z, n, mb) => `${z} 저장: 파일 ${n}개, ${mb} MB.`, batchSkipped: (n, list) => `빠진 곡 (${n}): ${list}.`, batchNothing: (k) => `플레이리스트에서 ${k}로 저장할 수 있는 곡이 없습니다.`, batchUnreadable: '읽을 수 없음', batchSongs: (n) => `${n}곡`, nowPlaying: '재생 중', messages: '컴파일 메시지',
     files: '음색 / PCM 파일', filesHint: '#voice, #sccvoice, #pcm, #@pcm, #opl4wav, #opl4wavs로 지정한 파일입니다. 버튼으로 추가하거나 페이지에 끌어다 놓으세요. 뱅크 버튼에서 음색·파형·샘플을 보고 편집합니다.',
     share: '공유', shareTip: '이 곡을 바로 재생할 수 있는 링크로 만듭니다',
     docLink: '사용 설명서', docLinkTip: '사용 설명서: MUCPlayground 사용법, MML 문법 레퍼런스 전체, 메시지 설명 (새 탭으로 열림)',
@@ -439,7 +437,7 @@ const T = {
     trkUndoTip: '트래커의 마지막 편집 되돌리기 (Ctrl+Z)', trkRedoTip: '다시 하기 (Ctrl+Y 또는 Ctrl+Shift+Z)', trkHelpTip: '트래커 단축키 (?)',
     trkUndone: '되돌렸습니다', trkRedone: '다시 했습니다', trkNothingUndo: '되돌릴 트래커 편집이 없습니다', trkNothingRedo: '다시 할 편집이 없습니다',
     trkUndoStale: '그 뒤에 텍스트가 바뀌었습니다. 텍스트에서 되돌려 주세요 (텍스트에서 Ctrl+Z)',
-    trkHelpTitle: '트래커 단축키',
+    trkHelpClose: '닫기', trkHelpTitle: '트래커 단축키',
     trkKeysDisplay: [['C#4 · D-5 · C4', '음: 글자, # 또는 -, 옥타브 (C만 넣고 Enter면 위의 옥타브)'], ['OFF · ...', '노트 오프 · 쉼표'], ['00–FF', '@·v 칸: 음색과 음량'], ['0–9 · XD3', '효과(?XT4) 트랙: 효과 번호'], ['Enter · F2', '칸에 보이는 값 편집'], ['Delete', '음을 쉼표로']],
     trkKeysTracker: [['Z S X D C …', '아래 옥타브의 음'], ['Q 2 W 3 E …', '위 옥타브의 음'], ['1 · `', '노트 오프'], ['Delete', '음을 쉼표로'], ['숫자패드 / *', '옥타브 내림 · 올림'], ['0–F', '@·v 칸: 16진 두 자리']],
     trkKeysCommon: [['↑ ↓ ← →', '이동 (← →는 음·@·v 칸과 파트 사이)'], ['PgUp · PgDn', '16행'], ['Home · End', '맨 위 · 맨 아래'], ['Ctrl+↑ · Ctrl+↓', '파트의 이전 · 다음 음이나 쉼표'], ['Ctrl+Z · Ctrl+Y', '트래커 편집 되돌리기 · 다시 하기'], ['간격', '입력 뒤 내려가는 행 수'], ['?', '이 목록'], ['Esc', '닫기']],
@@ -479,15 +477,13 @@ const T = {
     pcmNotFound: (n) => `PCM 파일을 찾지 못했습니다: ${n}. ADPCM 파트 없이 연주합니다(.mub과 함께 그 파일을 열거나 끌어다 놓으세요).`,
     underrun: '렌더링이 재생을 따라잡는 중입니다. 이 기기에서는 느릴 수 있습니다.', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: '고친 곡이 있습니다', guardText: (n) => `에디터의 ${n}에 파일로 저장하지 않은 변경이 있습니다. 바꾸기 전에 저장할까요?\n(어느 쪽이든 따로 보관해 두므로 "되돌리기"로 되돌릴 수 있습니다.)`, guardSave: '.muc로 저장하고 계속', guardDiscard: '저장하지 않고 계속', guardCancel: '취소',
-    guardNoBackup: (n) => `이 브라우저에서는 ${n}을(를) 따로 보관할 수 없습니다(사이트 데이터를 저장하지 않거나 공간이 없음). 저장하지 않고 계속하면 사라집니다.`, guardLose: '보관 없이 계속',
+    guardNoBackup: (n) => `이 브라우저에서는 ${n}을(를) 따로 보관할 수 없습니다(사이트 데이터를 저장하지 않거나 공간이 없음). 저장하지 않고 계속하면 사라집니다.`, guardFiles: (n) => `다른 곡을 읽는 동안 ${n}에 첨부한 파일이 바뀌었습니다. 그대로 열면 지금 곡과 함께 치워집니다.\n(곡과 파일을 따로 보관해 두므로 "되돌리기"로 되돌릴 수 있습니다.)`, guardLose: '보관 없이 계속',
     restoreNotKept: (n) => `에디터의 ${n}에 변경이 있는데 따로 보관하지 못해 이전 곡을 되돌리지 않았습니다. 먼저 파일로 저장하세요.`,
     sharedSwapped: '이전에 쓰던 곡을 되돌렸습니다. 방금 곡은 따로 보관했으니 "되돌리기"로 다시 돌아갈 수 있습니다.',
     saveWaiting: (n) => `엔진을 불러오는 대로 ${n}을(를) 저장합니다…`, saveFailed: (n) => `${n}을(를) 저장하지 못했습니다: `,
     opl4RomFailed: '내장 OPL4 ROM(무료 GM 웨이브 세트)을 불러오지 못해 OPL4 ROM 음색이 소리 나지 않습니다. 연결을 확인하고 다시 시도하거나 가지고 있는 yrw801.rom을 여세요',
     plAskTitle: '플레이리스트에 곡이 있습니다', plAskText: (n, m) => `플레이리스트에 ${n}곡이 있습니다. 새 ${m}곡으로 바꿀까요, 아니면 목록 끝에 추가할까요?`, plAskReplace: '새 목록으로 바꾸기', plAskAppend: '끝에 추가',
-    confirmReplace: '에디터 내용을 바꿀까요? 저장하지 않은 현재 내용은 사라집니다.',
     newSong: '새로', newSongTip: '템플릿으로 새 MUC 작성 시작', newStarted: (name) => `템플릿 ${name}(으)로 새 곡을 시작했습니다. 파트마다 설명이 있습니다. 다 쓰면 .muc로 저장하세요.`,
-    confirmNew: '템플릿으로 새 곡을 시작할까요? 저장하지 않은 현재 내용과 첨부 파일은 사라집니다.',
     newTitle: '템플릿으로 새 곡', newHint: '모든 템플릿은 그대로 연주되며 주석(영어·일본어)으로 설명되어 있습니다.', newGroupStd: 'MUCOM88 MML', newGroupExt: 'MucoMSX 칩 확장 (? 명령, MDPlayer4Mac v0.2.6 이상)',
     tplOption: (name) => `템플릿 (${name})`,
     tplName_template: 'OPNA + MSX 칩', tplDesc_template: 'OPNA FM·SSG·리듬과 MSX-MUSIC, MSX PSG, SCC 5파트를 일반 MML로.',
@@ -578,7 +574,7 @@ const T = {
     loopLoopTip: 'ループ: 停止するまで曲を繰り返します（ループのない曲は最初から）。押すとランダム。',
     loopRandomTip: 'ランダム: プレイリストの曲をランダムな順で1曲ずつ、それぞれ1回（1+1）演奏します。1曲だけなら1回。押すと1回。',
     play: '▶ 再生', pause: '❚❚ 一時停止', resume: '▶ 再開', stop: '■ 停止', volume: '音量', speed: '速度', examples: 'サンプル', open: '開く…',
-    addFiles: '音色 / PCMを追加', save: '保存', saveTip: '曲を自分のパソコンに.muc・.mub・.vgm・.mp3・.wavのいずれかで保存（Ctrl+Sはすぐに.mucで保存）', saveTitle: (n) => `「${n}」の保存形式`, saveAsMuc: 'MMLテキスト（Shift-JIS）。MUCOM88・MUCOMSX・このページで開きます（この曲だけ）', saveAsMub: '音色を含むコンパイル済みの曲。MDPlayerなどMUCOM88プレイヤー用（この曲だけ）', saveAsVgm: '曲がチップに書くレジスタの記録。どのVGMプレイヤーでも再生（ループがあれば1+1、最大60分）', saveAsMp3: '圧縮した音。どの音楽プレイヤーでも再生（ループがあれば1+1のあとフェードアウト、最大60分）', saveAsWav: '圧縮しない音、44.1 kHz 16ビットステレオ（1分で約10 MB、この曲だけ）', mp3Title: 'MP3の音質', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '固定ビットレート: 良い音質、1分で約1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '固定ビットレート: 最高音質、1分で約2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '固定ビットレート: 小さいファイル、1分で約0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '可変ビットレート、最高音質（平均約245 kbps）', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '可変ビットレート、標準（平均約190 kbps）', audioTitle: (n) => `${n}を作成中`, audioStarting: 'エンジンを準備中…', audioProgress: (time, loop) => `レンダリング: ${time}${loop ? `（ループ${loop}）` : ''}`, audioEncoding: (time) => `ファイルを仕上げ中（${time}）…`, audioSaved: (n, mb, time, looped, capped) => `${n}を保存: ${time}、${mb} MB${looped ? '（1+1のあとフェードアウト）' : ''}${capped ? '、60分で切りました' : ''}。`, audioCancelled: (n) => `${n}: キャンセルしました。`, audioFileFailed: (n) => `${n}を作成できませんでした: `, saveScopeTitle: (k) => `${k}で保存: どの曲を`, saveScopeOne: 'この曲だけ', saveScopeOneD: (n) => `${n}、エディタにあるとおり`, saveScopeAlbum: (n) => `プレイリスト全体を OPL4 アルバム1つに（${n}曲）`, saveScopeAlbumD: '#opl4ストリームMUBを.muaファイル1つに。複数の曲が読み込む同じウェーブは一度だけ入れます（このページで開くとプレイリストになり、各曲は元の.mubのまま）', notOpl4Song: '#opl4の曲ではありません', albumSaved: (z, n, mb, less) => `${z}を保存: ${n}曲、${mb}（.mubファイルより${less}小さい）。`, saveScopeAll: (n) => `プレイリスト全体（${n}曲）`, saveScopeAllD: 'プレイリストのすべての曲をそれぞれの音色・PCMファイルとともに変換し、ZIP1つに', batchTitle: (k, n) => `${n}曲を${k}で保存中`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `${n}個のファイルをZIPにまとめています…`, batchSaved: (z, n, mb) => `${z}を保存: ${n}ファイル、${mb} MB。`, batchSkipped: (n, list) => `除外した曲（${n}）: ${list}。`, batchNothing: (k) => `プレイリストに${k}で保存できる曲がありません。`, batchUnreadable: '読み込めません', batchSongs: (n) => `${n}曲`, nowPlaying: '再生中', messages: 'コンパイルメッセージ',
+    addFiles: '音色 / PCMを追加', save: '保存', saveTip: '曲を自分のパソコンに.muc・.mub・.vgm・.mp3・.wavのいずれかで保存（Ctrl+Sはすぐに.mucで保存）', saveTitle: (n) => `「${n}」の保存形式`, saveAsMuc: 'MMLテキスト（Shift-JIS）。MUCOM88・MUCOMSX・このページで開きます（この曲だけ）', saveAsMub: '音色を含むコンパイル済みの曲。MDPlayerなどMUCOM88プレイヤー用（この曲だけ）', saveAsVgm: '曲がチップに書くレジスタの記録。どのVGMプレイヤーでも再生（ループがあれば1+1、最大60分）', saveAsMp3: '圧縮した音。どの音楽プレイヤーでも再生（ループがあれば1+1のあとフェードアウト、最大60分）', saveAsWav: '圧縮しない音、44.1 kHz 16ビットステレオ（1分で約10 MB、この曲だけ）', mp3Title: 'MP3の音質', mp3Q_cbr192: '192 kbps', mp3Qd_cbr192: '固定ビットレート: 良い音質、1分で約1.4 MB', mp3Q_cbr320: '320 kbps', mp3Qd_cbr320: '固定ビットレート: 最高音質、1分で約2.3 MB', mp3Q_cbr128: '128 kbps', mp3Qd_cbr128: '固定ビットレート: 小さいファイル、1分で約0.9 MB', mp3Q_vbr0: 'VBR V0', mp3Qd_vbr0: '可変ビットレート、最高音質（平均約245 kbps）', mp3Q_vbr2: 'VBR V2', mp3Qd_vbr2: '可変ビットレート、標準（平均約190 kbps）', audioTitle: (n) => `${n}を作成中`, audioStarting: 'エンジンを準備中…', audioProgress: (time, loop) => `レンダリング: ${time}${loop ? `（ループ${loop}）` : ''}`, audioEncoding: (time) => `ファイルを仕上げ中（${time}）…`, audioSaved: (n, mb, time, looped, capped) => `${n}を保存: ${time}、${mb} MB${looped ? '（1+1のあとフェードアウト）' : ''}${capped ? '、60分で切りました' : ''}。`, audioCancelled: (n) => `${n}: キャンセルしました。`, audioFileFailed: (n) => `${n}を作成できませんでした: `, saveScopeTitle: (k) => `${k}で保存: どの曲を`, saveScopeOne: 'この曲だけ', saveScopeOneD: (n) => `${n}、エディタにあるとおり`, saveScopeAlbum: (n) => `プレイリスト全体を OPL4 アルバム1つに（${n}曲）`, saveScopeAlbumD: '#opl4ストリームMUBを.muaファイル1つに。複数の曲が読み込む同じウェーブは一度だけ入れます（このページで開くとプレイリストになり、各曲は元の.mubのまま）', notOpl4Song: '#opl4の曲ではありません', albumSaved: (z, n, mb, less) => `${z}を保存: ${n}曲、${mb}（${less}）。`, albumLess: (d) => `.mubファイルより${d}小さい`, albumMore: (d) => `.mubファイルより${d}大きい。共有するサンプルが少なく、アルバムにしても小さくなりません`, albumEven: '.mubファイルと同じ大きさ', saveScopeAll: (n) => `プレイリスト全体（${n}曲）`, saveScopeAllD: 'プレイリストのすべての曲をそれぞれの音色・PCMファイルとともに変換し、ZIP1つに', batchTitle: (k, n) => `${n}曲を${k}で保存中`, batchProgress: (i, n, name, extra) => `${i} / ${n}: ${name}${extra ? '\n' + extra : ''}`, batchZipping: (n) => `${n}個のファイルをZIPにまとめています…`, batchSaved: (z, n, mb) => `${z}を保存: ${n}ファイル、${mb} MB。`, batchSkipped: (n, list) => `除外した曲（${n}）: ${list}。`, batchNothing: (k) => `プレイリストに${k}で保存できる曲がありません。`, batchUnreadable: '読み込めません', batchSongs: (n) => `${n}曲`, nowPlaying: '再生中', messages: 'コンパイルメッセージ',
     files: '音色 / PCMファイル', filesHint: '#voice・#sccvoice・#pcm・#@pcm・#opl4wav・#opl4wavsで指定したファイルです。ボタンで追加するか、ページにドロップしてください。バンクのボタンで音色・波形・サンプルを表示・編集します。',
     share: '共有', shareTip: 'この曲をすぐ再生できるリンクにします',
     docLink: 'ガイド', docLinkTip: 'ユーザーガイド: MUCPlaygroundの使い方、MML文法リファレンス全体、メッセージの説明（新しいタブで開きます）',
@@ -686,7 +682,7 @@ const T = {
     trkUndoTip: 'トラッカーの最後の編集を元に戻す (Ctrl+Z)', trkRedoTip: 'やり直し (Ctrl+Y か Ctrl+Shift+Z)', trkHelpTip: 'トラッカーのキー (?)',
     trkUndone: '元に戻しました', trkRedone: 'やり直しました', trkNothingUndo: '元に戻すトラッカーの編集がありません', trkNothingRedo: 'やり直す編集がありません',
     trkUndoStale: 'その後テキストが変わりました。テキストで元に戻してください（テキストでCtrl+Z）',
-    trkHelpTitle: 'トラッカーのキー',
+    trkHelpClose: '閉じる', trkHelpTitle: 'トラッカーのキー',
     trkKeysDisplay: [['C#4 · D-5 · C4', '音: 文字、# か -、オクターブ（Cだけ入れてEnterなら上のオクターブ）'], ['OFF · ...', 'ノートオフ · 休符'], ['00–FF', '@・v欄: 音色と音量'], ['0–9 · XD3', 'エフェクト(?XT4)トラック: エフェクト番号'], ['Enter · F2', '欄の値を編集'], ['Delete', '音を休符に']],
     trkKeysTracker: [['Z S X D C …', '下のオクターブの音'], ['Q 2 W 3 E …', '上のオクターブの音'], ['1 · `', 'ノートオフ'], ['Delete', '音を休符に'], ['テンキー / *', 'オクターブ下げ · 上げ'], ['0–F', '@・v欄: 16進2桁']],
     trkKeysCommon: [['↑ ↓ ← →', '移動（← →は音・@・v欄とパートの間）'], ['PgUp · PgDn', '16行'], ['Home · End', '先頭 · 末尾'], ['Ctrl+↑ · Ctrl+↓', 'パートの前 · 次の音か休符'], ['Ctrl+Z · Ctrl+Y', 'トラッカー編集の元に戻す · やり直し'], ['間隔', '入力後に下がる行数'], ['?', 'この一覧'], ['Esc', '閉じる']],
@@ -726,15 +722,13 @@ const T = {
     pcmNotFound: (n) => `PCMファイルが見つかりません: ${n}。ADPCMパートなしで演奏します（.mubと一緒にそのファイルを開くかドロップしてください）。`,
     underrun: 'レンダリングが再生に追いつこうとしています。この端末では遅い場合があります。', row: (r, c) => c > 0 ? `${r}:${c}` : `${r}`,
     guardTitle: '変更した曲があります', guardText: (n) => `エディタの${n}にファイルへ保存していない変更があります。置き換える前に保存しますか？\n（どちらでも別に保管するので「元に戻す」で戻せます。）`, guardSave: '.mucで保存して続ける', guardDiscard: '保存せずに続ける', guardCancel: 'キャンセル',
-    guardNoBackup: (n) => `このブラウザでは${n}を別に保管できません（サイトデータを保存しないか、空きがありません）。保存せずに続けると失われます。`, guardLose: '保管せずに続ける',
+    guardNoBackup: (n) => `このブラウザでは${n}を別に保管できません（サイトデータを保存しないか、空きがありません）。保存せずに続けると失われます。`, guardFiles: (n) => `別の曲を読んでいる間に${n}の添付ファイルが変わりました。このまま開くと、今の曲と一緒に片付けられます。\n（曲とファイルは別に保管するので「元に戻す」で戻せます。）`, guardLose: '保管せずに続ける',
     restoreNotKept: (n) => `エディタの${n}に変更がありますが別に保管できなかったため、前の曲には戻していません。先にファイルへ保存してください。`,
     sharedSwapped: '前の曲に戻しました。置き換えた曲は別に保管したので「元に戻す」で戻れます。',
     saveWaiting: (n) => `エンジンを読み込みしだい${n}を保存します…`, saveFailed: (n) => `${n}を保存できませんでした: `,
     opl4RomFailed: '内蔵のOPL4 ROM（無料GMウェーブセット）を読み込めなかったため、OPL4のROM音色は鳴りません。接続を確認してやり直すか、お持ちのyrw801.romを開いてください',
     plAskTitle: 'プレイリストに曲があります', plAskText: (n, m) => `プレイリストに${n}曲あります。新しい${m}曲に置き換えますか、それとも最後に追加しますか？`, plAskReplace: '新しいリストにする', plAskAppend: '最後に追加',
-    confirmReplace: 'エディタの内容を置き換えますか？保存していない現在の内容は失われます。',
     newSong: '新規', newSongTip: 'テンプレートで新しいMUCを書き始める', newStarted: (name) => `テンプレート「${name}」で新しい曲を始めました。パートごとに説明があります。書き終えたら.mucで保存してください。`,
-    confirmNew: 'テンプレートで新しい曲を始めますか？保存していない現在の内容と添付ファイルは失われます。',
     newTitle: 'テンプレートで新しい曲', newHint: 'どのテンプレートもそのまま演奏でき、コメント（英語・日本語）で説明しています。', newGroupStd: 'MUCOM88 MML', newGroupExt: 'MucoMSXチップ拡張（?コマンド、MDPlayer4Mac v0.2.6以降）',
     tplOption: (name) => `テンプレート（${name}）`,
     tplName_template: 'OPNA + MSXチップ', tplDesc_template: 'OPNAのFM・SSG・リズムとMSX-MUSIC、MSX PSG、SCC 5パートを普通のMMLで。',
@@ -1863,7 +1857,6 @@ function setSource(text) {
   // all end in \r until the first edit (and voice definitions are not recognised).
   text = text.replace(/\r\n?/g, '\n');
   loadedText = text;
-  guardedText = null;
   // The text is what Play plays now, not a .mub / .vgm opened before it (a playlist that
   // went from a .mub to a MUC): the channel view that file opened goes back to the editor.
   if (openFile) {
@@ -2152,6 +2145,7 @@ function clearFiles() {
   fileGeneration++;
   files.clear();
   if (packSaved.size) { packSaved.clear(); markPacks(); }
+  if (bankReady) for (const f of Object.values(bank.files)) f.place = undefined;   // (its Undo was the song's before)
   songPlace = null;
   unwanted.clear();
   worker.postMessage({ type: 'clearFiles' });
@@ -2183,6 +2177,7 @@ async function recoverMissingFiles() {
       try {
         const data = await fetchRepoFile(path);
         if (generation !== fileGeneration) return;
+        if (isAttached(ref)) break;
         attach(ref, data, true, path);
         found.push(ref);
         break;
@@ -2293,6 +2288,7 @@ async function attachRefs(folder, songPath, live = () => true, only = null) {
     try {
       const data = await (await entry.get()).arrayBuffer();
       if (!live()) break;
+      if (files.has(ref.split(/[\\/]/).pop().toLowerCase())) continue;
       attach(ref.split(/[\\/]/).pop(), data);
       found.push(ref.split(/[\\/]/).pop());
     } catch { /* unreadable: stays missing */ }
@@ -2348,7 +2344,7 @@ async function seekFiles(full) {
       if (!playing) { asked = true; setStatus(t('loadingSample', path.slice(path.lastIndexOf('/') + 1))); }
       let data;
       try { data = await fetchRepoFile(path); } catch { soughtAt.set(path, Date.now()); return false; }
-      if (live()) { attach(ref, data, true, path); found.push(ref.split(/[\\/]/).pop()); }
+      if (live() && !isAttached(ref)) { attach(ref, data, true, path); found.push(ref.split(/[\\/]/).pop()); }
       return true;
     };
     for (const ref of refs) {
@@ -2423,7 +2419,7 @@ async function loadFolderSong(folder, path, live = newOpen()) {
     if (kindOf(name, data) !== 'muc') { playFile(name, data, null, { folder, path }); return 'played'; }
     const song = readSong(name, data, await mdxSideFiles(name, data, { folder, path }));
     if (!song || !live()) return false;
-    if (!(await guardEditor()) || !live()) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
+    if (!(await guardEditor(live)) || !live()) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
     clearFiles();
     openMuc(song);
     songPlace = { folder, path };
@@ -2492,42 +2488,44 @@ function buildExamples() {
   sel.value = [...sel.options].some((o) => o.value === current) ? current : 'mine';
   $('sampleSearch').placeholder = t('search');
 }
-async function loadExample(value) {
+async function loadExample(value, live = newOpen()) {
   if (value === current) return;
   if (value === 'mine' || value.startsWith('repo:')) { $('examples').value = current; return; }
-  // Only your own text needs protecting; an unedited example can be swapped freely.
-  if (current === 'mine' && code.value.trim() && !confirm(t('confirmReplace'))) {
-    $('examples').value = 'mine';
-    return;
-  }
-  if (!(await guardPack())) { $('examples').value = current; return; }
-  const live = newOpen();
+  const text = await fetchBuiltIn(value, live);
+  if (text === null) { if (live()) $('examples').value = current; return; }
   stop();
+  clearFiles();
+  setSource(text);
+  sourceName = BUILT_IN[value][1];
+  current = value;
+  saveSong();
+  buildExamples();
+  setStatus(engineReady ? t('ready') : t('loading'));
+}
+// The text of a template or the demo, to take the song's place now; null: it does not (another open
+// came after it, you cancelled, or it could not be read). Your changed song is asked about first,
+// and again when you wrote or attached something while the text was on its way.
+async function fetchBuiltIn(id, live) {
   try {
-    const [file, name] = BUILT_IN[value];
+    if (!(await guardEditor(live)) || !live()) return null;
+    const file = BUILT_IN[id][0];
     setStatus(t('loadingSample', file.slice(file.lastIndexOf('/') + 1)));
-    const text = await builtInText(value);
-    if (!live()) return;
-    clearFiles();
-    setSource(text);
-    sourceName = name;
-    current = value;
-    saveSong();
-    buildExamples();
-    setStatus(engineReady ? t('ready') : t('loading'));
+    const text = await builtInText(id);
+    if (!live()) return null;
+    if (await guardEditor(live) && live()) return text;
+    if (live()) setStatus(engineReady ? t('ready') : t('loading'));
   } catch (e) {
     if (live()) setStatus(t('sampleFailed') + e.message, true);
   }
+  return null;
 }
 $('examples').addEventListener('change', (e) => loadExample(e.target.value));
 
 // New: a template (commented, see TEMPLATES) and no attached files. It counts as an unedited
 // example until the first keystroke makes it 'mine'.
 async function newSong(id = 'template') {
-  if (current === 'mine' && code.value.trim() && !confirm(t('confirmNew'))) return;
-  if (!(await guardPack())) return;
-  let text;
-  try { text = await builtInText(id); } catch (e) { setStatus(t('sampleFailed') + e.message, true); return; }
+  const text = await fetchBuiltIn(id, newOpen());
+  if (text === null) return;
   stopByUser();
   clearFiles();
   setSource(text);
@@ -2603,9 +2601,9 @@ async function openPicked(list, playMuc) {
   // A MUC replaces your song in the editor: ask first (nothing changes when you cancel).
   // (A song asked for while these were read goes first; files only attached do not end an open.)
   if (playable && asked !== openSeq) return;
-  const live = playable ? newOpen() : () => true;
+  const live = playable ? newOpen() : Object.assign(() => true, { asked: newAsked() });
   const song = playable?.kind === 'muc' ? readSong(playable.name, playable.data, others) : null;
-  if (playable?.kind === 'muc' && (!song || !(await guardEditor()) || !live())) return;
+  if (playable?.kind === 'muc' && (!song || !(await guardEditor(live)) || !live())) return;
   // The package or bank of a .mub (given with it, or after one that lacked it) is the .mub's: it does
   // not go over one of the same name that the song in the editor has.
   const lacking = !playable && openFile?.lack && playingName ? openFile.lack : null;
@@ -2617,7 +2615,7 @@ async function openPicked(list, playMuc) {
     given.push(f);
   }
   // (a package of the same name with changes that are in no file: asked before it goes)
-  if (!(await guardPackFiles(given)) || !live()) return;
+  if (!(await guardPackFiles(given, 'packReplaceText', live.asked)) || !live()) return;
   for (const f of given) { attachGiven(f); attached.push(f.name); }
   if (!playable) {
     if (lacking && forMub.length) { lacking.from = { ...lacking.from, files: [...forMub, ...(lacking.from.files || [])] }; replayFile(); return; }
@@ -3119,11 +3117,10 @@ async function saveAll(kind) {
     }).join('; ');
     if (!out.length) { setStatus(t('batchNothing', ext) + (why ? ' ' + why : ''), true); return; }
     if (kind === 'mua') {
-      const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
       const album = packAlbum(out);
       const before = out.reduce((n, f) => n + f.data.length, 0);
       download(zipName, album, 'application/octet-stream');
-      setStatus(t('albumSaved', zipName, out.length, sizeText(album.length), sizeText(before - album.length)) + (skipped.length ? ' ' + t('batchSkipped', skipped.length, why) : ''), skipped.length > 0);
+      setStatus(t('albumSaved', zipName, out.length, sizeText(album.length), t(before === album.length ? 'albumEven' : before > album.length ? 'albumLess' : 'albumMore', sizeText(Math.abs(before - album.length)))) + (skipped.length ? ' ' + t('batchSkipped', skipped.length, why) : ''), skipped.length > 0);
       return;
     }
     box.set(t('batchZipping', out.length));
@@ -3298,10 +3295,11 @@ window.addEventListener('drop', async (e) => {
     const items = await fileItems(list);
     if (!items.length) { await openPicked(list, false); return; }
     // Dropped elsewhere a MUC is opened too: ask about your changed song first (cancel: no change).
-    if (!onList && items[0].kind === 'muc' && !(await guardEditor())) return;
+    const live = onList ? null : newOpen();
+    if (live && items[0].kind === 'muc' && !(await guardEditor(live))) return;
     playlist.add(items);
     if (onList) setStatus(t('plAdded', items.length));
-    else playItem(items[0], { asked: true });
+    else playItem(items[0], { asked: live.asked });
     return;
   }
   // Attach voice / PCM files first, so a song dropped together with them finds them.
@@ -3342,34 +3340,58 @@ function ask(title, text, buttons, { choices = false } = {}) {
 // aside too, with "Bring it back" (the note a share link shows).
 // Saving comes first: cancelled or failed, the song stays. When it cannot be kept aside (a
 // browser that stores no site data, or no room), that is said and asked about again.
-// The answer holds for the text it was given for: an open that asks when it begins and again
-// just before it replaces the song asks once, unless you typed in between.
+// The answers hold for one open (its live, below) and what they were given for: an open that asks
+// when it begins and again just before it replaces the song asks once, unless you typed, changed
+// the package or attached a file in between. The next open asks anew.
 const editorChanged = () => current === 'mine' && !!code.value.trim() && code.value !== loadedText;
-let guardedText = null;   // your changed text the question was last settled for
-const songToKeep = () => ({ text: code.value, name: sourceName, place: songPlace?.repo || null, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
-// Your song cannot be kept aside: save it as a file, go on and lose it, or stay.
-async function askWithoutBackup() {
-  const a = await ask(t('guardTitle'), t('guardNoBackup', sourceName), [['save', t('guardSave'), true], ['discard', t('guardLose')], ['cancel', t('guardCancel')]]);
-  return a === 'discard' || (a === 'save' && await saveMuc());
-}
-async function guardEditor() {
-  if (!(await guardPack())) return false;
-  if (!editorChanged() || code.value === guardedText) return true;
-  const text = code.value;
-  const a = await ask(t('guardTitle'), t('guardText', sourceName), [['save', t('guardSave'), true], ['discard', t('guardDiscard')], ['cancel', t('guardCancel')]]);
-  if (a === 'cancel') return false;
-  if (a === 'save' && !(await saveMuc())) return false;
-  const kept = await backupStore.put(songToKeep());
-  if (kept) showSharedNote(true);
-  else if (a !== 'save' && !(await askWithoutBackup())) return false;
-  guardedText = text;
+const songToKeep = () => ({ text: code.value, name: sourceName, place: songPlace?.repo || null,
+  files: [...files].map(([key, f]) => ({ name: f.name, data: f.data, origin: f.origin || null, ...(packOpen(key) ? { unsaved: true } : {}) })) });
+// What was asked about in one open: the text, the packages, and the files there were as it began.
+// (settled: all of it, for a share link, which keeps the song aside itself)
+const newAsked = (settled = false) => ({ text: settled ? code.value : null, packs: new Set(settled ? [...packSaved.keys()].filter(packOpen).map((key) => packOf(files.get(key).data)) : []), files: [...files.values()], keep: false, lose: false, saved: false });
+const filesSame = (list) => list.length === files.size && list.every((f) => files.get(f.name.toLowerCase()) === f);
+// Your song cannot be kept aside: save what is not saved, go on and lose it, or stay.
+async function askWithoutBackup(text = editorChanged()) {
+  const pack = packUnsaved(), name = [text || !pack ? sourceName : '', pack].filter(Boolean).join(', ');
+  const a = await ask(t('guardTitle'), t('guardNoBackup', name), [['save', text || !pack ? t('guardSave') : t('packGuardSave', pack), true], ['discard', t('guardLose')], ['cancel', t('guardCancel')]]);
+  if (a !== 'save') return a === 'discard';
+  if (text || !pack) { if (!(await saveMuc())) return false; }
+  for (const key of [...packSaved.keys()]) if (packOpen(key)) savePack(files.get(key).name);
   return true;
 }
+// The song and its files kept aside once something of them was asked about.
+async function keepAside(asked) {
+  const { keep, lose } = asked;
+  asked.keep = asked.lose = false;
+  if (!keep) return true;
+  if (await backupStore.put(songToKeep())) { showSharedNote(true); return true; }
+  return !lose || askWithoutBackup(editorChanged() && !asked.saved);
+}
+async function guardEditor(live) {
+  const asked = live.asked;
+  if (!(await guardPack(asked))) return false;
+  if (editorChanged() && code.value !== asked.text) {
+    const text = code.value;
+    const a = await ask(t('guardTitle'), t('guardText', sourceName), [['save', t('guardSave'), true], ['discard', t('guardDiscard')], ['cancel', t('guardCancel')]]);
+    if (a === 'cancel') return false;
+    asked.saved = a === 'save';
+    if (asked.saved) { if (!(await saveMuc())) return false; } else asked.lose = true;
+    asked.text = text;
+    asked.keep = true;
+  } else if (!filesSame(asked.files) && !asked.keep) {
+    // A file attached (or taken out) while the open waited: it would go with the song.
+    if (await ask(t('guardTitle'), t('guardFiles', sourceName), [['go', t('packGuardGo'), true], ['cancel', t('guardCancel')]]) === 'cancel') return false;
+    asked.keep = asked.lose = true;
+  }
+  asked.files = [...files.values()];
+  return keepAside(asked);
+}
+
 // Songs being opened: only the one asked for last goes into the editor (a slow one that
 // arrives after it is dropped). newOpen() as an open begins; what it returns says whether
 // that open is still the newest.
 let openSeq = 0;
-const newOpen = () => { const id = ++openSeq; return () => id === openSeq; };
+const newOpen = (asked = newAsked()) => { const id = ++openSeq; return Object.assign(() => id === openSeq, { asked }); };
 // Songs coming into a playlist that has songs: a new list, or at the end of this one.
 async function askPlaylist(count) {
   if (!playlist.items.length) return 'replace';
@@ -3421,6 +3443,7 @@ function setPlaylistMode(on) {
 }
 $('playlistToggle').addEventListener('click', () => setPlaylistMode(!playlistMode));
 
+const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 const songKind = (name) => (/\.(muc|mgs|mdx)$/i.test(name) ? 'muc' : /\.mub$/i.test(name) ? 'mub' : 'vgm');
 // The songs of a folder (only: these paths of it), in path order; each finds its voice / PCM files
 // in the folder.
@@ -3470,13 +3493,14 @@ async function openInPlaylist(items, { quiet = false } = {}) {
   if (!items.length) return false;
   const mode = quiet ? 'replace' : await askPlaylist(items.length);
   if (!mode) return false;
-  if (!quiet && !(await guardEditor())) return false;
+  const live = newOpen();
+  if (!quiet && !(await guardEditor(live))) return false;
   setPlaylistMode(true);
   if (mode === 'replace') playlist.clear();
   playlist.add(items);
   playlist.list.children[playlist.items.length - items.length]?.scrollIntoView({ block: 'start' });
   const first = items.find((x) => x.kind === 'muc');
-  if (!quiet && first) await playItem(first, { play: false, asked: true });
+  if (!quiet && first) await playItem(first, { play: false, asked: live.asked });
   setStatus(t('plAdded', items.length));
   return true;
 }
@@ -3487,15 +3511,15 @@ async function openInPlaylist(items, { quiet = false } = {}) {
 // cannot be read leaves the list, the editor and what plays as they were. Asked for again
 // while it is read (another song clicked), the earlier one is dropped. Your changed song is
 // asked about as the open begins and, when you typed while the song was read, again before
-// it is replaced (asked: the caller has put the question).
-async function playItem(item, { play: start = true, asked = false } = {}) {
-  const live = newOpen();
-  if (item.kind === 'muc' && !asked && !(await guardEditor())) return;
+// it is replaced (asked: the caller has put the question, and what was answered).
+async function playItem(item, { play: start = true, asked = null } = {}) {
+  const live = newOpen(asked || undefined);
+  if (item.kind === 'muc' && !asked && !(await guardEditor(live))) return;
   if (!live()) return;
   if (item.kind !== 'muc' && !start) return;
   if (item.repoPath) {
     // A sample: into the editor with its voice / PCM files.
-    const opened = await loadRepoFile(item.repoPath, false, { live });
+    const opened = await loadRepoFile(item.repoPath, { live });
     // (a .mub / .vgm that plays is this open's: playing a file ends the opens before it)
     if (!opened || (opened === true && !live())) return;
     playlist.setCurrent(item);
@@ -3516,7 +3540,7 @@ async function playItem(item, { play: start = true, asked = false } = {}) {
   if (item.kind !== 'muc') { playlist.setCurrent(item); playFile(item.name, data, null, { files: item.files, folder: item.folder, path: item.folderPath }); return; }
   const song = readSong(item.name, data, await mdxSideFiles(item.name, data, { files: item.files, folder: item.folder, path: item.folderPath, repo: item.repoPath }));
   if (!song || !live()) return;
-  if (!(await guardEditor()) || !live()) return;
+  if (!(await guardEditor(live)) || !live()) return;
   playlist.setCurrent(item);
   clearFiles();
   for (const f of item.files || []) attach(f.name, f.data);
@@ -4416,7 +4440,8 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') { e.preventDefault(); playLines(); }
   else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); play(); }
   else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveMuc(); }
-  else if (e.key === 'Escape' && !$('samplesDlg').open) { stopByUser(); }
+  // (Esc that closed something, or closes a dialog, is not Stop)
+  else if (e.key === 'Escape') { if (!e.defaultPrevented && !document.querySelector('dialog[open]')) stopByUser(); }
   else if (e.key === 'F8') { e.preventDefault(); togglePause(); }
   else if (e.key === 'F6' && splitMode === 'bank' && bankReady) {
     // F6: between the text and the bank.
@@ -4801,12 +4826,11 @@ async function fetchRepoFile(path) {
   throw new Error(path);
 }
 
-// force: no question about replacing your text (a share link; your text was kept).
 // openOnly: a .mub / .vgm is opened in the channel view for Play, not played (a share link
 // that does not ask to play).
 // live: whether this open is still the newest (another song asked for meanwhile: false, and
 // nothing is changed).
-async function loadRepoFile(path, force = false, { openOnly = false, live = newOpen() } = {}) {
+async function loadRepoFile(path, { openOnly = false, live = newOpen() } = {}) {
   const name = path.slice(path.lastIndexOf('/') + 1);
   try {
     setStatus(t('loadingSample', name));
@@ -4824,7 +4848,7 @@ async function loadRepoFile(path, force = false, { openOnly = false, live = newO
     }
     const song = readSong(name, data, await mdxSideFiles(name, data, { repo: path }));
     if (!song || !live()) return false;
-    if (!force && !(await guardEditor())) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
+    if (!(await guardEditor(live))) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
     if (!live()) return false;
     stop();
     clearFiles();
@@ -4845,7 +4869,8 @@ async function loadRepoFile(path, force = false, { openOnly = false, live = newO
       let file = null;
       try { file = await fetchRepoFile(match); } catch { /* listed as missing */ }
       if (!live()) return false;
-      if (file) attach(ref, file, true, match);
+      // (one you attached under that name meanwhile stays)
+      if (file && !isAttached(ref)) attach(ref, file, true, match);
     }
     setStatus(openedStatus() || (engineReady ? t('ready') : t('loading')));
     return true;
@@ -6195,34 +6220,30 @@ function savePack(name) {
   packWasSaved(f.name);
 }
 // Another song is about to take this one's place: save the package, go on (the song and its files
-// are kept aside) or stay. Asked once for the same changes.
-let guardedPack = null;
-async function askPack(name, text) {
+// are kept aside) or stay. Asked once for the same changes in one open (asked).
+async function askPack(name, text, asked) {
   const pack = packOf(files.get(name.toLowerCase()).data);
-  if (pack === guardedPack) return true;
+  if (asked.packs.has(pack)) return true;
   const a = await ask(t('packGuardTitle'), t(text, name), [['save', t('packGuardSave', name), true], ['discard', t('packGuardGo')], ['cancel', t('guardCancel')]]);
   if (a === 'cancel') return false;
   if (a === 'save') savePack(name);
-  else {
-    if (await backupStore.put(songToKeep())) showSharedNote(true);
-    guardedPack = pack;
-  }
+  else { asked.packs.add(pack); asked.keep = asked.lose = true; }
   return true;
 }
-async function guardPack() {
-  for (const key of [...packSaved.keys()]) if (packOpen(key) && !(await askPack(files.get(key).name, 'packGuardText'))) return false;
+async function guardPack(asked) {
+  for (const key of [...packSaved.keys()]) if (packOpen(key) && !(await askPack(files.get(key).name, 'packGuardText', asked))) return false;
   return true;
 }
 // The same before a package is taken away, or another file comes in under its name (list: names, or { name, data };
 // the same bytes again change nothing).
-async function guardPackFiles(list, text = 'packReplaceText') {
+async function guardPackFiles(list, text = 'packReplaceText', asked = newAsked()) {
   const same = (a, b) => a.byteLength === b.byteLength && new Uint8Array(a).every((x, i, all) => x === b[i]);
   for (const x of list) {
     const base = (x.name ?? x).split(/[\\/]/).pop(), key = base.toLowerCase();
     if (!packOpen(key) || (x.data && same(x.data, new Uint8Array(files.get(key).data)))) continue;
-    if (!(await askPack(files.get(key).name, text))) return false;
+    if (!(await askPack(files.get(key).name, text, asked))) return false;
   }
-  return true;
+  return keepAside(asked);
 }
 // A file you opened, attached: what the bank's Undo kept was of the one before it.
 function attachGiven(f) {
@@ -6338,7 +6359,7 @@ const PACK_KIND = {
   back: (pack) => packBytes(pack),
   held: (pack) => [...pack.instruments.values()].flatMap((x) => x.samples.map((s) => s.data.buffer)),
   dropFile: (name) => { detach(name.toLowerCase()); scheduleCheck(); },
-  mayReplace: async (name, bytes) => (await guardPackFiles([packFile().name].filter(Boolean), 'packLeaveText')) && guardPackFiles([{ name, data: bytes.buffer }]),
+  mayReplace: async (name, bytes, asked = newAsked()) => (await guardPackFiles([packFile().name].filter(Boolean), 'packLeaveText', asked)) && guardPackFiles([{ name, data: bytes.buffer }], 'packReplaceText', asked),
   fitName,
   unsaved: () => { const key = packFile().name.toLowerCase(); return packOpen(key); },
   saved: () => packWasSaved(),
@@ -7241,7 +7262,11 @@ $('sharedRestore').addEventListener('click', async () => {
   current = 'mine';
   saveSong();
   buildExamples();
-  for (const f of b.files || []) attach(f.name, f.data, true, f.origin || null);
+  for (const f of b.files || []) {
+    attach(f.name, f.data, true, f.origin || null);
+    if (f.unsaved) packSaved.set(f.name.toLowerCase(), null);   // (still in no file of yours)
+  }
+  markPacks();
   if (!swapped) backupStore.clear();
   setStatus(t(swapped ? 'sharedSwapped' : 'sharedRestored'));
 });
@@ -7257,11 +7282,13 @@ $('sharedRestore').addEventListener('click', async () => {
   await filesRestored;
   let kept = false;
   const before = { text: code.value, current };
-  if (current === 'mine' && code.value.trim()) {
+  if ((current === 'mine' && code.value.trim()) || packUnsaved()) {
     kept = await backupStore.put(songToKeep());
     // It cannot be kept aside here: a changed song is asked about (cancel: the link is not opened).
-    if (!kept && editorChanged() && !(await askWithoutBackup())) { setStatus(engineReady ? t('ready') : t('loading')); return; }
+    if (!kept && (editorChanged() || packUnsaved()) && !(await askWithoutBackup())) { setStatus(engineReady ? t('ready') : t('loading')); return; }
   }
+  // (kept aside: asked about only when you change something while the link's song is on its way)
+  const live = newOpen(newAsked(true));
   // "Bring it back" is offered when the link has taken your song's place.
   const showKept = () => showSharedNote(kept && (code.value !== before.text || current !== before.current));
   try {
@@ -7270,13 +7297,14 @@ $('sharedRestore').addEventListener('click', async () => {
       const dir = SAMPLES_ROOT + req.playlist;
       if (!safePath(dir + '/')) throw new Error(req.playlist);
       await readSampleTree(false);
+      if (!live()) return;   // (you opened another song meanwhile)
       const paths = sampleTree.files.filter((f) => PLAYABLE.test(f) && dirOf(f) === dir)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       if (!paths.length) throw new Error(t('plNoSongs', req.playlist));
       const items = repoItems(paths);
       await openInPlaylist(items, { quiet: true });
       const pick = items.find((x) => x.name.toLowerCase() === (req.song || '').toLowerCase()) || items[0];
-      const opened = await loadRepoFile(pick.repoPath, true, { openOnly: !req.play });
+      const opened = await loadRepoFile(pick.repoPath, { openOnly: !req.play, live: newOpen(live.asked) });
       if (!opened) throw new Error(pick.name);
       playlist.setCurrent(pick);
       if (opened === 'played') fileStarted = true;
@@ -7291,7 +7319,8 @@ $('sharedRestore').addEventListener('click', async () => {
     if (req.sample) {
       const path = SAMPLES_ROOT + req.sample;
       if (!safePath(path)) throw new Error(req.sample);
-      const opened = await loadRepoFile(path, true, { openOnly: !req.play });
+      const opened = await loadRepoFile(path, { openOnly: !req.play, live });
+      if (!opened && !live()) return;
       if (!opened) throw new Error(req.sample);
       fileStarted = opened === 'played';
     } else if (req.file) {
@@ -7307,10 +7336,12 @@ $('sharedRestore').addEventListener('click', async () => {
       return;
     } else if (req.example) {
       current = 'shared';   // (not your text: loadExample does not ask)
-      await loadExample(req.example);
-      if (current !== req.example) { current = before.current; throw new Error(req.example); }
+      await loadExample(req.example, live);
+      if (!live()) return;
+      if (current !== req.example) { if (current === 'shared') current = before.current; throw new Error(req.example); }
     } else {
       const song = await decodeSong(req.payload);
+      if (!live() || !(await guardEditor(live)) || !live()) return;
       stop();
       clearFiles();
       setSource(song.text);
@@ -7323,7 +7354,11 @@ $('sharedRestore').addEventListener('click', async () => {
       for (const f of song.embedded) attach(f.name, f.data);
       for (const f of song.repoFiles) {
         if (!safePath(f.path)) continue;
-        try { attach(f.name, await fetchRepoFile(f.path), true, f.path); } catch { /* listed as missing */ }
+        try {
+          const data = await fetchRepoFile(f.path);
+          if (!live()) return;
+          if (!isAttached(f.name)) attach(f.name, data, true, f.path);
+        } catch { /* listed as missing */ }
       }
     }
     showKept();

@@ -149,7 +149,11 @@ export class PcmEditor {
         return;
       }
       case 'amplify': {
-        const k = (+this.root.querySelector('[data-arg="amplify"]').value || 100) / 100;
+        // (0 is a value: silence. An empty box changes nothing.)
+        const input = this.root.querySelector('[data-arg="amplify"]'), given = input.value.trim() === '' ? NaN : Number(input.value);
+        if (!Number.isFinite(given)) { input.focus(); return; }
+        const k = Math.max(0, Math.min(1000, given)) / 100;
+        input.value = k * 100;
         this.set(map((v) => v * k), { sel: this.sel });
         return;
       }

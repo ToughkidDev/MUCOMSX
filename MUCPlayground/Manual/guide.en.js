@@ -355,7 +355,7 @@ export default [
 </ul>
 
 <h3>New: templates</h3>
-<p><b>New</b> opens a list of templates to start a song from. Every template has comments in English and Japanese, compiles with no messages, and has 8 bars in every part.</p>
+<p><b>New</b> opens a list of templates to start a song from. Every template has comments in English and Japanese, compiles with no messages, and has 8 bars in every part. If your song has unsaved changes you are asked first, as when you open another song, and <b>Bring it back</b> returns it.</p>
 <table>
   <tr><th>Template</th><th>Contents</th></tr>
   <tr><td>OPNA + MSX chips</td><td>OPNA FM and rhythm together with MSX-MUSIC, the MSX PSG and the five SCC parts, in ordinary MML.</td></tr>
