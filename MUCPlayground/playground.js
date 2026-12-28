@@ -20,7 +20,7 @@ import { Manual } from './manual.js';
 import { targetAt } from './manual-lookup.js';
 import { QuickRef } from './quick-ref.js';
 import { encodeSong, decodeSong, encodeFile, decodeFile, sharedRequest, pageBase, EMBED_LIMIT, FILE_LIMIT } from './share.js';
-import { mubPcm } from './mub-pcm.js';
+import { mubPcm, mubPcmName, mubWithPcm } from './mub-pcm.js?v=20261228c';
 import { takeSamplesOut, putSamplesIn, samplesOutside } from './mub-outside.js';
 import { isMgs } from './mgs-file.js';
 import { mgsToMuc } from './mgs-to-muc.js';
@@ -256,6 +256,9 @@ const T = {
     exportedO4wOut: (z, name, n, file, k) => `Saved ${z ? `${z}: ${name}` : name} (${n.toLocaleString()} bytes) without the ${k} sample${k === 1 ? '' : 's'} of ${file}${z ? `, and ${file}` : ''}. Keep the .mub in the same folder as ${file}.`,
     o4wNotFound: (file, n, all) => `${file} not found: ${n === all ? '' : `${n} of `}${all} sample${all === 1 ? '' : 's'} of the song are silent. Open or drop ${file} (or its folder) to hear them.`,
     o4wChanged: (file, n, all) => `${file} no longer has ${n} of the ${all} sample${all === 1 ? '' : 's'} this .mub was made with (changed or taken out): those are silent. Save the .mub again from its MUC, or open the ${file} of that time.`,
+    pcmDamaged: (n) => `${n} is not a PCM bank, or is damaged. Playing without the ADPCM part.`,
+    pcmLeftBad: (file) => `its PCM file ${file} is not a PCM bank`,
+    pcmLeft: (file) => `its PCM file ${file} was not found`,
     o4wLeft: (file, n) => `${n} of its samples not in ${file}`,
     o4wListBad: (name) => `${name} cannot be played: its list of the samples outside it is damaged. Save it again from its MUC.`,
     saveScopeMubs: (n) => `Every song in the playlist (${n}) as .mub files`, saveScopeMubsD: 'One ZIP; every .mub holds its samples',
@@ -499,6 +502,9 @@ const T = {
     exportedO4wOut: (z, name, n, file, k) => `${z ? `${z} 저장: ${name}` : `${name} 저장`} (${n.toLocaleString()} 바이트). ${file}의 샘플 ${k}개는 넣지 않았습니다${z ? ` (${file}도 ZIP에 있음)` : ''}. .mub를 ${josa(file, '와', '과')} 같은 폴더에 두세요.`,
     o4wNotFound: (file, n, all) => `${josa(file, '를', '을')} 찾지 못해 곡의 샘플 ${all}개${n === all ? '가' : ` 중 ${n}개가`} 소리 나지 않습니다. ${file}(또는 그것이 든 폴더)를 열거나 끌어다 놓으면 들립니다.`,
     o4wChanged: (file, n, all) => `이 .mub를 만들 때의 샘플 ${all}개 중 ${n}개가 ${file}에 없어(고쳤거나 뺐음) 소리 나지 않습니다. MUC에서 .mub를 다시 저장하거나, 그때의 ${josa(file, '를', '을')} 여세요.`,
+    pcmDamaged: (n) => `PCM 뱅크가 아니거나 손상된 파일입니다: ${n}. ADPCM 파트 없이 연주합니다.`,
+    pcmLeftBad: (file) => `PCM 뱅크가 아니거나 손상됨: ${file}`,
+    pcmLeft: (file) => `PCM 파일(${file})을 찾지 못함`,
     o4wLeft: (file, n) => `샘플 ${n}개가 ${file}에 없음`,
     o4wListBad: (name) => `${name}: 파일 밖의 어느 샘플을 쓰는지 적은 목록이 깨져 연주할 수 없습니다. MUC에서 다시 저장하세요.`,
     saveScopeMubs: (n) => `플레이리스트 전체 (${n}곡)를 .mub로`, saveScopeMubsD: 'ZIP 하나. .mub마다 샘플을 안에 담습니다',
@@ -742,6 +748,9 @@ const T = {
     exportedO4wOut: (z, name, n, file, k) => `${z ? `${z}を保存: ${name}` : `${name}を保存`}（${n.toLocaleString()}バイト）。${file}のサンプル${k}個は入れていません${z ? `（${file}もZIPにあります）` : ''}。.mubを${file}と同じフォルダに置いてください。`,
     o4wNotFound: (file, n, all) => `${file}が見つからず、曲のサンプル${all}個${n === all ? '' : `のうち${n}個`}が鳴りません。${file}（またはそのフォルダ）を開くかドロップすると鳴ります。`,
     o4wChanged: (file, n, all) => `この.mubを作ったときのサンプル${all}個のうち${n}個が${file}になく（変更または削除）、鳴りません。MUCから.mubを保存し直すか、そのときの${file}を開いてください。`,
+    pcmDamaged: (n) => `PCMバンクではないか、壊れています: ${n}。ADPCMパートなしで演奏します。`,
+    pcmLeftBad: (file) => `PCMバンクではないか壊れている: ${file}`,
+    pcmLeft: (file) => `PCMファイル${file}が見つからない`,
     o4wLeft: (file, n) => `サンプル${n}個が${file}にない`,
     o4wListBad: (name) => `${name}: ファイルの外のどのサンプルを使うかのリストが壊れていて演奏できません。MUCから保存し直してください。`,
     saveScopeMubs: (n) => `プレイリスト全体（${n}曲）を.mubで`, saveScopeMubsD: 'ZIP1つ。どの.mubもサンプルを中に持ちます',
@@ -2219,7 +2228,7 @@ async function openPicked(list, playMuc) {
   // not go over one of the same name that the song in the editor has.
   const lacking = !playable && openFile?.lack && playingName ? openFile.lack : null;
   let packName = lacking?.name;
-  if (playable?.kind === 'mub') try { packName = samplesOutside(playable.data)?.name; } catch { /* playFile says so */ }
+  if (playable?.kind === 'mub') try { packName = samplesOutside(playable.data)?.name || mubPcmName(new Uint8Array(playable.data)); } catch { /* playFile says so */ }
   const forMub = others.filter((f) => packName && f.name.toLowerCase() === packName.toLowerCase());
   for (const f of others) {
     if (forMub.includes(f) && !([packFile().name, pcmNameIn(code.value)].some((n) => n?.toLowerCase() === packName.toLowerCase()) && !isAttached(packName))) continue;
@@ -2618,7 +2627,7 @@ async function songOfItem(item) {
   const data = await item.load();
   if (item.kind !== 'muc') {
     const made = kindOf(item.name, data) === 'mub' ? await completeMub(item.name, data, { files: item.files, folder: item.folder, path: item.folderPath, repoPath: item.repoPath }) : { data };
-    if (made.lack) throw new Error(t('o4wLeft', made.lack.name, made.lack.missing));      // (not saved with samples left out)
+    if (made.lack) throw new Error(made.lack.bank ? t(made.lack.there ? 'pcmLeftBad' : 'pcmLeft', made.lack.name) : t('o4wLeft', made.lack.name, made.lack.missing));      // (not saved with samples left out)
     return { name: item.name, kind: item.kind, data: made.data, pack: made.pack };
   }
   const side = await mdxSideFiles(item.name, data, { files: item.files, folder: item.folder, path: item.folderPath, repo: item.repoPath });
@@ -3194,13 +3203,14 @@ function onEngineMessage(m, source) {
       $('nowTitle').textContent = m.info.title || playingName || sourceName;
       $('nowMeta').textContent = [m.info.composer, (m.info.chips || '').replace(/=\d+Hz/g, ''), playingName].filter(Boolean).join(' · ');
       if (!playingName) setStatus(`${playingRows ? t('playingLines', ...playingRows) : t('playing')} · ${statusEl.textContent}`);
-      // MucoMSX's MUBPLAY: a .mub whose #pcm file is not there plays without its ADPCM part
-      if (m.info.missingPcm) setStatus(t('pcmNotFound', m.info.missingPcm), true);
+      // (of a .mub file, completeMub knows: the engine also misses a bank that the song does not play)
+      if (m.info.missingPcm && !playingName) setStatus(t('pcmNotFound', m.info.missingPcm), true);
       // (the MUC engine says whether a #opl4 song plays tones of the ROM; a VGM is not looked into)
       // The built-in ROM could not be fetched: said so, not played as if nothing were missing.
       if (m.info.opl4RomMissing) setStatus(t('opl4RomFailed'), true);
       else if (!opl4Rom && (source === 'vgm' ? /YMF278B|OPL4/i.test(m.info.chips || '') : m.info.opl4RomTones)) setStatus(t('opl4RomFree'));
-      // a .mub whose package (.o4w) or #pcm bank is not there, or no longer has all of its samples: it plays without them
+      // a .mub whose package (.o4w) or #pcm bank is not there, or no longer has all of its samples: it plays
+      // without them (as MucoMSX's MUBPLAY)
       if (playingName && openFile?.lack) setStatus(lackText(openFile.lack), true);
       if (ctx && ctx.state !== 'running') waitForClick();
       playing = true;
@@ -3738,13 +3748,20 @@ let openFile = null;   // { name, data, repoPath, lack }
 async function completeMub(name, data, from = {}) {
   let need;
   try { need = samplesOutside(data); } catch { throw new Error(t('o4wListBad', name)); }
+  // Any other .mub without the bank its #pcm tag names (MUC2MUB without /P): that is put in whole.
+  const plain = need ? null : mubPcmName(new Uint8Array(data));
+  if (plain) need = { name: plain };
   if (!need) return { data, pack: null, lack: null };
+  const put = plain ? (banks) => {
+    const bank = banks.length ? new Uint8Array(banks.at(-1)) : null, mub = readPcmBank(bank) ? mubWithPcm(new Uint8Array(data), bank) : null;
+    return { mub: mub || new Uint8Array(data.slice(0)), missing: mub ? 0 : 1, pieces: 1 };
+  } : (packs) => putSamplesIn(data, packs);
   const packs = [];
   let made = null;
   const tryPack = (d) => {
     if (!d || made?.missing === 0) return;
     packs.push(d);
-    made = putSamplesIn(data, packs);
+    made = put(packs);
   };
   const short = shortName83(need.name)?.toLowerCase(), named = (n) => n.toLowerCase() === need.name.toLowerCase() || n.toLowerCase() === short;
   const inFolder = async (folder, path) => {
@@ -3766,10 +3783,10 @@ async function completeMub(name, data, from = {}) {
     if (path) await inFolder(folder, path);
   }
   const pack = packs.length ? { name: need.name, data: packs.at(-1) } : null;
-  made ||= putSamplesIn(data, []);
-  return { data: made.mub.buffer, pack, lack: made.missing ? { name: need.name, missing: made.missing, pieces: made.pieces, there: !!pack, raw: data, from } : null };
+  made ||= put([]);
+  return { data: made.mub.buffer, pack, lack: made.missing ? { name: need.name, missing: made.missing, pieces: made.pieces, there: !!pack, bank: !!plain, raw: data, from } : null };
 }
-const lackText = (lack) => t(lack.there ? 'o4wChanged' : 'o4wNotFound', lack.name, lack.missing, lack.pieces);
+const lackText = (lack) => lack.bank ? t(lack.there ? 'pcmDamaged' : 'pcmNotFound', lack.name) : t(lack.there ? 'o4wChanged' : 'o4wNotFound', lack.name, lack.missing, lack.pieces);
 // The file last opened once more: one that lacked its package looks for it again.
 function replayFile() {
   const f = openFile;
