@@ -1,0 +1,147 @@
+#title Maximum Power
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment After Burner II (Sega 1987), 3DS version (2016)
+#driver mucomDotNET
+#CarrierCorrection Yes
+; Needs MUCPlayground: OPL4 MML + YM2608 (stream MUB msPs 0102)
+; 1 clock = 1 driver tick = 8.576 ms (YM2151 timer A)
+; A B       = YM2151 ch2 ch5 -> YM2608 FM 1 2
+; OP3A-F    = YM2151 ch0 ch1 ch3 ch4 ch6 ch7 -> OPL4 FM
+; WAVA-J    = SegaPCM tracks -> OPL4 wave (?TL ?PA = left/right volume,
+;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
+; WAVX      = tempo only
+
+#opl4wavs AB3.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0 ?KT0,32}
+#opl4wav 2, PCM02, @2, 100, o4c
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 4, PCM04, @4, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 5, PCM05, @5, 100, o4c {?HE15,0,0,0,15,1}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 24, PCM24, @24, 100, o3d+ {?KT1,23}
+#opl4wav 38, PCM38, @38, 100, o3c+ {?KT2,16}
+
+?KT0={-18,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT1={-10,-10,-16,0,0,0,0,0,0,0,0,0,0}
+?KT2={-2,0,0,0,0,0,0,0,0,0,0,0,0}
+; pitch envelope 30 (FM)
+?KE1={0,0%63,6,6%7,12,12%7,19,19%7,12,12%7,6,6%3,0,0%3,6,6%3,12,12%3,19,19%3,
+ 25,25%3,31,31%3,25,25%3,19,19%3,12,12%3,6,6%3,0,0%3,L 6,6,12,12,19,19,25,25,
+ 31,31,25,25,19,19,12,12,6,6,0,0}
+; pitch envelope 31 (FM)
+?KE2={12,12%63,19,19%7,25,25%7,31,31%7,25,25%7,19,19%3,12,12%3,19,19%3,25,25%3,
+ 31,31%3,38,38%3,44,44%3,38,38%3,31,31%3,25,25%3,19,19%3,12,12%3,L 19,19%2,25,
+ 25%2,31,31%2,38,38%2,44,44%2,38,38%2,31,31%2,25,25%2,19,19%2,12,12%2}
+; pitch envelope 23 (FM)
+?KE3={6,6%13,L 8,8%3,9,9%3,8,8%3,6,6%3}
+; pitch envelope 22 (FM)
+?KE4={0,0%15,L 2,2%7,3,3%7,2,2%7,0,0%7}
+
+  @123:{
+ 7, 2
+ 24, 9, 7, 4, 5, 24, 1, 1, 1
+ 31,19, 0, 6,15,  8, 0, 5, 0
+ 14,12, 0, 6, 5, 42, 0, 1, 2
+ 20,31, 0, 6, 1, 14, 0, 1, 0,"FM123"}
+  @128:{
+ 1, 0
+  2,10, 9, 7, 39, 2, 1, 0, 0, 0, 0, 3
+  9, 1,10,12, 46, 2, 3, 0, 0, 1, 1, 0
+ 13, 2, 1, 2, 27, 2, 1, 0, 0, 0, 1, 0
+ 13, 1, 6, 8,  8, 0, 1, 0, 0, 1, 1, 0,"FM28"}
+  @129:{
+ 5, 0
+  9,11, 3,13, 53, 2, 0, 0, 0, 1, 0, 0
+ 14, 6, 6,15, 43, 2, 0, 0, 0, 1, 0, 0
+ 12, 3, 7, 7, 22, 0, 0, 0, 0, 1, 1, 0
+ 13, 3, 8,11,  2, 2, 0, 0, 0, 0, 0, 0,"FM29"}
+
+
+; OP3A - YM2151 ch0 -> OPL4 FM
+OP3A C144vm2v122K-3*4p1?KE1
+OP3A L
+OP3A *5
+
+; OP3B - YM2151 ch1 -> OPL4 FM
+OP3B C144vm2v122K-3*4p2?KE1
+OP3B L
+OP3B o4a1^1a1^1a1^1a1^1
+
+#*1{[o5g8a8>d8]4[o5g8a8>d+8]5[o5g8a8>e8]6[o5g8a8>d+8]5[o5g8a8>d8]5[o5g8a8>d+8]6
+ [o5g8a8>e8]5[o5g8a8>d+8]5[o5g8a8>d8]6[o5g8a8>d+8]5[o5g8a8>e8]5[o5g8a8>d+8]6
+ o5g8a8>d8}
+#*2{l8o2eee@24b2@38eee@24b@38e@24b4@38e4eee@24>c2@38<eee@24>c@38<e@24>c4@38<e4e
+ ee@24>c+2@38<eee@24>c+@38<e@24>c+4@38<e4eee@24>c2@38<eee@24>c@38<e@24>c4@38
+ <e4}
+#*3{o1g2l4.>dg4<g>dg8<g2>d+g4<g>d+g8<g2>eg4<g>eg8<g2>d+g4<g>d+g8}
+#*4{r1r2r4.@128?DT-8}
+#*5{o5d1^1d+1^1e1^1d+1^1}
+; A - YM2151 ch2 -> YM2608 FM
+A C144vm2v113K-3D-4r%2r1r2r4.@123p2D2o5g4a8>d8
+A L
+A *1
+
+; OP3C - YM2151 ch3 -> OPL4 FM
+OP3C C144vm2v122K-3r%2*4p2?KE2
+OP3C L
+OP3C *5
+
+; OP3D - YM2151 ch4 -> OPL4 FM
+OP3D C144vm2v121K21r%2r1r2r4.@129?DT-8?KE3
+OP3D L
+OP3D *3
+
+; B - YM2151 ch5 -> YM2608 FM
+B C144vm2v113K-3D-4r1r2r4.@123p1o5g4a8>d8
+B L
+B *1
+
+; OP3E - YM2151 ch6 -> OPL4 FM
+OP3E C144vm2v121K21r1r2r4.@129?DT-8?KE4
+OP3E L
+OP3E *3
+
+; OP3F - YM2151 ch7 -> OPL4 FM
+OP3F C144vm2v121K9*4p1?KE1
+OP3F L
+OP3F o4g1^1g1^1g1^1g1^1
+
+; WAVA - SegaPCM track 0 -> OPL4 wave
+WAVA C144r%1l%140rr2r4.@38?TL27?PA7o2e4
+WAVA L
+WAVA *2
+
+; WAVB - SegaPCM track 1 -> OPL4 wave
+WAVB C144r%1l%140rr6r2.@38?TL27?PA-7o2e4
+WAVB L
+WAVB *2
+
+; WAVC - SegaPCM track 3 -> OPL4 wave
+WAVC C144r%1r1.r2@7?TL22?PA0o4c4
+WAVC L
+WAVC o4c4
+
+; WAVD - SegaPCM track 4 -> OPL4 wave
+WAVD C144?PY4r%1[@4?TL0?PA7l12o4c@5?PA-7c@1?PA0c]6@2?TL11?PA0o4c2^4
+WAVD L
+WAVD [o4c4^4]14o4c4^8c8c4^4
+
+; WAVH - SegaPCM track 5 -> OPL4 wave
+WAVH C144r%1r1r2r4.@1?TL5?PA0o3g+2
+WAVH L
+WAVH o3g+2^8g+4.g+2g+2
+
+; WAVI - SegaPCM track 6 -> OPL4 wave
+WAVI C144r%1r1r2r4.@8?TL13?PA4o4c1^1
+WAVI L
+WAVI o4c1^1
+
+; WAVJ - SegaPCM track 7 -> OPL4 wave
+WAVJ C144r%1r1.@3?TL11?PA0o4c2
+WAVJ L
+WAVJ [r4o4c4]15l8ro4ccc
+
+; WAVX - tempo: 23 ticks of t226 and 9 of t227 = 8.5755 ms on average
+WAVX C144Lt226r%23t227r%9
