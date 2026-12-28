@@ -27,11 +27,11 @@
 //   sub (the name on the inner tab); numberText(n) -> how number n is written (else mark + n);
 //   choices: [[id, text]] a new entry is one of, with range(id) -> [first, last] and initData(id);
 //   freeFrom: the number new entries begin at; keep(bytes) / back(kept): what Undo keeps of a file, and the bytes of it; unsaved() and saved();
-//   usesTip(entry): what uses it, in words; has(n): whether the number is one; usedText(entries): what to ask before a delete; clash(entry): why it cannot
-//   move into the file; renumberTo(from, to) -> { text } (all of Number); drop: /names/ taken when dropped;
+//   usesTip(entry): what uses it, in words; has(n): whether the number is one; usedText(entries): what to ask before a delete; moveIn(entries) ->
+//   { text, numbers } (all of →DAT, in its own time); watch() before →MUC -> a check for after it, what it says or ''; renumberTo(from, to) -> { text } (all of Number); drop: /names/ taken when dropped;
 //   importFile's list may have .other: { kind: [entries] } that belong on another tab.
-//   dropMuc([entry], moved) removes several definitions at once (in place of removeMuc); moved:
-//   they went to the file. namesFile(entry): the definition only names the file's entry, and
+//   dropMuc([entry]) removes several definitions at once (in place of removeMuc). setFile may give true: what it wrote
+//   is not the bytes it got (they are not saved yet). namesFile(entry): the definition only names the file's entry, and
 //   ownMuc(entry) makes it one of its own. An entry's data.problem: why it cannot move there. nameRoom: what
 //   the rename prompt says of a name's room. pick: a line about the picked entries for the info line.
 
@@ -440,14 +440,14 @@ export class BankView {
     const link = !f.bytes;
     const { bytes, bad } = this.putList(s.fileIgnored ? null : f.bytes, list.map((x) => ({ n: x.n, data: x.muc.data, name: x.name || (this.k.group ? '' : `muc${x.n}`.slice(0, 6)) })));
     if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return false; }
-    this.dropMuc(list.map((x) => x.muc), true);
+    this.dropMuc(list.map((x) => x.muc));
     this.writeFile(bytes, link);
     return true;
   }
 
   // Takes definitions out of the text (bottom up, so the rows above stay put).
-  dropMuc(list, moved = false) {
-    if (this.k.dropMuc) this.k.dropMuc(list, moved);
+  dropMuc(list) {
+    if (this.k.dropMuc) this.k.dropMuc(list);
     else for (const m of [...list].sort((a, b) => b.row - a.row)) this.k.removeMuc(m);
   }
 
@@ -583,8 +583,7 @@ export class BankView {
         if (k.taken(file) && !confirm(T('bankNewFileTaken', file))) return;
         const bytes = k.newFile(file);
         s.picked = new Set(); s.selected = null; s.targetChosen = false;
-        k.setFile(bytes, { name: file, link: true });
-        k.saved?.();
+        if (!k.setFile(bytes, { name: file, link: true })) k.saved?.();
         f.place = undefined;
         this.refresh();
         this.info(T('bankNewFileMade', file));
@@ -595,15 +594,17 @@ export class BankView {
         // keep the file unused), else the picked ones.
         const moving = k.whole ? this.entries.filter((x) => x.muc) : list.filter((x) => x.muc);
         if (!moving.length) { this.info(T('bankToDatNeedsMuc')); return; }
-        // (an OPL4 wave line with a file missing stays; the others go)
-        const bad = moving.map((x) => [x, x.data?.problem || k.clash?.(x)]).filter((x) => x[1]);
-        for (const [x] of bad) moving.splice(moving.indexOf(x), 1);
-        const why = bad.map(([x, text]) => ` · ${this.label(x.n)}: ${text}`).join('');
-        if (!moving.length) { this.info(why.slice(3)); return; }
+        if (k.moveIn) {
+          const { text, numbers } = await k.moveIn(moving);
+          if (numbers?.length && this.k === k) { s.picked = new Set(numbers); s.selected = s.anchor = numbers[0]; }
+          this.refresh();
+          if (this.k === k) this.info(text);
+          return;
+        }
         if (!this.moveToFile(moving)) return;
         this.refresh();
         const name = f.name || k.defaultFile;
-        this.info((k.whole ? T('bankMovedAllToDat', moving.length, name) : moving.length > 1 ? T('bankMovedN', moving.length, name) : T('bankMovedToDat', this.label(moving[0].n), name)) + why);
+        this.info((k.whole ? T('bankMovedAllToDat', moving.length, name) : moving.length > 1 ? T('bankMovedN', moving.length, name) : T('bankMovedToDat', this.label(moving[0].n), name)));
         return;
       }
       case 'toMuc': {
@@ -617,9 +618,13 @@ export class BankView {
         // (a definition that only names the file's entry gives way to one of its own)
         const copying = list.filter((x) => x.file && (!x.muc || k.namesFile?.(x.muc)));
         if (!copying.length) { this.info(T(list.some((x) => x.file) ? 'bankAlreadyMuc' : 'bankToMucNeedsDat')); return; }
+        const check = k.watch?.();
         for (const x of copying.sort((a, b) => (b.muc?.row || 0) - (a.muc?.row || 0))) if (x.muc) k.ownMuc(x.muc); else k.addMuc(x.n, x.file.data, x.name);
         this.refresh();
-        this.info(copying.length > 1 ? T('bankCopiedN', copying.length) : T('bankCopiedToMuc', this.label(copying[0].n)));
+        const done = copying.length > 1 ? T('bankCopiedN', copying.length) : T('bankCopiedToMuc', this.label(copying[0].n));
+        this.info(done);
+        const said = await check?.();
+        if (said && this.k === k) { this.refresh(); this.info(said.undone ? said.text : `${done} · ${said.text}`); }
         return;
       }
       case 'import': {
@@ -642,8 +647,7 @@ export class BankView {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (!k.validFile(bytes)) { this.info(T('bankNotDat_' + k.id, file.name)); return; }
         if (k.unsaved?.() && !confirm(T('o4wLeaveAsk', f.name))) return;
-        k.setFile(bytes, { name: file.name, link: true });
-        k.saved?.();
+        if (!k.setFile(bytes, { name: file.name, link: true })) k.saved?.();
         s.targetChosen = false;
         f.place = undefined;
         this.refresh();

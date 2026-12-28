@@ -34,10 +34,11 @@ import { PcmEditor } from './pcm-editor.js';
 import { OplEditor, drawPreview as drawOplPreview, computeWave as oplWave } from './opl-editor.js';
 import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui, newVoice as newOplVoice, FUI_TYPE_OPL } from './opl-voice.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
-import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB, FUI_TYPE_MULTIPCM } from './opl4-wave.js';
+import { wavTags, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB, FUI_TYPE_MULTIPCM } from './opl4-wave.js';
 import { newPack, readPack, writePack, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
 import { TABLE_KINDS, tableTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, voicePicks, pickedWith,
   renumberLines, oneLine, copyPack, tableUsers, freeTable, renumberTable, carryTables, timerMs, clockTimer, LISTEN_FILE, listenSong } from './opl4-pack-edit.js';
+import { moveToPack, sameMub, tableLines } from './opl4-move.js';
 import { PACK_TEXT } from './pack-texts.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
@@ -1220,7 +1221,7 @@ function writeTableOnly({ table }) {
 function putSongTable(x) {
   const all = songTables(lines), own = all.find((y) => y.kind === x.kind && y.n === x.n), rows = tableRows(x);
   if (own) { replaceRows(own.row, own.endRow, rows); return own.row; }
-  addDefinition(rows, all, true);
+  addDefinition(tableLines(x), all, true);
   return songTables(lines).find((y) => y.kind === x.kind && y.n === x.n)?.row ?? 1;
 }
 // The wave editor's Edit and New of a table: the table's editor over it, and back.
@@ -1482,13 +1483,28 @@ function tableListen({ with: id, table, ...what }) {
   const item = withTable(newTable(table.kind, table.n), table);
   return songListen({ inst: x.inst, voice: x.voice, find: (kind, n) => (kind === table.kind && n === table.n ? item : findTable(kind, n)), ...what });
 }
+function listenWorker() {
+  if (!oplListenWorker) {
+    oplListenWorker = new Worker('engine-worker.js', { type: 'module' });
+    oplListenWorker.postMessage({ type: 'boot', language: 'en' });
+  }
+  return oplListenWorker;
+}
+// A song's .mub made there, with these files: { mub } or { error }.
+function mubOf(text, list) {
+  const job = oplListenQueue.then(async () => {
+    const w = listenWorker(), done = workerReply(w, ['exported']);
+    sendFiles(w, list);
+    w.postMessage({ type: 'export', id: 1, kind: 'mub', text });
+    const m = await done;
+    return m.data ? { mub: new Uint8Array(m.data) } : { error: m.error || '?' };
+  });
+  oplListenQueue = job.catch(() => {});
+  return job.catch((err) => ({ error: String(err.message || err) }));
+}
 function renderListen(make) {
   const job = oplListenQueue.then(async () => {
-    if (!oplListenWorker) {
-      oplListenWorker = new Worker('engine-worker.js', { type: 'module' });
-      oplListenWorker.postMessage({ type: 'boot', language: 'en' });
-    }
-    const w = oplListenWorker, pieces = [];
+    const w = listenWorker(), pieces = [];
     const done = workerReply(w, ['renderDone'], (m) => { if (m.type === 'pcm') pieces.push(new Int16Array(m.data)); });
     const what = make();
     if (what.text !== undefined) { sendFiles(w, what.files); w.postMessage({ type: 'renderSong', id: 1, text: what.text, maxSeconds: 20 }); }
@@ -6247,12 +6263,23 @@ const PACK_KIND = {
   },
   setFile: (bytes, { name, link }) => {
     const file = fileSafe(name) || PACK_DEFAULT, key = file.toLowerCase(), old = files.get(key);
+    // A song's first package: with it the #opl3voice files are not read any more. Their voices go in, if you say so.
+    const own = link && !packFile().tagged && packOf(bytes.slice().buffer), made = own && askVoiceFiles() ? moveToPack(code.value, own, { file, getFile: wavFile }) : null;
+    if (made?.tagged) {
+      attach(file, packBytes(made.pack).buffer);
+      packSaved.set(key, own);
+      markPacks();
+      writeLines(made.text.split('\n'));
+      scheduleCheck();
+      return true;
+    }
     const was = packSaved.has(key) ? packSaved.get(key) : old ? packOf(old.data) : null;
     attach(file, bytes.length === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer);
     packSaved.set(key, was);
     markPacks();
     if (link || packFile().name.toLowerCase() !== key) setPackTag(file);
     scheduleCheck();
+    return false;
   },
   fileNameOf: (name) => (fileSafe(name.replace(/\.o4w$/i, '')) || 'waves') + PACK_EXT,
   taken: (name) => files.has(name.toLowerCase()),
@@ -6262,7 +6289,60 @@ const PACK_KIND = {
   back: (pack) => packBytes(pack),
   unsaved: () => { const key = packFile().name.toLowerCase(); return packOpen(key); },
   saved: () => packWasSaved(),
+  watch: watchSong,
 };
+// Whether the voices of the song's #opl3voice files go into the package it gets. (No such files: nothing is asked.)
+function askVoiceFiles() {
+  const names = [...code.value.matchAll(/^#opl3voice[ \t]+([^;\n]+)/gim)].map((m) => m[1].split(',').at(-1).trim().replace(/^"|"$/g, '')).filter(Boolean);
+  return names.length > 0 && names.some((x) => wavFile(x)) && confirm(t('packVoiceFiles', names.join(', ')));
+}
+// The song before and after a move: '' the same, 'unsure' it cannot be compared (it does not compile as it was), or
+// what is another way.
+async function comparedSongs(before, after) {
+  const [a, b] = await Promise.all([mubOf(...before), mubOf(...after)]);
+  if (a.error) return 'unsure';
+  if (b.error) return b.error.split('\n')[0];
+  return sameMub(a.mub, b.mub) ? '' : 'other';
+}
+// →O4W: the picked instruments, OPL voices or tables of the song into its package. Written only when the song plays as before.
+let moving = false;
+async function moveIntoPack(kind, list) {
+  if (moving) return { text: t('packChecking') };
+  moving = true;
+  try {
+    const text = code.value, f = packFile(), numbers = new Set(list.map((x) => (kind === 'tbl' ? TABLE_KINDS[x.n >> 8] + (x.n & 255) : x.n)));
+    const file = f.name || PACK_KIND.defaultFile, all = [...files.values()], keepFiles = !f.tagged && !askVoiceFiles();
+    const made = moveToPack(text, writablePack(), { [{ tbl: 'tables', opl: 'voices', wav: 'waves' }[kind]]: numbers, file, getFile: wavFile, keepFiles });
+    const names = t('packWhy'), stay = made.left.map((x) => `${x.what} (${names[x.why]})`).join(', ');
+    const done = [...made.waves.map((n) => `@${n}`), ...made.tables.map((x) => `?${x.key}`), ...made.voices.map((x) => `@${x.n}`)];
+    if (!done.length) return { text: t('packStayed', stay) };
+    const bytes = packBytes(made.pack);
+    bank.info(t('packChecking'));
+    const said = await comparedSongs([text, all], [made.text, [...all.filter((x) => x.name.toLowerCase() !== file.toLowerCase()), { name: file, data: bytes.buffer }]]);
+    if (code.value !== text || packFile().file?.data !== f.file?.data) return { text: t('packMoveStale') };
+    if (said && said !== 'unsure') return { text: t('packMoveOther', said === 'other' ? '' : said) };
+    writeLines(made.text.split('\n'));
+    bank.change(kind, bytes);
+    const other = [...made.tables.filter((x) => x.key !== x.to).map((x) => `?${x.key}→?${x.to}`), ...made.voices.filter((x) => x.to !== null && x.n !== x.to).map((x) => `@${x.n}→@${x.to}`)];
+    return {
+      text: [t('packMoved', done.length > 12 ? `${done.slice(0, 12).join(' ')} … (${done.length})` : done.join(' '), file), other.length && t('packMovedOther', other.join(' '), made.picks), stay && t('packStayed', stay),
+        made.missing.length && t('wavMissing', made.missing.join(', ')), said === 'unsure' ? t('packUnsure') : t('packSame'), t('packMoveUndo')].filter(Boolean).join(' · '),
+      numbers: kind === 'wav' ? made.waves : kind === 'opl' ? made.voices.filter((x) => numbers.has(x.n)).map((x) => x.to) : made.tables.filter((x) => numbers.has(x.key)).map((x) => tableId({ kind: x.to.slice(0, 2), n: +x.to.slice(2) })),
+    };
+  } catch (err) { return { text: String(err.message || err) }; } finally { moving = false; }
+}
+// →MUC: the song as it is now, and a check for when the definitions are in it. One that plays another way goes back;
+// an instrument's lines stay (a wav file does not hold all that one of a package may).
+function watchSong() {
+  const text = code.value, list = [...files.values()], waves = bank.kind === 'wav';
+  return async () => {
+    const now = code.value, have = [...files.values()], said = await comparedSongs([text, list], [now, have]);
+    if (!said || said === 'unsure') return said ? { text: t('packUnsure') } : null;
+    if (waves || code.value !== now) return { text: t('packOutOther') };
+    writeLines(text.split('\n'));
+    return { text: t('packOutBack', said === 'other' ? '' : said), undone: true };
+  };
+}
 const FUI_TYPE_OPNA = 1;       // Furnace: FM (OPN)
 // The kind of a Furnace instrument, null: not one.
 function fuiType(name, bytes) {
@@ -6579,15 +6659,10 @@ const bank = new BankView($('bank'), {
         const rate = 22050, n = Math.round(rate * 0.3);
         return plainInstrument({ name: 'sine', bits: 8, rate, fileRate: rate, loopStart: -1, loopEnd: -1, data: Int16Array.from({ length: n }, (_, i) => Math.round(90 * Math.exp((-4 * i) / n) * Math.sin((2 * Math.PI * 440 * i) / rate)) * 256) });
       },
-      // A number's lines go; one with {commands} stays as a line that names the package's instrument.
-      dropMuc: (list, moved) => {
-        const drop = new Set(), put = new Map();
-        for (const m of list) {
-          const block = moved ? keptBlock(m.tags) : '';
-          m.rows.forEach((r, i) => { if (!i && block) put.set(r, wavTagLine(m.n, m.name, `@${m.n}`, 100, null, null, null, block)); else drop.add(r); });
-        }
-        const rows = [...drop, ...put.keys()], from = Math.min(...rows), to = Math.max(...rows), text = [];
-        for (let r = from; r <= to; r++) if (put.has(r)) text.push(put.get(r)); else if (!drop.has(r)) text.push(lines[r - 1]);
+      moveIn: (list) => moveIntoPack('wav', list),
+      dropMuc: (list) => {
+        const drop = new Set(list.flatMap((m) => m.rows)), from = Math.min(...drop), to = Math.max(...drop), text = [];
+        for (let r = from; r <= to; r++) if (!drop.has(r)) text.push(lines[r - 1]);
         replaceRows(from, to, text.length ? text : null);
       },
       // (its commands go into the { } of its line, with the tables they take)
@@ -6645,7 +6720,7 @@ const bank = new BankView($('bank'), {
       addMuc: (n, v, name) => { if (!v.problem) putSongVoice(n, { ...v, name: name || v.name || '' }); },
       editMuc: (m) => { const d = songVoice(m.n); if (d) openOplEditor(d); },
       editFile: (n) => openPackVoice(n),
-      clash: (e) => (e.file && e.muc && bank.o.kinds.opl.key(e.file.data) !== bank.o.kinds.opl.key(e.muc.data) ? t('packClash') : ''),
+      moveIn: (list) => moveIntoPack('opl', list),
       usedText: (list) => askDelete(list, (e) => ({ inst: [], rows: voicePicks(lines).filter((p) => p.n === e.n).map((p) => p.row) })),
       renumberTo: (a, b) => renumberIn('opl', a, b, {
         name: (n) => `@${n}`, inPack: (pack, n) => pack.voices.has(n), inSong: songVoice, picks: voicePicks(lines), at: (d) => ({ row: d.line, ...numberAt(lines[d.line - 1], /@[ \t]*/g) }),
@@ -6720,10 +6795,10 @@ const bank = new BankView($('bank'), {
       listen: (x) => { if (!x.problem) playListen(hearTable(x)); },
       initData: (kind, n) => newTable(kind, n & 255),
       removeMuc: (m) => replaceRows(m.row, m.endRow, null),
-      addMuc: (n, x, name) => { putSongTable({ ...x, kind: TABLE_KINDS[n >> 8], n: n & 255 }); },
+      addMuc: (n, x, name) => { putSongTable({ ...x, kind: TABLE_KINDS[n >> 8], n: n & 255, name: name || x.name }); },
       editMuc: (m) => { const d = tableAt(lines, m.row); if (d?.fixed) openTableEditor(d); },
       editFile: (n) => openPackTable(TABLE_KINDS[n >> 8], n & 255),
-      clash: (e) => (e.file && e.muc && tableKey(e.file.data) !== tableKey(e.muc.data) ? t('packClash') : ''),
+      moveIn: (list) => moveIntoPack('tbl', list),
       usedText: (list) => askDelete(list, (e) => tableUse(e.n)),
       renumberTo: (a, b) => {
         const kind = TABLE_KINDS[a >> 8];

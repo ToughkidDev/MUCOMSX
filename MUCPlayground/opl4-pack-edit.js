@@ -13,6 +13,9 @@ import { parseVoices, formatVoice, cleanName } from './opl-voice.js';
 export { TABLE_KINDS, tableTop };
 const bare = (s) => s.replace(/;[^\n]*/g, (x) => ' '.repeat(x.length));       // comments as blanks, every place kept
 
+// A row or a macro without its memos ('...', where a ; is no comment), every place kept.
+export const noMemos = (l) => (l.includes("'") ? l.replace(/'[^']*(?:'|$)|;.*$/g, (x) => (x[0] === ';' ? x : ' '.repeat(x.length))) : l);
+
 // ---------------------------------------------------------------- tables and voices as texts
 
 // The lines that define a package's table, as they stand in a song.
@@ -102,8 +105,9 @@ const DEFINES = /^\?(?:VE|KE|PE|KT)[ \t]*\d+[^{};]*=[ \t]*\{/;
 export function songPicks(lines) {
   const out = [], cents = new Map();
   lines.forEach((l, i) => {
-    if (!l.includes('?') || DEFINES.test(l)) return;
-    for (const p of picksIn(l)) {
+    // (a title is not a place)
+    if (!l.includes('?') || DEFINES.test(l) || (l[0] === '#' && !/^#(?:[ \t]*\*|opl4wav(?![A-Za-z0-9_]))/i.test(l))) return;
+    for (const p of picksIn(/^#opl4wav/i.test(l) ? l : noMemos(l))) {
       if (p.n === null) continue;
       if (p.kind === 'KT') { if (!cents.has(p.n)) cents.set(p.n, centsTable(lines, p.n)); if (!cents.get(p.n)) continue; }
       out.push({ ...p, row: i + 1 });
@@ -118,7 +122,7 @@ export function voicePicks(lines) {
   lines.forEach((l, i) => {
     const head = OP3_ROW.exec(l);
     if (!head) return;
-    const s = bare(l).replace(/"[^"]*"/g, (x) => ' '.repeat(x.length));
+    const s = bare(noMemos(l)).replace(/"[^"]*"/g, (x) => ' '.repeat(x.length));
     for (const m of s.slice(head[0].length).matchAll(/@[ \t]*(\d+)(?:([ \t]*,[ \t]*)(\d+))?/g)) {
       const from = head[0].length + m.index, at = from + m[0].indexOf(m[1]);
       out.push({ row: i + 1, n: +m[1], from, to: from + m[0].length, at, end: at + m[1].length });

@@ -16,7 +16,7 @@
 // instruments or are played with another base note.
 
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, newInstrument, cloneInstrument, quantize, sampleLimit, pack12, unpack12, readFui, writeFui, sampleFromWav, forChip,
-  wavTags, wavTagLine, instrumentFromTags } from './opl4-wave.js';
+  wavTagLine, instrumentFromTags } from './opl4-wave.js';
 import { resample } from './pcm-bank.js';
 
 export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
@@ -426,59 +426,4 @@ export function instrumentForPack(tags, n, getFile, getPack) {
   const made = instrumentFromTags(tags, n, getFile, { getPack, perRange: true });
   if (made.missing.length || made.bad.length || !made.inst.samples.length) return null;
   return { ...made.inst, volume: made.volume };
-}
-// Moves the #opl4wav lines of a song into a package, each number to the same number: the lines go,
-// or become "#opl4wav n, name, @n, 100 {commands}" where they have commands, and #opl4wavs names
-// the package. only: a Set of numbers (null: all).
-// -> { text, moved: [n], left: [n] }; the package is changed in place.
-export function bundleSong(text, pack, file, getFile, only = null) {
-  const lines = String(text).split('\n'), tags = wavTags(text), moved = [], left = [], put = new Map(), drop = new Set();
-  const before = new Map(pack.instruments);
-  let first = null;
-  for (const n of [...new Set(tags.map((t) => t.n))]) {
-    if (only && !only.has(n)) continue;
-    const mine = tags.filter((t) => t.n === n);
-    if (mine.every((t) => t.pack !== undefined)) continue;            // in the package already
-    const inst = instrumentForPack(tags, n, getFile, (k) => before.get(k) || null);
-    if (!inst || !(n >= 1 && n <= PACK_SLOTS)) { left.push(n); continue; }
-    pack.instruments.set(n, inst);
-    moved.push(n);
-    first ??= mine[0].line;
-    const block = keptBlock(mine);
-    mine.forEach((t, i) => { if (!i && block) put.set(t.line, wavTagLine(n, t.name, `@${n}`, 100, null, null, null, block)); else drop.add(t.line); });
-  }
-  const has = /^#opl4wavs(?![A-Za-z0-9_])/im.test(text), out = [];
-  lines.forEach((l, i) => {
-    const cr = l.endsWith('\r') ? '\r' : '';
-    if (i + 1 === first && !has) out.push(`#opl4wavs ${file}${cr}`);
-    if (put.has(i + 1)) out.push(put.get(i + 1) + cr); else if (!drop.has(i + 1)) out.push(l);
-  });
-  return { text: out.join('\n'), moved, left };
-}
-
-// The other way: the package's instruments become #opl4wav lines with files of their own.
-// fileFor(n, inst, ext, bytes, sample | null) -> the name to use. A line that takes one sample of
-// the package (with a base note or a range) stays, and with it #opl4wavs.
-// -> { text, files: [{ name, bytes }], left: [n] }
-export function unbundleSong(text, pack, fileFor) {
-  const lines = String(text).split('\n'), tags = wavTags(text), files = [], left = [], put = new Map(), own = new Set(tags.map((t) => t.n));
-  const write = (n, inst, block = '') => {
-    const made = instrumentLines(n, inst, (ext, bytes, sample) => fileFor(n, inst, ext, bytes, sample), { block });
-    for (const f of made.files) if (!files.some((x) => x.name === f.name)) files.push(f);
-    return made.lines;
-  };
-  for (const t of tags) {
-    if (t.error || t.pack === undefined) continue;
-    const inst = pack.instruments.get(t.pack);
-    if (!inst || t.base !== null || t.lo !== null) { left.push(t.n); continue; }
-    put.set(t.line, write(t.n, { ...inst, name: t.name || inst.name, volume: (t.volume * (inst.volume ?? 100)) / 100 }, t.block));
-  }
-  const rest = [...pack.instruments].filter(([n, inst]) => !own.has(n) && inst.samples.length).flatMap(([n, inst]) => write(n, inst)), out = [];
-  lines.forEach((l, i) => {
-    const cr = l.endsWith('\r') ? '\r' : '';
-    if (/^#opl4wavs(?![A-Za-z0-9_])/i.test(l)) { out.push(...rest.map((x) => x + cr)); if (left.length) out.push(l); }
-    else if (put.has(i + 1)) out.push(...put.get(i + 1).map((x) => x + cr));
-    else out.push(l);
-  });
-  return { text: out.join('\n'), files, left };
 }

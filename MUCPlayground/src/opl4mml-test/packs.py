@@ -54,10 +54,10 @@ def check(name):
         name, pack = name.split('='); left = False
         return compare(name, pack, left)
     pack = 'pack-' + name
-    r = subprocess.run(['node', os.path.join(here, '..', 'o4w.mjs'), 'bundle', os.path.join(folder, name), os.path.join(folder, pack)], capture_output=True, text=True)
+    r = subprocess.run(['node', os.path.join(here, '..', 'o4w.mjs'), 'bundle', os.path.join(folder, name), os.path.join(folder, pack), '--unchecked'], capture_output=True, text=True)
     if r.returncode: return name, None, 'not bundled: ' + (r.stderr or r.stdout).strip()
     if back:
-        r = subprocess.run(['node', os.path.join(here, '..', 'o4w.mjs'), 'unbundle', os.path.join(folder, pack), os.path.join(folder, 'pack-back-' + name)], capture_output=True, text=True)
+        r = subprocess.run(['node', os.path.join(here, '..', 'o4w.mjs'), 'unbundle', os.path.join(folder, pack), os.path.join(folder, 'pack-back-' + name), '--unchecked'], capture_output=True, text=True)
         if r.returncode: return name, False, 'not taken apart: ' + (r.stderr or r.stdout).strip()
         return compare(name, 'pack-back-' + name, 'left as they are' in r.stdout)
     return compare(name, pack, 'left as they are' in r.stdout)

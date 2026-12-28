@@ -8,7 +8,8 @@ import { silentParts } from '../silence-check.js';
 import { newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
   tableItem, tableKey, tableUsers, voiceDef, voiceItem, voicePicks, withPick, withRest } from '../opl4-pack-edit.js';
-import { newVoice } from '../opl-voice.js';
+import { formatVoice, newVoice } from '../opl-voice.js';
+import { moveFromPack, moveToPack } from '../opl4-move.js';
 import { newInstrument } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
 
@@ -119,4 +120,28 @@ assert.equal(two.instruments.get(1).commands, inst.commands);
 assert.equal(tableUsers(two, 'VE', 1).length, 1);
 const opl = newVoice(4); assert.equal(voiceDef(voiceItem(9, opl, 'n')).ops, 4);
 assert.match(listenSong({ voice: opl, notes: [{ midi: 60, clocks: 48 }] }).text, /^#opl4wavs .+\nOP3A t\d+ @1 v15 o4 ?c%48 r%\d+\n$/);
+// Into a package: a number it has for something else becomes a free one, there and wherever the song takes it; the same
+// table joins the one that is there; a number a macro makes, or a macro of two kinds of row, keeps it in the song.
+const there = newPack('there'); there.tables.set('VE1', ve('?VE1={ 1%1 }')); there.tables.set('KE9', ve('?KE9={0%3,5%3}')); there.voices.set(3, voiceItem(3, { ...opl, fb: 7 }));
+const own3 = formatVoice(3, newVoice(2)).join('\n');
+const song = ['#title ?VE1', '#opl4wavs there.o4w', '?VE1={ 255%4, 9%4 } ; strong', '?KE2={ 0%3, 5%3 }', own3, "#*1{ ?VE1 c 'a ; {memo} ?VE1' }", '#*2{ @3 d }', '#opl4wav 4, x, @9, 90 {?VE1 ?KE2,120}', 'OP3A @3 ?VE1 c @3,7 *1 *2 r @"x3"', 'WAVA @3 ?KE2 c *1'].join('\r\n');
+const gone = moveToPack(song, there, { tables: 'all', voices: 'all' });
+assert.deepEqual([gone.tables.map((x) => `${x.key}>${x.to}`), gone.voices.map((x) => `${x.n}>${x.to}`), gone.left, gone.tagged], [['VE1>VE0', 'KE2>KE9'], ['3>1'], [], false]);
+assert.equal(gone.text, ['#title ?VE1', '#opl4wavs there.o4w', "#*1{ ?VE0 c 'a ; {memo} ?VE1' }", '#*2{ @1 d }', '#opl4wav 4, x, @9, 90 {?VE0 ?KE9,120}', 'OP3A @1 ?VE0 c @1,7 *1 *2 r @"x3"', 'WAVA @3 ?KE9 c *1'].join('\r\n'));
+assert.deepEqual([gone.pack.tables.get('VE0').name, there.tables.size, gone.pack.tables.size, gone.pack.voices.size], ['strong', 2, 3, 2]);
+assert.deepEqual(moveToPack(song.replace('?VE1 c @3,7', '?VE*5 c @3,7').replace('WAVA @3', 'WAVA *2 @3'), there, { tables: 'all', voices: 'all' }).left, [{ what: '?VE1', why: 'pick' }, { what: '@3', why: 'macro' }]);
+const fills = copyPack(there); for (let n = 0; n < 16; n++) fills.tables.set('KT' + n, { ...ve(`?KT${n}={${Array(12).fill(n + 1)}}`), n });
+assert.deepEqual(moveToPack('#opl4wavs a\n?KT1={9,8,7,6,5,4,3,2,1,0,1,2}\n?KT2={5,5,5,5,5,5,5,5,5,5,5,5}\nWAVA ?KT1 c ?KT2', fills, { tables: 'all' }).left, [{ what: '?KT1', why: 'full' }]);
+// (a ?KT of the MSX's rows is not one of these, and its number is not given to another)
+const msx = moveToPack('#opl4wavs a\n?KT2={1,2,3,4,5,6,7,8,9,10,11,12}\n?KT1={9,8,7,6,5,4,3,2,1,0,1,2}\nD ?KT2 c\nWAVA ?KT1 c', (() => { const p = newPack('p'); for (const n of [0, 1]) p.tables.set('KT' + n, { ...ve(`?KT${n}={${Array(12).fill(n + 1)}}`), n }); return p; })(), { tables: 'all' });
+assert.deepEqual([msx.tables[0].to, msx.left.length, /^\?KT2=/m.test(msx.text)], ['KT3', 0, true]);
+// The first package takes the voices of #opl3voice's files along; a number that YM2608 voices are taken by is not used.
+const voiceFile = new TextEncoder().encode(formatVoice(3, opl).join('\n') + '\n' + formatVoice(4, newVoice(2)).join('\n'));
+const first = moveToPack('#title a\n#opl3voice f.txt\n?VE1={ 5%5 }\nOP3A @3 ?VE1 c\nOP3B @1 c', newPack('n'), { tables: 'all', file: 'n.o4w', getFile: () => voiceFile });
+assert.deepEqual([first.text, [...first.pack.voices.keys()]], ['#title a\n#opl4wavs n.o4w\nOP3A @3 ?VE1 c\nOP3B @1 c', [3, 4]]);
+const taken = newPack('n'); taken.voices.set(3, voiceItem(3, { ...opl, fb: 7 }));
+assert.deepEqual(moveToPack('#opl3voice f.txt\nOP3A @3 c\nOP3B @1 c', taken, { file: 'n.o4w', getFile: () => voiceFile }).text.split('\n').slice(1), ['OP3A @2 c', 'OP3B @1 c']);
+// And out again: the definitions as they are in it, #opl4wavs gone.
+const out = moveFromPack(gone.text.replace(/.*#opl4wav 4.*\r\n/, ''), gone.pack, () => 'x.wav').text;
+assert.ok(/^\?VE0=\{ 255%4, 9%4 \} ; strong\r$/m.test(out) && /^\?VE1=/m.test(out) && /^@3:\{/m.test(out) && !/opl4wavs/.test(out), out);
 console.log('page rules OK');
