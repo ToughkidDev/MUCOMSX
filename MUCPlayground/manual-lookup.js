@@ -44,6 +44,7 @@ function opl4Target(name, body, col) {
     if (t.c === 'D' || t.c === 'M') return OPL4('D', 'WAV');
   }
   if (kind === 'OP3' && (t.c === 'v' || t.c === 'vm')) return OPL4('v', 'OP3');
+  if (kind === 'OP3' && t.c === '@') return OPL4('@n', 'OP3');
   if (kind === 'OP3' && t.c === '@a,b') return OPL4('@', 'OP3');
   if (kind === 'OP3' && t.c === 'H') return OPL4('M', 'OP3');
   if (kind === 'RHTM' && (t.c === 'G @' || t.c === 'G v')) return OPL4('RHTM');
@@ -222,7 +223,7 @@ export function targetAt(lines, row, col) {
   if (within) return OPL4('?' + within.kind);
   // (the lines inside the braces of a YM2608 voice as its first one)
   const braced = voiceAt(lines, row)?.format === 'brace';
-  if ((braced || /^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line)) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wav|3voice)\b/i.test(l))) return OPL4('@n:{');
+  if ((braced || /^[ \t]*@\d+[ \t]*:[ \t]*\{/.test(line)) && lines.some((l) => OPL4_ROW.test(l) || /^#opl(4wavs?|3voice)\b/i.test(l))) return OPL4('@n:{');
   // MucoMSX global resources (?WD0={…}, ?IU0={…} …) and braced FM voices (@1:{…}).
   const res = /^\?(WD|WS|IU|IT|KT|IM)/.exec(line);
   if (res) return MSX(/^W/.test(res[1]) ? '?' + res[1] : `?${res[1]}=`);

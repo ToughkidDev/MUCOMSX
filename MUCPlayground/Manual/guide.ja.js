@@ -302,7 +302,7 @@ export default [
 </ul>
 
 <h3>音色・PCMファイルの添付</h3>
-<p>曲が<code>#voice</code>（FM音色）、<code>#sccvoice</code>（SCC波形）、<code>#pcm</code>（ADPCMサンプル）タグでファイルを指定したり、既定のファイル（<code>voice.dat</code>、<code>SCCVOICE.DAT</code>）を使ったりする場合は、そのファイルが必要です。名前のない<code>#pcm</code>は<code>MUCOMPCM.BIN</code>を意味し、<code>#pcm</code>タグがなければPCMファイルは読みません。Kパートに音符がある場合はタグが必須です（エラーMSX20、MucoMSXと同じ）。長い名前のファイルはMSXのSDカードと同じく8.3の名前（<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>）でも探します。ブラウザは自分が開いたファイルの隣にあるファイルを読めないため、次のいずれかで添付します。</p>
+<p>曲が<code>#voice</code>（FM音色）、<code>#sccvoice</code>（SCC波形）、<code>#pcm</code>（ADPCMサンプル）、<code>#opl4wavs</code>（OPL4パッケージ）などのタグでファイルを指定したり、既定のファイル（<code>voice.dat</code>、<code>SCCVOICE.DAT</code>）を使ったりする場合は、そのファイルが必要です。名前のない<code>#pcm</code>は<code>MUCOMPCM.BIN</code>を意味し、<code>#pcm</code>タグがなければPCMファイルは読みません。Kパートに音符がある場合はタグが必須です（エラーMSX20、MucoMSXと同じ）。長い名前のファイルはMSXのSDカードと同じく8.3の名前（<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>）でも探します。ブラウザは自分が開いたファイルの隣にあるファイルを読めないため、次のいずれかで添付します。</p>
 <ol>
   <li><b>開く…</b>で曲と一緒に選ぶ</li>
   <li><b>フォルダ…</b>でフォルダごと開く</li>
@@ -415,6 +415,21 @@ export default [
 <h3>PCMバンク</h3>
 <p><b>🥁 PCMバンク</b>は、ADPCMパート（<code>K</code>）のサンプル<code>@1</code>–<code>@32</code>を表示します。PCMファイル（<code>#pcm</code>、名前がなければ<code>MUCOMPCM.BIN</code>）やMUCの<code>#@pcm</code>行から読み込み、波形、長さ、サイズ、使われている回数と、チップ容量（256 KB）のうちの使用量が表示されます。押すとチップと同じ音で聴けます。<code>.wav</code>、mp3・ogg・flacなどブラウザが読める音声、PCMバンク、<code>.mub</code>、<code>.vgm</code>/<code>.vgz</code>からインポートできます。</p>
 
+<h3>OPL4バンク（ウェーブパッケージ）</h3>
+<p><b>🌊 OPL4ウェーブ</b>は、OPL4 MMLの曲（<code>WAVA</code>、<code>OP3A</code>などの行がある曲）が使うものを表示します。曲に書いたものと、<code>#opl4wavs</code>で指定したパッケージ（<code>.o4w</code>）のものが一緒に出て、同じ番号が両方にあれば曲のものが優先です。タブは3つです。</p>
+<table>
+  <tr><th>タブ</th><th>入っているもの</th><th>インポートできるもの</th></tr>
+  <tr><td>ウェーブ</td><td><code>WAV</code>行の楽器<code>@1</code>–<code>@1024</code>。サンプル、エンベロープ、楽器に付くコマンド</td><td><code>.wav</code>（ループと基準音を保持）、Furnace <code>.fui</code>、mp3・ogg・flac、他の<code>.o4w</code></td></tr>
+  <tr><td>OPL音色</td><td><code>OP3</code>行の音色<code>@0</code>–<code>@255</code></td><td>Furnace OPLの<code>.fui</code>、テキストの音色ファイル、<code>.muc</code>、<code>.o4w</code></td></tr>
+  <tr><td>表</td><td><code>?VE</code> 音量、<code>?KE</code> ピッチ、<code>?PE</code> パン、<code>?KT</code> 音高</td><td><code>.muc</code>、<code>.o4w</code></td></tr>
+</table>
+<ol>
+  <li><b>新規</b>を押して名前を決めると、空のパッケージができ、<code>#opl4wavs</code>の行が曲に入ります。手持ちのパッケージは<b>ロード</b>で開きます。</li>
+  <li><b>インポート</b>や<b>フォルダ</b>で楽器を入れるか、曲にすでに書いたものを選んで<b>→O4W</b>で移します。楽器を移すと、そのコマンドが選ぶ表も一緒に移ります。</li>
+  <li><b>保存</b>で<code>.o4w</code>をダウンロードし、曲と同じフォルダに置きます。直したパッケージはすぐ再生に使われますが、ディスクのファイルは保存するまで変わりません。</li>
+</ol>
+<p><b>→O4W</b>で番号が重なると空き番号を与え、曲の中で選んでいる所も一緒に直します。前後の<code>.mub</code>を比べ、演奏が変わるときは移しません。元に戻すには、バンクの<b>↶</b>とテキストの<kbd>Ctrl+Z</kbd>の両方を押してください。<code>#opl4wavs</code>のある曲は<code>#opl3voice</code>ファイルを読みません。そのため、それを使っていた曲に最初のパッケージを作ると、音色をパッケージに一緒に入れるか尋ねます。MMLでの使い方はリファレンスのOPL4 MMLにあります。</p>
+
 <h3>FM音色エディタ</h3>
 <p>FM音色のプレビューやFMバンクの<b>編集</b>で開きます。FurnaceのFM楽器エディタを模した画面で、8種類のアルゴリズムの図、OP1のフィードバック、オペレータごとにAR、DR（D1R）、SL（D1L）、D2R、RR、TL、KS、MULT、DTのスライダーとエンベロープの図があります。キャリアのTLが0でないと警告します。<b>▶ 試聴</b>（o1–o7、近似の音）、オペレータのコピー・貼り付け、<b>初期化</b>、元に戻すが使え、<b>適用</b>/<b>完了</b>は元の行の形とコメントを保ったまま書き直します。</p>
 
@@ -423,6 +438,14 @@ export default [
 
 <h3>PCMサンプルエディタ</h3>
 <p>PCMバンクの<b>編集</b>で開きます（Furnaceのサンプルエディタ風）。波形をドラッグして選択し、ホイールで拡大して、<b>トリム</b>、<b>削除</b>、<b>無音</b>、<b>フェードイン/アウト</b>、<b>ノーマライズ</b>、<b>増幅 %</b>、<b>逆再生</b>、<b>位相反転</b>、<b>DC除去</b>、<b>リサンプル</b>（o1 c 16.1 kHzなど）を使います。<b>▶ 試聴</b>は元の速度や音の高さで、<i>チップの音で</i>をオンにするとADPCM-Bにエンコードしてから戻した音で聴かせます。</p>
+
+<h3>OPL4のエディタ</h3>
+<p>OPL4バンクの<b>編集</b>か、行の<code>@5</code>や<code>?VE3</code>にカーソルを置くと出るプレビューの<b>編集</b>で開きます。エディタの上に、曲のものかパッケージのものかが出ます。パッケージのものなら、<b>この曲だけ変える</b>で、直したものを同じ番号で曲に書き、パッケージはそのままにできます。</p>
+<ul>
+  <li><b>ウェーブ楽器エディタ</b>: サンプルとループ、エンベロープ、LFO、音域。<i>動きと命令</i>で、楽器にかける表とコマンドを選びます。</li>
+  <li><b>OPL FM音色エディタ</b>: 2または4オペレータの音色。</li>
+  <li><b>表のエディタ</b>: 点をドラッグして音量、ピッチ、パンの形を描き、<code>?KT</code>は音ごとの棒で調律します。<b>▶ 試聴</b>は選んだ楽器やOPL音色に表をかけ、曲と同じコンパイラで鳴らします。</li>
+</ul>
 `,
   },
   {

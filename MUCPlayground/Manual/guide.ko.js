@@ -302,7 +302,7 @@ export default [
 </ul>
 
 <h3>음색·PCM 파일 첨부</h3>
-<p>곡이 <code>#voice</code>(FM 음색), <code>#sccvoice</code>(SCC 파형), <code>#pcm</code>(ADPCM 샘플) 태그로 파일을 지정하거나 기본 파일(<code>voice.dat</code>, <code>SCCVOICE.DAT</code>)을 쓰면 그 파일이 필요합니다. 이름 없는 <code>#pcm</code>은 <code>MUCOMPCM.BIN</code>을 뜻하고, <code>#pcm</code> 태그가 없으면 PCM 파일을 읽지 않습니다. K 파트에 음표가 있으면 태그가 꼭 있어야 합니다(오류 MSX20, MucoMSX와 같음). 긴 이름의 파일은 MSX의 SD 카드처럼 8.3 이름(<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>)으로도 찾습니다. 브라우저는 내가 연 파일 옆의 파일을 읽을 수 없으므로 다음 중 하나로 첨부합니다.</p>
+<p>곡이 <code>#voice</code>(FM 음색), <code>#sccvoice</code>(SCC 파형), <code>#pcm</code>(ADPCM 샘플), <code>#opl4wavs</code>(OPL4 패키지) 등의 태그로 파일을 지정하거나 기본 파일(<code>voice.dat</code>, <code>SCCVOICE.DAT</code>)을 쓰면 그 파일이 필요합니다. 이름 없는 <code>#pcm</code>은 <code>MUCOMPCM.BIN</code>을 뜻하고, <code>#pcm</code> 태그가 없으면 PCM 파일을 읽지 않습니다. K 파트에 음표가 있으면 태그가 꼭 있어야 합니다(오류 MSX20, MucoMSX와 같음). 긴 이름의 파일은 MSX의 SD 카드처럼 8.3 이름(<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>)으로도 찾습니다. 브라우저는 내가 연 파일 옆의 파일을 읽을 수 없으므로 다음 중 하나로 첨부합니다.</p>
 <ol>
   <li><b>열기…</b>에서 곡과 함께 고르기</li>
   <li><b>폴더…</b>로 폴더째 열기</li>
@@ -415,6 +415,21 @@ export default [
 <h3>PCM 뱅크</h3>
 <p><b>🥁 PCM 뱅크</b>는 ADPCM 파트(<code>K</code>)의 샘플 <code>@1</code>–<code>@32</code>를 보여 줍니다. PCM 파일(<code>#pcm</code>, 이름이 없으면 <code>MUCOMPCM.BIN</code>)이나 MUC의 <code>#@pcm</code> 줄에서 읽으며, 파형, 길이, 크기, 쓰인 횟수와 칩 용량(256 KB) 중 사용량이 나옵니다. 누르면 칩과 같은 소리로 들립니다. <code>.wav</code>, mp3·ogg·flac 등 브라우저가 읽을 수 있는 소리, PCM 뱅크, <code>.mub</code>, <code>.vgm</code>/<code>.vgz</code>에서 가져올 수 있습니다.</p>
 
+<h3>OPL4 뱅크 (웨이브 패키지)</h3>
+<p><b>🌊 OPL4 웨이브</b>는 OPL4 MML 곡(<code>WAVA</code>, <code>OP3A</code> 등의 줄이 있는 곡)이 쓰는 것을 보여 줍니다. 곡에 적은 것과 <code>#opl4wavs</code>로 지정한 패키지(<code>.o4w</code>)의 것이 함께 나오고, 같은 번호가 둘 다 있으면 곡의 것이 이깁니다. 탭은 셋입니다.</p>
+<table>
+  <tr><th>탭</th><th>담긴 것</th><th>가져올 수 있는 것</th></tr>
+  <tr><td>웨이브</td><td><code>WAV</code> 줄의 악기 <code>@1</code>–<code>@1024</code>. 샘플, 엔벨로프, 악기에 딸린 명령</td><td><code>.wav</code>(루프와 기준음 유지), Furnace <code>.fui</code>, mp3·ogg·flac, 다른 <code>.o4w</code></td></tr>
+  <tr><td>OPL 음색</td><td><code>OP3</code> 줄의 음색 <code>@0</code>–<code>@255</code></td><td>Furnace OPL <code>.fui</code>, 텍스트 음색 파일, <code>.muc</code>, <code>.o4w</code></td></tr>
+  <tr><td>표</td><td><code>?VE</code> 음량, <code>?KE</code> 피치, <code>?PE</code> 팬, <code>?KT</code> 음높이</td><td><code>.muc</code>, <code>.o4w</code></td></tr>
+</table>
+<ol>
+  <li><b>새로</b>를 누르고 이름을 정하면 빈 패키지가 생기고 <code>#opl4wavs</code> 줄이 곡에 들어갑니다. 있는 패키지는 <b>로드</b>로 엽니다.</li>
+  <li><b>가져오기</b>나 <b>폴더</b>로 악기를 넣거나, 곡에 이미 적은 것을 골라 <b>→O4W</b>로 옮깁니다. 악기를 옮기면 그 명령이 고른 표도 함께 갑니다.</li>
+  <li><b>저장</b>을 눌러 <code>.o4w</code>를 내려받아 곡과 같은 폴더에 둡니다. 고친 패키지는 바로 재생에 쓰이지만, 디스크의 파일은 저장해야 바뀝니다.</li>
+</ol>
+<p><b>→O4W</b>에서 번호가 겹치면 빈 번호를 주고 곡에서 고르는 곳도 함께 고칩니다. 옮기기 전후의 <code>.mub</code>를 비교해 연주가 달라지면 옮기지 않습니다. 되돌리려면 뱅크의 <b>↶</b>와 글의 <kbd>Ctrl+Z</kbd>를 둘 다 누르세요. <code>#opl4wavs</code>가 있는 곡은 <code>#opl3voice</code> 파일을 읽지 않습니다. 그래서 그 파일을 쓰던 곡에 첫 패키지를 만들면 음색을 패키지에 함께 넣을지 묻습니다. MML에서 쓰는 법은 레퍼런스의 OPL4 MML에 있습니다.</p>
+
 <h3>FM 음색 편집기</h3>
 <p>FM 음색 미리보기나 FM 뱅크의 <b>편집</b>으로 엽니다. Furnace의 FM 악기 편집기를 본뜬 화면으로 알고리즘 8가지 그림, OP1 피드백, 오퍼레이터마다 AR, DR(D1R), SL(D1L), D2R, RR, TL, KS, MULT, DT 슬라이더와 엔벨로프 그림이 있습니다. 캐리어의 TL이 0이 아니면 경고합니다. <b>▶ 듣기</b>(o1–o7, 근사 소리), 오퍼레이터 복사·붙여넣기, <b>초기화</b>, 되돌리기를 쓸 수 있고, <b>적용</b>/<b>완료</b>는 원래 줄 모양과 주석을 지키며 다시 씁니다.</p>
 
@@ -423,6 +438,14 @@ export default [
 
 <h3>PCM 샘플 편집기</h3>
 <p>PCM 뱅크의 <b>편집</b>으로 엽니다(Furnace 샘플 편집기 스타일). 파형을 끌어 선택하고 휠로 확대하며, <b>자르기</b>, <b>삭제</b>, <b>무음</b>, <b>페이드 인/아웃</b>, <b>정규화</b>, <b>증폭 %</b>, <b>뒤집기</b>, <b>반전</b>, <b>DC 제거</b>, <b>리샘플</b>(o1 c 16.1 kHz 등)을 씁니다. <b>▶ 듣기</b>는 원래 속도나 음 높이로, <i>칩처럼</i>을 켜면 ADPCM-B로 인코딩했다 되살린 소리로 들려줍니다.</p>
+
+<h3>OPL4의 편집기</h3>
+<p>OPL4 뱅크의 <b>편집</b>이나, 줄의 <code>@5</code>, <code>?VE3</code>에 커서를 두었을 때 나오는 미리보기의 <b>편집</b>으로 엽니다. 편집기 위쪽에 곡의 것인지 패키지의 것인지 나옵니다. 패키지의 것이면 <b>이 곡에서만 바꾸기</b>로 고친 것을 같은 번호로 곡에 적고 패키지는 그대로 둘 수 있습니다.</p>
+<ul>
+  <li><b>웨이브 악기 편집기</b>: 샘플과 루프, 엔벨로프, LFO, 음역. <i>움직임과 명령</i>에서 악기에 걸 표와 명령을 고릅니다.</li>
+  <li><b>OPL FM 음색 편집기</b>: 오퍼레이터 2개나 4개의 음색.</li>
+  <li><b>표 편집기</b>: 점을 끌어 음량, 피치, 팬의 모양을 그리고, <code>?KT</code>는 음마다 막대로 조율합니다. <b>▶ 듣기</b>는 고른 악기나 OPL 음색에 표를 걸어, 곡과 같은 컴파일러로 들려줍니다.</li>
+</ul>
 `,
   },
   {

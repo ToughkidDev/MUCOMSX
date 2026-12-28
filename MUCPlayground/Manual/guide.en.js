@@ -302,7 +302,7 @@ export default [
 </ul>
 
 <h3>Attaching voice and PCM files</h3>
-<p>A song needs a file when it names one with a <code>#voice</code> (FM voices), <code>#sccvoice</code> (SCC waves) or <code>#pcm</code> (ADPCM samples) tag, or when it uses a default file (<code>voice.dat</code>, <code>SCCVOICE.DAT</code>). A <code>#pcm</code> tag without a name means <code>MUCOMPCM.BIN</code>; without a <code>#pcm</code> tag no PCM file is read, and a K part that plays notes needs the tag (error MSX20, as in MucoMSX). A long name is also found under its 8.3 name (<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>), as on an MSX SD card. The browser cannot read the files next to a file you opened, so attach them in one of these ways.</p>
+<p>A song needs a file when it names one with a <code>#voice</code> (FM voices), <code>#sccvoice</code> (SCC waves), <code>#pcm</code> (ADPCM samples) or <code>#opl4wavs</code> (OPL4 package) tag, or when it uses a default file (<code>voice.dat</code>, <code>SCCVOICE.DAT</code>). A <code>#pcm</code> tag without a name means <code>MUCOMPCM.BIN</code>; without a <code>#pcm</code> tag no PCM file is read, and a K part that plays notes needs the tag (error MSX20, as in MucoMSX). A long name is also found under its 8.3 name (<code>bosco_pcm.bin</code> → <code>BOSCO_PC.BIN</code>), as on an MSX SD card. The browser cannot read the files next to a file you opened, so attach them in one of these ways.</p>
 <ol>
   <li>Pick them together with the song in <b>Open…</b></li>
   <li>Open the whole folder with <b>Folder…</b></li>
@@ -415,6 +415,21 @@ export default [
 <h3>PCM bank</h3>
 <p><b>🥁 PCM bank</b> shows the samples <code>@1</code>–<code>@32</code> of the ADPCM part (<code>K</code>). It reads them from the PCM file (<code>#pcm</code>; without a name, <code>MUCOMPCM.BIN</code>) or from the <code>#@pcm</code> lines of the MUC, and shows each sample's wave, length, size and how many times it is used, and how much of the chip's memory (256 KB) is in use. Click a sample to hear it as the chip plays it. It can import from <code>.wav</code>, any sound the browser can read (mp3, ogg, flac and so on), PCM banks, <code>.mub</code> and <code>.vgm</code>/<code>.vgz</code>.</p>
 
+<h3>OPL4 bank (wave packages)</h3>
+<p><b>🌊 OPL4 waves</b> shows what an OPL4 MML song (one with <code>WAVA</code>, <code>OP3A</code> and such rows) uses: what the song itself defines, and what the package (<code>.o4w</code>) named by <code>#opl4wavs</code> has. Where both have a number, the song's own wins. There are three tabs.</p>
+<table>
+  <tr><th>Tab</th><th>What is in it</th><th>What it can import</th></tr>
+  <tr><td>Waves</td><td>The instruments <code>@1</code>–<code>@1024</code> of the <code>WAV</code> rows: samples, envelopes and the instrument's own commands</td><td><code>.wav</code> (loop and base note kept), Furnace <code>.fui</code>, mp3, ogg, flac, other <code>.o4w</code> files</td></tr>
+  <tr><td>OPL voices</td><td>The voices <code>@0</code>–<code>@255</code> of the <code>OP3</code> rows</td><td>Furnace OPL <code>.fui</code>, voice text files, <code>.muc</code>, <code>.o4w</code></td></tr>
+  <tr><td>Tables</td><td><code>?VE</code> volume, <code>?KE</code> pitch, <code>?PE</code> pan, <code>?KT</code> tuning</td><td><code>.muc</code>, <code>.o4w</code></td></tr>
+</table>
+<ol>
+  <li><b>New</b> asks for a name, makes an empty package and puts the <code>#opl4wavs</code> line into the song. <b>Load</b> opens one you have.</li>
+  <li>Fill it with <b>Import</b> or <b>Folder</b>, or pick what the song already has and press <b>→O4W</b>. The tables an instrument's commands take go along with it.</li>
+  <li><b>Save</b> downloads the <code>.o4w</code>; keep it in the song's folder. A changed package is played at once, but the file on your disk changes only when you save it.</li>
+</ol>
+<p>Where a number is taken, <b>→O4W</b> gives a free one and changes the places of the song that pick it. The <code>.mub</code> before and after is compared, and nothing moves if the song would play another way. To take it back, press both <b>↶</b> in the bank and <kbd>Ctrl+Z</kbd> in the text. A song with <code>#opl4wavs</code> does not read <code>#opl3voice</code> files, so when a song that has used them gets its first package, you are asked whether their voices go into it. How to use it all in MML is in the reference, under OPL4 MML.</p>
+
 <h3>FM voice editor</h3>
 <p>Open it from an FM voice preview or with <b>Edit</b> in the FM bank. Modelled on Furnace's FM instrument editor, it has pictures of the 8 algorithms, OP1 feedback, and for each operator sliders for AR, DR (D1R), SL (D1L), D2R, RR, TL, KS, MULT and DT, with a picture of the envelope. It warns you when a carrier's TL is not 0. You can use <b>▶ Listen</b> (o1–o7, an approximate sound), copy and paste operators, <b>Init</b> and undo. <b>Apply</b>/<b>Done</b> write the voice back, keeping the original line layout and comments.</p>
 
@@ -423,6 +438,14 @@ export default [
 
 <h3>PCM sample editor</h3>
 <p>Open it with <b>Edit</b> in the PCM bank (in the style of Furnace's sample editor). Drag on the wave to select and zoom with the wheel, and use <b>Trim</b>, <b>Delete</b>, <b>Silence</b>, <b>Fade in / out</b>, <b>Normalize</b>, <b>Amplify %</b>, <b>Reverse</b>, <b>Invert</b>, <b>Remove DC</b> and <b>Resample to</b> (o1 c 16.1 kHz and so on). <b>▶ Listen</b> plays it at its own speed or at a chosen pitch; turn on <i>As the chip</i> to hear it encoded to ADPCM-B and decoded again.</p>
+
+<h3>OPL4 editors</h3>
+<p>Open them with <b>Edit</b> in the OPL4 bank, or in the preview that shows when the caret is on <code>@5</code> or <code>?VE3</code> of a row. The top of the editor says whether it is the song's own or the package's. For one of the package, <b>Change in this song only</b> writes the changed one into the song under the same number and leaves the package as it is.</p>
+<ul>
+  <li><b>Wave instrument editor</b>: samples and loops, envelope, LFO, ranges. <i>Movement and commands</i> is where you choose the tables and commands that go with the instrument.</li>
+  <li><b>OPL FM voice editor</b>: voices of 2 or 4 operators.</li>
+  <li><b>Table editors</b>: drag points to draw volume, pitch or pan, or tune each note with a bar for <code>?KT</code>. <b>▶ Listen</b> plays the table on an instrument or OPL voice you choose, made by the same compiler as the song.</li>
+</ul>
 `,
   },
   {
