@@ -1,0 +1,14 @@
+#title bend
+#voice opna.dat
+#opl4wavs fmonly.o4w
+  @1:{
+  4, 4
+  31, 8, 0, 7, 2, 30, 0, 1, 0
+  31, 8, 0, 7, 2, 0, 0, 1, 0
+  31, 8, 0, 7, 2, 34, 0, 2, 0
+  31, 8, 0, 7, 2, 0, 0, 2, 0}
+; ?KE of a package on OP3 rows with YM2608 voices (one of the song, one of the #voice file) beside a row
+; with the package's OPL voice, against the table and the voice in the song (-plain).
+OP3A t150 @1 v12 o4 l8 ?KE1 c d ?KE1,200,150 e f ?KE- g ?DT20 a
+OP3B @12 v12 o3 l4 c ?KE1,50 e g
+OP3C @5 v11 o4 l8 ?KE1 [c g]3

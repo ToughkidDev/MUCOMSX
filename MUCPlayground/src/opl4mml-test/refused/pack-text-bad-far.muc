@@ -1,0 +1,3 @@
+; expect: 'text-far.o4w': the file is cut short or damaged (table 1)
+#opl4wavs text-far.o4w
+WAVA @1 c

@@ -1,0 +1,8 @@
+#title voices
+#opl3voice fmonly.voice
+?VE1={255%4,L 160%8,255%8 / 0%20}
+?KE1={L 40%6,-40%6}
+; OPL voices and tables of a package without instruments, against #opl3voice and tables in the song (-plain).
+OP3A t140 @5 v12 o4 l8 ?VE1 c d e f @6 ?KE1 g a b >c<
+OP3B @6,7,4 v13 o3 l4 c e g c
+OP3G @255 v11 o4 l16 ?VE1 ?KE1,50 [c e g e]8

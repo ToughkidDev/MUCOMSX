@@ -1,0 +1,3 @@
+; expect: 'text-many.o4w': it says it holds
+#opl4wavs text-many.o4w
+WAVA @1 c

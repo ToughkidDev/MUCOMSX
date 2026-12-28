@@ -36,7 +36,7 @@ import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCa
 import { listenMub } from './opl-listen.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
 import { wavTags, wavTagLine, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB } from './opl4-wave.js';
-import { newPack, readPack, writePack, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
+import { newPack, readPack, writePack, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -285,6 +285,7 @@ const T = {
     loadingList: 'Reading the Samples folder…', noMatch: 'No files match.',
     error: 'Error', warning: 'Warning', counts: (e, w) => `${e} error${e === 1 ? '' : 's'} · ${w} warning${w === 1 ? '' : 's'}`,
     opl4Stream: (f) => `OPL4 stream MUB: ${f.bytes.toLocaleString('en')} bytes · ${f.ticks.toLocaleString('en')} ticks, ${f.loopTick >= 0 ? `repeats from tick ${f.loopTick.toLocaleString('en')}` : 'ends'} · ${f.notes.toLocaleString('en')} notes`,
+    opl4InPlace: (x) => `?${x.table}: the song's own table is played in place of the package's (its instrument @${x.instrument} picks ?${x.table})`,
     opl4Load: (f) => `Heaviest tick: about ${f.heaviest}% of a tick on an MSX (Z80, 3.58 MHz; an estimate), at tick ${f.heaviestTick.toLocaleString('en')}` + (f.over ? ` · ${f.over} tick(s) over 100%` : '') + (f.moved ? ` · ${f.moved.toLocaleString('en')} update(s) of sounding WAV notes moved to the next tick (from ${f.movedTicks.toLocaleString('en')} full tick(s))` : ''),
     opl4Mix: (f) => `FM mix: ${f.fmMix ? '−' + f.fmMix : '0'} dB, chosen so that RHTM and ADPB are as loud against the FM as on a YM2608` + (f.fmShort ? ` (the loudest is still ${f.fmShort} dB short)` : ''),
     opl4SilentEnd: (f) => (f.silentEnd === 2 ? 'The repeat of the other chips\' rows has no sound in it' : f.silentEnd === 3 ? 'The repeats (L) of these rows and of the other chips\' rows have no sound in them' : 'The repeat (L) of the OP3, WAV, RHTM and ADPB rows has no sound in it (rests only)') + ': taken as the end, so the song ends instead of repeating in silence',
@@ -531,6 +532,7 @@ const T = {
     loadingList: 'Samples 폴더를 읽는 중…', noMatch: '맞는 파일이 없습니다.',
     error: '오류', warning: '경고', counts: (e, w) => `오류 ${e} · 경고 ${w}`,
     opl4Stream: (f) => `OPL4 스트림 MUB: ${f.bytes.toLocaleString('en')}바이트 · ${f.ticks.toLocaleString('en')}틱, ${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}틱부터 반복` : '끝남'} · 음 ${f.notes.toLocaleString('en')}개`,
+    opl4InPlace: (x) => `?${x.table}: 패키지의 표 대신 곡에 적은 표를 씁니다 (패키지의 악기 @${x.instrument}이(가) ?${x.table}을(를) 고름)`,
     opl4Load: (f) => `가장 무거운 틱: MSX(Z80, 3.58 MHz)에서 한 틱의 약 ${f.heaviest}% (어림값), ${f.heaviestTick.toLocaleString('en')}틱` + (f.over ? ` · 100%를 넘는 틱 ${f.over}개` : '') + (f.moved ? ` · 울리는 WAV 음의 갱신 ${f.moved.toLocaleString('en')}개를 다음 틱으로 미룸 (꽉 찬 틱 ${f.movedTicks.toLocaleString('en')}개에서)` : ''),
     opl4Mix: (f) => `FM 믹스: ${f.fmMix ? '−' + f.fmMix : '0'} dB (RHTM과 ADPB가 FM에 대해 YM2608에서만큼 크게 들리도록 컴파일러가 정함)` + (f.fmShort ? ` (가장 큰 소리가 아직 ${f.fmShort} dB 모자람)` : ''),
     opl4SilentEnd: (f) => (f.silentEnd === 2 ? '다른 칩의 줄의 반복에 소리가 없습니다' : f.silentEnd === 3 ? '이 줄들과 다른 칩의 줄의 반복(L)에 소리가 없습니다' : 'OP3·WAV·RHTM·ADPB 줄의 반복(L)에 소리가 없습니다 (쉼표뿐)') + '. 그래서 반복을 끝으로 봅니다: 곡이 소리 없이 되풀이하지 않고 끝납니다',
@@ -777,6 +779,7 @@ const T = {
     loadingList: 'Samplesフォルダーを読み込み中…', noMatch: '該当するファイルがありません。',
     error: 'エラー', warning: '警告', counts: (e, w) => `エラー ${e} · 警告 ${w}`,
     opl4Stream: (f) => `OPL4ストリームMUB: ${f.bytes.toLocaleString('en')}バイト · ${f.ticks.toLocaleString('en')}ティック、${f.loopTick >= 0 ? `${f.loopTick.toLocaleString('en')}ティックから繰り返し` : '終了'} · 音符${f.notes.toLocaleString('en')}個`,
+    opl4InPlace: (x) => `?${x.table}: パッケージの表の代わりに曲に書いた表を使います（パッケージの楽器@${x.instrument}が?${x.table}を選択）`,
     opl4Load: (f) => `最も重いティック: MSX（Z80, 3.58 MHz）で1ティックの約${f.heaviest}%（見積もり）、${f.heaviestTick.toLocaleString('en')}ティック` + (f.over ? ` · 100%を超えるティック${f.over}個` : '') + (f.moved ? ` · 鳴っているWAV音の更新${f.moved.toLocaleString('en')}個を次のティックへ送りました（満杯のティック${f.movedTicks.toLocaleString('en')}個から）` : ''),
     opl4Mix: (f) => `FMミックス: ${f.fmMix ? '−' + f.fmMix : '0'} dB（RHTMとADPBがFMに対してYM2608と同じ大きさになるようコンパイラが決定）` + (f.fmShort ? `（最大の音がまだ${f.fmShort} dB不足）` : ''),
     opl4SilentEnd: (f) => (f.silentEnd === 2 ? '他のチップの行の繰り返しに音がありません' : f.silentEnd === 3 ? 'これらの行と他のチップの行の繰り返し(L)に音がありません' : 'OP3・WAV・RHTM・ADPB行の繰り返し(L)に音がありません（休符のみ）') + '。そのため繰り返しを終わりとみなします：曲は無音で繰り返さずに終わります',
@@ -1760,7 +1763,7 @@ function renderMessages(result) {
   // An OPL4 MML song: what the compiler made of it (the stream, the load on an MSX, the FM mix, the echo rows).
   if (result.opl4 && !result.errors.length) {
     const f = result.opl4;
-    for (const text of [t('opl4Stream', f), ...(f.silentEnd ? [t('opl4SilentEnd', f)] : []), t('opl4Load', f), ...(f.fmMix >= 0 ? [t('opl4Mix', f)] : []), ...(f.adpcm ? [t('opl4Adpcm', f)] : []), ...f.echoes.map((e) => t('opl4Echo', e))]) {
+    for (const text of [t('opl4Stream', f), ...(f.silentEnd ? [t('opl4SilentEnd', f)] : []), t('opl4Load', f), ...(f.fmMix >= 0 ? [t('opl4Mix', f)] : []), ...(f.adpcm ? [t('opl4Adpcm', f)] : []), ...f.echoes.map((e) => t('opl4Echo', e)), ...(f.inPlace || []).map((x) => t('opl4InPlace', x))]) {
       const li = document.createElement('li');
       li.className = 'ok opl4-fact';
       li.textContent = text;
@@ -6024,7 +6027,7 @@ const bank = new BankView($('bank'), {
       fileNameOf: (name) => (fileSafe(name.replace(/\.o4w$/i, '')) || 'waves') + PACK_EXT,
       taken: (name) => files.has(name.toLowerCase()),
       newFile: (name) => writePack(newPack(name.replace(/\.o4w$/i, ''))),
-      fileNote: (bytes) => t('o4wNote', bytes[5] === 2 ? bytes[6] | (bytes[7] << 8) : bytes[7], kb(Math.max(0, bytes.length - new DataView(bytes.buffer, bytes.byteOffset).getUint32(0x18, true)))),
+      fileNote: (bytes) => t('o4wNote', packSamples(bytes), kb(Math.max(0, bytes.length - new DataView(bytes.buffer, bytes.byteOffset).getUint32(0x18, true)))),
       read: (bytes) => [...(packOf(bytes.buffer)?.instruments || [])].map(([n, inst]) => ({ n, name: inst.name, data: inst })),
       put: (bytes, n, data, name) => bank.o.kinds.wav.putAll(bytes, [{ n, data, name }]),
       putAll: (bytes, list) => {

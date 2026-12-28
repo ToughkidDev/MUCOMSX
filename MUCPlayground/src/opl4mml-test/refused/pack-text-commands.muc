@@ -1,0 +1,3 @@
+; expect: 'wrong.o4w': the commands of instrument 2 (Lead): #opl4wav: ?TL cannot be written in the {commands}
+#opl4wavs wrong.o4w
+WAVA @2 c

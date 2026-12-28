@@ -6,7 +6,7 @@ namespace MucPlayground;
 // (opl4-pack.js) writes it. Numbers are little endian, names UTF-8 filled with zeros.
 //
 //   header, 64 bytes
-//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00, 0200h: 2.00)
+//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00, 0200h: 2.00, 0300h: 3.00)
 //     06h  1.00: instruments (0-128)   07h  samples (0-128)          08h  ranges, 2 bytes
 //          2.00: samples, 2 bytes (0-1024)     0Ah  places for instruments, 2 bytes (0-1024)
 //     0Ch  where the instruments are   10h  the ranges   14h  the samples   18h  the sound data
@@ -26,10 +26,17 @@ namespace MucPlayground;
 //     14h  where its data are  18h  their bytes                        20h  name, 32 bytes
 //   sound data as the OPL4's memory holds them: 8 bits signed; 16 bits high byte first; 12 bits
 //   two samples in three bytes. Samples with the same data share them.
-// What 1.00 can hold is written as 1.00.
+// 3.00 (section 3.6) is 2.00 with tables, OPL voices and commands of instruments, as MML text in UTF-8:
+//   header, 80 bytes: 40h  where the list of tables and voices is   44h  how many (0-1040), 2 bytes
+//   instruments: 30h  where its commands are (0: none)   34h  their bytes, 2 bytes: the inside of {commands}
+//   the list, 64 bytes each, by kind and number
+//     00h  1 ?VE  2 ?KE  3 ?PE  4 ?KT  5 OPL voice     02h  number, 2 bytes (0-255; ?KT 0-15)
+//     04h  where its text is   08h  the text's bytes (1-65535): what is between the braces
+//     0Ch  ?KE: base speed, 2 bytes   0Eh  ?KE: base depth, 2 bytes (1-9999)     20h  name, 32 bytes
+// What 1.00 can hold is written as 1.00, what 2.00 can as 2.00.
 static class Opl4Pack
 {
-    public const int Slots = 1024, MaxSamples = 1024;
+    public const int Slots = 1024, MaxSamples = 1024, MaxItems = 3 * 256 + 16 + 256;
 
     public sealed class Sound
     {
@@ -37,9 +44,13 @@ static class Opl4Pack
         public int At, Bytes;
     }
 
+    // A table (Kind VE, KE, PE, KT) or an OPL voice (@): its MML, a byte a character.
+    public sealed class Item { public string Kind, Name = "", Text = ""; public int Number, Speed = 100, Depth = 100; }
+    static readonly string[] Kinds = { null, "VE", "KE", "PE", "KT", "@" };
+
     public sealed class Ins
     {
-        public string Name = ""; public int Volume = 100, Outside;
+        public string Name = "", Commands = ""; public int Volume = 100, Outside;
         public bool Damp, Reverb, LfoOff, Direct;
         public byte[] Env = new byte[5];                    // the wave header's bytes 7-11: 80h 98h B0h C8h E0h
         public List<(int Low, int High, int Sample, int Volume, int Shift)> Ranges = new();
@@ -48,6 +59,7 @@ static class Opl4Pack
     public sealed class Pack
     {
         public string Name = ""; public Ins[] Instruments = new Ins[Slots + 1]; public List<Sound> Samples = new(); public byte[] File;
+        public Dictionary<(string Kind, int Number), Item> Items = new();
 
         // The sample's values in 16 bits.
         public short[] Pcm(Sound s, int count)
@@ -80,14 +92,33 @@ static class Opl4Pack
         if (b.Length < 4 || Encoding.ASCII.GetString(b, 0, 4) != "O4WV") { error = "it is not a package of OPL4 waves (.o4w)"; return null; }
         const string cut = "the file is cut short or damaged";
         if (b.Length < 64) { error = cut; return null; }
-        if (b[5] is not (1 or 2)) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads versions 1 and 2"; return null; }
-        bool wide = b[5] == 2;                              // more than 128 of something
+        if (b[5] is not (1 or 2 or 3)) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads versions 1 to 3"; return null; }
+        bool wide = b[5] >= 2, texts = b[5] == 3;                              // more than 128 of something
         int samples = wide ? U16(b, 6) : b[7], ranges = U16(b, 8), slots = wide ? U16(b, 0x0A) : 128;
         long insAt = U32(b, 0x0C), rangeAt = U32(b, 0x10), sampleAt = U32(b, 0x14);
         if (samples > MaxSamples) { error = $"it says it holds {samples} samples; a package holds {MaxSamples} at most"; return null; }
         if (slots > Slots) { error = $"it has places for {slots} instruments; a package holds {Slots} at most"; return null; }
         if (insAt + slots * 64L > b.Length || rangeAt + ranges * 8L > b.Length || sampleAt + samples * 64L > b.Length || U32(b, 0x1C) > b.Length) { error = cut; return null; }
+        if (texts && b.Length < 80) { error = cut; return null; }
         Pack p = new() { Name = Text(b, 0x20), File = b };
+        if (texts)
+        {
+            long listAt = U32(b, 0x40); int items = U16(b, 0x44);
+            if (items > MaxItems) { error = $"it says it holds {items} tables and voices; a package holds {MaxItems} at most"; return null; }
+            if (listAt + items * 64L > b.Length) { error = cut; return null; }
+            for (int k = 0; k < items; k++)
+            {
+                int at = (int)listAt + k * 64, kind = b[at], number = U16(b, at + 2); long from = U32(b, at + 4), bytes = U32(b, at + 8);
+                if (kind is < 1 or > 5 || number > (kind == 4 ? 15 : 255) || bytes is < 1 or > 65535 || from + bytes > b.Length) { error = cut + $" (table {k + 1})"; return null; }
+                Item x = new() { Kind = Kinds[kind], Number = number, Name = Text(b, at + 32), Text = Encoding.Latin1.GetString(b, (int)from, (int)bytes) };
+                if (kind == 2)
+                {
+                    x.Speed = U16(b, at + 12); x.Depth = U16(b, at + 14);
+                    if (x.Speed is < 1 or > 9999 || x.Depth is < 1 or > 9999) { error = cut + $" (table {k + 1})"; return null; }
+                }
+                if (!p.Items.TryAdd((x.Kind, number), x)) { error = $"it holds {(kind == 5 ? "OPL voice " : "?" + x.Kind)}{number} twice"; return null; }
+            }
+        }
         for (int k = 0; k < samples; k++)
         {
             int at = (int)sampleAt + k * 64;
@@ -111,6 +142,12 @@ static class Opl4Pack
             Ins x = new() { Damp = (b[at] & 2) != 0, Reverb = (b[at] & 4) != 0, LfoOff = (b[at] & 8) != 0, Direct = (b[at] & 16) != 0,
                 Volume = Math.Min(100, (int)b[at + 1]), Outside = b[at + 3] | (wide ? b[at + 11] << 8 : 0), Name = Text(b, at + 16) };
             x.Env[0] = (byte)(b[at + 9] & 0x3F); x.Env[1] = b[at + 6]; x.Env[2] = b[at + 7]; x.Env[3] = b[at + 8]; x.Env[4] = (byte)(b[at + 10] & 7);
+            if (texts && U32(b, at + 0x30) is long said && (said | (long)U16(b, at + 0x34)) != 0)
+            {
+                int bytes = U16(b, at + 0x34);
+                if (said == 0 || bytes == 0 || said + bytes > b.Length) { error = cut + $" (instrument {n})"; return null; }
+                x.Commands = Encoding.Latin1.GetString(b, (int)said, bytes);
+            }
             int count = b[at + 2], first = U16(b, at + 4);
             if (first + count > ranges) { error = cut + $" (instrument {n})"; return null; }
             for (int k = 0; k < count; k++)

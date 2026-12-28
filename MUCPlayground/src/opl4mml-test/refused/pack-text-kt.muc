@@ -1,0 +1,5 @@
+; expect: ?KT4 is taken by rows of the MSX's chips and by instrument 3 of the package 'wrong.o4w'
+#opl4wavs wrong.o4w
+?KT4={1,2,3,4,5,6,7,8,9,10,11,12}
+WAVA @3 c
+MSXD ?KT4 v12 o4 c

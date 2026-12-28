@@ -1,0 +1,18 @@
+#title texts
+#opl4wavs texts.o4w
+#opl3voice not-there.txt
+#opl4wav 10, A, @1, 80 {?VE255 ?PE-}
+#opl4wav 11, B, @2, 80
+#opl4wav 12, C, @1, 70, o4c, o1c-o4b
+#opl4wav 12, C, pluck8.wav, 70, o4c, o5c-o8b
+; A package with tables, OPL voices and commands of its instruments (3.6). ?VE7 and @8 are the song's own,
+; before the package's, which are not right; #opl3voice is not read. pack-texts-plain has all of it
+; written in the song: the same MUB.
+?VE7={ 200%10, L 255%5, 180%5 / 0%8 }
+@8:{ 3,1, 15,3,6,2,10,0,1,0,0,1,0,0, 15,3,6,2,0,0,2,0,0,1,0,0 }
+OP3A t150 @5 v12 o4 l8 c d ?VE1 e f ?KE2 g a @6 v13 c e ?VE255 g ?KE2,300,40 >c<
+OP3B @8 v12 o3 l4 c e @7 g @6,7,6 c
+OP3C @255 v11 o4 l8 [c e g]4
+WAVA @1 v14 o4 l8 c d e ?VE5 f ?VE- g ?KE0 a @2 c e g @3 c d @1 >c<
+WAVB @10 v12 o3 l4 c ?KE- e @11 g @12 o3 c o5 c
+WAVC @3 v12 o4 l4 r c ?KT4,24 e ?VE255 g

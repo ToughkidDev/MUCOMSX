@@ -1,0 +1,5 @@
+; expect: #opl3voice is not used in a song with #opl4wavs
+; (a warning) before or after the package's row, and the file is not looked for
+#opl3voice nowhere.txt
+#opl4wavs texts.o4w
+OP3A @5 c

@@ -49,6 +49,7 @@ public sealed class Opl4Facts
     // The YM2608's ADPCM block: its bytes (0: none), the bytes of the whole bank (0: the block is the whole bank), and
     // whether the whole bank was kept because the addresses of the K part's samples could not be followed
     public int Adpcm, AdpcmWhole; public bool AdpcmNotFollowed;
+    public List<(string table, int instrument)> InPlace = new();    // tables of the song ("VE3") played in place of the package's by an instrument of the package
 }
 
 public static class MucEngine

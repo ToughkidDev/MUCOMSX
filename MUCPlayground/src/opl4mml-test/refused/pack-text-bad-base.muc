@@ -1,0 +1,3 @@
+; expect: 'text-base.o4w': the file is cut short or damaged (table 
+#opl4wavs text-base.o4w
+WAVA @1 c

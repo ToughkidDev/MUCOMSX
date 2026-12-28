@@ -1,0 +1,3 @@
+; expect: 'wrong.o4w': OPL voice 2 (OPNA): it has the 38 values of a YM2608 voice
+#opl4wavs wrong.o4w
+OP3A @2 c

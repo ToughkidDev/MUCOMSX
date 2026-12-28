@@ -1,0 +1,3 @@
+; expect: 'wrong.o4w': ?PE2: '}' is not a value
+#opl4wavs wrong.o4w
+WAVA @3 ?PE2 c

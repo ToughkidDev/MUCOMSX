@@ -5,7 +5,7 @@ import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
 import { silentParts } from '../silence-check.js';
-import { newPack, writePack, readPack } from '../opl4-pack.js';
+import { newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { newInstrument } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
 
@@ -37,6 +37,33 @@ assert.deepEqual([...readPack(writePack(pack)).instruments.keys()], [1024]);
 for (const n of [0, 1025, 1.5]) {
   const bad = newPack('p'); bad.instruments.set(1, wave); bad.instruments.set(n, wave);
   assert.throws(() => writePack(bad), (e) => e.code === 'slot' && e.slot === n);
+}
+
+// Its tables, OPL voices and commands (format 3.00, docs/OPL4_MML.TXT 3.6) come back as they were given,
+// in the file's order; without any the file is the 1.00 or 2.00 it was; what a song could not take is refused.
+{
+  const p = newPack('t'); p.instruments.set(2, { ...wave, commands: ' ?VE1 ?KE255,150 ' }); p.instruments.set(3, wave);
+  const table = (kind, n, more = {}) => p.tables.set(kind + n, { kind, n, name: `${kind} 이름`, text: ` 1%2,\r\n 3 ; 주석 ${n}`, speed: 100, depth: 100, ...more });
+  table('KT', 15); table('KE', 255, { speed: 9999, depth: 1 }); table('VE', 10); table('VE', 2); table('PE', 0);
+  p.voices.set(255, { n: 255, name: 'ベル', text: '0,0' }); p.voices.set(0, { n: 0, name: '', text: '1' });
+  const bytes = writePack(p), back = readPack(bytes);
+  assert.equal(bytes[5], 3); assert.equal(packSamples(bytes), 1);
+  assert.deepEqual([...back.tables.keys()], ['VE2', 'VE10', 'KE255', 'PE0', 'KT15']);
+  for (const [key, x] of back.tables) assert.deepEqual(x, p.tables.get(key), key);
+  assert.deepEqual([...back.voices.values()], [p.voices.get(0), p.voices.get(255)]);
+  assert.deepEqual([back.instruments.get(2).commands, back.instruments.get(3).commands], ['?VE1 ?KE255,150', undefined]);
+  assert.deepEqual(writePack(back), bytes);
+  for (let n = 64; n < bytes.length; n += 7) assert.throws(() => readPack(bytes.subarray(0, n)), undefined, `cut at ${n}`);
+  p.tables.clear(); p.voices.clear(); p.instruments.get(2).commands = ' ';
+  assert.equal(writePack(p)[5], 1);
+  const only = newPack('o'); only.tables.set('VE1', { kind: 'VE', n: 1, name: '', text: '255' });
+  assert.equal(readPack(writePack(only)).tables.get('VE1').text, '255');
+  for (const x of [{ kind: 'KT', n: 16, text: '0' }, { kind: 'VE', n: 256, text: '0' }, { kind: 'VE', n: 1, text: '' }, { kind: 'VE', n: 1, text: '1'.repeat(65536) }, { kind: 'KE', n: 1, text: '0', speed: 0 }, { kind: 'XX', n: 1, text: '0' }]) {
+    const bad = newPack('b'); bad.tables.set('x', x);
+    assert.throws(() => writePack(bad), (e) => e.code === 'table', JSON.stringify(x).slice(0, 60));
+  }
+  const bad = newPack('b'); bad.voices.set(256, { n: 256, text: '0' });
+  assert.throws(() => writePack(bad), (e) => e.code === 'table' && e.table === '@256');
 }
 
 // The OPL4's sample ROM: a whole one is taken, damaged ones are not.

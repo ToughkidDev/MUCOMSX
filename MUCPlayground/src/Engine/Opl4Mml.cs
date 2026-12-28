@@ -206,7 +206,7 @@ public static class Opl4Mml
     {
         public List<Zone> Zones = new();
         public List<Ev> Block;                  // its {commands}
-        public int BlockRow;
+        public int BlockRow;                    // the #opl4wav line that has them (0: they are the package's)
         // What a Furnace instrument (.fui) says besides its envelope: a fast fall at the key-off,
         // pseudo reverb, the LFO from its start at each note, level changes at once.
         public bool Damp, Reverb, Direct, LfoOff;
@@ -386,7 +386,76 @@ public static class Opl4Mml
         readonly Dictionary<int, Table> volumeTables = new(), bendTables = new(), panTables = new();
         readonly Dictionary<int, int[]> pitchTables = new();
         public Table Bend(int n) => bendTables[n];
-        public bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
+        bool HasTable(string kind, int n) => kind switch { "VE" => volumeTables.ContainsKey(n), "KE" => bendTables.ContainsKey(n), "PE" => panTables.ContainsKey(n), _ => pitchTables.ContainsKey(n) };
+
+        // What a package of format 3.00 holds besides instruments (section 3.6 of the document): tables,
+        // OPL voices and the instruments' {commands}, as MML. Each is read when the song first takes
+        // it, so one that is not right and not taken does not matter.
+        sealed class PackRefused : Refused { public PackRefused(int row, int col, string text) : base(row, col, text) { } }
+        int packIns, askRow, askCol;            // the package's instrument whose {commands} are being read, and where the song takes it
+        readonly HashSet<string> packTables = new();
+        // Reads a text of the package. Its characters have the rows of the text; an error is shown where the song asks for it.
+        T OfPack<T>(int row, int col, string what, string name, string text, Func<T> read)
+        {
+            try { return read(); }
+            catch (Refused e) when (e is not PackRefused)
+            {
+                string line = e.Row > 0 && text.Contains('\n') ? $", line {e.Row}" : "";
+                string said = Regex.Replace(e.Message, @"^(\?[A-Z]{2}|@)[0-9]+: ", "");      // (its number is in `what`)
+                if (what.StartsWith("the commands")) said = e.Message;
+                throw new PackRefused(row, col, $"#opl4wavs: '{packName}': {what}{(name.Length > 0 ? $" ({name})" : "")}{line}: {said}");
+            }
+        }
+        static string[] TextLines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        static List<Ch> PackChars(string text)
+        {
+            List<Ch> body = new(); string[] lines = TextLines(text);
+            for (int k = 0; k < lines.Length; k++)
+            {
+                string l = Uncommented(lines[k]);
+                for (int c = 0; c < l.Length; c++) body.Add(new Ch { C = l[c], Row = k + 1, Col = c + 1 });
+                body.Add(new Ch { C = ' ', Row = k + 1, Col = l.Length + 1 });
+            }
+            return body;
+        }
+        // Table n for a row or an instrument that takes it at row, col: the song's own, or else the package's.
+        public bool FindTable(string kind, int n, int row, int col)
+        {
+            Opl4Pack.Item x = null; string key = kind + n;
+            bool packed = pack != null && pack.Items.TryGetValue((kind, n), out x);
+            if (HasTable(kind, n))
+            {
+                if (packIns > 0 && packed && !packTables.Contains(key) && !facts.InPlace.Contains((key, packIns)))
+                {
+                    facts.InPlace.Add((key, packIns));
+                    remarks.Add($"?{key} of the song is played in place of the package's by its instrument {packIns}");
+                }
+                return true;
+            }
+            if (!packed) return false;
+            if (packIns > 0) (row, col) = (askRow, askCol);
+            if (kind == "KT" && (ktUse ??= KtUse(sourceLines)).Msx.Contains(n))
+                throw new PackRefused(row, col, $"?KT{n} is taken by rows of the MSX's chips and by {(packIns > 0 ? $"instrument {packIns} of the package '{packName}'" : "WAV rows")}: a WAV row's table is in cents, theirs in periods or F-numbers. Give the two tables two numbers.");
+            packTables.Add(key);
+            OfPack(row, col, "?" + key, x.Name, x.Text, () => { Define(0, kind, n, PackChars(x.Text), x.Speed, x.Depth); return 0; });
+            return true;
+        }
+        public string NoTable(string kind, int n) => $"?{kind}{n}: there is no ?{kind}{n}={{...}}" + (pack == null ? "." : $", and the package '{packName}' has none either.");
+        // OPL voice n of the package, or null.
+        Patch PackVoice(int n, int row, int col)
+        {
+            if (pack == null || !pack.Items.TryGetValue(("@", n), out Opl4Pack.Item x)) return null;
+            if (row <= 0) (row, col) = (packRow, 1);
+            return patches[n] = OfPack(row, col, $"OPL voice {n}", x.Name, "", () =>
+            {
+                Dictionary<int, Patch> made = new();
+                string[] lines = TextLines($"@{n}:{{" + x.Text + "\n}");
+                if (VoiceAt(lines, 0, made, 0, "") != lines.Length - 1) throw new Refused(0, 1, "a } is written in its values.");
+                if (made[n].Opna) throw new Refused(0, 1, "it has the 38 values of a YM2608 voice; a package holds OPL voices (26 or 50 values).");
+                return made[n];
+            });
+        }
+        public string VoicePlace => pack == null ? "in the song or in the #opl3voice file" : $"in the song or in the package '{packName}'";
 
         // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
         const int RomWaveKey = 10000, RomToneKey = 20000;      // (past the numbers of @)
@@ -441,17 +510,18 @@ public static class Opl4Mml
 
         public void Warn(int row, int col, string text) => Result.Warnings.Add(new(row, col, text, Code));
         // @n of a WAV row: the song's own #opl4wav n, or else instrument n of the package.
-        public bool HasInstrument(int number)
+        public bool HasInstrument(int number, int row, int col)
         {
             if (instruments.ContainsKey(number)) return true;
-            Instrument of = FromPack(packRow, number);
+            Instrument of = FromPack(packRow, number, row, col);
             if (of == null) return false;
             instruments[number] = of;
             return true;
         }
         public string NoInstrument(int number) => pack == null ? $"@{number}: there is no #opl4wav {number}."
             : $"@{number}: there is no #opl4wav {number}, and the package '{packName}' has no instrument {number}.";
-        public Patch PatchOf(int number) => patches.TryGetValue(number, out Patch p) ? p : null;
+        // OPL voice n (or the song's own YM2608 voice n): the song's, #opl3voice's, or the package's.
+        public Patch PatchOf(int number, int row = 0, int col = 1) => patches.TryGetValue(number, out Patch p) ? p : PackVoice(number, row, col);
 
         // ---- the source ----------------------------------------------------------------------------
         public void Read(byte[] source)
@@ -656,7 +726,10 @@ public static class Opl4Mml
             }
             voicesBelow = voiceText.ToString();
             if (otherRow < 0 && stray != null) throw stray;
-            foreach (var (row, text) in voiceFiles) ReadVoiceFile(row, text);
+            // With a package the OPL voices are the package's, and #opl3voice is not read (3.6).
+            foreach (var (row, text) in voiceFiles)
+                if (pack == null) ReadVoiceFile(row, text);
+                else Warn(row, 1, $"#opl3voice is not used in a song with #opl4wavs: its OPL voices are those of the song and of the package '{packName}'.");
             foreach (var (number, p) in own) patches[number] = p;       // the song's own voices come before the file's
             foreach (var (row, text) in tags) ReadInstrument(row, text);
             foreach (var (number, ins) in instruments) CheckZones(number, ins);
@@ -727,18 +800,18 @@ public static class Opl4Mml
                 if (!Is(j)) continue;
                 int n = 0;
                 while (Is(j) && n < 100_000) n = n * (hex ? 16 : 10) + Convert.ToInt32(s[j++].C.ToString(), 16);
-                Patch p = PatchOf(n); bool old = p == null && oldVoices.Contains(n);
+                Patch p = PatchOf(n, s[i].Row, s[i].Col); bool old = p == null && oldVoices.Contains(n);
                 if (p != null && !p.Opna) oplText ??= "@" + n;
                 else if (!found) { found = true; opna = s[i]; opnaText = "@" + n; known = p != null || old; }
                 if (p == null && !old && !HasOpnaVoiceFile())
-                    throw new Refused(s[i].Row, s[i].Col, $"{name}: @{n}: there is no OPL voice {n} (@{n}:{{...}} of 26 or 50 values in the song or in the #opl3voice file), and no YM2608 voice {n} either (@{n}:{{...}} of 38 values in the song; the voice file '{opnaVoiceFile}' is not there).");
+                    throw new Refused(s[i].Row, s[i].Col, $"{name}: @{n}: there is no OPL voice {n} (@{n}:{{...}} of 26 or 50 values {VoicePlace}), and no YM2608 voice {n} either (@{n}:{{...}} of 38 values in the song; the voice file '{opnaVoiceFile}' is not there).");
                 i = j - 1;
             }
             if (!found) return false;
             if (name[3] >= 'G')
                 throw new Refused(opna.Row, opna.Col, known
                     ? $"{name}: {opnaText} is a YM2608 voice (38 values). OP3A to OP3F play YM2608 voices; {name} is a channel of 2 operators and takes OPL voices (26 values)."
-                    : $"{name}: {opnaText} is not an OPL voice of the song (@n:{{...}} of 26 or 50 values in the song or in the #opl3voice file). As a voice of the YM2608 it can be played on OP3A to OP3F only.");
+                    : $"{name}: {opnaText} is not an OPL voice of the song (@n:{{...}} of 26 or 50 values {VoicePlace}). As a voice of the YM2608 it can be played on OP3A to OP3F only.");
             if (oplText != null)
                 throw new Refused(opna.Row, opna.Col, $"{name}: {oplText} is an OPL voice and {opnaText} is {(known ? "a YM2608 voice (38 values)" : "not one (it is taken as a voice of the YM2608)")}: a row plays voices of one kind.");
             return true;
@@ -1309,7 +1382,7 @@ public static class Opl4Mml
         {
             Match head = VoiceHead.Match(lines[i]);
             if (!head.Success) return -1;
-            string where = file == null ? "" : $"{file} line {i + 1}: ";
+            string where = file is null or "" ? "" : $"{file} line {i + 1}: ";      // (""): a voice of a package
             if (head.Groups[1].Length > 3 || int.Parse(head.Groups[1].Value) > 255) throw new Refused(row, 1, where + "a voice number is 0 to 255.");
             int number = int.Parse(head.Groups[1].Value);
             List<int> values = new(); bool closed = false; int c = head.Length, first = i;
@@ -1477,8 +1550,7 @@ public static class Opl4Mml
             if (digits.Length == 0 || digits.Length > 3 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}.");
             int number = int.Parse(digits);
             if (HasTable(kind, number)) throw new Refused(row, 1, $"?{kind}{number} is defined twice.");
-            int low = kind == "VE" ? 0 : kind == "PE" ? -7 : kind == "KE" ? -4800 : -1200, high = kind == "VE" ? 255 : kind == "PE" ? 7 : kind == "KE" ? 4800 : 1200;
-            Table t = new() { Number = number, Row = row };
+            int speed = 100, depth = 100;
             if (bases.Success)
             {
                 // ?KEn,speed,depth={: either may be left out (100).
@@ -1489,9 +1561,17 @@ public static class Opl4Mml
                     if (given[k].Length == 0 && k + 1 < given.Length) continue;
                     if (!Regex.IsMatch(given[k], "^[0-9]{1,4}$") || int.Parse(given[k]) < 1)
                         throw new Refused(row, bases.Index + 1, $"?KE{number}: the base {(k == 0 ? "speed" : "depth")} is 1 to 9999{(given[k].Length == 0 ? "" : $", not {MucEngine.ShiftJis.GetString(Encoding.Latin1.GetBytes(given[k]))}")}.");
-                    if (k == 0) t.Speed = int.Parse(given[k]); else t.Depth = int.Parse(given[k]);
+                    if (k == 0) speed = int.Parse(given[k]); else depth = int.Parse(given[k]);
                 }
             }
+            Define(row, kind, number, body, speed, depth);
+        }
+
+        // The table of a definition's text (the song's, or a package's: row 0).
+        void Define(int row, string kind, int number, List<Ch> body, int speed, int depth)
+        {
+            int low = kind == "VE" ? 0 : kind == "PE" ? -7 : kind == "KE" ? -4800 : -1200, high = kind == "VE" ? 255 : kind == "PE" ? 7 : kind == "KE" ? 4800 : 1200;
+            Table t = new() { Number = number, Row = row, Speed = speed, Depth = depth };
             List<int> flat = new();
             List<(int, int)> part = t.Main;
             int i = 0;
@@ -1740,7 +1820,7 @@ public static class Opl4Mml
                 if (storeBits != 0) throw new Refused(row, 1, "#opl4wav: ?SB is for wav files (a package's samples have their own bits).");
                 Instrument of = Packed(row, packed);
                 if (instruments.ContainsKey(number)) throw new Refused(row, 1, $"#opl4wav {number}: {f[2]} is the whole instrument; the number has another line.");
-                Instrument whole = instruments[number] = new Instrument { Damp = of.Damp, Reverb = of.Reverb, Direct = of.Direct, LfoOff = of.LfoOff };
+                Instrument whole = instruments[number] = new Instrument { Damp = of.Damp, Reverb = of.Reverb, Direct = of.Direct, LfoOff = of.LfoOff, Block = of.Block };
                 foreach (Zone z in of.Zones) whole.Zones.Add(new Zone { Sample = z.Sample, Row = row, Base = z.Base, Low = z.Low, High = z.High, Tl = Level(z.Volume * volume / 100.0) });
                 wholeInstruments[number] = f[2];
                 if (blockText != null) Block(row, number, whole, blockText);
@@ -1776,20 +1856,21 @@ public static class Opl4Mml
                 if (zone.High < zone.Low) throw new Refused(row, 1, "#opl4wav: the range ends below where it starts.");
             }
             if (!instruments.TryGetValue(number, out Instrument ins))
-                instruments[number] = ins = from == null ? new Instrument() : new Instrument { Damp = from.Damp, Reverb = from.Reverb, Direct = from.Direct, LfoOff = from.LfoOff };
+                instruments[number] = ins = from == null ? new Instrument() : new Instrument { Damp = from.Damp, Reverb = from.Reverb, Direct = from.Direct, LfoOff = from.LfoOff, Block = from.Block };
             ins.Zones.Add(zone);
             if (blockText != null) Block(row, number, ins, blockText);
         }
 
         void Block(int row, int number, Instrument ins, string blockText)
         {
-            if (ins.Block != null) throw new Refused(row, 1, $"#opl4wav {number}: the {{commands}} are written on one of its lines only (row {ins.BlockRow} has them).");
+            if (ins.BlockRow > 0) throw new Refused(row, 1, $"#opl4wav {number}: the {{commands}} are written on one of its lines only (row {ins.BlockRow} has them).");
             List<Ch> chars = new();
             // (Columns are not the row's: the line was read as Shift-JIS up to the brace.)
             foreach (char c in blockText) chars.Add(new Ch { C = c, Row = row, Col = 1 });
             Track t = new();
             new Parser(this, chars, t).Block();
-            ins.Block = t.Events; ins.BlockRow = row;
+            // (After the commands the package's instrument has of its own: the line's win.)
+            ins.Block = ins.Block == null ? t.Events : ins.Block.Concat(t.Events).ToList(); ins.BlockRow = row;
         }
 
         // The numbers whose one line is the whole instrument (a .fui, or an instrument of the package).
@@ -1817,8 +1898,9 @@ public static class Opl4Mml
             packName = name; packRow = row;
         }
 
-        // Instrument n of the package, or null. row: where it is asked for (the errors' row).
-        Instrument FromPack(int row, int n)
+        // Instrument n of the package, or null. row: the row of its samples' errors; atRow, atCol: where
+        // the song takes it (the errors of its commands and of the tables they take).
+        Instrument FromPack(int row, int n, int atRow, int atCol)
         {
             if (pack == null || n < 1 || n > Opl4Pack.Slots || pack.Instruments[n] == null) return null;
             if (packMade.TryGetValue(n, out Instrument have)) return have;
@@ -1827,6 +1909,13 @@ public static class Opl4Mml
             Instrument ins = new() { Damp = x.Damp, Reverb = x.Reverb, Direct = x.Direct, LfoOff = x.LfoOff };
             foreach (var (low, high, sample, volume, shift) in x.Ranges)
                 ins.Zones.Add(new Zone { Sample = PackSample(row, sample, x.Env), Row = row, Low = low, High = high, Base = pack.Samples[sample].Base - shift, Volume = x.Volume * volume / 100.0, Tl = Level(x.Volume * volume / 100.0) });
+            if (x.Commands.Length > 0)
+            {
+                (packIns, askRow, askCol) = (n, atRow, atCol);
+                Track t = new();
+                OfPack(atRow, atCol, $"the commands of instrument {n}", x.Name, x.Commands, () => { new Parser(this, PackChars(x.Commands), t).Block(); return 0; });
+                packIns = 0; ins.Block = t.Events;
+            }
             return packMade[n] = ins;
         }
 
@@ -1834,7 +1923,7 @@ public static class Opl4Mml
         Instrument Packed(int row, Match name)
         {
             if (pack == null) throw new Refused(row, 1, $"#opl4wav: {name.Value} is an instrument of the package of #opl4wavs, and the song has no #opl4wavs.");
-            return FromPack(row, int.Parse(name.Groups[1].Value)) ?? throw new Refused(row, 1, $"#opl4wav: the package '{packName}' has no instrument {name.Groups[1].Value}.");
+            return FromPack(row, int.Parse(name.Groups[1].Value), row, 1) ?? throw new Refused(row, 1, $"#opl4wav: the package '{packName}' has no instrument {name.Groups[1].Value}.");
         }
 
         // Sample k of the package with an envelope: a wave header, so the same data with another
@@ -4798,14 +4887,14 @@ public static class Opl4Mml
                 {
                     i++;
                     int n = Need("@", 0, 255);
-                    Patch p = song.PatchOf(n) ?? throw Bad(at, $"@{n}: there is no OPL voice {n} (@{n}:{{...}} in the song or in the #opl3voice file).");
+                    Patch p = song.PatchOf(n, s[at].Row, s[at].Col) ?? throw Bad(at, $"@{n}: there is no OPL voice {n} (@{n}:{{...}} {song.VoicePlace}).");
                     if (p.Opna) throw Bad(at, $"@{n} is a YM2608 voice (38 values), and the row plays OPL voices: a row plays voices of one kind.");
                     if (p.Ops == 4 && t.Channel >= 6) throw Bad(at, $"@{n} is a voice of 4 operators: {t.Name} is a channel of 2 (OP3A to OP3F take it).");
                     opsNow = p.Ops;
                     if (!Comma()) { Add(K.Inst, at, n); return true; }
                     // @a,b[,clocks[,again]] (mucomDotNET): voice a moves to voice b, a step every so many clocks.
                     int to = Need("@ (the voice it moves to)", 0, 255);
-                    Patch q = song.PatchOf(to) ?? throw Bad(at, $"@{n},{to}: there is no OPL voice {to}.");
+                    Patch q = song.PatchOf(to, s[at].Row, s[at].Col) ?? throw Bad(at, $"@{n},{to}: there is no OPL voice {to}.");
                     if (q.Opna) throw Bad(at, $"@{n},{to}: voice {to} is a YM2608 voice (38 values); a voice moves to one of its own kind.");
                     if (q.Ops != p.Ops) throw Bad(at, $"@{n},{to}: voice {n} has {p.Ops} operators and voice {to} has {q.Ops}; a voice moves to one with as many.");
                     int wait = Comma() ? Need("@ (the clocks a step)", 1, 255) : 1;
@@ -4817,7 +4906,7 @@ public static class Opl4Mml
                 {
                     i++;
                     int n = Need("@", 1, Opl4Pack.Slots);
-                    if (!song.HasInstrument(n)) throw Bad(at, song.NoInstrument(n));
+                    if (!song.HasInstrument(n, s[at].Row, s[at].Col)) throw Bad(at, song.NoInstrument(n));
                     Add(K.Inst, at, n);
                     return true;
                 }
@@ -5179,7 +5268,7 @@ public static class Opl4Mml
                     if (i < s.Count && s[i].C == '-') { i++; Add(kind, at, Unset); return; }
                     int n = Need("?" + name, 0, name == "KT" ? 15 : 255);
                     if (i < s.Count && s[i].C == '=') throw Bad(at, $"?{name}{n}={{...}} is written on a row of its own, from the row's first column.");
-                    if (!song.HasTable(name, n)) throw Bad(at, $"?{name}{n}: there is no ?{name}{n}={{...}}.");
+                    if (!song.FindTable(name, n, s[at].Row, s[at].Col)) throw Bad(at, song.NoTable(name, n));
                     Ev e = Add(kind, at, n);
                     if (name == "KT" && Comma()) e.A2 = Need("?KT's first note", 0, 103);
                     if (name == "KE") e.He = Scale(at, n);

@@ -7,6 +7,11 @@
 // opl4-wave.js (samples, map, env, lfo, switches) with
 //   volume       0-100, the whole instrument's
 //   map[].volume 0-100, one range's (not there: 100)
+//   commands     the inside of its {commands} ("?VE1 ?KE2,150,80"; not there or "": none)
+// and, since format 3.00 (3.6), it also holds MML the song takes by number when it has none of its own:
+//   tables  Map("VE3" -> { kind: 'VE' | 'KE' | 'PE' | 'KT', n, name, text, speed, depth })
+//   voices  Map(n -> { n, name, text })     OPL voices of the OP3 rows
+// text is what is between the braces, as it is written; speed and depth are ?KE's base values (100).
 // Samples with the same sound are one sample of the file, also when they come from different
 // instruments or are played with another base note.
 
@@ -15,16 +20,20 @@ import { ENV_FIELDS, LFO_FIELDS, LIMIT, newInstrument, cloneInstrument, quantize
 import { resample } from './pcm-bank.js';
 
 export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
-const SLOTS_1 = 128, SAMPLES_1 = 128;      // what format 1.00 holds; more is written as 2.00
+const SLOTS_1 = 128, SAMPLES_1 = 128;      // what format 1.00 holds; more is written as 2.00, tables, voices and commands as 3.00
+export const TABLE_KINDS = ['VE', 'KE', 'PE', 'KT'];
+export const tableTop = (kind) => (kind === 'KT' ? 15 : 255);        // the numbers are 0 to this
+const VOICE_KIND = 5, HEADER_3 = 80, ITEM = 64, MAX_ITEMS = 3 * 256 + 16 + 256, MAX_TEXT = 65535;
 export const PACK_EXT = '.o4w';
 const HEADER = 64, INS = 64, RANGE = 8, SAMPLE = 64, NAME = 32;
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8');
+const isBase = (v) => Number.isInteger(v) && v >= 1 && v <= 9999;
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code }, extra);
 
-export const newPack = (name = '') => ({ name, instruments: new Map() });
+export const newPack = (name = '') => ({ name, instruments: new Map(), tables: new Map(), voices: new Map() });
 export const isPack = (b) => b?.length >= 4 && b[0] === 0x4f && b[1] === 0x34 && b[2] === 0x57 && b[3] === 0x56;   // "O4WV"
 // How many samples a package's bytes hold.
-export const packSamples = (b) => (b[5] === 2 ? b[6] | (b[7] << 8) : b[7]);
+export const packSamples = (b) => (b[5] >= 2 ? b[6] | (b[7] << 8) : b[7]);
 
 // ---------------------------------------------------------------- reading
 
@@ -34,11 +43,12 @@ export function readPack(bytes) {
   if (!isPack(b)) throw fail('format', 'not a package of OPL4 waves (.o4w)');
   const cut = (where = '') => fail('cut', `the file is cut short or damaged${where}`);
   if (b.length < HEADER) throw cut();
-  if (b[5] !== 1 && b[5] !== 2) throw fail('version', `format version ${b[5]}`);
+  if (![1, 2, 3].includes(b[5])) throw fail('version', `format version ${b[5]}`);
+  if (b[5] === 3 && b.length < HEADER_3) throw cut();
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const u16 = (at) => dv.getUint16(at, true), u32 = (at) => dv.getUint32(at, true);
   const text = (at) => { let e = at; while (e < at + NAME && b[e]) e++; return dec.decode(b.subarray(at, e)); };
-  const wide = b[5] === 2, samples = packSamples(b), slots = wide ? u16(0x0a) : SLOTS_1, ranges = u16(8), insAt = u32(0x0c), rangeAt = u32(0x10), sampleAt = u32(0x14);
+  const wide = b[5] >= 2, samples = packSamples(b), slots = wide ? u16(0x0a) : SLOTS_1, ranges = u16(8), insAt = u32(0x0c), rangeAt = u32(0x10), sampleAt = u32(0x14);
   if (samples > PACK_SAMPLES || slots > PACK_SLOTS || insAt + slots * INS > b.length || rangeAt + ranges * RANGE > b.length || sampleAt + samples * SAMPLE > b.length || u32(0x1c) > b.length) throw cut();
   const list = [];
   for (let k = 0; k < samples; k++) {
@@ -60,12 +70,29 @@ export function readPack(bytes) {
     list.push({ name: text(at + 32), bits, data: pcm, fileRate: rate, unity: base, rate: rate * 2 ** ((60 - base) / 12), loopStart: loops ? loopStart : -1, loopEnd: loops ? loopEnd : -1 });
   }
   const pack = newPack(text(0x20));
+  const mml = (at, bytes, where) => { if (!at || !bytes || at + bytes > b.length) throw cut(where); return dec.decode(b.subarray(at, at + bytes)); };
+  if (b[5] === 3) {
+    const listAt = u32(0x40), items = u16(0x44);
+    if (items > MAX_ITEMS || listAt + items * ITEM > b.length) throw cut();
+    for (let k = 0; k < items; k++) {
+      const at = listAt + k * ITEM, where = ` (table ${k + 1})`, voice = b[at] === VOICE_KIND, kind = TABLE_KINDS[b[at] - 1], n = u16(at + 2);
+      if ((!voice && !kind) || n > (voice ? 255 : tableTop(kind)) || u32(at + 8) > MAX_TEXT) throw cut(where);
+      const x = { n, name: text(at + 32), text: mml(u32(at + 4), u32(at + 8), where) }, to = voice ? pack.voices : pack.tables, key = voice ? n : kind + n;
+      if (to.has(key)) throw fail('data', `${voice ? 'OPL voice ' : '?'}${key} is there twice`);
+      if (!voice) {
+        Object.assign(x, { kind, speed: 100, depth: 100 });
+        if (kind === 'KE') { x.speed = u16(at + 12); x.depth = u16(at + 14); if (!isBase(x.speed) || !isBase(x.depth)) throw cut(where); }
+      }
+      to.set(key, x);
+    }
+  }
   for (let n = 1; n <= slots; n++) {
     const at = insAt + (n - 1) * INS;
     if (!(b[at] & 1)) continue;
     const inst = { ...newInstrument(text(at + 16)), volume: Math.min(100, b[at + 1]), damp: !!(b[at] & 2), reverb: !!(b[at] & 4), lfoReset: !!(b[at] & 8), levelDirect: !!(b[at] & 16) };
     inst.env = { AR: b[at + 6] >> 4, D1R: b[at + 6] & 15, DL: b[at + 7] >> 4, D2R: b[at + 7] & 15, RC: b[at + 8] >> 4, RR: b[at + 8] & 15 };
     inst.lfo = { LFO: (b[at + 9] >> 3) & 7, VIB: b[at + 9] & 7, AM: b[at + 10] & 7 };
+    if (b[5] === 3 && (u32(at + 0x30) || u16(at + 0x34))) inst.commands = mml(u32(at + 0x30), u16(at + 0x34), ` (instrument ${n})`);
     const count = b[at + 2], first = u16(at + 4);
     if (first + count > ranges) throw cut(` (instrument ${n})`);
     const mine = new Map(), map = [];
@@ -131,10 +158,30 @@ function rangesOf(inst) {
 }
 
 // package -> bytes. Throws 'samples' (.count) when it has more than 1024 different samples, 'slot'
-// (.slot) for an instrument whose number a song could not name.
+// (.slot) for an instrument whose number a song could not name, 'table' (.table) for a table or an
+// OPL voice that has no text, too much of it, or a number or a base value there is not.
 export function writePack(pack) {
   const outside = [...pack.instruments.keys()].find((n) => !(Number.isInteger(n) && n >= 1 && n <= PACK_SLOTS));
   if (outside !== undefined) throw fail('slot', `instrument number ${outside} (1 to ${PACK_SLOTS})`, { slot: outside });
+  // The tables and voices in the order of the file, with their texts in bytes; the commands likewise.
+  const items = [], bad = (key, why) => { throw fail('table', `${key}: ${why}`, { table: key }); };
+  const mml = (key, s) => { const e = enc.encode(s ?? ''); if (!e.length) bad(key, 'no text'); if (e.length > MAX_TEXT) bad(key, `${e.length} bytes of text (at most ${MAX_TEXT})`); return e; };
+  const numbered = (key, n, top) => { if (!(Number.isInteger(n) && n >= 0 && n <= top)) bad(key, `the number is 0 to ${top}`); };
+  const tables = [...(pack.tables?.values() || [])].sort((x, y) => TABLE_KINDS.indexOf(x.kind) - TABLE_KINDS.indexOf(y.kind) || x.n - y.n);
+  for (const t of tables) {
+    const key = `?${t.kind}${t.n}`, ke = t.kind === 'KE', speed = t.speed ?? 100, depth = t.depth ?? 100;
+    if (!TABLE_KINDS.includes(t.kind)) bad(key, 'not a kind of table');
+    numbered(key, t.n, tableTop(t.kind));
+    if (ke && !(isBase(speed) && isBase(depth))) bad(key, 'a base value is 1 to 9999');
+    items.push({ kind: TABLE_KINDS.indexOf(t.kind) + 1, n: t.n, name: t.name, body: mml(key, t.text), speed: ke ? speed : 0, depth: ke ? depth : 0 });
+  }
+  for (const v of [...(pack.voices?.values() || [])].sort((x, y) => x.n - y.n)) {
+    numbered(`@${v.n}`, v.n, 255);
+    items.push({ kind: VOICE_KIND, n: v.n, name: v.name, body: mml(`@${v.n}`, v.text), speed: 0, depth: 0 });
+  }
+  items.forEach((x, i) => { if (i && x.kind === items[i - 1].kind && x.n === items[i - 1].n) bad(x.kind === VOICE_KIND ? `@${x.n}` : `?${TABLE_KINDS[x.kind - 1]}${x.n}`, 'twice'); });
+  const commands = new Map([...pack.instruments].filter(([, inst]) => inst.commands?.trim()).map(([n, inst]) => [n, mml(`{} of @${n}`, inst.commands.trim())]));
+  const texts = items.length > 0 || commands.size > 0;
   const samples = [], ranges = [], byHash = new Map();
   // The sample's place in the file, and the semitones its base note there differs from its own.
   const place = (s) => {
@@ -163,10 +210,14 @@ export function writePack(pack) {
   });
   if (samples.length > PACK_SAMPLES) throw fail('samples', `${samples.length} samples (at most ${PACK_SAMPLES})`, { count: samples.length });
   if (ranges.length > 65535) throw fail('ranges', `${ranges.length} ranges of notes (at most 65535)`);
-  const last = list.at(-1)?.[0] || 0, wide = last > SLOTS_1 || samples.length > SAMPLES_1, slots = wide ? last : SLOTS_1;
+  const last = list.at(-1)?.[0] || 0, wide = texts || last > SLOTS_1 || samples.length > SAMPLES_1, slots = wide ? last : SLOTS_1;
   // Sound data: once for samples that have the same (a loop, a rate or a base note of their own).
   const bodies = [], stored = new Map();
-  const insAt = HEADER, rangeAt = insAt + slots * INS, sampleAt = rangeAt + ranges.length * RANGE, dataAt = sampleAt + samples.length * SAMPLE;
+  const insAt = texts ? HEADER_3 : HEADER, rangeAt = insAt + slots * INS, sampleAt = rangeAt + ranges.length * RANGE, listAt = sampleAt + samples.length * SAMPLE;
+  // (The list and the texts come before the sound data.)
+  let dataAt = listAt + items.length * ITEM;
+  const said = [...items.map((x) => x.body), ...commands.values()].map((text) => { const at = dataAt; dataAt += text.length; return { at, text }; });
+  dataAt = (dataAt + 3) & ~3;
   let size = dataAt;
   for (const s of samples) {
     const alike = stored.get(s.e.hash) || stored.set(s.e.hash, []).get(s.e.hash), have = alike.find((x) => same(x.e.body, s.e.body));
@@ -177,10 +228,16 @@ export function writePack(pack) {
   const b = new Uint8Array(size), dv = new DataView(b.buffer);
   const u32 = (at, v) => dv.setUint32(at, v, true), u16 = (at, v) => dv.setUint16(at, v, true);
   const text = (at, s) => b.set(cutName(s), at);
-  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, wide ? 2 : 1, list.length, samples.length], 0);
+  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, texts ? 3 : wide ? 2 : 1, list.length, samples.length], 0);
   if (wide) { u16(6, samples.length); u16(0x0a, slots); }
   u16(8, ranges.length); u32(0x0c, insAt); u32(0x10, rangeAt); u32(0x14, sampleAt); u32(0x18, dataAt); u32(0x1c, size);
   text(0x20, pack.name);
+  if (texts) {
+    u32(0x40, listAt); u16(0x44, items.length);
+    items.forEach((x, i) => { const at = listAt + i * ITEM; b[at] = x.kind; u16(at + 2, x.n); u32(at + 4, said[i].at); u32(at + 8, x.body.length); u16(at + 12, x.speed); u16(at + 14, x.depth); text(at + 32, x.name); });
+    [...commands.keys()].forEach((n, i) => { const at = insAt + (n - 1) * INS, c = said[items.length + i]; u32(at + 0x30, c.at); u16(at + 0x34, c.text.length); });
+    for (const x of said) b.set(x.text, x.at);
+  }
   for (const { n, inst, first, count, outside } of heads) {
     const at = insAt + (n - 1) * INS, v = (f) => Math.max(0, Math.min(LIMIT[f], (ENV_FIELDS.includes(f) ? inst.env : inst.lfo)[f] | 0));
     if (count > 255) throw fail('ranges', `instrument ${n} has ${count} ranges`);
@@ -347,7 +404,7 @@ export function instrumentLines(n, inst, name, { block = '', fui = false } = {})
 export function instrumentKey(inst) {
   const smp = (s) => { const e = body(s), r = rateOf(s); return [e.bits, e.hash, s.data.length, r.rate, r.base, s.loopStart, s.loopEnd].join(':'); };
   return [inst.volume ?? 100, ENV_FIELDS.map((f) => inst.env[f]), LFO_FIELDS.map((f) => inst.lfo[f]), +inst.damp, +inst.reverb, +inst.lfoReset, +inst.levelDirect,
-    rangesOf(inst).map((r) => [r.lo, r.hi, smp(inst.samples[r.sample]), r.shift, r.volume].join('.')).join('/')].join(',');
+    rangesOf(inst).map((r) => [r.lo, r.hi, smp(inst.samples[r.sample]), r.shift, r.volume].join('.')).join('/'), inst.commands?.trim() || ''].join(',');
 }
 
 // What an instrument takes: { samples, bytes (its sound data) }.

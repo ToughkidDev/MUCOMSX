@@ -1,0 +1,3 @@
+; expect: 'text-commands.o4w': the file is cut short or damaged (instrument 1)
+#opl4wavs text-commands.o4w
+WAVA @1 c

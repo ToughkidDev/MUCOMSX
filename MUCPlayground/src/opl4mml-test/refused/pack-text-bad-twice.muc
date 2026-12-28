@@ -1,0 +1,3 @@
+; expect: 'text-twice.o4w': it holds ?VE1 twice
+#opl4wavs text-twice.o4w
+WAVA @1 c

@@ -1,0 +1,3 @@
+; expect: 'wrong.o4w': OPL voice 1: an OPL voice has 26 values
+#opl4wavs wrong.o4w
+OP3A @1 c

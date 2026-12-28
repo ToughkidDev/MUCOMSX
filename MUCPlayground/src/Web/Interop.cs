@@ -114,6 +114,7 @@ public static partial class Interop
                 Opl4Facts f = r.Opl4;
                 w.WriteStartObject("opl4");
                 w.WriteNumber("bytes", f.Bytes); w.WriteNumber("ticks", f.Ticks); w.WriteNumber("loopTick", f.LoopTick); w.WriteNumber("notes", f.Notes);
+                w.WriteStartArray("inPlace"); foreach (var (table, instrument) in f.InPlace) { w.WriteStartObject(); w.WriteString("table", table); w.WriteNumber("instrument", instrument); w.WriteEndObject(); } w.WriteEndArray();
                 w.WriteNumber("heaviest", f.Heaviest); w.WriteNumber("heaviestTick", f.HeaviestTick); w.WriteNumber("over", f.Over); w.WriteNumber("moved", f.Moved); w.WriteNumber("movedTicks", f.MovedTicks);
                 w.WriteNumber("fmMix", f.FmMix); w.WriteNumber("fmShort", f.FmShort);
                 w.WriteNumber("silentEnd", f.SilentEnd); w.WriteNumber("adpcm", f.Adpcm); w.WriteNumber("adpcmWhole", f.AdpcmWhole); w.WriteBoolean("adpcmNotFollowed", f.AdpcmNotFollowed);

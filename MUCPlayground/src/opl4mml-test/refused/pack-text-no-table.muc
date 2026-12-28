@@ -1,0 +1,3 @@
+; expect: ?VE9: there is no ?VE9={...}, and the package 'wrong.o4w' has none either
+#opl4wavs wrong.o4w
+WAVA @3 ?VE9 c

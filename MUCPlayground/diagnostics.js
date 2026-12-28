@@ -97,6 +97,10 @@ const GENERIC = { what: H('The compiler rejected the command at this position.',
 const ABSENT = { what: H('The song names this file, but it is not attached and was not found in the song\'s folder.', '곡이 이 파일을 지정하지만, 첨부되어 있지 않고 곡의 폴더에서도 찾지 못했습니다.', '曲がこのファイルを指定していますが、添付されておらず、曲のフォルダにも見つかりませんでした。'),
   fix: H('Check the spelling of the name, or bring the file with the buttons below.', '이름의 철자를 확인하거나, 아래 버튼으로 파일을 가져오세요.', '名前のつづりを確認するか、下のボタンでファイルを取り込んでください。') };
 
+// (a warning) docs/OPL4_MML.TXT 3.6: with #opl4wavs the OPL voices come from the song and the package.
+const VOICE_FILE_UNUSED = { what: H('The song has #opl4wavs, so its OP3 rows take OPL voices from the song and from that package. The #opl3voice file is not read.', '곡에 #opl4wavs가 있어서 OP3 줄은 곡에 적은 OPL 음색과 그 패키지의 OPL 음색을 씁니다. #opl3voice 파일은 읽지 않습니다.', '曲に#opl4wavsがあるので、OP3行は曲に書いたOPL音色とそのパッケージのOPL音色を使います。#opl3voiceのファイルは読みません。'),
+  fix: H('Remove the #opl3voice line. If the song needs voices of that file, write them in the song (@n:{…}) or put them in the package.', '#opl3voice 줄을 지우세요. 그 파일의 음색이 필요하면 곡에 적거나(@n:{…}) 패키지에 넣으세요.', '#opl3voiceの行を消してください。そのファイルの音色が必要なら、曲に書く（@n:{…}）か、パッケージに入れてください。') };
+
 // The trimmed browser engine reports .NET exceptions by resource key (Arg_DivideByZero);
 // say what they are. These mean the compiler crashed on the input instead of reporting it.
 const EXCEPTIONS = {
@@ -127,6 +131,7 @@ export function explain(message, language) {
   if (!hint && !message.code && CRASH_TEXT.test(text)) hint = CRASH;
   if (!hint && /can only be used|can't be used|can't use|使用できません|使えません/i.test(text)) hint = WRONG_PART;
   if (!hint && /^#\S+: the file '.*' is not there\.$/.test(text)) hint = ABSENT;
+  if (!hint && /^#opl3voice is not used /.test(text)) hint = VOICE_FILE_UNUSED;
   const quoted = /'([^']{1,4})'/.exec(text);
   const command = quoted ? COMMANDS.find((c) => c.label === quoted[1]) : null;
   if (!hint) hint = GENERIC;

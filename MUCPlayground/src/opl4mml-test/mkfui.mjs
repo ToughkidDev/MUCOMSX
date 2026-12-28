@@ -106,9 +106,52 @@ const whole = writePack(test), hurt = (name, fn) => { const x = whole.slice(); w
 hurt('cut.o4w', (x) => x.subarray(0, x.length - 100));
 hurt('head.o4w', (x) => x.subarray(0, 40));
 hurt('lost.o4w', (x) => { x[64 + 128 * 64 + 2] = 99; });
-hurt('later.o4w', (x) => { x[5] = 3; });
+hurt('later.o4w', (x) => { x[5] = 4; });
 const wide = writePack(thousand);
 wide[64 + 1024 * 64 + 5] = 7; writeFileSync(out + '/lost2.o4w', wide);
 const places = writePack(thousand); places[0x0b] = 5; writeFileSync(out + '/places.o4w', places);
 const bare = newPack('None'); bare.instruments.set(1, { ...newInstrument('Empty'), volume: 100 });
 writeFileSync(out + '/none.o4w', writePack(bare));
+
+// Tables, OPL voices and commands in a package (format 3.00, 3.6): texts.o4w. texts-plain.o4w has the
+// same instruments without them, for the songs that have the same written in themselves.
+const texts = newPack('Texts'), plainTexts = newPack('Texts');
+const table = (p, kind, n, text, name = '', speed = 100, depth = 100) => p.tables.set(kind + n, { kind, n, text, name, speed, depth });
+for (const [n, inst, commands] of [[1, plainInstrument(wavOf('pluck8.wav'), 'Pluck'), '?VE1 ?KE2,150,80 ?PE3 ?KT4 p3'], [2, lead, '?VE5 ; the second'], [3, plainInstrument(wavOf('tone16.wav'), 'Tone'), '?VE7 ?KE7 q2 ?DT12']]) {
+  texts.instruments.set(n, { ...inst, volume: 90, commands });
+  plainTexts.instruments.set(n, { ...inst, volume: 90 });
+}
+table(texts, 'VE', 1, ' ; attack \u97f3\n 255%2, 200%20, L 180%10, 200%10\n / 0%30 ', '\uc5b4\ud0dd');
+table(texts, 'VE', 5, '0%0,255%12,L 220%6,255%6 / 0%12'.replace('%0,', '%1,'));
+table(texts, 'VE', 7, 'this one is not right, and the song has its own');
+table(texts, 'VE', 255, '255%4,128%$20');
+table(texts, 'KE', 2, '0%12, L 30%6,-30%12,0%6', 'Vibrato', 200, 50);
+table(texts, 'KE', 7, '-200%0,0%10');
+table(texts, 'KE', 0, '100%0, 0%24');
+table(texts, 'PE', 3, 'L -5%20, 5%20');
+table(texts, 'KT', 4, '0,5,-5,10,0,0,3,0,0,0,0,-20', 'Tuning');
+const two2 = '5, 0,\r\n 15,4,6,3,20,0,1,0,0,1,0,0 ; the modulator }\r\n 15,2,7,2,0,0,1,0,0,1,0,0', four = (tl) => `4,1, 15,3,5,2,${tl},0,2,0,0,1,0,0, 15,3,7,2,0,0,1,0,0,1,0,1, 13,4,5,3,28,0,3,0,1,1,0,0, 15,2,7,1,0,0,1,1,0,1,0,2`;
+const voices = [[5, two2, 'Two'], [6, four(20), ''], [7, four('$30'), '\u30d9\u30eb'], [8, 'the song has its own', ''], [255, '0,1,' + Array(2).fill('15,0,7,0,8,0,1,0,0,1,0,0').join(','), '']];
+for (const [n, text, name] of voices) texts.voices.set(n, { n, name, text });
+writeFileSync(out + '/texts.o4w', writePack(texts));
+writeFileSync(out + '/texts-plain.o4w', writePack(plainTexts));
+// The voices and nothing else, and as the file of #opl3voice.
+const fmOnly = newPack('FM'); for (const [n, text, name] of voices) if (n !== 8) fmOnly.voices.set(n, { n, name, text });
+table(fmOnly, 'VE', 1, '255%4,L 160%8,255%8 / 0%20'); table(fmOnly, 'KE', 1, 'L 40%6,-40%6');
+writeFileSync(out + '/fmonly.o4w', writePack(fmOnly));
+writeFileSync(out + '/fmonly.voice', voices.filter(([n]) => n !== 8).map(([n, text]) => `@${n}:{${text}\n}\n`).join(''));
+// Ones that are not right: what a song says of each is in refused/.
+const wrong = newPack('Wrong'); for (const [n, inst] of plainTexts.instruments) wrong.instruments.set(n, { ...inst, commands: n === 1 ? '?VE1' : n === 2 ? '?TL5' : 'p3 ?KT4' });
+table(wrong, 'VE', 1, '255%4,\n999%3', 'Loud'); table(wrong, 'KT', 4, '0,0,0,0,0,0,0,0,0,0,0,0'); table(wrong, 'PE', 2, '3%4 }');
+wrong.voices.set(1, { n: 1, name: '', text: '1,2,3' }); wrong.voices.set(2, { n: 2, name: 'OPNA', text: Array(38).fill(0).join(',') }); wrong.voices.set(3, { n: 3, name: '', text: '0,0, 15,0,7,0,8,0,1,0,0,1,0,0, 15,0,7,0,8,0,1,0,0,1,0,0 } @4:{' });
+writeFileSync(out + '/wrong.o4w', writePack(wrong));
+const text3 = writePack(texts), at3 = (x, at) => x[at] | x[at + 1] << 8 | x[at + 2] << 16 | x[at + 3] << 24, hurt3 = (name, fn) => { const x = text3.slice(); writeFileSync(out + '/' + name, fn(x, at3(x, 0x40)) || x); };
+hurt3('text-cut.o4w', (x) => x.subarray(0, 70));
+hurt3('text-far.o4w', (x, list) => { x[list + 7] = 9; });
+hurt3('text-none.o4w', (x, list) => { x.fill(0, list + 8, list + 12); });
+hurt3('text-kind.o4w', (x, list) => { x[list] = 6; });
+hurt3('text-number.o4w', (x, list) => { x[list + 3] = 1; });
+hurt3('text-twice.o4w', (x, list) => { x[list + 64 + 2] = x[list + 2]; });
+hurt3('text-base.o4w', (x, list) => { for (let k = 0; k < 9; k++) if (x[list + k * 64] === 2) x.fill(0, list + k * 64 + 12, list + k * 64 + 14); });
+hurt3('text-many.o4w', (x) => { x[0x45] = 9; });
+hurt3('text-commands.o4w', (x) => { x[80 + 0x33] = 9; });
