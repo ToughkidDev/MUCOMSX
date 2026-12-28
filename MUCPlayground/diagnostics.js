@@ -94,6 +94,9 @@ const WRONG_PART = { what: H('This command does not work on this kind of part.',
 const GENERIC = { what: H('The compiler rejected the command at this position.', '컴파일러가 이 위치의 명령을 받아들이지 않았습니다.', 'コンパイラがこの位置のコマンドを受け付けませんでした。'),
   fix: H('Check its value and form against the quick reference or the MUCEdit manual.', '빠른 참조나 MUCEdit 설명서에서 값과 형태를 확인하세요.', 'クイックリファレンスかMUCEdit説明書で値と形を確認します。') };
 
+const ABSENT = { what: H('The song names this file, but it is not attached and was not found in the song\'s folder.', '곡이 이 파일을 지정하지만, 첨부되어 있지 않고 곡의 폴더에서도 찾지 못했습니다.', '曲がこのファイルを指定していますが、添付されておらず、曲のフォルダにも見つかりませんでした。'),
+  fix: H('Check the spelling of the name, or bring the file with the buttons below.', '이름의 철자를 확인하거나, 아래 버튼으로 파일을 가져오세요.', '名前のつづりを確認するか、下のボタンでファイルを取り込んでください。') };
+
 // The trimmed browser engine reports .NET exceptions by resource key (Arg_DivideByZero);
 // say what they are. These mean the compiler crashed on the input instead of reporting it.
 const EXCEPTIONS = {
@@ -123,6 +126,7 @@ export function explain(message, language) {
   let hint = HINTS[message.code];
   if (!hint && !message.code && CRASH_TEXT.test(text)) hint = CRASH;
   if (!hint && /can only be used|can't be used|can't use|使用できません|使えません/i.test(text)) hint = WRONG_PART;
+  if (!hint && /^#\S+: the file '.*' is not there\.$/.test(text)) hint = ABSENT;
   const quoted = /'([^']{1,4})'/.exec(text);
   const command = quoted ? COMMANDS.find((c) => c.label === quoted[1]) : null;
   if (!hint) hint = GENERIC;

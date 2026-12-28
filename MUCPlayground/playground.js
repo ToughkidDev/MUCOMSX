@@ -1659,6 +1659,7 @@ function missingFileRefs() {
   return out;
 }
 
+const NOT_THERE = /^#\S+: the file '(.*)' is not there\.$/;   // (an OPL4 MML song's file: an error)
 function renderMessages(result) {
   result = withSilenceWarnings(result);
   const list = $('messages');
@@ -1731,16 +1732,17 @@ function renderMessages(result) {
       p.querySelector('span').textContent = body;
       li.appendChild(p);
     }
-    if (m.missingFile) {
+    const absent = m.missingFile || NOT_THERE.exec(text)?.[1];
+    if (absent) {
       // What to do about it, right here.
       const actions = document.createElement('div');
       actions.className = 'm-actions';
       actions.innerHTML = '<button type="button" class="btn small" data-a="attach"></button><button type="button" class="btn small" data-a="folder"></button>';
       const [attachBtn, folderBtn] = actions.querySelectorAll('button');
       attachBtn.textContent = t('missingAttach');
-      attachBtn.title = t('missingAttachTip', m.missingFile);
+      attachBtn.title = t('missingAttachTip', absent);
       folderBtn.textContent = t('missingFolder');
-      folderBtn.title = t('missingFolderTip', m.missingFile);
+      folderBtn.title = t('missingFolderTip', absent);
       attachBtn.addEventListener('click', (ev) => { ev.stopPropagation(); $('filesInput').click(); });
       folderBtn.addEventListener('click', (ev) => { ev.stopPropagation(); findMissingInFolder(); });
       li.appendChild(actions);
@@ -1914,7 +1916,9 @@ function renderFiles() {
     b.addEventListener('click', () => { detach(key); unwanted.add(key); });
     list.appendChild(li);
   }
-  for (const name of referencedFiles()) {
+  const named = referencedFiles();
+  for (const key of unwanted) if (!named.some((n) => n.split(/[\\/]/).pop().toLowerCase() === key)) unwanted.delete(key);
+  for (const name of named) {
     // (there under the 8.3 name the engine reads it as: not missing)
     if (shown.has(name.toLowerCase()) || isAttached(name)) continue;
     shown.add(name.toLowerCase());
@@ -1944,7 +1948,7 @@ let currentFolder = null;     // the folder last opened (this visit)
 // { folder, path } (a folder on this computer, and the song in it); null when that is not known.
 // Editing the song does not change it: a file it names from then on is looked for there as well.
 let songPlace = null;
-const unwanted = new Set();   // files taken off the list with × (lower case): not fetched again by themselves
+const unwanted = new Set();   // files taken off the list with × (lower case): while the song goes on naming them, only Play and a save fetch them again
 // (No PCM default: since MDPlayer4Mac 0.3.2, as in MucoMSX, the compiler opens a PCM file
 // only for a #pcm tag, MUCOMPCM.BIN for one without a name.)
 const DEFAULT_FILES = [['voice', 'voice.dat'], ['sccvoice', 'SCCVOICE.DAT']];
@@ -2020,14 +2024,14 @@ function inRepoFolder(dir, ref) {
 // also a file too new for the list. One at a time, so nothing is fetched twice.
 // Returns the names attached.
 let seeking = Promise.resolve([]);
-const soughtAt = new Map();   // a path that was not there -> when it was asked for
+const soughtAt = new Map();   // a path that is not in the list and was not there -> when it was asked for
 function findSongFiles(full = false) {
   seeking = seeking.then(() => seekFiles(full)).catch(() => []);
   return seeking;
 }
 async function seekFiles(full) {
   await filesRestored;
-  const refs = missingFiles().filter((n) => !unwanted.has(n.split(/[\\/]/).pop().toLowerCase()));
+  const refs = missingFiles().filter((n) => full || !unwanted.has(n.split(/[\\/]/).pop().toLowerCase()));
   if (!refs.length) return [];
   // (another song opened meanwhile: these are not its files)
   const generation = fileGeneration, open = openSeq, live = () => generation === fileGeneration && open === openSeq;
@@ -2036,8 +2040,8 @@ async function seekFiles(full) {
     const dir = songPlace.repo;
     if (!safePath(dir)) return [];
     await readSampleTree(false);
-    const take = async (ref, path) => {
-      if (!safePath(path) || Date.now() - (soughtAt.get(path) || 0) < 30000) return false;
+    const take = async (ref, path, listed = true) => {
+      if (!safePath(path) || !listed && Date.now() - (soughtAt.get(path) || 0) < 30000) return false;
       if (!playing) { asked = true; setStatus(t('loadingSample', path.slice(path.lastIndexOf('/') + 1))); }
       let data;
       try { data = await fetchRepoFile(path); } catch { soughtAt.set(path, Date.now()); return false; }
@@ -2047,7 +2051,7 @@ async function seekFiles(full) {
     for (const ref of refs) {
       if (!live()) return found;
       const listed = inRepoFolder(dir, ref);
-      if (listed ? await take(ref, listed) : (full || !sampleTree.live) && await take(ref, dir + ref.replace(/\\/g, '/'))) continue;
+      if (listed ? await take(ref, listed) : (full || !sampleTree.live) && await take(ref, dir + ref.replace(/\\/g, '/'), false)) continue;
       // Not under that very name: a list read a while ago may lack it.
       if (listed || !full || Date.now() - sampleTree.at < 180000) continue;
       const before = sampleTree;
