@@ -48,6 +48,7 @@ export function countName(input, lang) {
   if (room) { room.textContent = placeText(lang, 'nameBytes', n); room.classList.toggle('over', n > 32); }
 }
 // The field of a name kept in a package: its bytes beside it while it is typed, and a longer one is asked about.
+// get: the name entered last, which giving up goes back to; set: a new one is entered.
 export function wireName(input, { lang, get, set }) {
   const count = () => countName(input, lang());
   input.removeAttribute('maxlength');

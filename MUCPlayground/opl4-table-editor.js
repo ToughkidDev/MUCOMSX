@@ -321,7 +321,8 @@ export class TableEditor {
   }
   wirePlace() {
     const name = this.root.querySelector('.ep-name'), sel = this.root.querySelector('.te-with');
-    if (name) { name.oninput = () => { this.name = name.value; }; wireName(name, { lang: this.lang, get: () => this.place.name || '', set: (v) => { this.name = v; } }); }
+    // (this.name is the one entered last: what is only typed, or given up in the question, is not the table's)
+    if (name) wireName(name, { lang: this.lang, get: () => this.name, set: (v) => { this.name = v; } });
     if (sel) sel.onchange = () => { this.with = sel.value; this.stop(); this.render(); this.play(); };
   }
 
