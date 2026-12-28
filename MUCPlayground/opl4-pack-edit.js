@@ -115,22 +115,6 @@ export function songPicks(lines) {
   });
   return out;
 }
-// Where the OP3 rows take voices: @n, and both of @a,b.
-const OP3_ROW = /^[ \t]*OP3(?:[A-R][0-9]*)+(?=[ \t;]|$)/;
-export function voicePicks(lines) {
-  const out = [];
-  lines.forEach((l, i) => {
-    const head = OP3_ROW.exec(l);
-    if (!head) return;
-    const s = bare(noMemos(l)).replace(/"[^"]*"/g, (x) => ' '.repeat(x.length));
-    for (const m of s.slice(head[0].length).matchAll(/@[ \t]*(\d+)(?:([ \t]*,[ \t]*)(\d+))?/g)) {
-      const from = head[0].length + m.index, at = from + m[0].indexOf(m[1]);
-      out.push({ row: i + 1, n: +m[1], from, to: from + m[0].length, at, end: at + m[1].length });
-      if (m[3]) { const b = at + m[1].length + m[2].length; out.push({ row: i + 1, n: +m[3], from, to: from + m[0].length, at: b, end: b + m[3].length }); }
-    }
-  });
-  return out;
-}
 // What each table is taken with on the rows of OPL4 MML: Map("VE3" -> Set("w5", "o2")), instrument 5 on
 // a WAV row, OPL voice 2 on an OP3 row: the @ before it on its row, or the first after it.
 export function pickedWith(lines) {
@@ -139,7 +123,7 @@ export function pickedWith(lines) {
     const head = /^[ \t]*(WAV|OP3)((?:[A-X][0-9]*)+)(?=[ \t;]|$)/.exec(l);
     if (!head) continue;
     const s = bare(l).replace(/"[^"]*"/g, (x) => ' '.repeat(x.length)), mark = head[1] === 'WAV' ? 'w' : 'o', row = head[1] + head[2];
-    const ats = [...s.slice(head[0].length).matchAll(/@[ \t]*(\d+)/g)].map((m) => ({ at: head[0].length + m.index, n: +m[1] }));
+    const ats = [...s.slice(head[0].length).matchAll(/@[ \t]*(\$[0-9A-Fa-f]+|\d+)/g)].map((m) => ({ at: head[0].length + m.index, n: m[1][0] === '$' ? parseInt(m[1].slice(1), 16) : +m[1] }));
     for (const p of picksIn(s)) {
       if (p.n === null) continue;
       const n = ats.filter((x) => x.at < p.from).at(-1)?.n ?? last.get(row) ?? ats[0]?.n;

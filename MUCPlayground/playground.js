@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js?v=20261228b';
+import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -14,13 +14,13 @@ import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
 import { Keyboard } from './keyboard.js';
 import { Tracker } from './tracker.js';
 import { ScopeView } from './scope-view.js';
-import { isOpl4RomName, loadOpl4Rom, saveOpl4Rom, removeOpl4Rom, opl4RomFault } from './opl4-rom.js?v=20261228';
+import { isOpl4RomName, loadOpl4Rom, saveOpl4Rom, removeOpl4Rom, opl4RomFault } from './opl4-rom.js';
 import { BankView } from './bank-view.js';
 import { Manual } from './manual.js';
 import { targetAt } from './manual-lookup.js';
 import { QuickRef } from './quick-ref.js';
 import { encodeSong, decodeSong, encodeFile, decodeFile, sharedRequest, pageBase, EMBED_LIMIT, FILE_LIMIT } from './share.js';
-import { mubPcm, mubPcmName, mubWithPcm } from './mub-pcm.js?v=20261228c';
+import { mubPcm, mubPcmName, mubWithPcm } from './mub-pcm.js';
 import { takeSamplesOut, putSamplesIn, samplesOutside } from './mub-outside.js';
 import { isMgs } from './mgs-file.js';
 import { mgsToMuc } from './mgs-to-muc.js';
@@ -35,11 +35,12 @@ import { OplEditor, drawPreview as drawOplPreview, computeWave as oplWave } from
 import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCarriers, parseVoices as parseOplVoices, readFui as readOplFui, writeFui as writeOplFui, newVoice as newOplVoice, FUI_TYPE_OPL } from './opl-voice.js';
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
 import { wavTags, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB, FUI_TYPE_MULTIPCM } from './opl4-wave.js';
-import { newPack, readPack, writePack, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
-import { TABLE_KINDS, tableTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, voicePicks, pickedWith,
+import { newPack, readPack, writePack, fitName, fitNames, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, instrumentKey, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
+import { TABLE_KINDS, tableTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, pickedWith,
   renumberLines, oneLine, copyPack, tableUsers, freeTable, renumberTable, carryTables, timerMs, clockTimer, LISTEN_FILE, listenSong } from './opl4-pack-edit.js';
-import { moveToPack, sameMub, tableLines } from './opl4-move.js';
+import { moveToPack, op3Voices, openKinds, rowPicks, sameMub, tableLines, tagPicks } from './opl4-move.js';
 import { PACK_TEXT } from './pack-texts.js';
+import { placeText } from './edit-place.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline } from './mml-timeline.js';
@@ -131,7 +132,7 @@ const T = {
     bankLoaded_wav: (name, n) => `${name}: ${n} instruments`, bankImported_wav: (n, to) => `${n} instruments added to the ${to}`, bankImportNone_wav: (names) => `no sound this can read in ${names}`,
     bankFolderNone_wav: 'No .wav or .fui file in that folder.',
     bankRenumber: 'No.', bankFolder: 'Folder', bankTakeOut: 'Take out', bankNewFile: 'New',
-    bankRenumberFileOnly: (file) => `Only entries of the ${file} change their number here (a MUC definition: in the text)`, bankRenumberPrompt: (n, a, b) => `New number for ${n} (${a}-${b}). If it is taken, the two change places. The @ in the song stay as they are.`,
+    bankRenumberFileOnly: (file) => `Only entries of the ${file} change their number here (a MUC definition: in the text)`, bankRenumberPrompt: (n, a, b) => `New number for ${n} (${a}-${b}). If it is taken, the two change places. Where this song takes it, you are asked.`,
     bankRenumberBad: (a, b) => `The number is ${a} to ${b}`, bankRenumbered: (a, b) => `${a} is now ${b}`, bankSwapped: (a, b) => `${a} and ${b} changed places`,
     bankNewFilePrompt: 'Name of the new package', bankNewFileKeeps: (name) => `(${name} stays among the attached files.)`, bankNewFileTaken: (name) => `${name} is attached already. Empty it?`, bankNewFileMade: (name) => `${name}: a new, empty package`,
     o4wNote: (samples, kb) => ` · ${samples}/1,024 samples · ${kb} KB`, o4wPick: (samples, kb) => `${samples} sample${samples === 1 ? '' : 's'}, ${kb} KB`, o4wFull: (n) => `The package would have ${n} different samples; it holds 1,024.`,
@@ -157,7 +158,7 @@ const T = {
     bankDelMany: (n, list, used) => `Delete these ${n}?\n${list}` + (used ? `\n${used} of them are used in the song.` : ''),
     bankDeletedN: (n) => `${n} deleted`, bankKeptDat: (n, file) => `${n} of them still in the ${file} (only the MUC definitions went)`,
     bankMovedN: (n, name) => `${n} moved into ${name}`, bankCopiedN: (n) => `${n} copied into the MUC`, bankTargetNow: (to) => `New entries now go to the ${to}`,
-    bankKeys: (file) => `Keys: ↑↓ move · Shift+↑↓ / Shift+click pick a range · Ctrl/⌘+click pick more · Ctrl/⌘+A all · Esc one again · Space/P listen · Enter/E edit · Insert/N add · Delete del · F2/R name · D →${file} · M →MUC · I import · L load · S save · U or Ctrl/⌘+Z undo · T To · B empty slots · @ write @n in the text · 1 2 3 4 tabs · in the OPL4 package: V copy · G number · 4 again: its next inner tab · F folder · X take out · C new · F6 text ⇄ bank`,
+    bankKeys: (file) => `Keys: ↑↓ move · Shift+↑↓ / Shift+click pick a range · Ctrl/⌘+click pick more · Ctrl/⌘+A all · Esc one again · Space/P listen · Enter/E edit · Insert/N add · Delete del · F2/R name · D →${file} · M →MUC · I import · L load · S save · U or Ctrl/⌘+Z undo · Y redo · T To · B empty slots · @ write @n in the text · 1 2 3 4 tabs · in the OPL4 package: V copy · G number · 4 again: its next inner tab · F folder · X take out · C new · F6 text ⇄ bank`,
     bankFormText: 'This voice is written in the @% form: edit it in the text', bankRenameDatOnly: 'Only voice-file voices have names', bankRenamePrompt: (room) => `Name (${room || 'up to six letters or digits'})`, bankRoom_wav: 'up to 32 bytes', bankRoom_pcm: 'up to 16 characters',
     bankToDatNeedsMuc: 'Pick a voice defined in the MUC', bankToMucNeedsDat: 'Pick a voice from the voice file', bankAlreadyMuc: 'The MUC already defines this number',
     bankMovedToDat: (n, name) => `${n} moved into ${name}`, bankCopiedToMuc: (n) => `${n} copied into the MUC`, bankNotDat_fm: (name) => `${name} is not a voice file`, bankNotDat_scc: (name) => `${name} is not an SCC wave file (SCWD)`,
@@ -378,7 +379,7 @@ const T = {
     bankLoaded_wav: (name, n) => `${name}: 악기 ${n}개`, bankImported_wav: (n, to) => `${to}에 악기 ${n}개 추가`, bankImportNone_wav: (names) => `${names}에 읽을 수 있는 소리 없음`,
     bankFolderNone_wav: '그 폴더에 .wav나 .fui 파일이 없습니다.',
     bankRenumber: '번호', bankFolder: '폴더', bankTakeOut: '꺼내기', bankNewFile: '새로',
-    bankRenumberFileOnly: (file) => `번호는 ${file}에 든 것만 여기서 바꿉니다 (MUC 정의는 텍스트에서)`, bankRenumberPrompt: (n, a, b) => `${n}의 새 번호 (${a}~${b}). 이미 쓰는 번호면 둘이 자리를 바꿉니다. 곡의 @는 그대로 둡니다.`,
+    bankRenumberFileOnly: (file) => `번호는 ${file}에 든 것만 여기서 바꿉니다 (MUC 정의는 텍스트에서)`, bankRenumberPrompt: (n, a, b) => `${n}의 새 번호 (${a}~${b}). 이미 쓰는 번호면 둘이 자리를 바꿉니다. 이 곡이 쓰는 곳은 물어 봅니다.`,
     bankRenumberBad: (a, b) => `번호는 ${a}~${b}입니다`, bankRenumbered: (a, b) => `${a} → ${b}`, bankSwapped: (a, b) => `${a}와 ${b}의 자리를 바꿈`,
     bankNewFilePrompt: '새 패키지의 이름', bankNewFileKeeps: (name) => `(${name}은 첨부 파일에 그대로 남습니다.)`, bankNewFileTaken: (name) => `${name}이 이미 첨부되어 있습니다. 비우고 새로 만들까요?`, bankNewFileMade: (name) => `${name}: 빈 패키지를 만들었습니다`,
     o4wNote: (samples, kb) => ` · 샘플 ${samples}/1024 · ${kb} KB`, o4wPick: (samples, kb) => `샘플 ${samples}개, ${kb} KB`, o4wFull: (n) => `서로 다른 샘플이 ${n}개가 됩니다. 패키지에는 1024개까지 들어갑니다.`,
@@ -404,7 +405,7 @@ const T = {
     bankDelMany: (n, list, used) => `이 ${n}개를 삭제할까요?\n${list}` + (used ? `\n그중 ${used}개는 곡에서 사용 중입니다.` : ''),
     bankDeletedN: (n) => `${n}개 삭제`, bankKeptDat: (n, file) => `그중 ${n}개는 ${file}에 남아 있음 (MUC 정의만 삭제)`,
     bankMovedN: (n, name) => `${n}개를 ${name}로 옮김`, bankCopiedN: (n) => `${n}개를 MUC로 복사`, bankTargetNow: (to) => `이제 새 항목은 ${to}에 들어갑니다`,
-    bankKeys: (file) => `단축키: ↑↓ 이동 · Shift+↑↓ / Shift+클릭 범위 선택 · Ctrl/⌘+클릭 추가 선택 · Ctrl/⌘+A 전체 · Esc 하나만 · Space/P 듣기 · Enter/E 편집 · Insert/N 추가 · Delete 삭제 · F2/R 이름 · D →${file} · M →MUC · I 가져오기 · L 로드 · S 저장 · U 또는 Ctrl/⌘+Z 되돌리기 · T 대상 전환 · B 빈 칸 · @ 텍스트에 @n 쓰기 · 1 2 3 4 탭 · OPL4 패키지에서: V 복제 · G 번호 · 4를 다시: 다음 하위 탭 · F 폴더 · X 꺼내기 · C 새로 · F6 텍스트 ⇄ 뱅크`,
+    bankKeys: (file) => `단축키: ↑↓ 이동 · Shift+↑↓ / Shift+클릭 범위 선택 · Ctrl/⌘+클릭 추가 선택 · Ctrl/⌘+A 전체 · Esc 하나만 · Space/P 듣기 · Enter/E 편집 · Insert/N 추가 · Delete 삭제 · F2/R 이름 · D →${file} · M →MUC · I 가져오기 · L 로드 · S 저장 · U 또는 Ctrl/⌘+Z 되돌리기 · Y 다시 · T 대상 전환 · B 빈 칸 · @ 텍스트에 @n 쓰기 · 1 2 3 4 탭 · OPL4 패키지에서: V 복제 · G 번호 · 4를 다시: 다음 하위 탭 · F 폴더 · X 꺼내기 · C 새로 · F6 텍스트 ⇄ 뱅크`,
     bankFormText: '이 음색은 @% 형식이라 텍스트에서 편집하세요', bankRenameDatOnly: '이름은 음색 파일의 음색에만 있습니다', bankRenamePrompt: (room) => `이름 (${room || '영문·숫자 6자까지'})`, bankRoom_wav: '32바이트까지, 한글은 10자까지', bankRoom_pcm: '16자까지',
     bankToDatNeedsMuc: 'MUC에 정의된 음색을 고르세요', bankToMucNeedsDat: '음색 파일의 음색을 고르세요', bankAlreadyMuc: 'MUC에 이미 이 번호가 정의되어 있습니다',
     bankMovedToDat: (n, name) => `${n}을 ${name}로 옮김`, bankCopiedToMuc: (n) => `${n}을 MUC로 복사`, bankNotDat_fm: (name) => `${name}은 음색 파일이 아닙니다`, bankNotDat_scc: (name) => `${name}은 SCC 파형 파일(SCWD)이 아닙니다`,
@@ -625,7 +626,7 @@ const T = {
     bankLoaded_wav: (name, n) => `${name}: 楽器${n}個`, bankImported_wav: (n, to) => `${to}に楽器${n}個を追加`, bankImportNone_wav: (names) => `${names}に読める音がありません`,
     bankFolderNone_wav: 'そのフォルダに.wavや.fuiがありません。',
     bankRenumber: '番号', bankFolder: 'フォルダ', bankTakeOut: '取り出し', bankNewFile: '新規',
-    bankRenumberFileOnly: (file) => `番号をここで変えられるのは${file}のものだけです（MUCの定義はテキストで）`, bankRenumberPrompt: (n, a, b) => `${n}の新しい番号（${a}〜${b}）。使用中の番号なら入れ替えます。曲の@はそのままです。`,
+    bankRenumberFileOnly: (file) => `番号をここで変えられるのは${file}のものだけです（MUCの定義はテキストで）`, bankRenumberPrompt: (n, a, b) => `${n}の新しい番号（${a}〜${b}）。使用中の番号なら入れ替えます。この曲が使っている所は確認します。`,
     bankRenumberBad: (a, b) => `番号は${a}〜${b}です`, bankRenumbered: (a, b) => `${a} → ${b}`, bankSwapped: (a, b) => `${a}と${b}を入れ替え`,
     bankNewFilePrompt: '新しいパッケージの名前', bankNewFileKeeps: (name) => `（${name}は添付ファイルに残ります。）`, bankNewFileTaken: (name) => `${name}は既に添付されています。空にして作り直しますか？`, bankNewFileMade: (name) => `${name}: 空のパッケージを作りました`,
     o4wNote: (samples, kb) => ` · サンプル${samples}/1024 · ${kb} KB`, o4wPick: (samples, kb) => `サンプル${samples}個、${kb} KB`, o4wFull: (n) => `異なるサンプルが${n}個になります。パッケージは1024個までです。`,
@@ -651,7 +652,7 @@ const T = {
     bankDelMany: (n, list, used) => `この${n}個を削除しますか？\n${list}` + (used ? `\nうち${used}個は曲で使われています。` : ''),
     bankDeletedN: (n) => `${n}個を削除`, bankKeptDat: (n, file) => `うち${n}個は${file}に残っています（MUCの定義だけ削除）`,
     bankMovedN: (n, name) => `${n}個を${name}へ移動`, bankCopiedN: (n) => `${n}個をMUCへコピー`, bankTargetNow: (to) => `新しい項目は${to}に入ります`,
-    bankKeys: (file) => `キー: ↑↓ 移動 · Shift+↑↓ / Shift+クリック 範囲選択 · Ctrl/⌘+クリック 追加選択 · Ctrl/⌘+A 全部 · Esc 1つに戻す · Space/P 試聴 · Enter/E 編集 · Insert/N 追加 · Delete 削除 · F2/R 名前 · D →${file} · M →MUC · I インポート · L ロード · S 保存 · U または Ctrl/⌘+Z 元に戻す · T 追加先切替 · B 空き番号 · @ テキストに@nを書く · 1 2 3 4 タブ · OPL4パッケージ: V 複製 · G 番号 · 4をもう一度: 次の内側のタブ · F フォルダ · X 取り出し · C 新規 · F6 テキスト ⇄ バンク`,
+    bankKeys: (file) => `キー: ↑↓ 移動 · Shift+↑↓ / Shift+クリック 範囲選択 · Ctrl/⌘+クリック 追加選択 · Ctrl/⌘+A 全部 · Esc 1つに戻す · Space/P 試聴 · Enter/E 編集 · Insert/N 追加 · Delete 削除 · F2/R 名前 · D →${file} · M →MUC · I インポート · L ロード · S 保存 · U または Ctrl/⌘+Z 元に戻す · Y やり直し · T 追加先切替 · B 空き番号 · @ テキストに@nを書く · 1 2 3 4 タブ · OPL4パッケージ: V 複製 · G 番号 · 4をもう一度: 次の内側のタブ · F フォルダ · X 取り出し · C 新規 · F6 テキスト ⇄ バンク`,
     bankFormText: 'この音色は@%形式なのでテキストで編集してください', bankRenameDatOnly: '名前は音色ファイルの音色にだけあります', bankRenamePrompt: (room) => `名前（${room || '英数字6文字まで'}）`, bankRoom_wav: '32バイトまで、かな・漢字は10文字まで', bankRoom_pcm: '16文字まで',
     bankToDatNeedsMuc: 'MUCで定義された音色を選んでください', bankToMucNeedsDat: '音色ファイルの音色を選んでください', bankAlreadyMuc: 'MUCにすでにこの番号の定義があります',
     bankMovedToDat: (n, name) => `${n}を${name}へ移動`, bankCopiedToMuc: (n) => `${n}をMUCへコピー`, bankNotDat_fm: (name) => `${name}は音色ファイルではありません`, bankNotDat_scc: (name) => `${name}はSCC波形ファイル（SCWD）ではありません`,
@@ -827,6 +828,12 @@ if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.us
 const statusEl = $('status'), clockEl = $('clock');
 
 // ---------- small helpers ----------
+// A worker's file under the version of index.html's import map (src/import-map.mjs); without one, as it is.
+function asset(file, query = '') {
+  let url = file;
+  try { url = import.meta.resolve(`./${file}`); } catch { /* an older browser */ }
+  return query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
+}
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode or blocked */ } },
@@ -862,6 +869,9 @@ function download(name, bytes, type) {
 }
 
 // ---------- language ----------
+// What a screen reader says of the page's own controls that have no text.
+const LABELS = [['.lang', 'language'], ['.editor-wrap', 'editor'], ['#code', 'source'], ['#code2', 'source2'], ['#ac ul', 'suggestions'], ['#playlist', 'playlist'], ['#parts', 'parts'],
+  ['#sampleSearch, #folderSearch', 'search'], ['#sampleClose, #newClose, #shareClose, #folderClose, #sharedDismiss', 'close']];
 function applyLanguage() {
   document.documentElement.lang = lang;
   if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor, tableEditor, stepsEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
@@ -873,6 +883,7 @@ function applyLanguage() {
   $('docLink').href = `Manual/?lang=${lang}`;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
+  for (const [where, key] of LABELS) for (const el of document.querySelectorAll(where)) el.setAttribute('aria-label', placeText(lang, key));
   $('chview').dataset.empty = t('cvEmpty');
   if (SCALES[zoomIndex] === 'fit') $('cvZoom').textContent = t('zoomFit');
   $('chview').dataset.other = t('cvOther');
@@ -896,6 +907,12 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
   store.set(STORE_LANG, lang);
   applyLanguage();
   if (engineReady) worker.postMessage({ type: 'language', language: lang === 'ja' ? 'ja' : 'en' });
+  tracker.build(); tracker.markUndo(); tracker.showInfo(null); chanKeys.build(); chanKeys.draw(); scopeView.build(); scopeView.describe();
+  // What was said in the other language: the status, the bank's line, and the compiler's messages by a new check.
+  for (const x of Object.values(bank.state)) x.message = null;
+  if (bank.isOpen) bank.info();
+  if (!playing) { const missing = missingFiles(); setStatus(!engineReady ? t('loading') : missing.length ? t('stillMissing', missing.join(', ')) : t('ready')); }
+  scheduleCheck();
 }));
 
 // ---------- editor ----------
@@ -1485,7 +1502,7 @@ function tableListen({ with: id, table, ...what }) {
 }
 function listenWorker() {
   if (!oplListenWorker) {
-    oplListenWorker = new Worker('engine-worker.js', { type: 'module' });
+    oplListenWorker = new Worker(asset('engine-worker.js'), { type: 'module' });
     oplListenWorker.postMessage({ type: 'boot', language: 'en' });
   }
   return oplListenWorker;
@@ -1585,7 +1602,7 @@ function pickPreviewAt(row, col) {
   }
   if (!head) return null;
   if (head[1] === 'OP3') {
-    const p = voicePicks([line]).find((x) => x.at - 1 <= col && col <= x.end);
+    const p = op3Voices([line]).picks.find((x) => x.at - 1 <= col && col <= x.end);
     if (!p) return null;
     const own = songVoice(p.n);
     if (own) return (box) => showOplPreview(box, own, { row, col: p.from, from: from(null), edit: () => openOplEditor(own) });
@@ -2125,6 +2142,7 @@ function detach(key) {
   const f = files.get(key);
   if (!f) return;
   files.delete(key);
+  if (packSaved.delete(key)) markPacks();
   worker.postMessage({ type: 'removeFile', name: f.name });
   fileStore.delete(key);
   renderFiles();
@@ -2188,7 +2206,13 @@ function renderFiles() {
     const b = li.querySelector('button');
     b.title = t('remove');
     b.setAttribute('aria-label', `${t('remove')} ${f.name}`);
-    b.addEventListener('click', () => { detach(key); unwanted.add(key); });
+    b.addEventListener('click', async () => {
+      if (!(await guardPackFiles([f.name], 'packDropText')) || files.get(key) !== f) return;
+      bank.forget(f.name);
+      detach(key);
+      unwanted.add(key);
+      scheduleCheck();
+    });
     list.appendChild(li);
   }
   const named = referencedFiles();
@@ -2208,8 +2232,11 @@ function renderFiles() {
 
 $('addFiles').addEventListener('click', () => $('filesInput').click());
 $('filesInput').addEventListener('change', async (e) => {
-  for (const f of e.target.files) attach(f.name, await f.arrayBuffer());
+  const picked = [];
+  for (const f of e.target.files) picked.push({ name: f.name, data: await f.arrayBuffer() });
   e.target.value = '';
+  if (!(await guardPackFiles(picked))) return;
+  for (const f of picked) attachGiven(f);
   scheduleCheck();
   if (playingName && openFile?.lack && isAttached(openFile.lack.name)) replayFile();
 });
@@ -2568,7 +2595,8 @@ async function openPicked(list, playMuc) {
   if (songs > 1 && playlistMode) { await openInPlaylist(await fileItems(list)); return; }
   // An album opens its songs in the playlist (the files with it are attached).
   if (albums.length) {
-    for (const f of others) attach(f.name, f.data);
+    if (!(await guardPackFiles(others))) return;
+    for (const f of others) attachGiven(f);
     await openInPlaylist(albums);
     return;
   }
@@ -2583,11 +2611,14 @@ async function openPicked(list, playMuc) {
   const lacking = !playable && openFile?.lack && playingName ? openFile.lack : null;
   let packName = lacking?.name;
   if (playable?.kind === 'mub') try { packName = samplesOutside(playable.data)?.name || mubPcmName(new Uint8Array(playable.data)); } catch { /* playFile says so */ }
-  const forMub = others.filter((f) => packName && f.name.toLowerCase() === packName.toLowerCase());
+  const given = [], forMub = others.filter((f) => packName && f.name.toLowerCase() === packName.toLowerCase());
   for (const f of others) {
     if (forMub.includes(f) && !([packFile().name, pcmNameIn(code.value)].some((n) => n?.toLowerCase() === packName.toLowerCase()) && !isAttached(packName))) continue;
-    attach(f.name, f.data); attached.push(f.name);
+    given.push(f);
   }
+  // (a package of the same name with changes that are in no file: asked before it goes)
+  if (!(await guardPackFiles(given)) || !live()) return;
+  for (const f of given) { attachGiven(f); attached.push(f.name); }
   if (!playable) {
     if (lacking && forMub.length) { lacking.from = { ...lacking.from, files: [...forMub, ...(lacking.from.files || [])] }; replayFile(); return; }
     if (attached.length) { setStatus(t('attachedFiles', attached.join(', '))); scheduleCheck(); }
@@ -2882,7 +2913,7 @@ class SaveJob {
   engine(vgm = false) {
     const key = vgm ? 'vgm' : 'muc';
     if (!this.workers[key]) {
-      const w = this.workers[key] = new Worker(vgm ? 'engine-worker.js?engine=vgm' : 'engine-worker.js', { type: 'module' });
+      const w = this.workers[key] = new Worker(asset('engine-worker.js', vgm ? 'engine=vgm' : ''), { type: 'module' });
       w.postMessage({ type: 'boot', language: 'en', mucomHeadroom: !vgm && mucomHeadroom });
       if (!vgm) for (const [k, vol] of channelView.volumes) {
         if (!vol) continue;
@@ -2892,7 +2923,7 @@ class SaveJob {
     }
     return this.workers[key];
   }
-  encoder() { return this.workers.enc || (this.workers.enc = new Worker('audio-encoder.js')); }
+  encoder() { return this.workers.enc || (this.workers.enc = new Worker(asset('audio-encoder.js'))); }
   race(p) { return Promise.race([p, this.stopped]); }
   cancel() { this.cancelled = true; this.stop(); this.close(); }
   close() { for (const w of Object.values(this.workers)) w.terminate(); this.workers = {}; }
@@ -3524,7 +3555,7 @@ $('plSplitter').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- engine ----------
-const worker = new Worker('engine-worker.js', { type: 'module' });
+const worker = new Worker(asset('engine-worker.js'), { type: 'module' });
 let engineReady = false;
 let pendingPlay = false;
 
@@ -3695,7 +3726,7 @@ function ensureAudio() {
 async function setUpAudio() {
   // Not awaiting resume(): outside a tap it waits for one, and 'started' asks for it instead.
   if (node) return;
-  await ctx.audioWorklet.addModule('pcm-worklet.js');
+  await ctx.audioWorklet.addModule(asset('pcm-worklet.js'));
   node = new AudioWorkletNode(ctx, 'pcm-player', { numberOfInputs: 0, outputChannelCount: [2] });
   gain = ctx.createGain();
   analyser = ctx.createAnalyser();
@@ -4078,7 +4109,7 @@ let playingName = '';
 function bootVgm() {
   if (vgmWorker) return;
   setStatus(t('loadingVgm'));
-  vgmWorker = new Worker('engine-worker.js?engine=vgm', { type: 'module' });
+  vgmWorker = new Worker(asset('engine-worker.js', 'engine=vgm'), { type: 'module' });
   vgmWorker.onmessage = (e) => onEngineMessage(e.data, 'vgm');
   vgmWorker.onerror = (e) => setStatus(t('vgmFailed') + (e.message || 'worker error'), true);
   vgmWorker.postMessage({ type: 'boot', language: 'en' });
@@ -5195,7 +5226,7 @@ function ensureKeysAudio() {
   if (keysReady) return keysReady;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
   keysCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-  keysReady = keysCtx.audioWorklet.addModule('keys-worklet.js').then(() => {
+  keysReady = keysCtx.audioWorklet.addModule(asset('keys-worklet.js')).then(() => {
     keysNode = new AudioWorkletNode(keysCtx, 'keys-synth', { numberOfInputs: 0, outputChannelCount: [2] });
     keysNode.connect(keysCtx.destination);
     keysSent = new WeakMap();
@@ -5596,7 +5627,7 @@ function workerJob(w, message, transfer) {
 function settleJob(m) { workerJobs.get(m.id)?.(m); workerJobs.delete(m.id); }
 async function mubVgm(data) {
   if (!exportWorker) {
-    exportWorker = new Worker('engine-worker.js', { type: 'module' });
+    exportWorker = new Worker(asset('engine-worker.js'), { type: 'module' });
     exportWorker.onmessage = (e) => { if (e.data.type === 'exportedFile') settleJob(e.data); };
     exportWorker.postMessage({ type: 'boot', language: 'en' });
   }
@@ -5609,7 +5640,7 @@ async function mubVgm(data) {
 }
 async function readNotes(vgm) {
   if (!notesWorker) {
-    notesWorker = new Worker('notes-worker.js', { type: 'module' });
+    notesWorker = new Worker(asset('notes-worker.js'), { type: 'module' });
     notesWorker.onmessage = (e) => settleJob(e.data);
   }
   const copy = vgm.slice().buffer;
@@ -6102,7 +6133,7 @@ const PACK_DEFAULT = 'waves' + PACK_EXT;
 // The package's bytes, with what is in them kept as it is.
 function packBytes(pack) {
   let made;
-  try { made = writePack(pack); } catch (err) { throw err.code === 'samples' ? new Error(t('o4wFull', err.count)) : err; }
+  try { made = writePack(fitNames(pack)); } catch (err) { throw err.code === 'samples' ? new Error(t('o4wFull', err.count)) : err; }
   packsRead.set(made.buffer, pack);
   return made;
 }
@@ -6166,12 +6197,10 @@ function savePack(name) {
 // Another song is about to take this one's place: save the package, go on (the song and its files
 // are kept aside) or stay. Asked once for the same changes.
 let guardedPack = null;
-async function guardPack() {
-  const name = packUnsaved();
-  if (!name) return true;
+async function askPack(name, text) {
   const pack = packOf(files.get(name.toLowerCase()).data);
   if (pack === guardedPack) return true;
-  const a = await ask(t('packGuardTitle'), t('packGuardText', name), [['save', t('packGuardSave', name), true], ['discard', t('packGuardGo')], ['cancel', t('guardCancel')]]);
+  const a = await ask(t('packGuardTitle'), t(text, name), [['save', t('packGuardSave', name), true], ['discard', t('packGuardGo')], ['cancel', t('guardCancel')]]);
   if (a === 'cancel') return false;
   if (a === 'save') savePack(name);
   else {
@@ -6179,6 +6208,26 @@ async function guardPack() {
     guardedPack = pack;
   }
   return true;
+}
+async function guardPack() {
+  for (const key of [...packSaved.keys()]) if (packOpen(key) && !(await askPack(files.get(key).name, 'packGuardText'))) return false;
+  return true;
+}
+// The same before a package is taken away, or another file comes in under its name (list: names, or { name, data };
+// the same bytes again change nothing).
+async function guardPackFiles(list, text = 'packReplaceText') {
+  const same = (a, b) => a.byteLength === b.byteLength && new Uint8Array(a).every((x, i, all) => x === b[i]);
+  for (const x of list) {
+    const base = (x.name ?? x).split(/[\\/]/).pop(), key = base.toLowerCase();
+    if (!packOpen(key) || (x.data && same(x.data, new Uint8Array(files.get(key).data)))) continue;
+    if (!(await askPack(files.get(key).name, text))) return false;
+  }
+  return true;
+}
+// A file you opened, attached: what the bank's Undo kept was of the one before it.
+function attachGiven(f) {
+  bank.forget(f.name.split(/[\\/]/).pop());
+  attach(f.name, f.data);
 }
 window.addEventListener('beforeunload', (e) => { if (packUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
 // The numbers the song's #opl4wav lines define, each with the instrument its lines make.
@@ -6287,6 +6336,10 @@ const PACK_KIND = {
   validFile: (b) => isPack(b) && !!packOf(b.buffer),
   keep: (bytes) => packOf(bytes.buffer),
   back: (pack) => packBytes(pack),
+  held: (pack) => [...pack.instruments.values()].flatMap((x) => x.samples.map((s) => s.data.buffer)),
+  dropFile: (name) => { detach(name.toLowerCase()); scheduleCheck(); },
+  mayReplace: async (name, bytes) => (await guardPackFiles([packFile().name].filter(Boolean), 'packLeaveText')) && guardPackFiles([{ name, data: bytes.buffer }]),
+  fitName,
   unsaved: () => { const key = packFile().name.toLowerCase(); return packOpen(key); },
   saved: () => packWasSaved(),
   watch: watchSong,
@@ -6321,8 +6374,8 @@ async function moveIntoPack(kind, list) {
     const said = await comparedSongs([text, all], [made.text, [...all.filter((x) => x.name.toLowerCase() !== file.toLowerCase()), { name: file, data: bytes.buffer }]]);
     if (code.value !== text || packFile().file?.data !== f.file?.data) return { text: t('packMoveStale') };
     if (said && said !== 'unsure') return { text: t('packMoveOther', said === 'other' ? '' : said) };
-    writeLines(made.text.split('\n'));
-    bank.change(kind, bytes);
+    if (said && (await ask(t('packUnsureTitle'), t('packUnsureText'), [['go', t('packUnsureGo')], ['cancel', t('guardCancel'), true]])) !== 'go') return { text: t('packMoveLeft') };
+    bank.together(() => { writeLines(made.text.split('\n')); bank.change(kind, bytes); });
     const other = [...made.tables.filter((x) => x.key !== x.to).map((x) => `?${x.key}→?${x.to}`), ...made.voices.filter((x) => x.to !== null && x.n !== x.to).map((x) => `@${x.n}→@${x.to}`)];
     return {
       text: [t('packMoved', done.length > 12 ? `${done.slice(0, 12).join(' ')} … (${done.length})` : done.join(' '), file), other.length && t('packMovedOther', other.join(' '), made.picks), stay && t('packStayed', stay),
@@ -6361,43 +6414,75 @@ const tableUse = (id) => {
   return { inst: tableUsers(packNow(), kind, n), rows: songPicks(lines).filter((p) => p.kind === kind && p.n === n).map((p) => p.row) };
 };
 // The question before entries are deleted, with what takes each: '' when nothing need be asked.
-function askDelete(list, use) {
+// open: the rows with a number that a macro makes, which may be one of these.
+function askDelete(list, use, open = []) {
   const some = (xs, mark) => (xs.length > 8 ? `${xs.slice(0, 8).map((x) => mark + x).join(' ')} …` : xs.map((x) => mark + x).join(' '));
   // (one in the MUC over the package's: the package's is there after it)
   const used = list.filter((e) => !(e.muc && e.file)).map((e) => [e, use(e)]).filter(([, u]) => u.inst.length || u.rows.length);
-  if (used.length) return t('packDelUsed', used.slice(0, 20).map(([e, u]) => t('packUsedBy', bank.label(e.n), some(u.inst, '@'), some([...new Set(u.rows)], ''))).join('\n') + (used.length > 20 ? '\n…' : ''));
+  const maybe = open.length && list.some((e) => !(e.muc && e.file)) ? t('packOpenRows', some([...new Set(open)], '')) : '';
+  if (used.length) return t('packDelUsed', used.slice(0, 20).map(([e, u]) => t('packUsedBy', bank.label(e.n), some(u.inst, '@'), some([...new Set(u.rows)], ''))).join('\n') + (used.length > 20 ? '\n…' : '') + (maybe && `\n${maybe}`));
+  if (maybe) return t('packDelMaybe', bank.marks(list), maybe);
   return list.length > 1 ? t('packDelMany', list.length, bank.marks(list)) : '';
 }
 // Where a definition's number is on its line.
 const numberAt = (line, before) => { before.lastIndex = 0; const m = before.exec(line), at = m.index + m[0].length; return { at, end: at + /^\d+/.exec(line.slice(at))[0].length }; };
 // The text with other lines, as one change of the lines that differ.
 function writeLines(to) {
+  const now = code.value, want = to.join('\n'), short = Math.min(now.length, want.length);
+  if (now === want) return;
   let a = 0, b = 0;
-  while (a < lines.length && a < to.length && lines[a] === to[a]) a++;
-  while (b < lines.length - a && b < to.length - a && lines[lines.length - 1 - b] === to[to.length - 1 - b]) b++;
-  if (a === lines.length && a === to.length) return;
-  const from = lines.slice(0, a).reduce((n, l) => n + l.length + 1, 0), old = lines.slice(a, lines.length - b).join('\n');
-  writeText(to.slice(a, to.length - b).join('\n'), from, from + old.length);
+  while (a < short && now[a] === want[a]) a++;
+  a = a ? now.lastIndexOf('\n', a - 1) + 1 : 0;
+  while (b < short - a && now[now.length - 1 - b] === want[want.length - 1 - b]) b++;
+  // (what stays after it begins at a line's end)
+  const end = b ? now.indexOf('\n', now.length - b) : -1;
+  b = end < 0 ? 0 : now.length - end;
+  writeText(want.slice(a, want.length - b), a, now.length - b);
 }
-// A table or a voice gets another number (one that has it gets this one). In the package the
+// The rows (each once) where a number is taken (rowPicks).
+const rowsOf = (found, n) => [...new Set([...found.picks, ...found.stuck].filter((p) => p.n === n).map((p) => p.row))].sort((x, y) => x - y);
+// A table, a voice or an instrument gets another number (one that has it gets this one). In the package the
 // instruments' commands follow by themselves and the song's rows when you say so; one of the
-// song's own takes its rows with it. -> what to say of it
-function renumberIn(kind, a, b, { name, inPack, inSong, picks, at, change, note = '' }) {
+// song's own takes its rows with it. found: where the song takes them, { picks, stuck: in a macro that rows of
+// another kind call too, openRows: rows with a number a macro makes }. -> what to say of it ('': given up)
+async function renumberIn(kind, a, b, { name, inPack, inSong, found, at, change }) {
   const pack = packNow(), pa = !!pack && inPack(pack, a), pb = !!pack && inPack(pack, b), sa = inSong(a), sb = inSong(b);
   const to = (p) => (p.n === a ? b : a);
   if (pa) {
     if (sa || sb) throw new Error(t('packNumberInSong', name(sa ? a : b)));
-    const hits = picks.filter((p) => p.n === a || (pb && p.n === b));
-    const follow = hits.length > 0 && confirm(t(pb ? 'packFollowSwap' : 'packFollow', name(a), name(b), hits.length));
-    let moved = 0;
-    changePack(kind, (p) => { moved = change(p); });
-    if (follow) writeLines(renumberLines(lines, hits, to));
-    return [t('packRenumbered', name(a), name(b), pb, moved, follow ? hits.length : 0), note].filter(Boolean).join(' · ');
+    if (moving) return t('packChecking');
+    const mine = (p) => p.n === a || (pb && p.n === b), hits = found.picks.filter(mine), stuck = found.stuck.filter(mine);
+    const rows = (list) => { const x = [...new Set(list)].sort((p, q) => p - q); return x.length > 12 ? `${x.slice(0, 12).join(', ')} …` : x.join(', '); };
+    const one = name(a), two = name(b), held = [...stuck.map((p) => p.row), ...found.openRows], cancel = ['cancel', t('guardCancel')];
+    let follow = false;
+    if (held.length) {
+      const said = [t('packNumberStuck', one, two, pb, rows(held)), hits.length && t('packNumberRows', rows(hits.map((p) => p.row)))].filter(Boolean).join(' ');
+      if (await ask(t('packNumberTitle', one, two, pb), said, [['only', t('packNumberOnly')], [...cancel, true]]) !== 'only') return '';
+    } else if (hits.length) {
+      const said = await ask(t('packNumberTitle', one, two, pb), t('packNumberText', one, two, pb, hits.length, rows(hits.map((p) => p.row))), [['follow', t('packNumberFollow'), true], ['only', t('packNumberOnly')], cancel]);
+      if (said === 'cancel') return '';
+      follow = said === 'follow';
+    }
+    const next = writablePack(), moved = change(next), bytes = packBytes(next), text = code.value, file = packFile().file, all = [...files.values()];
+    if (!follow) {
+      bank.change(kind, bytes);
+      return [t('packRenumbered', one, two, pb, moved, 0), (hits.length || stuck.length) && t('packNumberLeft', rows([...hits, ...stuck].map((p) => p.row)))].filter(Boolean).join(' · ');
+    }
+    // (the song with the new numbers is written only when it plays as before)
+    const made = renumberLines(lines, hits, to);
+    let said;
+    moving = true;
+    bank.info(t('packChecking'));
+    try { said = await comparedSongs([text, all], [made.join('\n'), all.map((x) => (x === file ? { name: x.name, data: bytes.buffer } : x))]); } finally { moving = false; }
+    if (code.value !== text || packFile().file !== file) return t('packNumberStale');
+    if (said && said !== 'unsure') return t('packNumberOther', said === 'other' ? '' : said);
+    bank.together(() => { writeLines(made); bank.change(kind, bytes); });
+    return [t('packRenumbered', one, two, pb, moved, hits.length), said ? t('packNumberUnsure') : t('packNumberSame')].join(' · ');
   }
   if (pb) throw new Error(t('packNumberInPack', name(b), packFile().name));
-  const defs = [[sa, a], [sb, b]].filter(([d]) => d).map(([d, n]) => ({ ...at(d), n })), hits = picks.filter((p) => p.n === a || (sb && p.n === b));
+  const defs = [[sa, a], [sb, b]].filter(([d]) => d).map(([d, n]) => ({ ...at(d), n })), hits = found.picks.filter((p) => p.n === a || (sb && p.n === b));
   writeLines(renumberLines(lines, [...defs, ...hits], to));
-  return [t('packRenumbered', name(a), name(b), !!sb, 0, hits.length), note].filter(Boolean).join(' · ');
+  return t('packRenumbered', name(a), name(b), !!sb, 0, hits.length);
 }
 // The tables an instrument's commands take into the song, for one that goes into its text. From the
 // song's own package they keep their numbers; from another (find) they come as they do into a package.
@@ -6476,6 +6561,8 @@ function hearTable(x) {
 }
 const bank = new BankView($('bank'), {
   t,
+  text: () => code.value,
+  setText: (text) => writeLines(text.split('\n')),
   insertAt: (text) => {
     const c = pane.code;
     c.focus();
@@ -6660,6 +6747,17 @@ const bank = new BankView($('bank'), {
         return plainInstrument({ name: 'sine', bits: 8, rate, fileRate: rate, loopStart: -1, loopEnd: -1, data: Int16Array.from({ length: n }, (_, i) => Math.round(90 * Math.exp((-4 * i) / n) * Math.sin((2 * Math.PI * 440 * i) / rate)) * 256) });
       },
       moveIn: (list) => moveIntoPack('wav', list),
+      usedText: (list) => { const u = rowPicks(lines, 'WAV'), tags = tagPicks(lines); return askDelete(list, (e) => ({ inst: [], rows: [...rowsOf(u, e.n), ...e.muc ? [] : tags.filter((p) => p.n === e.n).map((p) => p.row)].sort((x, y) => x - y) }), u.openRows); },
+      // (a number the song has a #opl4wav line for is the song's: its rows stay, the lines that name the package's follow)
+      renumberTo: (a, b) => {
+        const u = rowPicks(lines, 'WAV'), own = new Set(wavTags(code.value).map((x) => x.n)), names = tagPicks(lines), theirs = (p) => !own.has(p.n), swap = getPack(b);
+        const picks = u.picks.filter(theirs), stuck = u.stuck.filter(theirs), hit = (n) => [...picks, ...stuck].some((p) => p.n === n);
+        for (const [n, to] of swap ? [[a, b], [b, a]] : [[a, b]]) if (own.has(to) && hit(n)) throw new Error(t('packNumberInSong', `@${to}`));
+        return renumberIn('wav', a, b, {
+          name: (n) => `@${n}`, inPack: (pack, n) => pack.instruments.has(n), inSong: () => null, found: { picks: [...picks, ...names], stuck, openRows: u.openRows },
+          change: (pack) => { const x = pack.instruments.get(a), y = pack.instruments.get(b); pack.instruments.set(b, x); if (y) pack.instruments.set(a, y); else pack.instruments.delete(a); return 0; },
+        });
+      },
       dropMuc: (list) => {
         const drop = new Set(list.flatMap((m) => m.rows)), from = Math.min(...drop), to = Math.max(...drop), text = [];
         for (let r = from; r <= to; r++) if (!drop.has(r)) text.push(lines[r - 1]);
@@ -6721,11 +6819,10 @@ const bank = new BankView($('bank'), {
       editMuc: (m) => { const d = songVoice(m.n); if (d) openOplEditor(d); },
       editFile: (n) => openPackVoice(n),
       moveIn: (list) => moveIntoPack('opl', list),
-      usedText: (list) => askDelete(list, (e) => ({ inst: [], rows: voicePicks(lines).filter((p) => p.n === e.n).map((p) => p.row) })),
+      usedText: (list) => { const u = op3Voices(lines); return askDelete(list, (e) => ({ inst: [], rows: rowsOf(u, e.n) }), u.openRows); },
       renumberTo: (a, b) => renumberIn('opl', a, b, {
-        name: (n) => `@${n}`, inPack: (pack, n) => pack.voices.has(n), inSong: songVoice, picks: voicePicks(lines), at: (d) => ({ row: d.line, ...numberAt(lines[d.line - 1], /@[ \t]*/g) }),
+        name: (n) => `@${n}`, inPack: (pack, n) => pack.voices.has(n), inSong: songVoice, found: op3Voices(lines), at: (d) => ({ row: d.line, ...numberAt(lines[d.line - 1], /@[ \t]*/g) }),
         change: (pack) => { const x = pack.voices.get(a), y = pack.voices.get(b); pack.voices.delete(a); pack.voices.set(b, { ...x, n: b }); if (y) pack.voices.set(a, { ...y, n: a }); return 0; },
-        note: lines.some((l) => /^#[ \t]*\*/.test(l) && new RegExp(`@[ \\t]*0*${a}(?!\\d)`).test(l)) ? t('packMacros') : '',
       }),
       importFile: async (name, bytes) => {
         if (isPack(bytes)) return [...(packOf(bytes.slice().buffer)?.voices.values() || [])].map(voiceEntry);
@@ -6799,11 +6896,12 @@ const bank = new BankView($('bank'), {
       editMuc: (m) => { const d = tableAt(lines, m.row); if (d?.fixed) openTableEditor(d); },
       editFile: (n) => openPackTable(TABLE_KINDS[n >> 8], n & 255),
       moveIn: (list) => moveIntoPack('tbl', list),
-      usedText: (list) => askDelete(list, (e) => tableUse(e.n)),
+      usedText: (list) => { const open = []; openKinds(lines, open); return askDelete(list, (e) => tableUse(e.n), open.filter((x) => list.some((e) => TABLE_KINDS[e.n >> 8] === x.kind)).map((x) => x.row)); },
       renumberTo: (a, b) => {
-        const kind = TABLE_KINDS[a >> 8];
+        const kind = TABLE_KINDS[a >> 8], open = [];
+        openKinds(lines, open);
         return renumberIn('tbl', a & 255, b & 255, {
-          name: (n) => `?${kind}${n}`, inPack: (pack, n) => pack.tables.has(kind + n), inSong: (n) => songTable(kind, n), picks: songPicks(lines).filter((p) => p.kind === kind), at: (d) => ({ row: d.row, ...numberAt(lines[d.row - 1], /^\?[A-Z]{2}[ \t]*/g) }),
+          name: (n) => `?${kind}${n}`, inPack: (pack, n) => pack.tables.has(kind + n), inSong: (n) => songTable(kind, n), found: { picks: songPicks(lines).filter((p) => p.kind === kind), stuck: [], openRows: open.filter((x) => x.kind === kind).map((x) => x.row) }, at: (d) => ({ row: d.row, ...numberAt(lines[d.row - 1], /^\?[A-Z]{2}[ \t]*/g) }),
           change: (pack) => {
             const made = renumberTable(pack, kind, a & 255, b & 255);
             const follow = [...made.instruments].filter(([n, x]) => x !== pack.instruments.get(n)).length;
@@ -6896,7 +6994,11 @@ for (const id of ['bankToggle', 'sccBankToggle', 'pcmBankToggle', 'wavBankToggle
     bank.focus();   // so the bank's keys work at once
   });
 }
-for (const p of panes) p.code.addEventListener('input', scheduleBank);
+for (const p of panes) p.code.addEventListener('input', (e) => {
+  // (the text's Undo and Redo go over what the bank changed in it: its file goes along)
+  if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') bank.followText(e.inputType === 'historyUndo');
+  scheduleBank();
+});
 
 // ---------- start ----------
 {
@@ -7238,3 +7340,5 @@ $('sharedRestore').addEventListener('click', async () => {
   // The link asks for the song to play (a .mub / .vgm sample already plays once opened).
   if (req.play && !failed && !fileStarted) play();
 })();
+
+window.mucStarted = true;   // (index.html: all the modules came, and fit)

@@ -19,6 +19,13 @@ const TEXT = {
   nameTip: { en: 'Shown in the lists; up to 32 bytes. Not part of the MML', ko: '목록에 보이는 이름, 32바이트까지. MML에는 나오지 않습니다', ja: '一覧に出る名前、32バイトまで。MMLには出ません' },
   applyPack: { en: 'Write it into the package and keep editing', ko: '패키지에 쓰고 편집을 계속합니다', ja: 'パッケージに書き込んで編集を続けます' },
   donePack: { en: 'Write it into the package and close', ko: '패키지에 쓰고 닫습니다', ja: 'パッケージに書き込んで閉じます' },
+  // Names of controls without a text, for screen readers.
+  octave: { en: 'Octave', ko: '옥타브', ja: 'オクターブ' },
+  pattern: { en: 'What Listen plays', ko: '시험 재생의 형식', ja: '試聴の形' },
+  language: { en: 'Language', ko: '언어', ja: '言語' }, editor: { en: 'Editor', ko: '편집기', ja: 'エディタ' },
+  source: { en: 'MUC source', ko: 'MUC 텍스트', ja: 'MUCテキスト' }, source2: { en: 'MUC source (second view)', ko: 'MUC 텍스트 (둘째 창)', ja: 'MUCテキスト（2つ目の表示）' },
+  suggestions: { en: 'Suggestions', ko: '입력 제안', ja: '入力候補' }, playlist: { en: 'Playlist', ko: '재생 목록', ja: 'プレイリスト' }, parts: { en: 'Parts', ko: '파트', ja: 'パート' },
+  search: { en: 'Search', ko: '검색', ja: '検索' }, close: { en: 'Close', ko: '닫기', ja: '閉じる' },
 };
 export const placeText = (lang, key, ...a) => { const v = TEXT[key][lang] ?? TEXT[key].en; return typeof v === 'function' ? v(...a) : v; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

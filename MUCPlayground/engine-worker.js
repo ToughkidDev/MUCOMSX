@@ -6,8 +6,8 @@
 //   a second engine-worker.js   only exportFile: a .mub's VGM for the note views (on first use)
 //   a third, for a while         renderSong / renderFile: a song as PCM for an MP3 / WAV file (audio-encoder.js),
 //                                and export for the songs of a playlist saved together
-import { CHIP_LEVELS } from './chip-levels.js';
-import { loadOpl4Rom, opl4RomFault, isFreeOpl4Rom } from './opl4-rom.js?v=20261228';
+import { CHIP_LEVELS } from './chip-levels.js?h=e24f347f3b';
+import { loadOpl4Rom, opl4RomFault, isFreeOpl4Rom } from './opl4-rom.js?h=79d6d79a2b';
 
 const VGM_ENGINE = new URL(import.meta.url).searchParams.get('engine') === 'vgm';
 const ENGINE_DIR = VGM_ENGINE ? './engine-vgm/' : './engine/';

@@ -13,7 +13,7 @@
 // { type: 'gain', value }, { type: 'sample', key, data } (a sample's Int16Array, sent once;
 // inst: { kind: 'sample', key, rate, loopStart, loopEnd, gain }).
 
-import { ALGS, envelope } from './fm-preview.js';
+import { ALGS, envelope } from './fm-preview.js?h=ce1d503c0d';
 
 // The OPL algorithms, as in opl-voice.js (not imported: that module needs TextEncoder, which
 // an audio worklet does not have, and the worklet would not load).

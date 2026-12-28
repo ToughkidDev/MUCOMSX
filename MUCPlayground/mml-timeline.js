@@ -291,6 +291,7 @@ function parse(s, msx = false, lex = null, own = false) {
     else if (c === '@') {
       i++;
       if (/\d/.test(peek())) top().push({ t: '@', v: num() });
+      else if (peek() === '$') { let t = ''; i++; while (/[0-9A-Fa-f]/.test(peek())) t += s[i++].ch; if (t) top().push({ t: '@', v: parseInt(t, 16) }); }
       else if (peek() === '"') {
         // A voice by name: @"name"
         let name = '';

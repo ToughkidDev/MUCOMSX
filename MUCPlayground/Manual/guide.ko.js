@@ -404,7 +404,8 @@ export default [
   <tr><td>→DAT / →MUC</td><td><kbd>D</kbd> / <kbd>M</kbd></td><td>MUC 음색을 파일로 옮기기 / 파일 음색을 MUC로 복사</td></tr>
   <tr><td>가져오기</td><td><kbd>I</kbd></td><td><code>.dat</code>, <code>.muc</code>, <code>.mub</code>, <code>.vgm</code>/<code>.vgz</code>에서 음색 가져오기(VGM은 키온 때의 음색)</td></tr>
   <tr><td>불러오기 / 저장</td><td><kbd>L</kbd> / <kbd>S</kbd></td><td>음색 파일 쓰기 / 내려받기</td></tr>
-  <tr><td>↶</td><td><kbd>U</kbd> <kbd>Ctrl+Z</kbd></td><td>파일 변경 되돌리기</td></tr>
+  <tr><td>↶</td><td><kbd>U</kbd> <kbd>Ctrl+Z</kbd></td><td>파일 변경 되돌리기 (곡의 글도 함께 바꾼 단계는 둘 다)</td></tr>
+  <tr><td>↷</td><td><kbd>Y</kbd> <kbd>Ctrl+Shift+Z</kbd></td><td>되돌린 것을 다시 하기</td></tr>
   <tr><td>듣기 / @n 넣기</td><td><kbd>Space</kbd> / <kbd>@</kbd></td><td>음색 듣기 / 커서 위치에 <code>@n</code> 쓰기</td></tr>
 </table>
 <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+클릭, <kbd>Shift</kbd>+클릭으로 여러 개를 골라 한꺼번에 삭제·이동할 수 있습니다. <kbd>F6</kbd>는 텍스트와 뱅크 사이를 오가고, <kbd>?</kbd>는 키 목록을 보여 줍니다. <b>대상</b>으로 추가·가져온 음색이 파일로 갈지 MUC로 갈지 정합니다.</p>
@@ -428,7 +429,7 @@ export default [
   <li><b>가져오기</b>나 <b>폴더</b>로 악기를 넣거나, 곡에 이미 적은 것을 골라 <b>→O4W</b>로 옮깁니다. 악기를 옮기면 그 명령이 고른 표도 함께 갑니다.</li>
   <li><b>저장</b>을 눌러 <code>.o4w</code>를 내려받아 곡과 같은 폴더에 둡니다. 고친 패키지는 바로 재생에 쓰이지만, 디스크의 파일은 저장해야 바뀝니다.</li>
 </ol>
-<p><b>→O4W</b>에서 번호가 겹치면 빈 번호를 주고 곡에서 고르는 곳도 함께 고칩니다. 옮기기 전후의 <code>.mub</code>를 비교해 연주가 달라지면 옮기지 않습니다. 되돌리려면 뱅크의 <b>↶</b>와 글의 <kbd>Ctrl+Z</kbd>를 둘 다 누르세요. <code>#opl4wavs</code>가 있는 곡은 <code>#opl3voice</code> 파일을 읽지 않습니다. 그래서 그 파일을 쓰던 곡에 첫 패키지를 만들면 음색을 패키지에 함께 넣을지 묻습니다. MML에서 쓰는 법은 레퍼런스의 OPL4 MML에 있습니다.</p>
+<p><b>→O4W</b>에서 번호가 겹치면 빈 번호를 주고 곡에서 고르는 곳도 함께 고칩니다. 옮기기 전후의 <code>.mub</code>를 비교해 연주가 달라지면 옮기지 않습니다. 뱅크의 <b>↶</b>나 글의 <kbd>Ctrl+Z</kbd> 한 번으로 곡과 패키지가 함께 돌아옵니다. <b>번호</b>를 바꿀 때는 이 곡에서 그 번호를 쓰는 곳도 함께 바꿀지 묻습니다. <code>#opl4wavs</code>가 있는 곡은 <code>#opl3voice</code> 파일을 읽지 않습니다. 그래서 그 파일을 쓰던 곡에 첫 패키지를 만들면 음색을 패키지에 함께 넣을지 묻습니다. MML에서 쓰는 법은 레퍼런스의 OPL4 MML에 있습니다.</p>
 
 <h3>FM 음색 편집기</h3>
 <p>FM 음색 미리보기나 FM 뱅크의 <b>편집</b>으로 엽니다. Furnace의 FM 악기 편집기를 본뜬 화면으로 알고리즘 8가지 그림, OP1 피드백, 오퍼레이터마다 AR, DR(D1R), SL(D1L), D2R, RR, TL, KS, MULT, DT 슬라이더와 엔벨로프 그림이 있습니다. 캐리어의 TL이 0이 아니면 경고합니다. <b>▶ 듣기</b>(o1–o7, 근사 소리), 오퍼레이터 복사·붙여넣기, <b>초기화</b>, 되돌리기를 쓸 수 있고, <b>적용</b>/<b>완료</b>는 원래 줄 모양과 주석을 지키며 다시 씁니다.</p>

@@ -9,6 +9,7 @@
 // Its {commands} (docs/OPL4_MML.TXT 3.6) are the box "Movement": the tables they take (?VE ?KE ?PE
 // ?KT) are picked from lists and opened from here, the rest is written as text.
 
+import { placeText } from './edit-place.js';
 import { ENV_FIELDS, LFO_FIELDS, LIMIT, LFO_HZ, VIB_CENTS, AM_DB, MAX_SAMPLE, cloneInstrument, newInstrument, forChip,
   noteName, noteNumber, quantize, readFui, sampleFromWav, writeFui } from './opl4-wave.js';
 import { quieterRanges } from './opl4-pack.js';
@@ -322,8 +323,8 @@ export class Opl4WaveEditor {
         <b class="we-title"></b>
         <span class="tool-group"><button type="button" class="btn small" data-act="undo">↶ ${T('undo')}</button><button type="button" class="btn small" data-act="redo">↷ ${T('redo')}</button></span>
         <button type="button" class="btn small" data-act="listen" title="${T('listenTip')}">${T('listen')}</button>
-        <select class="we-oct" aria-label="Octave">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
-        <select class="oe-pat" aria-label="Listen">${opt('note', T('patNote'))}${opt('chord', T('patChord'))}${opt('scale', T('patScale'))}${opt('short', T('patShort'))}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
+        <select class="oe-pat" aria-label="${placeText(this.lang(), 'pattern')}">${opt('note', T('patNote'))}${opt('chord', T('patChord'))}${opt('scale', T('patScale'))}${opt('short', T('patShort'))}</select>
         <button type="button" class="btn small" data-act="wav" title="${T('addWavTip')}">${T('addWav')}</button>
         <button type="button" class="btn small" data-act="open" title="${T('openFuiTip')}">${T('openFui')}</button>
         <button type="button" class="btn small" data-act="save" title="${T('saveFuiTip')}">${T('saveFui')}</button>

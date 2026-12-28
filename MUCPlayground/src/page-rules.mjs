@@ -5,11 +5,13 @@ import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
 import { silentParts } from '../silence-check.js';
-import { newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
+import { fitName, fitNames, newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
-  tableItem, tableKey, tableUsers, voiceDef, voiceItem, voicePicks, withPick, withRest } from '../opl4-pack-edit.js';
+  tableItem, tableKey, tableUsers, voiceDef, voiceItem, withPick, withRest } from '../opl4-pack-edit.js';
 import { formatVoice, newVoice } from '../opl-voice.js';
-import { moveFromPack, moveToPack } from '../opl4-move.js';
+import { moveFromPack, moveToPack, op3Voices, rowPicks, sameMub, tagPicks } from '../opl4-move.js';
+import { BankView } from '../bank-view.js';
+import { importMap } from './import-map.mjs';
 import { newInstrument } from '../opl4-wave.js';
 import { opl4RomFault, isFreeOpl4Rom } from '../opl4-rom.js';
 
@@ -88,9 +90,17 @@ if (process.env.OPL4_ROM) assert.equal(opl4RomFault(readFileSync(process.env.OPL
 // What a song and a package's commands take, and their numbers changed.
 const mml = ['?VE1={ 255%2 }', '?KE2,50={0%3, 5%4} ; ?VE1', 'WAVA @5 ?VE1 c ?KE2,150,,3 d ?VE- ?PE 3 ?KT4,24 ; ?VE1', 'OP3A @7 c ?VE1 d @8,7,6', 'D ?KT5 c', '#*1{ ?VE1 c }', '#opl4wav 3, a, @1, 90 {?VE1}'];
 assert.deepEqual(songPicks(mml).filter((p) => p.n !== null).map((p) => `${p.row}${p.kind}${p.n}`), ['3VE1', '3KE2', '3PE3', '3KT4', '4VE1', '6VE1', '7VE1']);
-assert.deepEqual(voicePicks(mml).map((p) => `${p.row}@${p.n}`), ['4@7', '4@8', '4@7']);
+assert.deepEqual(op3Voices(mml).picks.map((p) => `${p.row}@${p.n}`), ['4@7', '4@8', '4@7']);
 assert.equal(renumberLines(mml, songPicks(mml).filter((p) => p.kind === 'VE' && p.n === 1), () => 12)[2], 'WAVA @5 ?VE12 c ?KE2,150,,3 d ?VE- ?PE 3 ?KT4,24 ; ?VE1');
-assert.equal(renumberLines(mml, voicePicks(mml).filter((p) => p.n === 7), () => 100)[3], 'OP3A @100 c ?VE1 d @8,100,6');
+assert.equal(renumberLines(mml, op3Voices(mml).picks.filter((p) => p.n === 7), () => 100)[3], 'OP3A @100 c ?VE1 d @8,100,6');
+// Every way to write a voice's number: $hex, both of @a,b, in a macro; one of a macro that other rows call stays apart,
+// and so do the rows where a macro makes the number.
+const at = (list) => list.map((p) => `${p.row}@${p.n}:${p.at}-${p.end}`), odd = ["#*1{ @$01 }", '#*2{ @1 c }', 'OP3A @$01 c *1 @2,$1,6 "@1" \'@1\' ; @1', 'OP3B *2 c', 'WAVA *2 @1 d @$1', 'OP3C @*3 c'];
+assert.deepEqual([at(op3Voices(odd).picks), at(op3Voices(odd).stuck), op3Voices(odd).openRows], [['3@1:6-9', '3@2:16-17', '3@1:18-20', '1@1:6-9'], ['2@1:6-7'], [6]]);
+assert.deepEqual([at(rowPicks(odd, 'WAV').picks), at(rowPicks(odd, 'WAV').stuck)], [['5@1:9-10', '5@1:14-16'], ['2@1:6-7']]);
+assert.equal(renumberLines(odd, op3Voices(odd).picks.filter((p) => p.n === 1), () => 5)[2], 'OP3A @5 c *1 @2,5,6 "@1" \'@1\' ; @1');
+assert.deepEqual(at(tagPicks(['#opl4wav 3, a, @1, 90 {?VE1}', '#opl4wav 4, , "@1024"', '#opl4wav 5, @7, x.wav', '#opl4wav 6, x, @12x'])), ['1@1:16-17', '2@1024:16-20']);
+assert.equal(timeline('OP3A @$1F c')[0].events[0].inst, 31);
 assert.deepEqual([...pickedWith(mml)].map(([k, v]) => `${k}:${[...v]}`), ['VE1:w5,o7', 'KE2:w5', 'PE3:w5', 'KT4:w5']);
 assert.deepEqual(songTables(mml).map((x) => `${x.kind}${x.n}:${x.row}-${x.endRow}`), ['VE1:1-1', 'KE2:2-2']);
 // An instrument's commands: the boxes and the text beside them are one text.
@@ -144,4 +154,48 @@ assert.deepEqual(moveToPack('#opl3voice f.txt\nOP3A @3 c\nOP3B @1 c', taken, { f
 // And out again: the definitions as they are in it, #opl4wavs gone.
 const out = moveFromPack(gone.text.replace(/.*#opl4wav 4.*\r\n/, ''), gone.pack, () => 'x.wav').text;
 assert.ok(/^\?VE0=\{ 255%4, 9%4 \} ; strong\r$/m.test(out) && /^\?VE1=/m.test(out) && /^@3:\{/m.test(out) && !/opl4wavs/.test(out), out);
+// Two MUBs with other passes of their own do not play the same (docs/OPL4_STREAM_MUB.TXT 2.1); other tags are only tags.
+{
+  const mub = (first, each, tags = 'a', flag = 1) => { const b = new Uint8Array(0x48 + 4 + tags.length), v = new DataView(b.buffer); b.set(new TextEncoder().encode('msPs0101')); b[8] = 1; b[0x37] = flag; v.setUint32(0x0c, 128, true); v.setUint32(0x18, 0x48 + tags.length, true); v.setUint32(0x1c, 4, true); v.setUint32(0x40, first, true); v.setUint32(0x44, each, true);
+    v.setUint32(0x28, 0x48, true); v.setUint32(0x2c, tags.length, true); b.set(new TextEncoder().encode(tags), 0x48); b.set([0xe0, 0xe0, 0xf2, 0], 0x48 + tags.length); return b; };
+  assert.deepEqual([sameMub(mub(128, 128), mub(128, 128)), sameMub(mub(128, 128), mub(128, 128, 'bcd')), sameMub(mub(128, 128), mub(192, 128)), sameMub(mub(128, 128), mub(128, 192)), sameMub(mub(128, 128), mub(192, 128, 'bcd')), sameMub(mub(128, 128), mub(128, 128, 'a', 0))], ['bytes', 'tags', '', '', '', '']);
+}
+// A name is what the file gives back: 32 bytes of UTF-8, no character cut in two.
+assert.deepEqual([fitName('박'.repeat(14)), fitName('a'.repeat(32)), fitName('a'.repeat(33)).length, fitName('ab ' + '음'.repeat(9)), fitName('a'.repeat(31) + ' b')], ['박'.repeat(10), 'a'.repeat(32), 32, 'ab ' + '음'.repeat(9), 'a'.repeat(31)]);
+{
+  const p = newPack('긴'.repeat(12)), long = '박'.repeat(14); p.instruments.set(1, { ...wave, name: long }); p.voices.set(1, { n: 1, name: long, text: '1' }); p.tables.set('VE1', { kind: 'VE', n: 1, name: long, text: '1', speed: 100, depth: 100 });
+  const back = readPack(writePack(fitNames(p)));
+  assert.deepEqual([p.name, p.instruments.get(1).name, p.voices.get(1).name, p.tables.get('VE1').name], [back.name, back.instruments.get(1).name, back.voices.get(1).name, back.tables.get('VE1').name]);
+}
+// The bank's Undo: 100 steps; those that share their samples hold them once, and those with others of their own go
+// at 64 MB. The song's text goes back with the file where a step changed both.
+{
+  const view = (texts = { now: 'a' }) => {
+    const v = Object.create(BankView.prototype), f = { name: 'x.o4w', bytes: {}, history: [], undone: [], place: 'p' };
+    let file = newPack('x');
+    Object.assign(v, { root: { hidden: true }, kind: 'wav', files: { wav: f }, lastStep: null, o: { t: (k) => k, text: () => texts.now, setText: (s) => { texts.now = s; }, kinds: { wav: { id: 'wav', keep: (b) => b.pack || file, back: (p) => ({ pack: p }), held: (p) => [...p.instruments.values()].flatMap((i) => i.samples.map((s) => s.data.buffer)),
+      setFile: (b) => { file = b.pack; }, dropFile: () => { file = null; } } } } });
+    v.sync = () => { f.bytes = file && { pack: file }; f.name = file ? 'x.o4w' : ''; }; v.refresh = () => {}; v.info = (m) => { v.said = m; };
+    return { v, f, file: () => file, write: (p) => v.writeFile({ pack: p }), sync: v.sync };
+  };
+  const big = (n) => { const p = newPack('b'); p.instruments.set(1, { ...wave, samples: [{ ...wave.samples[0], data: new Int16Array(n) }] }); return p; }, MB = 1 << 20;
+  let x = view(); x.sync(); const shared = big(4 * MB);
+  x.write(shared); for (let i = 0; i < 130; i++) x.write({ ...copyPack(shared), name: `n${i}` });
+  assert.deepEqual([x.f.history.length, x.v.trim()], [100, 0]);
+  x = view(); x.sync(); for (let i = 0; i < 12; i++) x.write(big(4 * MB));
+  assert.deepEqual([x.f.history.length, x.v.trim()], [8, 64 * MB]);
+  const texts = { now: '@1' }; x = view(texts); x.sync(); const one = newPack('1'), five = newPack('5'); x.write(one);
+  x.v.together(() => { texts.now = '@5'; x.write(five); });
+  x.v.step(true); assert.deepEqual([texts.now, x.file().name], ['@1', '1']);
+  x.v.step(false); assert.deepEqual([texts.now, x.file().name], ['@5', '5']);
+  texts.now = '@1'; assert.ok(x.v.followText(true)); assert.equal(x.file().name, '1');
+  texts.now = '@5'; assert.ok(x.v.followText(false)); assert.equal(x.file().name, '5');
+  texts.now = 'z'; assert.ok(!x.v.followText(true));
+  // (its making, too)
+  const y = view(texts); y.f.bytes = null; y.f.name = ''; y.v.o.kinds.wav.keep = (b) => b?.pack ?? null;
+  y.v.together(() => { texts.now = 'tag'; y.write(one); }); y.v.step(true);
+  assert.deepEqual([texts.now, y.file()], ['z', null]); y.v.step(false); assert.deepEqual([texts.now, y.file()], ['tag', one]);
+}
+// The page's modules have the versions that index.html gives them.
+assert.deepEqual(importMap(true).wrong, [], 'run node src/import-map.mjs');
 console.log('page rules OK');

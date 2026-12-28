@@ -2,7 +2,7 @@
 // takes a moment, which would otherwise hold up the page as the song starts.
 //   in   { id, data: ArrayBuffer (a VGM, not compressed) }
 //   out  { id, notes } or { id, error }
-import { chipNotes } from './chip-notes.js';
+import { chipNotes } from './chip-notes.js?h=01b3a37f3b';
 
 onmessage = async (e) => {
   const { id, data } = e.data;

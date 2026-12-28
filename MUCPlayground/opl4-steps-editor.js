@@ -3,6 +3,7 @@
 // of the whole table, tunings to start from, and the scale played with it. The frame, history and
 // writing are those of the envelope tables' editor (opl4-table-editor.js).
 
+import { placeText } from './edit-place.js';
 import { RANGE, copyTable, drawSteps, entryNote, ktStarts, noteName, tableAt, writeTable } from './opl4-table.js';
 import { TableEditor, tableProblem } from './opl4-table-editor.js';
 import { clockTimer, pickText, timerMs } from './opl4-pack-edit.js';
@@ -146,7 +147,7 @@ export class StepsEditor extends TableEditor {
         <b class="we-title"></b>
         <span class="tool-group">${btn('undo', '↶ ' + T('undo'))}${btn('redo', '↷ ' + T('redo'))}</span>
         ${btn('listen', T('listen'), T('listenTip'))}${this.withSelect()}
-        <select class="we-oct" aria-label="Octave">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o}</option>`).join('')}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o}</option>`).join('')}</select>
         <label class="te-in" title="${T('bothTip')}"><input type="checkbox" data-in="both"${this.both ? ' checked' : ''}${this.with !== 'plain' ? ' disabled' : ''}> ${T('both')}</label>
         <label class="te-in" title="${T('snapTip')}">${T('snap')} <select data-in="snap">${[1, 5, 10, 25, 50, 100].map((x) => `<option${x === this.snap ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
         <label class="te-in">${T('zoom')} <input type="range" min="1" max="6" step="0.5" data-in="zoom" value="${this.zoom}"></label>

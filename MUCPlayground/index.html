@@ -241,6 +241,9 @@ textarea::selection{background:var(--sel);color:transparent}
 .wavedit[hidden]{display:none!important}
 .wavedit :is(input[type=number],input[type=text]){background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
 .we-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.boot-fail{padding:12px 20px;background:var(--err-bg);border-bottom:2px solid var(--err-line)}
+.boot-fail p{margin:0 0 8px}
+.boot-fail .why{font-family:var(--mono);font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 .we-title{font-family:var(--mono);font-size:.9rem;color:var(--t-mac)}
 .we-bar .btn[aria-pressed="true"],.we-values .btn[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:var(--on-accent2)}
 .we-bar select{padding:3px 6px}
@@ -716,6 +719,18 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
       color:#fff;font-size:1.2rem;z-index:10;pointer-events:none}
 .drop.on{display:flex}
 
+/* A phone: an editor's buttons are one line that stays on top, those that finish first; the rest by a sideways swipe. */
+@media (max-width:640px){
+  .we-bar{flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--panel)}
+  .we-bar>*{flex:none;order:5}
+  .we-bar>.spacer,.we-bar>.we-spacer{display:none}
+  .we-bar>.we-title{order:4}
+  .we-bar>[data-act="only"]{order:3}
+  .we-bar>[data-act="apply"]{order:3}
+  .we-bar>:is([data-act="listen"],:has(>[data-act="play"])){order:2}
+  .we-bar>[data-act="cancel"]{order:1}
+  .we-bar>:is([data-act="done"],:has(>[data-act="done"])){order:0}
+}
 @media (max-width:900px){
   body{display:block}
   .layout{display:block}
@@ -881,7 +896,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-28 l</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-28 m</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -940,8 +955,118 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 
 <div class="drop" id="drop" data-i18n="drop">Drop .muc / .mgs / .mdx / .mub / .vgm / .vgz to play — voice and PCM files are attached</div>
 
-<!-- The number after ?v= is the build shown in the footer: a new one makes every browser fetch
-     this script again instead of using the copy it kept. Change both together. -->
-<script src="playground.js?v=20261228l" type="module"></script>
+<!-- Written by src/import-map.mjs: each module under a version made of what is in it, so that one kept from an
+     earlier build never meets new ones. Run it after a change to any of them. -->
+<script type="importmap" id="modules">
+{
+ "imports": {
+  "./audio-encoder.js": "./audio-encoder.js?h=3dd816c73d",
+  "./bank-view.js": "./bank-view.js?h=a9a39b2f3f",
+  "./channel-keys.js": "./channel-keys.js?h=0019961f60",
+  "./chip-levels.js": "./chip-levels.js?h=e24f347f3b",
+  "./chip-notes.js": "./chip-notes.js?h=01b3a37f3b",
+  "./chview/ay8910.js": "./chview/ay8910.js?h=b639c90e21",
+  "./chview/channel-view.js": "./chview/channel-view.js?h=a06b075dd1",
+  "./chview/draw.js": "./chview/draw.js?h=fb3bfc9a0f",
+  "./chview/k051649.js": "./chview/k051649.js?h=2749df8255",
+  "./chview/mixer-strip.js": "./chview/mixer-strip.js?h=c997fcbcaf",
+  "./chview/sn76489.js": "./chview/sn76489.js?h=be34b990c6",
+  "./chview/ym2151.js": "./chview/ym2151.js?h=e8a604ea3f",
+  "./chview/ym2203.js": "./chview/ym2203.js?h=a06a9a3b9e",
+  "./chview/ym2413.js": "./chview/ym2413.js?h=b0068b50f2",
+  "./chview/ym2608.js": "./chview/ym2608.js?h=cedd89f7b4",
+  "./chview/ym2610.js": "./chview/ym2610.js?h=ba3c4816a0",
+  "./chview/ym2612.js": "./chview/ym2612.js?h=db84d391ad",
+  "./chview/ymf278b.js": "./chview/ymf278b.js?h=f739e2ef56",
+  "./diagnostics.js": "./diagnostics.js?h=947be0b8ed",
+  "./edit-place.js": "./edit-place.js?h=d6b96d409e",
+  "./editor-assist.js": "./editor-assist.js?h=2fc9d35831",
+  "./engine-worker.js": "./engine-worker.js?h=349e83a780",
+  "./fm-editor.js": "./fm-editor.js?h=0f03629f15",
+  "./fm-preview.js": "./fm-preview.js?h=ce1d503c0d",
+  "./keyboard.js": "./keyboard.js?h=1e2098ddbd",
+  "./keys-worklet.js": "./keys-worklet.js?h=d1a962a02d",
+  "./line-play.js": "./line-play.js?h=e989cae7bf",
+  "./local-folder.js": "./local-folder.js?h=ea8b70597f",
+  "./manual-data.js": "./manual-data.js?h=57fff945a2",
+  "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
+  "./manual.js": "./manual.js?h=6536180fb0",
+  "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
+  "./mdx-file.js": "./mdx-file.js?h=d23675d843",
+  "./mdx-to-muc.js": "./mdx-to-muc.js?h=5bf9e5a934",
+  "./mdx-voices.js": "./mdx-voices.js?h=68586ca3c0",
+  "./mgs-file.js": "./mgs-file.js?h=e8079165cf",
+  "./mgs-to-muc.js": "./mgs-to-muc.js?h=8679153e17",
+  "./mgs-voices.js": "./mgs-voices.js?h=ddc7cef377",
+  "./mml-macro.js": "./mml-macro.js?h=7f56871f31",
+  "./mml-reference.js": "./mml-reference.js?h=782e8849a0",
+  "./mml-timeline.js": "./mml-timeline.js?h=7b1ad404be",
+  "./mub-outside.js": "./mub-outside.js?h=cf97c0d8dd",
+  "./mub-pcm.js": "./mub-pcm.js?h=0245e2cc7c",
+  "./notes-worker.js": "./notes-worker.js?h=c736022df5",
+  "./opl-editor.js": "./opl-editor.js?h=c121a6951d",
+  "./opl-voice.js": "./opl-voice.js?h=a4ca54f31c",
+  "./opl4-album.js": "./opl4-album.js?h=e6fdfe580a",
+  "./opl4-move.js": "./opl4-move.js?h=7e7c37f5ca",
+  "./opl4-notes.js": "./opl4-notes.js?h=782e3994e8",
+  "./opl4-pack-edit.js": "./opl4-pack-edit.js?h=a8ab8875cf",
+  "./opl4-pack.js": "./opl4-pack.js?h=c49217dced",
+  "./opl4-rom.js": "./opl4-rom.js?h=79d6d79a2b",
+  "./opl4-steps-editor.js": "./opl4-steps-editor.js?h=edd9fc100d",
+  "./opl4-table-editor.js": "./opl4-table-editor.js?h=b47398d68e",
+  "./opl4-table.js": "./opl4-table.js?h=3b19ee69e3",
+  "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=19a3204ba4",
+  "./opl4-wave.js": "./opl4-wave.js?h=714ba80536",
+  "./pack-texts.js": "./pack-texts.js?h=55205630ee",
+  "./pcm-bank.js": "./pcm-bank.js?h=86240bd6a2",
+  "./pcm-editor.js": "./pcm-editor.js?h=e8d8efac8b",
+  "./pcm-worklet.js": "./pcm-worklet.js?h=7ca3aff880",
+  "./playlist.js": "./playlist.js?h=71a5ad33a9",
+  "./quick-ref.js": "./quick-ref.js?h=e7c21daabf",
+  "./scc-bank.js": "./scc-bank.js?h=039305797d",
+  "./scope-view.js": "./scope-view.js?h=7da7fff999",
+  "./share.js": "./share.js?h=6777845e67",
+  "./silence-check.js": "./silence-check.js?h=d6d0144273",
+  "./tooltips.js": "./tooltips.js?h=2d3caaaf72",
+  "./touch-tap.js": "./touch-tap.js?h=7db6e1dc7f",
+  "./tracker.js": "./tracker.js?h=cd658fe492",
+  "./voice-bank.js": "./voice-bank.js?h=93b9c2a43a",
+  "./wave-editor.js": "./wave-editor.js?h=e381279857",
+  "./wave-preview.js": "./wave-preview.js?h=f86cc2370f",
+  "./zip.js": "./zip.js?h=4c0a469258"
+ }
+}
+</script>
+<!-- When the page does not start (a module missing, or of another build): say so, and fetch all anew. -->
+<script>
+addEventListener('error', function failed(e) {
+  if (window.mucStarted) { removeEventListener('error', failed, true); return; }
+  if (document.getElementById('bootFail') || !(e instanceof ErrorEvent || e.target.tagName === 'SCRIPT')) return;
+  var lang = null;
+  try { lang = localStorage.getItem('mucplayground.lang'); } catch (x) { /* none */ }
+  lang = lang || (navigator.language || 'en').slice(0, 2);
+  var T = {
+    ko: ['페이지를 시작하지 못했습니다. 새 버전이 올라온 직후에는 전에 받아 둔 파일이 섞일 수 있습니다. 쓰던 곡은 이 브라우저에 그대로 있습니다.', '모두 새로 받아 다시 열기'],
+    ja: ['ページを開始できませんでした。新しい版が出た直後は、以前に受け取ったファイルが混ざることがあります。書いていた曲はこのブラウザに残っています。', 'すべて受け取り直して開く'],
+    en: ['The page could not start. Just after a new version, files kept from the one before can get among the new ones. Your song is still in this browser.', 'Fetch everything again and reopen'],
+  }[lang] || null;
+  if (!T) T = ['The page could not start. Just after a new version, files kept from the one before can get among the new ones. Your song is still in this browser.', 'Fetch everything again and reopen'];
+  var box = document.createElement('div'), p = document.createElement('p'), why = document.createElement('p'), b = document.createElement('button');
+  box.id = 'bootFail'; box.className = 'boot-fail'; box.setAttribute('role', 'alert');
+  p.textContent = T[0]; why.textContent = e.message || (e.target.src || ''); why.className = 'why';
+  b.type = 'button'; b.className = 'btn primary'; b.textContent = T[1];
+  b.onclick = function () {
+    b.disabled = true;
+    var map = {}, all = [location.pathname, document.getElementById('playgroundJs').src];
+    try { map = JSON.parse(document.getElementById('modules').textContent).imports || {}; } catch (x) { /* none */ }
+    for (var k in map) all.push(k, map[k]);
+    Promise.all(all.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(function () { location.reload(); });
+  };
+  box.append(p, why, b);
+  document.body.prepend(box);
+}, true);
+</script>
+<!-- The number after ?v= is the build shown in the footer: change both together. -->
+<script src="playground.js?v=20261228m" type="module" id="playgroundJs"></script>
 </body>
 </html>

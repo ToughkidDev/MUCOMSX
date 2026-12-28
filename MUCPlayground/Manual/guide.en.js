@@ -404,7 +404,8 @@ export default [
   <tr><td>→DAT / →MUC</td><td><kbd>D</kbd> / <kbd>M</kbd></td><td>Moves an MUC voice into the file / copies a file voice into the MUC</td></tr>
   <tr><td>Import</td><td><kbd>I</kbd></td><td>Takes voices from <code>.dat</code>, <code>.muc</code>, <code>.mub</code>, <code>.vgm</code>/<code>.vgz</code> files (for VGM, the voice at each key-on)</td></tr>
   <tr><td>Load / Save</td><td><kbd>L</kbd> / <kbd>S</kbd></td><td>Uses a voice file / downloads it</td></tr>
-  <tr><td>↶</td><td><kbd>U</kbd> <kbd>Ctrl+Z</kbd></td><td>Undoes a change to the file</td></tr>
+  <tr><td>↶</td><td><kbd>U</kbd> <kbd>Ctrl+Z</kbd></td><td>Undoes a change to the file (and to the song's text, where a step changed both)</td></tr>
+  <tr><td>↷</td><td><kbd>Y</kbd> <kbd>Ctrl+Shift+Z</kbd></td><td>Does again what was undone</td></tr>
   <tr><td>Listen / write @n</td><td><kbd>Space</kbd> / <kbd>@</kbd></td><td>Plays the voice / writes <code>@n</code> at the caret</td></tr>
 </table>
 <p>Pick several with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click or <kbd>Shift</kbd>+click to delete or move them all at once. <kbd>F6</kbd> switches between the text and the bank, and <kbd>?</kbd> shows the list of keys. <b>To</b> sets whether voices you add or import go to the file or to the MUC.</p>
@@ -428,7 +429,7 @@ export default [
   <li>Fill it with <b>Import</b> or <b>Folder</b>, or pick what the song already has and press <b>→O4W</b>. The tables an instrument's commands take go along with it.</li>
   <li><b>Save</b> downloads the <code>.o4w</code>; keep it in the song's folder. A changed package is played at once, but the file on your disk changes only when you save it.</li>
 </ol>
-<p>Where a number is taken, <b>→O4W</b> gives a free one and changes the places of the song that pick it. The <code>.mub</code> before and after is compared, and nothing moves if the song would play another way. To take it back, press both <b>↶</b> in the bank and <kbd>Ctrl+Z</kbd> in the text. A song with <code>#opl4wavs</code> does not read <code>#opl3voice</code> files, so when a song that has used them gets its first package, you are asked whether their voices go into it. How to use it all in MML is in the reference, under OPL4 MML.</p>
+<p>Where a number is taken, <b>→O4W</b> gives a free one and changes the places of the song that pick it. The <code>.mub</code> before and after is compared, and nothing moves if the song would play another way. One <b>↶</b> in the bank, or one <kbd>Ctrl+Z</kbd> in the text, takes both back. When you give something another <b>number</b>, you are asked whether the places of this song that take it follow. A song with <code>#opl4wavs</code> does not read <code>#opl3voice</code> files, so when a song that has used them gets its first package, you are asked whether their voices go into it. How to use it all in MML is in the reference, under OPL4 MML.</p>
 
 <h3>FM voice editor</h3>
 <p>Open it from an FM voice preview or with <b>Edit</b> in the FM bank. Modelled on Furnace's FM instrument editor, it has pictures of the 8 algorithms, OP1 feedback, and for each operator sliders for AR, DR (D1R), SL (D1L), D2R, RR, TL, KS, MULT and DT, with a picture of the envelope. It warns you when a carrier's TL is not 0. You can use <b>▶ Listen</b> (o1–o7, an approximate sound), copy and paste operators, <b>Init</b> and undo. <b>Apply</b>/<b>Done</b> write the voice back, keeping the original line layout and comments.</p>

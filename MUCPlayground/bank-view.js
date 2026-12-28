@@ -26,36 +26,40 @@
 // waves, OPL voices and tables in a package): its bytes and its Undo are theirs together. More:
 //   sub (the name on the inner tab); numberText(n) -> how number n is written (else mark + n);
 //   choices: [[id, text]] a new entry is one of, with range(id) -> [first, last] and initData(id);
-//   freeFrom: the number new entries begin at; keep(bytes) / back(kept): what Undo keeps of a file, and the bytes of it; unsaved() and saved();
+//   freeFrom: the number new entries begin at; keep(bytes) / back(kept): what Undo keeps of a file, and the bytes of it, held(kept): its
+//   buffers, which several may share, dropFile(name): the file goes again when its making is undone; unsaved() and saved(nothing);
 //   usesTip(entry): what uses it, in words; has(n): whether the number is one; usedText(entries): what to ask before a delete; moveIn(entries) ->
-//   { text, numbers } (all of →DAT, in its own time); watch() before →MUC -> a check for after it, what it says or ''; renumberTo(from, to) -> { text } (all of Number); drop: /names/ taken when dropped;
+//   { text, numbers } (all of →DAT, in its own time); watch() before →MUC -> a check for after it, what it says or ''; renumberTo(from, to) -> what to say, in its own time (all of Number; '': given up); drop: /names/ taken when dropped;
 //   importFile's list may have .other: { kind: [entries] } that belong on another tab.
 //   dropMuc([entry]) removes several definitions at once (in place of removeMuc). setFile may give true: what it wrote
 //   is not the bytes it got (they are not saved yet). namesFile(entry): the definition only names the file's entry, and
 //   ownMuc(entry) makes it one of its own. An entry's data.problem: why it cannot move there. nameRoom: what
-//   the rename prompt says of a name's room. pick: a line about the picked entries for the info line.
+//   the rename prompt says of a name's room, fitName(name): the name as the file keeps it. pick: a line about the picked entries for the info line.
 
 // Keys in the bank (focus in the list or on its buttons): key -> button.
 const KEYS = {
   insert: 'add', n: 'add', delete: 'del', backspace: 'del', enter: 'edit', e: 'edit', f2: 'rename', r: 'rename',
-  d: 'toDat', m: 'toMuc', i: 'import', l: 'load', s: 'save', u: 'undo', ' ': 'listen', p: 'listen',
+  d: 'toDat', m: 'toMuc', i: 'import', l: 'load', s: 'save', u: 'undo', y: 'redo', ' ': 'listen', p: 'listen',
   v: 'dup', '@': 'write', t: 'target', b: 'empty', '?': 'keys', 1: 'tab1', 2: 'tab2', 3: 'tab3', 4: 'tab4', '#': 'renumber', g: 'renumber', f: 'folder', x: 'takeOut', c: 'newFile',
 };
 const HISTORY_BYTES = 64 << 20;   // what Undo keeps of a file
 
 export class BankView {
-  // opts: t; kinds: { fm, scc, pcm, wav }; insertAt(text); download(name, bytes); onKind(id) (a
+  // opts: t; kinds: { fm, scc, pcm, wav }; insertAt(text); text() and setText(text): the song; download(name, bytes); onKind(id) (a
   // tab was picked); tip(what, kindId) -> tooltip text for a button / control.
   constructor(root, opts) {
     this.root = root;
     this.o = opts;
     this.kind = 'fm';
     this.state = {};
-    this.files = {};         // by group (or kind): { name, bytes, history, place }
+    // By group (or kind). history and undone: [{ was: what the file held (null: there was none), name, song: null or the
+    // song's text { before, after } where the step changed both }], the last one last.
+    this.files = {};         // { name, bytes, history, undone, place }
+    this.lastStep = null;    // the step written last (together)
     this.last_ = {};         // the inner tab each group showed last
     for (const [id, k] of Object.entries(opts.kinds)) {
       this.state[id] = { entries: [], selected: null, picked: new Set(), anchor: null, target: 'dat', targetChosen: false, message: null, choice: k.choices?.[0][0] };
-      this.files[k.group || id] ||= { name: '', bytes: null, history: [], place: undefined };
+      this.files[k.group || id] ||= { name: '', bytes: null, history: [], undone: [], place: undefined };
     }
     this.showEmpty = false;
     // On the root, not in build(): build() runs again when the language changes.
@@ -95,7 +99,7 @@ export class BankView {
         <span class="tool-group">${btn('toDat', '→DAT')}${btn('toMuc', '→MUC')}</span>
         <span class="tool-group">${btn('import', T('bankImport'))}${btn('folder', T('bankFolder'))}${btn('takeOut', T('bankTakeOut'))}${btn('takeText', T('bankTakeText'))}</span>
         <span class="tool-group">${btn('newFile', T('bankNewFile'))}${btn('load', T('bankLoad'))}${btn('save', T('bankSave'))}</span>
-        <span class="tool-group">${btn('undo', '↶')}<button type="button" class="btn small bank-help" data-act="keys">?</button></span>
+        <span class="tool-group">${btn('undo', '↶')}${btn('redo', '↷')}<button type="button" class="btn small bank-help" data-act="keys">?</button></span>
       </div>
       <div class="bank-list" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="${T('bankTitle')}"></div>
       <p class="bank-info"></p>
@@ -139,7 +143,8 @@ export class BankView {
     if (e.key === 'PageDown' || e.key === 'PageUp') { done(); go(i + (e.key === 'PageDown' ? 10 : -10)); return; }
     if (e.key === 'Home' || e.key === 'End') { done(); go(e.key === 'Home' ? 0 : shown.length - 1); return; }
     if (mod && e.key.toLowerCase() === 'a') { done(); this.selectAll(); return; }
-    if (mod && e.key.toLowerCase() === 'z') { done(); this.act('undo'); return; }
+    if (mod && e.key.toLowerCase() === 'z') { done(); this.act(e.shiftKey ? 'redo' : 'undo'); return; }
+    if (mod && e.key.toLowerCase() === 'y') { done(); this.act('redo'); return; }
     if (e.key === 'Escape' && this.s.picked.size > 1) { done(); this.select(this.selected); return; }
     if (mod) return;
     // Space and Enter on a button press the button.
@@ -162,7 +167,7 @@ export class BankView {
   // The song's file as it is now. What Undo keeps is of one file of one song.
   sync() {
     const f = this.f, file = this.k.file(), place = `${this.o.place?.() ?? ''}/${file.name.toLowerCase()}`;
-    if (f.place !== place) { f.history = []; f.place = place; }
+    if (f.place !== place) { f.history = []; f.undone = []; f.place = place; }
     f.name = file.name;
     f.bytes = file.bytes;
   }
@@ -365,18 +370,88 @@ export class BankView {
 
   // ---------- changing the file ----------
   writeFile(bytes, link = false) {
-    const f = this.f, k = this.k, size = (x) => x.length || 0;
-    if (f.bytes) {
-      f.history.push(k.keep ? k.keep(f.bytes) : f.bytes);
-      let kept = f.history.reduce((n, x) => n + size(x), 0);
-      while (f.history.length > 100 || (f.history.length > 1 && kept > HISTORY_BYTES)) kept -= size(f.history.shift());
-    }
+    const f = this.f, k = this.k, before = this.o.text(), keep = f.bytes || k.dropFile;
+    const step = { was: this.kept(), name: f.name, song: null };
     f.bytes = bytes;
-    const history = f.history;
+    const { history, undone } = f;
     k.setFile(bytes, { name: f.name || k.defaultFile, link });
     // (a file that has just been made has its name now)
     this.sync();
-    f.history = history;
+    Object.assign(f, { history, undone });
+    if (!keep) return;
+    const after = this.o.text();
+    Object.assign(step, { name: f.name || step.name, song: after === before ? null : { before, after } });
+    history.push(step);
+    undone.length = 0;
+    this.trim();
+    this.lastStep = step;
+  }
+
+  // The file as Undo keeps it.
+  kept() { const { bytes } = this.f; return bytes && this.k.keep ? this.k.keep(bytes) : bytes; }
+  // Undo keeps 100 steps, and the oldest go first when they hold too much: each buffer counts once, however many
+  // steps share it, and not at all while the file itself has it.
+  trim() {
+    const f = this.f, k = this.k, held = (x) => (!x ? [] : k.held ? k.held(x) : [x.buffer || x]);
+    const now = new Set(held(this.kept())), seen = new Set();
+    let bytes = 0, from = f.history.length;
+    while (from > 0 && f.history.length - from < 100) {
+      for (const b of held(f.history[from - 1].was)) if (!now.has(b) && !seen.has(b)) { seen.add(b); bytes += b.byteLength; }
+      if (bytes > HISTORY_BYTES && from < f.history.length) break;
+      from--;
+    }
+    f.history.splice(0, from);
+    return bytes;
+  }
+
+  // What changes the file and the song's text is one step: Undo takes both back.
+  together(change) {
+    const before = this.o.text();
+    this.lastStep = null;
+    const out = change(), after = this.o.text();
+    if (this.lastStep) this.lastStep.song = after === before ? null : { before, after };
+    return out;
+  }
+
+  // Another file came in under this name, or it is gone: what Undo kept was of the one before.
+  forget(name) { for (const f of Object.values(this.files)) if (f.name.toLowerCase() === name.toLowerCase()) f.place = undefined; }
+
+  // One step back or forth, the song with it where the step changed both. follow: the text is there already (the
+  // text's own Undo went over the step), the file comes after. -> whether there was one.
+  step(back, follow = false) {
+    const T = this.o.t, k = this.k, f = this.f;
+    if (!follow) this.sync();
+    const { history, undone } = f, from = back ? history : undone, to = back ? undone : history, step = from.at(-1);
+    if (!step) { this.info(T(back ? 'bankNothingToUndo' : 'bankNothingToRedo')); return false; }
+    const now = this.o.text(), song = step.song && (back ? { is: step.song.after, put: step.song.before } : { is: step.song.before, put: step.song.after });
+    // (typed in since: the text has its own Undo)
+    const apart = !!song && now !== song.is && now !== song.put;
+    if (apart && !confirm(T('bankStepApart', f.name || step.name))) return false;
+    from.pop();
+    to.push({ was: this.kept(), name: step.name, song: apart ? null : step.song });
+    const name = f.name || step.name;
+    if (song && !apart && now !== song.put) this.o.setText(song.put);
+    if (step.was) k.setFile(k.back ? k.back(step.was) : step.was, { name, link: false }); else if (k.dropFile) k.dropFile(name); else k.setFile(null, { name, link: false });
+    this.sync();
+    Object.assign(f, { history, undone });
+    this.refresh();
+    this.info(T(back ? 'bankUndone' : 'bankRedone', from.length) + (song && !apart ? ' · ' + T('bankStepSong') : ''));
+    return true;
+  }
+  // The text's own Undo (back) or Redo went over a step that changed the file as well: the file follows.
+  followText(back) {
+    const now = this.o.text(), was = this.kind;
+    for (const [id, k] of Object.entries(this.o.kinds)) {
+      const f = this.files[k.group || id], step = (back ? f.history : f.undone).at(-1);
+      if (!step?.song || (back ? step.song.before : step.song.after) !== now) continue;
+      // (the tab that shows is the one that says so)
+      this.kind = k.group && this.o.kinds[was].group === k.group ? was : id;
+      this.step(back, true);
+      this.kind = was;
+      if (this.isOpen) this.refresh();
+      return true;
+    }
+    return false;
   }
 
   // A kind's file written anew by an editor, whether the list shows it or not.
@@ -440,8 +515,7 @@ export class BankView {
     const link = !f.bytes;
     const { bytes, bad } = this.putList(s.fileIgnored ? null : f.bytes, list.map((x) => ({ n: x.n, data: x.muc.data, name: x.name || (this.k.group ? '' : `muc${x.n}`.slice(0, 6)) })));
     if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return false; }
-    this.dropMuc(list.map((x) => x.muc));
-    this.writeFile(bytes, link);
+    this.together(() => { this.dropMuc(list.map((x) => x.muc)); this.writeFile(bytes, link); });
     return true;
   }
 
@@ -502,14 +576,10 @@ export class BankView {
         const used = list.filter((x) => x.uses), asked = k.usedText?.(list);
         if (asked !== undefined ? asked && !confirm(asked) : list.length > 1 ? !confirm(T('bankDelMany', list.length, marks(list), used.length)) : used.length && !confirm(T('bankDelUsed', this.label(list[0].n), list[0].uses))) return;
         // Definitions first (bottom up), then the file in one change (one undo step).
-        const muc = list.filter((x) => x.muc);
-        if (muc.length) this.dropMuc(muc.map((x) => x.muc));
-        const fileOnly = list.filter((x) => !x.muc && x.file);
-        if (fileOnly.length) {
-          const { bytes, bad } = this.putList(f.bytes, fileOnly.map((x) => ({ n: x.n, data: null })));
-          if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
-          this.writeFile(bytes);
-        }
+        const muc = list.filter((x) => x.muc), fileOnly = list.filter((x) => !x.muc && x.file);
+        const { bytes, bad } = this.putList(f.bytes, fileOnly.map((x) => ({ n: x.n, data: null })));
+        if (bad.length) { this.info(String(bad[0].err.message || bad[0].err)); return; }
+        this.together(() => { if (muc.length) this.dropMuc(muc.map((x) => x.muc)); if (fileOnly.length) this.writeFile(bytes); });
         s.picked = new Set();
         this.refresh();
         const kept = muc.filter((x) => x.file).length;
@@ -527,8 +597,10 @@ export class BankView {
       case 'rename': {
         if (!k.hasNames) return;
         if (!e || !e.file) { this.info(T('bankRenameDatOnly')); return; }
-        const name = prompt(T('bankRenamePrompt', k.nameRoom), e.file.name);
-        if (name === null) return;
+        let name = prompt(T('bankRenamePrompt', k.nameRoom), e.file.name);
+        // (one with no room for all of it: as the file would keep it, to take or to change)
+        for (let fits; name !== null && k.fitName && (fits = k.fitName(name)) !== name.trim(); ) name = prompt(T('bankRenameLong', new TextEncoder().encode(name.trim()).length, k.nameRoom), fits);
+        if (name === null || name.trim() === e.file.name) return;
         try { this.put(e.n, e.file.data, name); } catch (err) { this.info(String(err.message || err)); return; }
         this.refresh();
         this.markPicked();
@@ -541,12 +613,14 @@ export class BankView {
         const [first, last] = k.range?.(k.choiceOf?.(e.n)) || [k.first, this.last], base = k.choices && k.choiceOf ? first : 0;
         const text = prompt(T('bankRenumberPrompt', this.label(e.n), first - base, last - base), String(e.n - base));
         if (text === null) return;
-        const to = Number(text.trim().replace(/^(?:@|\?[A-Z]{2})/i, '')) + base;
-        if (!Number.isInteger(to) || to < first || to > last) { this.info(T('bankRenumberBad', first - base, last - base)); return; }
+        const digits = /^(?:@|\?[A-Z]{2})?[ \t]*(\d+)$/i.exec(text.trim()), to = digits ? +digits[1] + base : NaN;
+        if (!(to >= first && to <= last)) { this.info(T('bankRenumberBad', first - base, last - base)); return; }
         if (to === e.n) return;
         if (k.renumberTo) {
           let done;
-          try { done = k.renumberTo(e.n, to); } catch (err) { this.info(String(err.message || err)); return; }
+          try { done = await k.renumberTo(e.n, to); } catch (err) { this.info(String(err.message || err)); return; }
+          if (!done) return;
+          if (this.k !== k) return;
           s.selected = to; s.picked = new Set([to]); s.anchor = to;
           this.refresh();
           this.markPicked();
@@ -646,7 +720,7 @@ export class BankView {
         if (!file) return;
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (!k.validFile(bytes)) { this.info(T('bankNotDat_' + k.id, file.name)); return; }
-        if (k.unsaved?.() && !confirm(T('o4wLeaveAsk', f.name))) return;
+        if (k.mayReplace && !(await k.mayReplace(file.name, bytes))) return;
         if (!k.setFile(bytes, { name: file.name, link: true })) k.saved?.();
         s.targetChosen = false;
         f.place = undefined;
@@ -665,14 +739,10 @@ export class BankView {
         return;
       }
       case 'undo': {
-        this.sync();
-        const prev = f.history.pop();
-        if (!prev) { this.info(T('bankNothingToUndo')); return; }
-        k.setFile(k.back ? k.back(prev) : prev, { name: f.name || k.defaultFile, link: false });
-        this.refresh();
-        this.info(T('bankUndone', f.history.length));
+        this.step(true);
         return;
       }
+      case 'redo': this.step(false); return;
       // Key-only actions.
       case 'listen': if (e) (k.listen || k.preview)(e.data, e); return;
       case 'write': if (e) { this.o.insertAt(this.written(e.n)); this.focus(); } return;

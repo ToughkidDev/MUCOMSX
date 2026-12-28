@@ -247,12 +247,12 @@ const BANK = {
     import: (w) => `Take ${w.nouns} from other files: ${w.from}. New ones are added at free numbers (to "To"), ones the bank has already are skipped; several files at once. Key: I`,
     load: (w) => `Use a ${w.ext} ${w.file} for this song (writes the ${w.tag} tag). Key: L`,
     save: (w) => `Download the ${w.file}; with none, one is made from the MUC's ${w.nouns} (same numbers). Key: S`,
-    undo: (w) => `Undo the last change to the ${w.file} (changes to the text are undone in the text with Ctrl+Z). Key: U or Ctrl/⌘+Z`,
+    undo: (w) => `Undo the last change to the ${w.file} (a step that changed the song's text too takes both back; other changes to the text are undone in the text with Ctrl+Z). Key: U or Ctrl/⌘+Z`,
+    redo: () => 'Do again what was undone, until the next change. Key: Y or Ctrl/⌘+Shift+Z',
     dup: (w) => `Copy the picked ${w.nouns} to free numbers. Key: V`,
     takeText: (w) => `Download the picked ${w.nouns} as one text file, as #opl3voice takes it.`,
-    renumberIn: (w) => `Give the selected ${w.noun} another number; if that is taken, the two change places. The commands of the package's instruments follow, and the song's rows when you say so. Key: G`,
+    renumber: (w) => `Give the selected ${w.noun} another number; if that is taken, the two change places. The commands of the package's instruments follow, and the song's rows when you say so. Key: G`,
     takeFui: (w) => `Download the picked ${w.nouns} as Furnace OPL instruments (.fui; several in a .zip). Key: X`,
-    renumber: (w) => `Give the selected ${w.noun} of the ${w.file} another number; if that is taken, the two change places. The @n in the song are not changed. Key: G`,
     folder: (w) => `Add every .wav and .fui of a folder (its subfolders too) as ${w.nouns}, in the order of their names, at free numbers. Key: F`,
     takeOut: (w) => `Download the picked ${w.nouns} as files of their own: .wav for a plain sample, Furnace .fui for the rest (several in a .zip). Key: X`,
     newFile: (w) => `Make a new, empty ${w.file} (${w.ext}) for this song and write its ${w.tag} tag. Key: C`,
@@ -272,12 +272,12 @@ const BANK = {
     import: (w) => `다른 파일에서 ${w.noun}을 가져옵니다: ${w.from}. 새것만 빈 번호에 ('대상'으로) 추가하고 이미 있는 것은 건너뜁니다. 여러 파일을 한 번에 고를 수 있습니다. 단축키: I`,
     load: (w) => `${w.ext} ${w.file}을 이 곡에 사용합니다 (${w.tag} 태그를 씀). 단축키: L`,
     save: (w) => `${w.file}을 내려받습니다. 파일이 없으면 MUC의 ${w.noun}으로 (같은 번호로) 만들어서 받습니다. 단축키: S`,
-    undo: (w) => `${w.file}의 마지막 변경을 되돌립니다 (텍스트의 변경은 텍스트에서 Ctrl+Z). 단축키: U 또는 Ctrl/⌘+Z`,
+    undo: (w) => `${w.file}의 마지막 변경을 되돌립니다 (곡의 글도 함께 바꾼 단계는 둘 다 돌아옴. 그 밖의 글의 변경은 글에서 Ctrl+Z). 단축키: U 또는 Ctrl/⌘+Z`,
+    redo: () => '되돌린 것을 다시 합니다 (다음 변경 전까지). 단축키: Y 또는 Ctrl/⌘+Shift+Z',
     dup: (w) => `선택한 ${w.noun}을 빈 번호에 복제합니다. 단축키: V`,
     takeText: (w) => `선택한 ${w.noun}을 #opl3voice가 받는 텍스트 파일 하나로 내려받습니다.`,
-    renumberIn: (w) => `선택한 ${w.noun}의 번호를 바꿉니다. 이미 쓰는 번호면 둘이 자리를 바꿉니다. 패키지의 악기의 명령도 함께 바뀌고, 곡의 줄은 물어 보고 바꿉니다. 단축키: G`,
+    renumber: (w) => `선택한 ${w.noun}의 번호를 바꿉니다. 이미 쓰는 번호면 둘이 자리를 바꿉니다. 패키지의 악기의 명령도 함께 바뀌고, 곡의 줄은 물어 보고 바꿉니다. 단축키: G`,
     takeFui: (w) => `선택한 ${w.noun}을 Furnace OPL 악기(.fui. 여러 개면 .zip)로 내려받습니다. 단축키: X`,
-    renumber: (w) => `${w.file}에서 선택한 ${w.noun}의 번호를 바꿉니다. 이미 쓰는 번호면 둘이 자리를 바꿉니다. 곡의 @n은 바뀌지 않습니다. 단축키: G`,
     folder: (w) => `폴더(하위 폴더 포함)의 .wav와 .fui를 모두 이름 순서로 빈 번호에 추가합니다. 단축키: F`,
     takeOut: (w) => `선택한 ${w.noun}을 각각의 파일로 내려받습니다: 단순한 샘플은 .wav, 나머지는 Furnace .fui (여러 개면 .zip). 단축키: X`,
     newFile: (w) => `이 곡에 쓸 빈 ${w.file}(${w.ext})를 새로 만들고 ${w.tag} 태그를 씁니다. 단축키: C`,
@@ -297,12 +297,12 @@ const BANK = {
     import: (w) => `他のファイルから${w.noun}を取り込みます: ${w.from}。新しいものだけ空き番号に（追加先へ）追加し、既にあるものは飛ばします。複数ファイルをまとめて選べます。キー: I`,
     load: (w) => `${w.ext}の${w.file}をこの曲に使います（${w.tag}タグを書く）。キー: L`,
     save: (w) => `${w.file}をダウンロードします。なければMUCの${w.noun}から（同じ番号で）作ってダウンロードします。キー: S`,
-    undo: (w) => `${w.file}の最後の変更を元に戻します（テキストの変更はテキストでCtrl+Z）。キー: U または Ctrl/⌘+Z`,
+    undo: (w) => `${w.file}の最後の変更を元に戻します（曲のテキストも一緒に変えた段階は両方が戻ります。ほかのテキストの変更はテキストでCtrl+Z）。キー: U または Ctrl/⌘+Z`,
+    redo: () => '元に戻したものをやり直します（次の変更まで）。キー: Y または Ctrl/⌘+Shift+Z',
     dup: (w) => `選んだ${w.noun}を空き番号に複製します。キー: V`,
     takeText: (w) => `選んだ${w.noun}を#opl3voiceが受け取る1つのテキストファイルでダウンロードします。`,
-    renumberIn: (w) => `選んだ${w.noun}の番号を変えます。使用中の番号なら入れ替えます。パッケージの楽器の命令も一緒に変わり、曲の行は確認してから変えます。キー: G`,
+    renumber: (w) => `選んだ${w.noun}の番号を変えます。使用中の番号なら入れ替えます。パッケージの楽器の命令も一緒に変わり、曲の行は確認してから変えます。キー: G`,
     takeFui: (w) => `選んだ${w.noun}をFurnaceのOPL楽器（.fui。複数なら.zip）でダウンロードします。キー: X`,
-    renumber: (w) => `${w.file}で選んだ${w.noun}の番号を変えます。使用中の番号なら入れ替えます。曲の@nは変わりません。キー: G`,
     folder: (w) => `フォルダ（下位フォルダも）の.wavと.fuiをすべて名前の順に空き番号へ追加します。キー: F`,
     takeOut: (w) => `選んだ${w.noun}を個別のファイルでダウンロードします: 単純なサンプルは.wav、ほかはFurnaceの.fui（複数なら.zip）。キー: X`,
     newFile: (w) => `この曲で使う空の${w.file}（${w.ext}）を新しく作り、${w.tag}タグを書きます。キー: C`,
@@ -314,6 +314,6 @@ export function bankTip(lang, what, kind) {
   const L = BANK[lang] ? lang : 'en';
   const w = WORDS[L][kind] || WORDS[L].fm;
   const words = { ...w, nouns: w.nouns || w.noun };
-  const f = (what === 'renumber' && (kind === 'opl' || kind === 'tbl') && BANK[L].renumberIn) || (what === 'takeOut' && kind === 'opl' && BANK[L].takeFui) || BANK[L][what];
+  const f = (what === 'takeOut' && kind === 'opl' && BANK[L].takeFui) || BANK[L][what];
   return f ? f(words, kind === 'pcm') : '';
 }

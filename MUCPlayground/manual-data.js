@@ -960,9 +960,9 @@ const OPL4 = {
           d: L('→O4W in the bank moves the song\'s picked instruments, OPL voices or tables into the package. One that is there already is shared; where the number is taken by another, a free one is given and every place of the song that picks it follows. →MUC writes the package\'s into the song. The .mub before and after is compared: tables and voices that would change what the song plays are put back, and →O4W moves nothing then.',
                '뱅크의 →O4W는 곡에서 고른 악기, OPL 음색, 표를 패키지로 옮깁니다. 이미 같은 것이 있으면 함께 쓰고, 번호를 다른 것이 쓰고 있으면 빈 번호를 주고 곡에서 고르는 곳을 모두 고칩니다. →MUC는 패키지의 것을 곡에 적습니다. 앞뒤의 .mub를 비교해, 곡의 연주가 달라지면 →O4W는 아무것도 옮기지 않고 →MUC는 표와 음색을 되돌립니다.',
                'バンクの→O4Wは曲で選んだ楽器、OPL音色、表をパッケージへ移します。同じものがすでにあれば共有し、番号を別のものが使っていれば空き番号を与えて、曲の中で選んでいる所をすべて直します。→MUCはパッケージのものを曲に書きます。前後の.mubを比べ、曲の演奏が変わるときは→O4Wは何も移さず、→MUCは表と音色を元に戻します。'),
-          n: L('What cannot follow stays in the song and is named, e.g. a number made from a macro\'s argument, or a 17th tuning table. Undo takes both the bank\'s Undo and Ctrl/⌘+Z in the text. For all songs of a folder at once: node src/o4w.mjs tables.',
-               '따라 고칠 수 없는 것은 곡에 남고 무엇인지 나옵니다 (매크로의 인수로 만든 번호, 열일곱째 음높이 표 등). 되돌리려면 뱅크의 되돌리기와 글의 Ctrl/⌘+Z를 둘 다 누릅니다. 폴더의 곡을 한 번에: node src/o4w.mjs tables.',
-               '一緒に直せないものは曲に残り、どれかが出ます（マクロの引数で作った番号、17個目の音高の表など）。元に戻すには、バンクの元に戻すとテキストのCtrl/⌘+Zの両方を押します。フォルダの曲をまとめて: node src/o4w.mjs tables。') },
+          n: L('What cannot follow stays in the song and is named, e.g. a number made from a macro\'s argument, or a 17th tuning table. One Undo, the bank\'s or Ctrl/⌘+Z in the text, takes both back. For all songs of a folder at once: node src/o4w.mjs tables.',
+               '따라 고칠 수 없는 것은 곡에 남고 무엇인지 나옵니다 (매크로의 인수로 만든 번호, 열일곱째 음높이 표 등). 뱅크의 되돌리기나 글의 Ctrl/⌘+Z 한 번으로 둘 다 돌아옵니다. 폴더의 곡을 한 번에: node src/o4w.mjs tables.',
+               '一緒に直せないものは曲に残り、どれかが出ます（マクロの引数で作った番号、17個目の音高の表など）。バンクの元に戻すかテキストのCtrl/⌘+Zの1回で、両方が戻ります。フォルダの曲をまとめて: node src/o4w.mjs tables。') },
       ],
     },
     {

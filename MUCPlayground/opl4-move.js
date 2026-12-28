@@ -17,7 +17,7 @@ const blank = (s) => ' '.repeat(s.length);
 // Memos, comments and quoted names as blanks, every place kept.
 const plain = (l) => noMemos(l).replace(/;.*$/, blank).replace(/"[^"]*"/g, blank);
 const TAG = /^#opl4wavs(?![A-Za-z0-9_])/i, VOICE_TAG = /^#opl3voice(?![A-Za-z0-9_])/i;
-const OP3 = /^[ \t]*OP3(?:[A-R][0-9]*)+(?=[ \t;]|$)/;
+const ROW = { OP3: /^[ \t]*OP3(?:[A-R][0-9]*)+(?=[ \t;]|$)/, WAV: /^[ \t]*WAV(?:[A-X][0-9]*)+(?=[ \t;]|$)/ };
 
 // ---------------------------------------------------------------- where a song takes its voices
 
@@ -44,45 +44,56 @@ export function songMacros(lines) {
 const goesOn = (text, at, macros) => { const m = /^\*[ \t]*(\*?)[ \t]*(\d*)/.exec(text.slice(at)); return !!m && macros.some((x) => (m[1] || x.n === +m[2]) && /^\d/.test(x.rows[0].text.trimStart())); };
 const VOICE = /@[ \t]*(?:(\$[0-9A-Fa-f]+|\d+)(?:([ \t]*,[ \t]*)(\$[0-9A-Fa-f]+|\d+))?|(?=(")|(.)|$))/g;
 const number = (s) => (s[0] === '$' ? parseInt(s.slice(1), 16) : +s);
-// Where the OP3 rows of a song take voices, in their macros too: { picks: [{ row, n, at, end }], shared:
-// Set of the numbers that a macro which other rows call as well takes, open: whether a @ is
-// written whose number a macro makes }.
-export function op3Voices(lines) {
+// Where the rows of a kind ('OP3': its voices, 'WAV': its instruments) take them, in their macros too:
+// { picks: [{ row, n, from, to (the command), at, end (its number) }], stuck: those in a macro that other rows call
+// as well (a number changed there would change for them too), shared: Set of their numbers, open: whether a @ is
+// written whose number a macro makes, openRows: where }.
+export function rowPicks(lines, kind) {
   const macros = songMacros(lines), reach = new Map(macros.map((m) => [m, new Set()])), byNumber = new Map();
   for (const m of macros) byNumber.set(m.n, [...(byNumber.get(m.n) || []), m]);
   const inside = new Set(macros.flatMap((m) => m.rows.map((r) => r.row)));
-  const visit = (text, kind) => {
+  const visit = (text, who) => {
     // (** adds to the numbers after it: then any macro may be called)
     const called = /\*[ \t]*\*/.test(text) ? macros : [...text.matchAll(/\*[ \t]*(\d+)/g)].flatMap((m) => byNumber.get(+m[1]) || []);
-    for (const m of called) if (!reach.get(m).has(kind)) { reach.get(m).add(kind); for (const r of m.rows) visit(r.text, kind); }
+    for (const m of called) if (!reach.get(m).has(who)) { reach.get(m).add(who); for (const r of m.rows) visit(r.text, who); }
   };
   const mine = [];
   lines.forEach((l, i) => {
     if (inside.has(i + 1) || !l || /^[#;?]/.test(l)) return;
-    const head = OP3.exec(l), text = plain(l);
-    if (head) { const s = blank(head[0]) + text.slice(head[0].length); mine.push({ row: i + 1, text: s }); visit(s, 'op3'); }
+    const head = ROW[kind].exec(l), text = plain(l);
+    if (head) { const s = blank(head[0]) + text.slice(head[0].length); mine.push({ row: i + 1, text: s }); visit(s, 'own'); }
     else visit(text, 'other');
   });
-  const out = { picks: [], shared: new Set(), open: false };
+  const out = { picks: [], stuck: [], shared: new Set(), open: false, openRows: [] };
+  const opened = (row) => { out.open = true; if (out.openRows.at(-1) !== row) out.openRows.push(row); };
   const scan = ({ row, text }, shared) => {
     for (const m of text.matchAll(VOICE)) {
-      if (!m[1]) { if (!/^@[ \t]*"/.test(lines[row - 1].slice(m.index))) out.open = true; continue; }
-      if (goesOn(text, m.index + m[0].length, macros)) out.open = true;
-      const at = m.index + m[0].indexOf(m[1], 1), put = [{ row, n: number(m[1]), at, end: at + m[1].length }];
-      if (m[3]) { const b = at + m[1].length + m[2].length; put.push({ row, n: number(m[3]), at: b, end: b + m[3].length }); }
-      if (shared) for (const p of put) out.shared.add(p.n); else out.picks.push(...put);
+      if (!m[1]) { if (!/^@[ \t]*"/.test(lines[row - 1].slice(m.index))) opened(row); continue; }
+      if (goesOn(text, m.index + m[0].length, macros)) opened(row);
+      const from = m.index, to = from + m[0].length, at = from + m[0].indexOf(m[1], 1), put = [{ row, n: number(m[1]), from, to, at, end: at + m[1].length }];
+      // (@a,b: an OPL voice that moves to another)
+      if (m[3] && kind === 'OP3') { const b = at + m[1].length + m[2].length; put.push({ row, n: number(m[3]), from, to, at: b, end: b + m[3].length }); }
+      if (shared) for (const p of put) { out.shared.add(p.n); out.stuck.push(p); } else out.picks.push(...put);
     }
   };
   for (const r of mine) scan(r, false);
-  for (const [m, kinds] of reach) if (kinds.has('op3')) for (const r of m.rows) scan(r, kinds.has('other'));
+  for (const [m, who] of reach) if (who.has('own')) for (const r of m.rows) scan(r, who.has('other'));
   return out;
 }
+export const op3Voices = (lines) => rowPicks(lines, 'OP3');
+// Where #opl4wav lines name an instrument of the package: #opl4wav 4, x, @3, 90.
+export function tagPicks(lines) {
+  return lines.flatMap((l, i) => {
+    const m = /^(#opl4wav[ \t]+[^,;{]*,[^,;{]*,[ \t]*"?@)(\d{1,4})(?="?[ \t]*(?:[,;{]|$))/i.exec(l);
+    return m ? [{ row: i + 1, n: +m[2], from: m[1].length - 1, to: m[1].length + m[2].length, at: m[1].length, end: m[1].length + m[2].length }] : [];
+  });
+}
 // The kinds of table a text takes with a number that is not written out (?VE*3: a macro's).
-function openKinds(lines) {
-  const out = new Set(), macros = songMacros(lines);
-  for (const l of lines) if (l.includes('?') && !(l[0] === '#' && !/^#(?:[ \t]*\*|opl4wav(?![A-Za-z0-9_]))/i.test(l))) {
-    for (const m of plain(l).matchAll(/\?(VE|KE|PE|KT)[ \t]*(?![ \t\d$-])/g)) out.add(m[1]);
-    for (const p of picksIn(plain(l))) if (p.n !== null && goesOn(plain(l), p.to, macros)) out.add(p.kind);
+export function openKinds(lines, seen = null) {
+  const out = new Set(), macros = songMacros(lines), found = (kind, row) => { out.add(kind); seen?.push({ kind, row }); };
+  for (const [i, l] of lines.entries()) if (l.includes('?') && !(l[0] === '#' && !/^#(?:[ \t]*\*|opl4wav(?![A-Za-z0-9_]))/i.test(l))) {
+    for (const m of plain(l).matchAll(/\?(VE|KE|PE|KT)[ \t]*(?![ \t\d$-])/g)) found(m[1], i + 1);
+    for (const p of picksIn(plain(l))) if (p.n !== null && goesOn(plain(l), p.to, macros)) found(p.kind, i + 1);
   }
   return out;
 }
@@ -325,11 +336,13 @@ export function sameMub(a, b) {
   const p = played(a), q = played(b);
   return p && q && equal(p, q) ? 'play' : '';
 }
+// The song's own passes, where a stream MUB has them (docs/OPL4_STREAM_MUB.TXT 2.1): how long it plays goes by them.
+const passes = (d) => ((d[0x37] & 1) && (d[8] & 1) ? d.subarray(0x40, 0x48) : d.subarray(0, 0));
 // What a stream MUB is made of besides its tags: header fields, stream, samples and ADPCM.
 function blocks(d) {
   if (!/^msPs01/.test(String.fromCharCode(...d.subarray(0, 8)))) return null;
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength), part = (at) => d.subarray(v.getUint32(at, true), v.getUint32(at, true) + v.getUint32(at + 4, true));
-  return [d.subarray(0, 0x18), d.subarray(0x30, 0x38), part(0x18), part(0x20), d[7] === 0x32 ? part(0x38) : d.subarray(0, 0)];
+  return [d.subarray(0, 0x18), d.subarray(0x30, 0x38), passes(d), part(0x18), part(0x20), d[7] === 0x32 ? part(0x38) : d.subarray(0, 0)];
 }
 function played(d) {
   if (!/^msPs01/.test(String.fromCharCode(...d.subarray(0, 8)))) return null;
@@ -344,7 +357,7 @@ function played(d) {
     sounds.set(n, id);
     return id;
   };
-  const rom = d[7] === 0x32 ? v.getUint32(0x38, true) : 0, out = [[...d.subarray(8, 0x14)].join('.'), rom ? [...d.subarray(rom, rom + v.getUint32(0x3c, true))].join('.') : ''], high = new Array(24).fill(0), now = new Array(24).fill(''), stack = [];
+  const rom = d[7] === 0x32 ? v.getUint32(0x38, true) : 0, out = [[...d.subarray(8, 0x14)].join('.'), [...passes(d)].join('.'), rom ? [...d.subarray(rom, rom + v.getUint32(0x3c, true))].join('.') : ''], high = new Array(24).fill(0), now = new Array(24).fill(''), stack = [];
   let pos = 0, tick = 0;
   const write = (p, r, x) => {
     if (p === 2 && r >= 0x20 && r <= 0x37) high[r - 0x20] = x & 1;

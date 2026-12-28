@@ -7,7 +7,7 @@
 //   (MSXG)
 // Only what comes before a part's first note counts; macros (*n) are followed.
 
-import { songMacros } from './line-play.js?v=20261228';
+import { songMacros } from './line-play.js';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 

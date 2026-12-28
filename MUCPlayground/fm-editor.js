@@ -8,6 +8,7 @@
 //   4 lines           OP1..OP4: AR,D1R,D2R,RR,D1L,TL,KS,ML,DT
 // A voice in braces ("  @n:{ … ,"name"}") is edited in the same way, with its name.
 
+import { placeText } from './edit-place.js';
 import { ALGS, FIELDS, LIMITS, OP_COLORS, drawVoice, envelope, braceVoiceAt, writeBraceVoice } from './fm-preview.js';
 import { cleanName } from './opl-voice.js';
 
@@ -227,7 +228,7 @@ export class FmEditor {
         <b class="we-title"></b>
         <span class="tool-group"><button type="button" class="btn small" data-act="undo">↶ ${T('undo')}</button><button type="button" class="btn small" data-act="redo">↷ ${T('redo')}</button></span>
         <button type="button" class="btn small" data-act="listen" title="${T('listenTip')}">${T('listen')}</button>
-        <select class="we-oct" aria-label="Octave">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
         <button type="button" class="btn small" data-act="init" title="${T('initTip')}">${T('init')}</button>
         <span class="spacer"></span>
         <button type="button" class="btn small" data-act="apply" title="${T('applyTip')}">${T('apply')}</button>

@@ -4,6 +4,8 @@
 // the place of the text editor; Apply writes the definition back into the song.
 // Samples are signed 8-bit (-128..127): 32 for SCC parts, 64 for #SSGExtend waves.
 
+import { placeText } from './edit-place.js';
+
 const TEXT = {
   title: { en: 'SCC wave editor', ko: 'SCC 파형 편집', ja: 'SCC波形エディタ' },
   undo: { en: 'Undo', ko: '되돌리기', ja: '元に戻す' },
@@ -299,7 +301,7 @@ export class WaveEditor {
         <span class="tool-group"><button type="button" class="btn small" data-act="undo">↶ ${T('undo')}</button><button type="button" class="btn small" data-act="redo">↷ ${T('redo')}</button></span>
         <span class="tool-group" role="group"><button type="button" class="btn small" data-style="steps">${T('steps')}</button><button type="button" class="btn small" data-style="lines">${T('lines')}</button></span>
         <button type="button" class="btn small" data-act="listen" title="${T('listenTip')}">${T('listen')}</button>
-        <select class="we-oct" aria-label="Octave">${[2, 3, 4, 5, 6].map((o) => `<option value="${o}"${o === (this.octave ?? 4) ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[2, 3, 4, 5, 6].map((o) => `<option value="${o}"${o === (this.octave ?? 4) ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
         <span class="spacer"></span>
         <button type="button" class="btn small" data-act="apply" title="${T('applyTip')}">${T('apply')}</button>
         <button type="button" class="btn small primary" data-act="done" title="${T('doneTip')}">${T('done')}</button>

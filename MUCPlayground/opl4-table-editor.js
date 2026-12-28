@@ -334,7 +334,7 @@ export class TableEditor {
         <b class="we-title"></b>
         <span class="tool-group">${btn('undo', '↶ ' + T('undo'))}${btn('redo', '↷ ' + T('redo'))}</span>
         ${btn('listen', T('listen'), T('listenTip'))}${this.withSelect()}
-        <select class="we-oct" aria-label="Octave">${[2, 3, 4, 5, 6].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[2, 3, 4, 5, 6].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
         <span class="tool-group" role="group"><button type="button" class="btn small" data-mode="drag" title="${T('dragTip')}">${T('drag')}</button><button type="button" class="btn small" data-mode="draw" title="${T('drawTip')}">${T('draw')}</button></span>
         ${ke ? `<label class="te-in" title="${T('snapTip')}">${T('snap')} <select data-in="snap">${[1, 5, 10, 25, 50, 100].map((x) => `<option${x === this.snap ? ' selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
         <label class="te-in">${T('zoom')} <input type="range" min="1" max="12" step="0.5" data-in="zoom" value="${this.zoom}"></label>

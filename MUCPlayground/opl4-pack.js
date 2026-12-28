@@ -261,8 +261,18 @@ export function writePack(pack) {
 function cutName(name) {
   let s = String(name || '').replace(/[\x00-\x1f]/g, ' ').trim();
   let e = enc.encode(s);
-  while (e.length > NAME) { s = [...s].slice(0, -1).join(''); e = enc.encode(s); }
+  while (e.length > NAME) { s = [...s].slice(0, -1).join('').trimEnd(); e = enc.encode(s); }
   return e;
+}
+// A name as it comes back from the file.
+export const fitName = (name) => dec.decode(cutName(name));
+// The package with every name as the file gives it back (itself when they are). Its maps are changed.
+export function fitNames(pack) {
+  const over = (s) => !!s && fitName(s) !== s;
+  if (over(pack.name)) pack.name = fitName(pack.name);
+  for (const map of [pack.tables, pack.voices]) for (const [key, x] of map || []) if (over(x.name)) map.set(key, { ...x, name: fitName(x.name) });
+  for (const [n, x] of pack.instruments) if (over(x.name) || x.samples.some((s) => over(s.name))) pack.instruments.set(n, { ...x, name: fitName(x.name), samples: x.samples.map((s) => (over(s.name) ? { ...s, name: fitName(s.name) } : s)) });
+  return pack;
 }
 
 // ---------------------------------------------------------------- instruments for a package

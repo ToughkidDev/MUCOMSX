@@ -324,8 +324,8 @@ export class OplEditor {
         <b class="we-title"></b>
         <span class="tool-group"><button type="button" class="btn small" data-act="undo">↶ ${T('undo')}</button><button type="button" class="btn small" data-act="redo">↷ ${T('redo')}</button></span>
         <button type="button" class="btn small" data-act="listen" title="${T('listenTip')}">${T('listen')}</button>
-        <select class="we-oct" aria-label="Octave">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
-        <select class="oe-pat" aria-label="Listen">${opt('note', T('patNote'))}${opt('chord', T('patChord'))}${opt('arp', T('patArp'))}${opt('short', T('patShort'))}</select>
+        <select class="we-oct" aria-label="${placeText(this.lang(), 'octave')}">${[1, 2, 3, 4, 5, 6, 7].map((o) => `<option value="${o}"${o === this.octave ? ' selected' : ''}>o${o} C</option>`).join('')}</select>
+        <select class="oe-pat" aria-label="${placeText(this.lang(), 'pattern')}">${opt('note', T('patNote'))}${opt('chord', T('patChord'))}${opt('arp', T('patArp'))}${opt('short', T('patShort'))}</select>
         <span class="tool-group" title="${T('opsTip')}"><button type="button" class="btn small" data-ops="2">${T('ops2')}</button><button type="button" class="btn small" data-ops="4">${T('ops4')}</button></span>
         <button type="button" class="btn small" data-act="init" title="${T('initTip')}">${T('init')}</button>
         <button type="button" class="btn small" data-act="open" title="${T('openFuiTip')}">${T('openFui')}</button>
