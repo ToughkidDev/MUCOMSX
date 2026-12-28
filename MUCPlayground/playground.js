@@ -1563,7 +1563,7 @@ for (const p of panes) {
   });
 }
 // Don't lose the last keystrokes to the autosave delay when the tab closes.
-const saveSong = () => store.set(STORE_SONG, JSON.stringify({ name: sourceName, current }));
+const saveSong = () => store.set(STORE_SONG, JSON.stringify({ name: sourceName, current, place: songPlace?.repo || null }));
 const flushSave = () => { clearTimeout(saveTimer); store.set(STORE_SOURCE, code.value); saveSong(); };
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
@@ -1839,6 +1839,7 @@ let fileGeneration = 0;   // bumps when the attached set is replaced, so a late 
 function attach(name, data, keep = true, origin = null) {
   const base = name.split(/[\\/]/).pop();
   files.set(base.toLowerCase(), { name: base, data, origin });
+  unwanted.delete(base.toLowerCase());
   worker.postMessage({ type: 'setFile', name: base, data: data.slice(0) });
   if (keep) fileStore.put(base.toLowerCase(), { name: base, data: data.slice(0), origin });
   renderFiles();
@@ -1856,6 +1857,8 @@ function detach(key) {
 function clearFiles() {
   fileGeneration++;
   files.clear();
+  songPlace = null;
+  unwanted.clear();
   worker.postMessage({ type: 'clearFiles' });
   fileStore.clear();
   renderFiles();
@@ -1868,10 +1871,14 @@ async function recoverMissingFiles() {
   const missing = referencedFiles().filter((n) => !files.has(n.toLowerCase().split(/[\\/]/).pop()));
   if (!missing.length) return;
   const generation = fileGeneration;
+  const dir = songPlace?.repo || null;
+  // (a song of a folder on this computer: from there, when it may be read without asking)
+  if (!dir && (await attachFromKnownFolder(sourceName, () => generation === fileGeneration)).length) scheduleCheck();
+  if (generation !== fileGeneration || !missingFiles().length) return;
   const tree = await readSampleTree(false);
-  const dir = current.startsWith('repo:') ? current.slice(5, current.lastIndexOf('/') + 1) : null;
   const found = [];
   for (const ref of missing) {
+    if (isAttached(ref)) continue;
     const base = ref.split(/[\\/]/).pop().toLowerCase();
     const named = tree.files.filter((f) => f.slice(f.lastIndexOf('/') + 1).toLowerCase() === base);
     const paths = [];
@@ -1904,7 +1911,7 @@ function renderFiles() {
     const b = li.querySelector('button');
     b.title = t('remove');
     b.setAttribute('aria-label', `${t('remove')} ${f.name}`);
-    b.addEventListener('click', () => detach(key));
+    b.addEventListener('click', () => { detach(key); unwanted.add(key); });
     list.appendChild(li);
   }
   for (const name of referencedFiles()) {
@@ -1933,7 +1940,11 @@ $('filesInput').addEventListener('change', async (e) => {
 // the files it names (#voice, #sccvoice, #pcm, #@pcm, and voice.dat / mucompcm.bin /
 // SCCVOICE.DAT next to it when it names none), found by name, whatever their case.
 let currentFolder = null;     // the folder last opened (this visit)
-let songFolderPath = null;    // the song's path in it, when it came from there
+// Where the song in the editor came from: { repo: 'Samples/…/' } (a folder of the repository), or
+// { folder, path } (a folder on this computer, and the song in it); null when that is not known.
+// Editing the song does not change it: a file it names from then on is looked for there as well.
+let songPlace = null;
+const unwanted = new Set();   // files taken off the list with × (lower case): not fetched again by themselves
 // (No PCM default: since MDPlayer4Mac 0.3.2, as in MucoMSX, the compiler opens a PCM file
 // only for a #pcm tag, MUCOMPCM.BIN for one without a name.)
 const DEFAULT_FILES = [['voice', 'voice.dat'], ['sccvoice', 'SCCVOICE.DAT']];
@@ -1963,10 +1974,11 @@ function shortName83(name) {
 // Attaches what the song needs from the folder; returns the names attached.
 // live: whether the open these files are for is still the newest (a song opened after it has
 // its own files).
-async function attachRefs(folder, songPath, live = () => true) {
+// only: just these names.
+async function attachRefs(folder, songPath, live = () => true, only = null) {
   const found = [];
-  const wanted = missingFiles().map((ref) => [ref, false]);
-  for (const name of defaultRefs()) if (!files.has(name.toLowerCase())) wanted.push([name, true]);
+  const wanted = (only || missingFiles()).map((ref) => [ref, false]);
+  if (!only) for (const name of defaultRefs()) if (!files.has(name.toLowerCase())) wanted.push([name, true]);
   for (const [ref, optional] of wanted) {
     const entry = findRef(folder, songPath, ref);
     // A default file only from the song's own folder.
@@ -1990,8 +2002,65 @@ async function attachFromKnownFolder(songName, live = () => true) {
   const path = findSong(folder, songName);
   if (path === null) return [];
   currentFolder = folder;
-  songFolderPath = path;
+  songPlace = { folder, path };
   return attachRefs(folder, path, live);
+}
+
+// A file of the repository for a name the song gives, in the song's folder: whatever the case,
+// also as MSX-DOS reads the name (8.3). Its path, or null.
+function inRepoFolder(dir, ref) {
+  const at = (name) => name && (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + name).toLowerCase());
+  const base = ref.split(/[\\/]/).pop();
+  return at(ref.replace(/\\/g, '/')) || at(base) || at(shortName83(base)) || null;
+}
+
+// Files the song names that are not attached, from where the song came from: the name of a tag
+// changed to another file of its folder (#opl4wavs, #pcm, #voice …) is found like the first one.
+// Before a check (while you type) only what the folder's list has is fetched; full (Play, a save):
+// also a file too new for the list. One at a time, so nothing is fetched twice.
+// Returns the names attached.
+let seeking = Promise.resolve([]);
+const soughtAt = new Map();   // a path that was not there -> when it was asked for
+function findSongFiles(full = false) {
+  seeking = seeking.then(() => seekFiles(full)).catch(() => []);
+  return seeking;
+}
+async function seekFiles(full) {
+  await filesRestored;
+  const refs = missingFiles().filter((n) => !unwanted.has(n.split(/[\\/]/).pop().toLowerCase()));
+  if (!refs.length) return [];
+  // (another song opened meanwhile: these are not its files)
+  const generation = fileGeneration, open = openSeq, live = () => generation === fileGeneration && open === openSeq;
+  let found = [], asked = false;
+  if (songPlace?.repo) {
+    const dir = songPlace.repo;
+    if (!safePath(dir)) return [];
+    await readSampleTree(false);
+    const take = async (ref, path) => {
+      if (!safePath(path) || Date.now() - (soughtAt.get(path) || 0) < 30000) return false;
+      if (!playing) { asked = true; setStatus(t('loadingSample', path.slice(path.lastIndexOf('/') + 1))); }
+      let data;
+      try { data = await fetchRepoFile(path); } catch { soughtAt.set(path, Date.now()); return false; }
+      if (live()) { attach(ref, data, true, path); found.push(ref.split(/[\\/]/).pop()); }
+      return true;
+    };
+    for (const ref of refs) {
+      if (!live()) return found;
+      const listed = inRepoFolder(dir, ref);
+      if (listed ? await take(ref, listed) : (full || !sampleTree.live) && await take(ref, dir + ref.replace(/\\/g, '/'))) continue;
+      // Not under that very name: a list read a while ago may lack it.
+      if (listed || !full || Date.now() - sampleTree.at < 180000) continue;
+      const before = sampleTree;
+      await readSampleTree(true);
+      if (!sampleTree.live && before.live) sampleTree = { ...before, at: Date.now() };
+      const now = inRepoFolder(dir, ref);
+      if (now) await take(ref, now);
+    }
+    if (asked && !found.length && live() && !playing) setStatus(t('ready'));
+  } else if (songPlace) found = await attachRefs(songPlace.folder, songPlace.path, live, refs);
+  else if (full) found = await attachFromKnownFolder(sourceName, live);
+  if (found.length && live() && !playing) setStatus(t('attachedFiles', found.join(', ')));
+  return found;
 }
 
 async function chooseFolder() {
@@ -2050,7 +2119,7 @@ async function loadFolderSong(folder, path, live = newOpen()) {
     if (!(await guardEditor()) || !live()) { if (live()) setStatus(engineReady ? t('ready') : t('loading')); return false; }
     clearFiles();
     openMuc(song);
-    songFolderPath = path;
+    songPlace = { folder, path };
     const found = await attachRefs(folder, path, live);
     if (!live()) return false;
     const missing = missingFiles();
@@ -2066,15 +2135,18 @@ async function loadFolderSong(folder, path, live = newOpen()) {
 // The missing-file warning's "Find in folder": the song's folder (asking for the
 // remembered one, or picking one), then its files from there.
 async function findMissingInFolder() {
-  let folder = currentFolder || await openRemembered(true).catch(() => null);
-  let path = folder ? (folder === currentFolder && songFolderPath) || findSong(folder, sourceName) : null;
+  unwanted.clear();
+  // (a sample's own folder in the repository first)
+  if (songPlace?.repo && (await findSongFiles(true)).length && !missingFiles().length) { scheduleCheck(); return; }
+  let folder = songPlace?.folder || currentFolder || await openRemembered(true).catch(() => null);
+  let path = folder ? (folder === songPlace?.folder && songPlace.path) || findSong(folder, sourceName) : null;
   if (!folder || path === null) {
     folder = await chooseFolder();
     if (!folder) return;
     path = findSong(folder, sourceName);
   }
   currentFolder = folder;
-  songFolderPath = path;
+  songPlace = { folder, path };
   const found = await attachRefs(folder, path);
   const missing = missingFiles();
   setStatus([found.length ? t('attachedFiles', found.join(', ')) : '', missing.length ? t('stillMissing', missing.join(', ')) : ''].filter(Boolean).join(' · ') || t('ready'));
@@ -2241,7 +2313,7 @@ async function openPicked(list, playMuc) {
   }
   if (playable.kind !== 'muc') { playFile(playable.name, playable.data, null, { files: others }); return; }
   openMuc(song);
-  songFolderPath = null;
+  songPlace = null;
   const found = await attachFromKnownFolder(playable.name, live);
   if (!live()) return;
   const missing = missingFiles();
@@ -2488,6 +2560,7 @@ async function chooseSave() {
     all = scope === 'all';
   }
   if (all) { saveAll(kind === 'mub' ? 'mua' : kind); return; }
+  if (kind !== 'muc' && missingFiles().length) await findSongFiles(true);
   if (kind === 'muc') saveMuc();
   else if (kind === 'mp3' || kind === 'wav') saveAudio(kind);
   else exportAs(kind);
@@ -2645,7 +2718,7 @@ async function songOfItem(item) {
     try {
       if (item.repoPath) {
         const dir = dirOfPath(item.repoPath);
-        const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || (optional ? null : dir + ref);
+        const match = inRepoFolder(dir, ref) || (optional ? null : dir + ref);
         if (match) put({ name: base, data: await fetchRepoFile(match) });
       } else if (item.folder) {
         const entry = findRef(item.folder, item.folderPath, ref);
@@ -2955,7 +3028,7 @@ function ask(title, text, buttons, { choices = false } = {}) {
 // just before it replaces the song asks once, unless you typed in between.
 const editorChanged = () => current === 'mine' && !!code.value.trim() && code.value !== loadedText;
 let guardedText = null;   // your changed text the question was last settled for
-const songToKeep = () => ({ text: code.value, name: sourceName, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
+const songToKeep = () => ({ text: code.value, name: sourceName, place: songPlace?.repo || null, files: [...files.values()].map((f) => ({ name: f.name, data: f.data, origin: f.origin || null })) });
 // Your song cannot be kept aside: save it as a file, go on and lose it, or stay.
 async function askWithoutBackup() {
   const a = await ask(t('guardTitle'), t('guardNoBackup', sourceName), [['save', t('guardSave'), true], ['discard', t('guardLose')], ['cancel', t('guardCancel')]]);
@@ -3129,7 +3202,7 @@ async function playItem(item, { play: start = true, asked = false } = {}) {
   clearFiles();
   for (const f of item.files || []) attach(f.name, f.data);
   openMuc(song);
-  songFolderPath = null;
+  songPlace = null;
   const found = await attachFromKnownFolder(item.name, live);
   if (!live()) return;
   const missing = missingFiles();
@@ -3486,6 +3559,7 @@ async function play(rows = null) {
     return;
   }
   if (mine !== playSeq) return;
+  if (missingFiles().length) { await findSongFiles(true); if (mine !== playSeq) return; }
   flushSave();
   halt();
   if (autoChannels) setView('editor');
@@ -3899,9 +3973,16 @@ function scheduleCheck() {
     clearFailed();
     return;
   }
-  checkTimer = setTimeout(() => {
+  checkTimer = setTimeout(async () => {
     if (!engineReady || !code.value.trim()) return;
-    worker.postMessage({ type: 'check', id: ++checkId, text: code.value });
+    const id = ++checkId;
+    if (missingFiles().length) {
+      // (a file that takes long to come: the song is checked without it, and again with it)
+      const found = findSongFiles();
+      if (await Promise.race([found.then(() => false), new Promise((ok) => setTimeout(ok, 3000, true))])) found.then((f) => { if (f.length) scheduleCheck(); });
+      if (id !== checkId) return;
+    }
+    worker.postMessage({ type: 'check', id, text: code.value });
   }, 700);
 }
 
@@ -4418,13 +4499,14 @@ async function loadRepoFile(path, force = false, { openOnly = false, live = newO
     attachSongFiles(song);
     sourceName = song.name;
     current = 'repo:' + path;
+    const dir = path.slice(0, path.lastIndexOf('/') + 1);
+    songPlace = { repo: dir };
     saveSong();
     buildExamples();
     // #voice / #pcm files from the same folder, matched without regard to case.
-    const dir = path.slice(0, path.lastIndexOf('/') + 1);
     // (And the default voice files the song reads without a tag, when the folder has them.)
     for (const [ref, optional] of [...referencedFiles().map((r) => [r, false]), ...defaultRefs().map((r) => [r, true])]) {
-      const match = (sampleTree?.files || []).find((f) => f.toLowerCase() === (dir + ref).toLowerCase()) || (optional ? null : dir + ref);
+      const match = inRepoFolder(dir, ref) || (optional ? null : dir + ref);
       if (!match || (optional && files.has(ref.toLowerCase()))) continue;
       let file = null;
       try { file = await fetchRepoFile(match); } catch { /* listed as missing */ }
@@ -6103,6 +6185,8 @@ for (const p of panes) p.code.addEventListener('input', scheduleBank);
       const song = JSON.parse(store.get(STORE_SONG) || 'null');
       if (song?.name) sourceName = song.name;
       if (typeof song?.current === 'string' && song.current !== 'demo') current = song.current;
+      const from = typeof song?.place === 'string' ? song.place : current.startsWith('repo:') ? current.slice(5, current.lastIndexOf('/') + 1) : null;
+      if (from) songPlace = { repo: from };
     } catch { /* keep the defaults */ }
     // Your own text from an earlier visit may never have been saved to a file.
     if (current === 'mine') loadedText = null;
@@ -6317,6 +6401,7 @@ $('sharedRestore').addEventListener('click', async () => {
   setSource(b.text);
   loadedText = null;   // your song again: asked about before it is replaced
   sourceName = b.name || 'SONG.MUC';
+  songPlace = b.place ? { repo: b.place } : null;
   current = 'mine';
   saveSong();
   buildExamples();
@@ -6394,6 +6479,8 @@ $('sharedRestore').addEventListener('click', async () => {
       clearFiles();
       setSource(song.text);
       sourceName = song.name;
+      const near = song.repoFiles.find((f) => safePath(f.path))?.path;
+      if (near) songPlace = { repo: dirOf(near) + '/' };
       current = 'mine';
       saveSong();
       buildExamples();
