@@ -1,0 +1,491 @@
+#title After Burner
+#composer Hiroshi Kawaguchi
+#author ToughkidCST
+#comment After Burner II (Sega 1987), 3DS version (2016)
+#driver mucomDotNET
+#CarrierCorrection Yes
+; Needs MUCPlayground: OPL4 MML + YM2608 (stream MUB msPs 0102)
+; 1 clock = 1 driver tick = 8.576 ms (YM2151 timer A)
+; A B       = YM2151 ch0 ch1 -> YM2608 FM 1 2
+; OP3A-F    = YM2151 ch2 ch3 ch4 ch5 ch6 ch7 -> OPL4 FM
+; WAVA-M    = SegaPCM tracks -> OPL4 wave (?TL ?PA = left/right volume,
+;             ?KT = step table, ?KE = pitch envelope, ?PY = channel search)
+; WAVX      = tempo only
+
+#opl4wavs AB3.o4w
+#opl4wav 1, PCM01, @1, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 2, PCM02, @2, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 3, PCM03, @3, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
+#opl4wav 4, PCM04, @4, 100, o4c {?HE15,0,0,0,15,12}
+#opl4wav 5, PCM05, @5, 100, o4c {?HE15,0,0,0,15,0 ?KT1,32}
+#opl4wav 7, PCM07, @7, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 8, PCM08, @8, 100, o4c {?HE15,0,0,0,15,0 ?KT0,33}
+#opl4wav 9, PCM09, @9, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 11, PCM11, @11, 100, o4c {?HE15,0,0,0,15,13}
+#opl4wav 12, PCM12, @12, 100, o4c
+#opl4wav 15, PCM15, @15, 100, o4c {?KT2,29}
+#opl4wav 24, PCM24, @24, 100, o3d+ {?KT3,16}
+#opl4wav 25, PCM25, @25, 100, o3d+ {?KT4,16}
+#opl4wav 30, PCM30, @30, 100, o4c {?HE15,0,0,0,15,0}
+#opl4wav 31, PCM31, @31, 100, o4c {?KT2,29}
+#opl4wav 38, PCM38, @38, 100, o3c+ {?KT5,16}
+#opl4wav 47, PCM47, @24, 100, o3d+ {?KT6,17}
+#opl4wav 48, PCM48, @48, 100, o3d+ {?KT7,21}
+#opl4wav 49, PCM49, @49, 100, o3c+ {?KT8,16}
+#opl4wav 54, PCM24, @24, 100, o3d+ {?KT9,16}
+#opl4wav 55, PCM25, @25, 100, o3d+ {?KT10,16}
+#opl4wav 61, PCM24, @74, 100, o3d+ {?KT9,16}
+#opl4wav 62, PCM01, @1, 100, o4c
+#opl4wav 63, PCM07, @7, 100, o4c {?HE15,0,0,0,15,12}
+#opl4wav 64, PCM12, @12, 100, o4c {?HE15,0,0,0,15,11}
+#opl4wav 65, PCM05, @5, 100, o4c {?HE15,0,0,0,15,8 ?KT1,32}
+#opl4wav 66, PCM03, @3, 100, o4c {?HE15,0,0,0,15,14 ?KT0,33}
+#opl4wav 67, PCM08, @8, 100, o4c {?HE15,0,0,0,15,13 ?KT0,33}
+#opl4wav 68, PCM38, @38, 100, o3c+ {?KT11,16}
+#opl4wav 69, PCM05, @5, 100, o4c {?HE15,0,0,0,15,10 ?KT1,32}
+#opl4wav 70, PCM08, @8, 100, o4c {?HE15,0,0,0,15,11 ?KT0,33}
+#opl4wav 71, PCM04, @4, 100, o4c {?HE15,0,0,0,15,7}
+#opl4wav 72, PCM09, @9, 100, o4c
+#opl4wav 78, PCM48, @48, 100, o3d+ {?KT12,21}
+#opl4wav 79, PCM49, @49, 100, o3c+ {?KT13,16}
+#opl4wav 97, PCM47, @74, 100, o3d+ {?KT6,17}
+
+?KT0={33,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT1={-18,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT2={-17,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT3={5,4,0,-14,0,-10,-16,0,-10,0,-12,0,0}
+?KT4={5,4,0,8,0,0,0,7,6,0,3,0,0}
+?KT5={-2,8,0,9,0,7,-10,-1,3,0,5,0,-2,-3,1,-10}
+?KT6={4,0,-14,0,-10,0,0,-10,0,0,0,0,0}
+?KT7={-10,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT8={-2,8,0,9,0,0,0,0,0,0,0,0,0}
+?KT9={30,28,0,8,0,9,2,0,6,0,3,0,0}
+?KT10={30,28,0,29,0,0,0,24,22,0,17,0,0}
+?KT11={20,29,0,28,0,24,6,15,17,0,18,0,9,8,12,0}
+?KT12={9,0,0,0,0,0,0,0,0,0,0,0,0}
+?KT13={20,29,0,28,0,0,0,0,0,0,0,0,0}
+; pitch envelope 30 (FM)
+?KE1={0,0%63,6,6%7,12,12%7,19,19%7,12,12%7,6,6%3,0,0%3,6,6%3,12,12%3,19,19%3,
+ 25,25%3,31,31%3,25,25%3,19,19%3,12,12%3,6,6%3,0,0%3,L 6,6,12,12,19,19,25,25,
+ 31,31,25,25,19,19,12,12,6,6,0,0}
+; pitch envelope 23 (FM)
+?KE2={6,6%13,L 8,8%3,9,9%3,8,8%3,6,6%3}
+; pitch envelope 24 (FM)
+?KE3={0,0%15,L 2,2%7,3,3%7,5,5%7,3,3%7,2,2%7,0,0%7}
+; pitch envelope 31 (FM)
+?KE4={12,12%63,19,19%7,25,25%7,31,31%7,25,25%7,19,19%3,12,12%3,19,19%3,25,25%3,
+ 31,31%3,38,38%3,44,44%3,38,38%3,31,31%3,25,25%3,19,19%3,12,12%3,L 19,19%2,25,
+ 25%2,31,31%2,38,38%2,44,44%2,38,38%2,31,31%2,25,25%2,19,19%2,12,12%2}
+; pitch envelope 25 (FM)
+?KE5={12,12%13,L 14,14%3,16,16%3,17,17%3,16,16%3,14,14%3,12,12%3}
+; pitch envelope 22 (FM)
+?KE6={0,0%15,L 2,2%7,3,3%7,2,2%7,0,0%7}
+
+  @55:{
+ 7, 3
+ 31,14, 0,15,13, 51, 2,15, 0
+ 31,13, 0,15,13, 24, 0, 1, 0
+ 31, 9, 0,15,13, 24, 0, 0, 0
+ 31, 9, 0,15,13,  5, 0, 0, 0,"FM55"}
+  @153:{
+ 7, 2
+ 14, 2, 8, 8, 27, 0, 2, 0, 0, 0, 0, 0
+ 15, 1,15, 1, 22, 0, 1, 0, 0, 1, 0, 0
+  5,12, 4, 5, 55, 1,12, 0, 0, 1, 1, 3
+  6, 2, 3, 8, 47, 0, 1, 0, 0, 1, 1, 3,"FM53"}
+  @158:{
+ 7, 0
+ 11, 2,11,13, 11, 1, 3, 0, 0, 0, 1, 2
+  9, 8,12, 3, 35, 0,11, 0, 0, 0, 0, 0
+ 13,11,15, 2, 32, 0, 2, 0, 0, 1, 1, 4
+  8, 2, 8,15, 17, 0, 1, 0, 0, 1, 0, 0,"FM58"}
+  @185:{
+ 2, 0
+ 12, 4,12, 0, 38, 0,13, 0, 0, 0, 1, 4
+  7, 3, 8, 7, 39, 0, 1, 0, 0, 1, 1, 2
+ 15, 5, 8, 0, 29, 0, 6, 0, 0, 0, 0, 1
+ 15, 7, 6, 4,  5, 0, 1, 0, 0, 0, 0, 0,"FM85"}
+  @186:{
+ 1, 1
+ 10, 3, 6, 4, 38, 1, 1, 0, 0, 0, 1, 0
+ 12, 6, 8, 0, 38, 0, 2, 0, 0, 1, 1, 2
+ 14, 6, 7,10, 33, 0, 6, 0, 0, 1, 1, 0
+ 15, 7,10,11, 32, 0, 1, 0, 0, 0, 0, 0,"FM86"}
+  @187:{
+ 7, 2
+ 14, 2,11,10, 21, 0, 2, 0, 0, 1, 1, 0
+ 12, 3,10, 4, 18, 0, 1, 0, 0, 1, 0, 0
+  9,15,11,13, 30, 0,12, 0, 0, 1, 0, 4
+  7,10, 3, 8, 38, 2, 0, 0, 0, 1, 0, 2,"FM87"}
+
+#*111{[o4f8]13l8o4gfc4[o4c8]5l8o3a+[o4c8]6l8o4gdd+[o4f8]13l8o4gfc4[o4c8]5l8o3a+>c
+ cc<a+>cfd+d<a+[o3g+8]7o3a+4[o3a+8]6o3g4l8gggga+g+g4gggga+4g+4[o3g+8]6o3a+4
+ l8a+a+a+a+ga+>c4}
+#*112{l8o5ca+>c<cga+cfgcd+fcd+d<a+}
+#*113{g+4[o3g+8]6o3g4l8ggggg+a+>c4}
+#*114{l8o3dd@38ddd@24d@38d@24d4@38d@24d@38d@24cd4.<aa@38aaa@24a@38a@24a4@38a@24a
+ @38a@24>c<a4.}
+#*115{d+ga+d+ga+>d<f[l16o5g+>cd+<ga+>df]2l16o6g+cd+ga+df<a+}
+#*116{[[o4c8]8]8o3g+4l8rg+g+2g+g+rg+g+2gr4gg2ggrgg2g+4rg+g+2g+g+rg+g+2gr4gg2ggrg
+ a+4>c4<g+4rg+g+2g+g+rg+g+2gr4gg2ggrgg2g+4rg+g+2g+g+rg+g+2[o3g8]16[[o4c8]14
+ l8o3a+[o4c8]14l8o4dd+[o3a+8]31l8o4cd]2[o3g8]28[l8o4d+d<a+g+4g+g+g+g+g+g+g4g
+ gggg+a+>c4cccccccccgc]3l8o4d+d<a+}
+#*117{[[o4c8]11o4c16c16l8cccc]4[o4c8]12o3a+8.a+8.>c4[o4c8]11o4c8.c8.<a+4[o3a+8]11
+ o3g+8.g+8.a+4[o3a+8]11[o3a+8.a+8.>c4l8ccccccccccc]2o4c8.c8.<a+4[o3a+8]11o3
+ g+8.g+8.a+4[o3a+8]11o3a+8.a+8.l8r[o3g8]29o3a+4.}
+#*118{l8o2aa@68aal8o2aaa@54a@68l8o2aaa@54a@68l8o2aaaa@54a+a+@68a+a+l8o2a+a+a+@54
+ a+@68l8o2a+a+a+@54a+@68l8o2a+a+a+a+@54gg@68ggl8o2ggg@54g@68l8o2ggg@54g@68l8
+ o2gggg@54ff@68o2f8[o2f8]4@54o2e4}
+#*119{l8o2aa@38aal8o2aaa@24a@38l8o2aaa@24a@38l8o2aaaa@24a+a+@38a+a+l8o2a+a+a+@24
+ a+@38l8o2a+a+a+@24a+@38l8o2a+a+a+a+@24gg@38ggl8o2ggg@24g@38l8o2ggg@24g@38l8
+ o2gggg@24ff@38o2f8[o2f8]4@24o2e4}
+#*120{l8o3dd@68ddd@54d@68d@54d4@68d@54d@68d@54cd4.<aa@68aaa@54a@68a@54a4@68a@54a
+ @68a@54>c<a4.}
+; driver sub 899Ch
+#*1{[*112]2[l8o4a+>aa+<a+>ga<a+>fg<a+>ef<a+>dc<a]2}
+; driver sub 8B0Eh
+#*2{o6c1<a+1>c1^8<a+4.>c2c1<a+1>c1^1^8l16r@158?DT-8p1?KE3<*115o7c@187?DT-8p3
+ ?KE-}
+; driver sub 8C17h
+#*3{l8o5g+g+r2r8g+4rg+rgg+4.ggr2r8g4rgrfg4.}
+; driver sub 8D2Eh
+#*4{o5d+2^4.d1d1^2.f4d+1d1d+1^8d+8r2r4.}
+; driver sub 8E6Ah
+#*5{o5d+1^1d1^1d+1.d+4d+4d1^1d+1^1d1^1d+1^1d1^2.r4}
+; driver sub 8D41h
+#*6{o5d+2^4.d1d1^2.f4d+1d1d+8l16r@158?DT-8p1?KE3*115o7c@187?DT-8p3?KE-}
+; driver sub 8B69h
+#*7{o5g1f1g1^8f4.g2g1a+1g1^1^8l16r@158?DT-8p2?KE5*115o7c@187?DT-8p3?KE-}
+; driver sub 8C3Ch
+#*8{l8o5ffr2r8f4rfrd+f4.d+d+r2r8d+4rd+rfd+4.}
+; driver sub 8D9Ah
+#*9{o5c2^4.<a+1b1^2.>d4c1<a+1>c1^8c8r2r4.}
+; driver sub 8E81h
+#*10{o5c1^1<a+1^1>c1.c4c4<a+1^1>c1^1<a+1^1>c1^1<b1^2.r4}
+; driver sub 8DADh
+#*11{o5c2^4.<a+1b1^2.>d4c1<a+1>c8l16r@158?DT-8p2?KE5*115o7c@187?DT-8p3?KE-}
+; driver sub 8A1Dh
+#*12{o6c1.l8.<a+a+>c8^1.cc<a+8^1.g+g+a+8^1.a+a+>c8^1.<a+a+>c8^1.cc<a+8^1.g+g+a+8
+ ^1.a+a+4^16g8r2r8g8g8r1r8g8r4g8g8r4r4g8g8r2}
+; driver sub 8A6Ch
+#*13{o5g1.l8.ffg8^1.ggf8^1.d+d+f8^1.ffg8^1.ffg8^1.ggf8^1.d+d+f8^1.ffr8b8r2r8b8b8
+ r1r8b8r4b8b8r4r4b8b8r2}
+; driver sub 8ABDh
+#*14{o5d+1.l8.ddd+8^1.d+d+d8^1.ccd8^1.ddd+8^1.ddd+8^1.d+d+d8^1.>cc<d8^1.ddr8<g8
+ r2r8g8g8r1r8g8r4g8g8r4r4g8g8r2}
+; driver sub 8BC4h
+#*15{o5d+1d1d+1^8d4.d+2d+1d1d+1^1^8r8@158?DT-8?KE6l16*115@187?DT-8}
+; driver sub 8C61h
+#*16{?KE6l8o6ccr2r8c4rcr<a+>c4.l8o6ccr2r8c4rcr<a+>c4.}
+; driver sub 8C61h
+#*17{[l8o6ccr2r8c4rcr<a+>c4.]2}
+; driver sub 8E06h
+#*18{o5g2^4.f1g1^2.<a+4>g1f1g1^8>c8r2r4.}
+; driver sub 8E98h
+#*19{o5g1.l4fgf1^1g1.g+<g+[o5f1^1g1.f4g4]2o5f1^2.l4r}
+; driver sub 8E19h
+#*20{o5g2^4.f1g1^2.<a+4>g1f1g8r8@158?DT-8?KE6l16*115@187?DT-8}
+; driver sub 899Ch
+#*21{?KE2*112*112[l8o4a+>aa+<a+>ga<a+>fg<a+>ef<a+>dc<a]2}
+; driver sub 9046h
+#*22{@78?TL6?PA-7o2a%45@54?TL11a4l8ra@68aa@54a%75@79?TL6g8.g8.@78a%65@54?TL11a4r
+ a@68aa@54a%75@78?TL6a8.a8.@79g%65@54?TL11g4rg@68gg@54g%75@79?TL6f8.f8.g%65
+ @54?TL11g4rg@68gg@54g%75[@79?TL6?PA-7l8.o2gg@78a%65@54?TL11a4r8a8@68a8a8@54
+ a%75]2@78?TL6?PA-7o2a8.a8.@79g%65@54?TL11g4l8rg@68gg@54g%75@79?TL6f8.f8.
+ g%65@54?TL11g4rg@68gg@54g2@79?TL6g8.g4^16e2.ee1^8re4.ee2^8ee2^16.}
+; driver sub 928Ah
+#*23{@54?TL14*118}
+; driver sub 928Ah
+#*24{@54*118}
+; driver sub 9325h
+#*25{@68l8o2f@54e2^8@68e@54gra1^8@68a@54>drcr<g4f2^4.@68f@54e2^8@68e@54gr@61a1^1
+ ^8[@54o2a8@68a8a8]2@54l8o2a@68aaa@54a4r>c4.}
+; driver sub 93EBh
+#*26{@54?TL11*120@54*120@54o2f2.@68l8f@54g2^4.@68g@54e4@55ee4ggfe2^8@68e@54g@68g
+ @54f2^4.@68f@54g2.@55eg@54a1^8ar2r4.}
+; driver sub 94E4h
+#*27{l8r@68l8o2f>c<f>f<f>g<f4f>c<f>f<f>g<e4ebe>e<e>f+<e4ebe>e<e>f+<f4[l8o2f>c<f>
+ f<f>g<f4f>c<f>f<f>g<e4ebe>e<e>f+<e4ebe>e<e>f+<f4]2@68l8o2f>c<f>f<f>g<f4f>c<
+ f>f<f>g[o2e4l8ebe>e<e>f+]2o2f%14}
+; driver sub 95CDh
+#*28{[@54*120]2@54o2f2.@68l8f@54g2^4.@68g@54e4@55ee4ggfe2^8@68e@54g@68g@54f2^4.
+ @68f@54g2.[@55l8o2eg@54a8^1.@68a@54g@68f@54f2^4.@68f@54e2.]4@55l8o2eg@54a1
+ ^8ar2r4.}
+; driver sub 9168h
+#*29{@48?TL6?PA7o2a%45@24?TL11a4l8ra@38aa@24a%75@49?TL6g8.g8.@48a%65@24?TL11a4ra
+ @38aa@24a%75@48?TL6a8.a8.@49g%65@24?TL11g4rg@38gg@24g%75@49?TL6f8.f8.g%65
+ @24?TL11g4rg@38gg@24g%75[@49?TL6?PA7l8.o2gg@48a%65@24?TL11a4r8a8@38a8a8@24
+ a%75]2@48?TL6?PA7o2a8.a8.@49g%65@24?TL11g4l8rg@38gg@24g%75@49?TL6f8.f8.g%65
+ @24?TL11g4rg@38gg@24g2@49?TL6g8.g4^16e2.ee1^8re4.ee2^8ee2^16.}
+; driver sub 928Ah
+#*30{@24?TL14*119}
+; driver sub 928Ah
+#*31{@24*119}
+; driver sub 9388h
+#*32{@38l8o2f@24e2^8@38e@24gra1^8@38a@24>drcr<g4f2^4.@38f@24e2^8@38e@47gr@97a1^1
+ ^8@47o2a8@38a8a8@24o2a8@38a8a8@24l8o2a@38aaa@24a4r>c4.}
+; driver sub 93EBh
+#*33{@24?TL11*114@24*114@24o2f2.@38l8f@24g2^4.@38g@24e4@25ee4ggfe2^8@38e@24g@38g
+ @24f2^4.@38f@24g2.@25eg@24a1^8ar2r4.}
+; driver sub 94E4h
+#*34{l8r@38?TL14l8o2f>c<f>f<f>g<f4f>c<f>f<f>g<e4ebe>e<e>f+<e4ebe>e<e>f+<f4[l8o2f
+ >c<f>f<f>g<f4f>c<f>f<f>g<e4ebe>e<e>f+<e4ebe>e<e>f+<f4]2@38l8o2f>c<f>f<f>g<
+ f4f>c<f>f<f>g[o2e4l8ebe>e<e>f+]2o2f%14}
+; driver sub 93EBh
+#*35{[@24*114]2@24o2f2.@38l8f@24g2^4.@38g@24e4@25ee4ggfe2^8@38e@24g@38g@24f2^4.
+ @38f@24g2.@25eg@24a1^8ar2r4.}
+; driver sub 95CDh
+#*36{[@24*114]2@24o2f2.@38l8f@24g2^4.@38g@24e4@25ee4ggfe2^8@38e@24g@38g@24f2^4.
+ @38f@24g2.[@25l8o2eg@24a8^1.@38a@24g@38f@24f2^4.@38f@24e2.]4@25l8o2eg@24a1
+ ^8ar2r4.}
+; driver sub 9C42h
+#*37{[@30?TL13?PA0o4c8?TL3c8]4}
+; driver sub 9E69h
+#*38{@30?TL13?PA0l8o4cc@7?TL43?PA3c?TL32?PA2c?TL27?PA1c?TL20c?TL17c?TL13c}
+; driver sub 9CD0h
+#*39{@7?TL13?PA0o4c4c4c4c8c8}
+; driver sub 9D25h
+#*40{[o4c4]6@7o4c2}
+; driver sub 9DC2h
+#*41{[o4c4]16}
+; driver sub 9EB9h
+#*42{@1?TL5?PA0o4c8l4.cc2c2c8c}
+; driver sub 9F0Bh
+#*43{@1?TL5?PA0l8o4cc4.cc4c4c4c4ccc}
+; driver sub 9F63h
+#*44{r8@1?TL5?PA0l4.o4cc8c4c4cc8c4c8}
+; driver sub 9F8Fh
+#*45{r8@1?TL5?PA0o4c4c4l4.ccc2^16c16}
+; driver sub A010h
+#*46{[r8o4c4c8c4.c8]2}
+; driver sub A056h
+#*47{l8r@1?TL5?PA0o4c4cc4.crc4ccc4c}
+; driver sub A090h
+#*48{l8r@1?TL5?PA0o4c4cc4ccc1}
+; driver sub A0FCh
+#*49{@1?TL5?PA0l4o4cccc}
+; driver sub A15Ch
+#*50{@1?TL5?PA0o4c4c4c4c8@8?PA7c8}
+; driver sub A1A8h
+#*51{@1?TL5?PA0o4c4.c8c2c8c4c8c4@2?TL4c4}
+; driver sub A2F6h
+#*52{@1?TL5?PA0o4c2c8c4.l16ccc8c4c4c4}
+; driver sub 9D25h
+#*53{@7?TL13o4c4[o4c4]5@7o4c2}
+; driver sub A217h
+#*54{@1?TL5?PA0o4c8c4.c2c8c8c4l16cccc@8?PA-7c4}
+; driver sub A010h
+#*55{r8@1?PA0o4c4c8c4.c8r8o4c4c8c4.c8}
+; driver sub A271h
+#*56{l8r@1?TL5?PA0o4c4cc4.cc4.c@5?PA-7cc4@1?PA0c}
+; driver sub 9C54h
+#*57{@62?TL5?PA0l4o4cccc}
+; driver sub 9C6Ch
+#*58{@62?TL5?PA0o4c4c4c4c8c8}
+; driver sub 9C94h
+#*59{@12?TL5?PA7l32o4ccc16c4@4?PA0ccc16c4@5?PA-7c4}
+; driver sub 9E93h
+#*60{^8[o4c8]7}
+; driver sub 9CE0h
+#*61{^4@62?TL5?PA0o4c4l16cc8.ccc8}
+; driver sub 9D39h
+#*62{@62?TL5?PA0o4c2c8l4.cc8cc8.c8.c8}
+; driver sub 9D4Fh
+#*63{^8@62?TL5?PA0l4.o4cc8cc8cc8.c8.c8}
+; driver sub 9D9Dh
+#*64{^8@62?TL5?PA0l4.o4cc8cc8cc8.c4^16}
+; driver sub 9DE8h
+#*65{@62?TL5?PA0o4c2@5?PA-7c4@62?PA0c8c1^8c2c2c4.c2^8}
+; driver sub 9ECBh
+#*66{@63?TL13o4c4[o4c4]7}
+; driver sub 9ECBh
+#*67{[o4c4]8}
+; driver sub 9F7Bh
+#*68{[@9?TL12?PA1o4c8@63?TL13?PA0c8]8}
+; driver sub 9FA3h
+#*69{[@9?TL12?PA1o4c8@63?TL13?PA0c8]4@9?TL12?PA1l8o4c@12?TL5?PA7cc4@4?PA0c@8?PA7
+ c^4}
+; driver sub 9ECBh
+#*70{@63?TL13?PA0o4c4[o4c4]7}
+; driver sub A0A4h
+#*71{@63?TL13?PA0l4o4ccccc8@30c2^4.}
+; driver sub 9ECBh
+#*72{@63o4c4[o4c4]7}
+; driver sub A10Ah
+#*73{[?TL3?PA0l8o4cccc]2}
+; driver sub A12Ch
+#*74{@30?TL3?PA0l8o4c?TL13c@63?TL71?PA1c?TL54c?TL38c?TL27c?TL14c?TL13?PA0c}
+; driver sub A171h
+#*75{@63?TL13?PA0l4o4cc?TL3cc}
+; driver sub A1DDh
+#*76{@8?TL5?PA-7o4c4@63?TL13?PA0o4c4[o4c4]6}
+; driver sub A238h
+#*77{@63?TL13?PA0l4o4ccccc2.@8?TL5?PA7c}
+; driver sub 9C62h
+#*78{^1}
+; driver sub 9C7Ch
+#*79{^2.@64?TL5?PA7o4c8c8}
+; driver sub 9CF4h
+#*80{^8@64?TL5?PA7l16o4cc^8@4?PA0cc8.@65?PA-7cc8.@66?TL4?PA0c8}
+; driver sub 9D67h
+#*81{^4@66?TL4?PA0o4c2c2c2.}
+; driver sub 9E08h
+#*82{^2@66?TL4?PA0o4c2l8^8c2c4.^8c2^4.^8@64?TL5?PA7c@65?PA-7c4.@66?TL4?PA0ccc}
+; driver sub 9EE1h
+#*83{l4^4@66?TL4?PA0o4c2c^4c2c}
+; driver sub 9F25h
+#*84{^4@66?TL4?PA0o4c2c4^8^16.@64?TL5?PA7l32cc8^16.@4?PA0cc8^16.@65?PA-7cc16.@66
+ ?TL4?PA0cc8}
+; driver sub 9FD7h
+#*85{^4@66?TL4?PA0o4c4c4.c8^8@4?TL5c8c4@65?PA-7c8c8@64?PA7l16c@4?PA0cc@65?PA-7c}
+; driver sub A072h
+#*86{l4^4@66?TL4?PA0o4c2c^4c4.@67?TL5?PA7c?PA-7c8}
+; driver sub A0BBh
+#*87{^4@66?TL4?PA0o4c2l16ccccc2.<a4}
+; driver sub A182h
+#*88{^4@66?TL4?PA0o4c4.c8c8c8}
+; driver sub A1F8h
+#*89{@67?TL5?PA-7o4c2.@66?TL4?PA0c4^2^8@65?TL5?PA-7c8@66?TL4?PA0c4}
+; driver sub A1C3h
+#*90{^2.@66?TL4?PA0o4c4^2^8@65?TL5?PA-7c8@66?TL4?PA0c4}
+; driver sub A324h
+#*91{^4@66?TL4?PA0o4c2c8c8^16.@64?TL5?PA7l32cc16ccc16c@4?PA0o4c32l16ccc32o4c32
+ l16ccc32@65?TL5?PA-7l32o4cc16c16@66?TL4?PA0c8}
+; driver sub A24Fh
+#*92{^4@66?TL4?PA0o4c2c4l4.ccc4}
+; driver sub A2ABh
+#*93{l4^4@66?TL4?PA0o4c2c^8@4?TL5c8cc8c@66?TL4c8}
+; driver sub 9C88h
+#*94{^2.@69?TL5?PA-7o4c8c8}
+; driver sub 9CC6h
+#*95{^2^4.@70?TL5?PA-7o4c8}
+; driver sub 9D1Bh
+#*96{^2@70?TL5?PA7o4c2}
+; driver sub 9D75h
+#*97{@70?TL5?PA7o4c1.l8.c?PA-7<a?PA7>c8}
+; driver sub 9D89h
+#*98{^1.@70?TL5?PA7l8.o4c?PA-7<a?PA7>c8}
+; driver sub 9DB3h
+#*99{@70?TL5?PA7o4c1.c8.?PA-7<a4^16}
+; driver sub 9E37h
+#*100{^2@71?TL5?PA0o4c2l8^8@69?PA-7c2c4.^8@70?PA7c4.c2c@71?PA0cc@70?PA7c2^8}
+; driver sub 9EF8h
+#*101{@70?TL5?PA7o4c8c8?PA-7c2.^1}
+; driver sub 9EF3h
+#*102{^1^1}
+; driver sub 9F57h
+#*103{^1^2^4.@70?TL5?PA7o4c8}
+; driver sub A02Ah
+#*104{@11?TL14?PA-7o4c4[o4c4]7}
+; driver sub A0D1h
+#*105{@11?TL14?PA-7o4c4c4c4c4^2@64?TL5?PA7c32c32l16c@71?PA0cc@69?PA-7<g+4}
+; driver sub A192h
+#*106{@70o4c8[o4c8]7}
+; driver sub A040h
+#*107{@72?TL12?PA1o4c4[o4c4]7}
+; driver sub A261h
+#*108{@11?TL14?PA-7l4o4ccccc1}
+; driver sub A2CDh
+#*109{[o4c4]6@11o4c8@70?TL5?PA7c8@11?TL14?PA-7c8.@70?TL5c16}
+; driver sub A02Ah
+#*110{@11?TL14o4c4[o4c4]7}
+
+; A - YM2151 ch0 -> YM2608 FM
+A C160vm2v113K-3D-4r%11r4@55D-3M17,8,1,2*117[[[o4c8]13l8o4c+d+c+4[o4c+8]12l8
+A o4c<g+a+4[o3a+8]12l8o4cc+<g+4[o3g+8]6o3g4l8gg+a+>fd+d<a+]2[o3g+8]7o3g4l8ggg
+A gg+a+>c4[o4c8]9l8o4gcd+d<a+*113[o4c8]28o4d+4.*111[o4c8]8r2r4.]2*116*113[o4
+A c8]28o4d+4.*111[o4c8]8r4.o5c16c16c16c16c4*111[o4c8]11l8o4d+d<a+*113[o4c8]12
+A l8o4dd+<*113[o4c8]9l8o4gcd+d<a+*113[o4c8]12l8o4dd+<*113[o4c8]8r2r4.
+A L
+A [o4c8]8
+
+; B - YM2151 ch1 -> YM2608 FM
+B C160vm2v113K-3D-4r16r32r4@55D0M15,4,1,2*117[[[o4c8]13l8o4c+d+c+4[o4c+8]12l8
+B o4c<g+a+4[o3a+8]12l8o4cc+<g+4[o3g+8]6o3g4l8gg+a+>fd+d<a+]2[o3g+8]7o3g4l8ggg
+B gg+a+>c4[o4c8]9l8o4gcd+d<a+*113[o4c8]28o4d+4.*111[o4c8]8r2r4.]2*116*113[o4
+B c8]28o4d+4.*111[o4c8]8r4.o5c16c16c16c16c4*111[o4c8]11l8o4d+d<a+*113[o4c8]12
+B l8o4dd+<*113[o4c8]9l8o4gcd+d<a+*113[o4c8]12l8o4dd+<*113[o4c8]8r2r4.
+B L
+B [o4c8]8
+
+; OP3A - YM2151 ch2 -> OPL4 FM
+OP3A C160vm2v121K9r16r4@185?DT-8p1?KE1[*112]4*1*1l1rrrr@187?DT-8K-3?KE2[[r1]15r2
+OP3A r4.*2*3*3*4]2@185?DT-8K9?KE1[*112]4@187?DT-8K-3?KE2*5@185?DT-8K9?KE1*1*1l1r
+OP3A rrr@187?DT-8K-3?KE2o6c2^4.<a+>c1^8<a+4.>c2c<a+>c1^2.c4*2*3*3*6*3*3o5d+2^4.
+OP3A l1dd1^2.f4d+dd+1^1d+8&d+2^4.dd+1^8d4.d+2d+dd+1^1d+dd+1^8d4.d+2d+dd+1^8d+8r2
+OP3A r4.@185?DT-8K9?KE1
+OP3A L
+OP3A *112
+
+; OP3B - YM2151 ch3 -> OPL4 FM
+OP3B C160vm2v121K9r%12r4@185?DT-8p2?KE4[*112]4*1*1l1rrrr@187?DT-8K-3?KE2[[r1]15
+OP3B r2r4.*7*8*8*9]2@185?DT-8p2K9?KE4[*112]4@187?DT-8K-3?KE2*10@185?DT-8p2K9?KE4
+OP3B *1*1l1rrrr@187?DT-8K-3?KE2o6c2^4.<a+>c1^8<a+4.>c2c<a+>c1^2.c4*7*8*8*11*8*8
+OP3B o5c2^4.l1<a+b1^2.>d4c<a+>c1^1c8&c2^4.<a+>c1^8c4.c2c<a+>c1^1c<a+>c1^8<a+4.>
+OP3B c2c<a+>c1^8c8r2r4.@185?DT-8p2K9?KE4
+OP3B L
+OP3B *112
+
+; OP3C - YM2151 ch4 -> OPL4 FM
+OP3C C160vm2v121K-3r16r4@187?DT-8p2?KE6[r1]8*12[[r1]15r2r4.*2*3*3*4]2[r1]8*5*12
+OP3C o6c2^4.l1<a+>c1^8<a+4.>c2c<a+>c1^2.c4*2*3*3*6*3*3o5d+2^4.l1dd1^2.f4d+dd+1^1
+OP3C d+8&d+2^4.dd+1^8d4.d+2d+dd+1^1d+dd+1^8d4.d+2d+dd+1^8d+8r2r4.
+
+; OP3D - YM2151 ch5 -> OPL4 FM
+OP3D C160vm2v121K-3r16r4@187?DT-8p1?KE6[r1]8*13[[r1]15r2r4.*7*8*8*9]2[r1]8*10*13
+OP3D o5g2^4.l1fg1^8f4.g2gfg1^2.g4*7*8*8*11*8*8o5c2^4.l1<a+b1^2.>d4c<a+>c1^1c8&c2
+OP3D ^4.<a+>c1^8c4.c2c<a+>c1^1c<a+>c1^8<a+4.>c2c<a+>c1^8c8r2r4.
+
+; OP3E - YM2151 ch6 -> OPL4 FM
+OP3E C160vm2v121K-3r16r4@187?DT-8?KE6[r1]8*14[[r1]15r2r4.*15*16*17*18]2[r1]8*19
+OP3E *14o5d+2^4.l1dd+1^8d2^4.d+dd+1^2.d+4*15*16*17*20*16*17o4g+2^4.l1gg1^2.a+4g+
+OP3E gg1^1g+8&g+2^4.gg1^8g4.g2g+gg1^1g+gg1^8g4.g2g+gg1^8g8r2r4.
+
+; OP3F - YM2151 ch7 -> OPL4 FM
+OP3F C160vm2v121K9r4r16r8.@186?DT-8p3?KE2[*112]4*1*1l1rrrr[@153?DT-8[r1]42]2[
+OP3F @186?DT-8?KE2*112]4@153?DT-8[r1]16@186?DT-8*21*1l1rrrr@153?DT-8[r1]50[r1]16
+OP3F L
+OP3F @186?DT-8?KE2*112
+
+; WAVA - SegaPCM track 0 -> OPL4 wave
+WAVA C160r%1r%7r4[r1]8*22r%4[*23@55l8o2efg>dc<bg*24@55l8o2efg>dc<b@54f2^4.*25*26
+WAVA ]2[r1]8*27*22r%4@54?TL14?PA-7o2f2.l8fe2^8@68e@54gra1^8@68a@54>drcr<g4f2^4.
+WAVA @68f@54e2^8@68e@54gr@61a1^2.@54>c4<f2^4.*25*26*28
+
+; WAVB - SegaPCM track 1 -> OPL4 wave
+WAVB C160r%1r%4r4[r1]8*29r%4[*30@25l8o2efg>dc<bg*31@25l8o2efg>dc<b@24f2^4.*32*33
+WAVB ]2[r1]8*34*29r%4@24?TL11?PA7o2f2.l8fe2^8@38e@24gra1^8@38a@24>drcr<g4f2^4.
+WAVB @38f@24e2^8@38e@47gr@97a1^2.@47>c4<f2^4.*32*35*36
+
+; WAVC - SegaPCM track 3 -> OPL4 wave
+WAVC C160r%1r16@2?TL6?PA7o4c4[*37]6*38*39[*40]8*41[[*42]7*43[*44]4*45[*46]4[*47
+WAVC ]3*48]2[*49]7*50[*51]7*52*53[*40]7*41[*44]8*45[*46]4[*47]3*54*55[*46]3[*47
+WAVC *47*47*56]2[*47]3*48
+WAVC L
+WAVC *49
+
+; WAVD - SegaPCM track 4 -> OPL4 wave
+WAVD C160?PY3r%1r16@3?TL6?PA-7o4c4*57*58*57*59*57*58*60*61*62*63*63*63*63*63*63
+WAVD *64*65*66[*67]7[*68]4*69*70[*67]6*71*72[*67]7[*68]4*69*70[*67]6*71[*73]6*74
+WAVD *75*76[*67]3*76*67*67*67*62*63*63*63*63*63*63*64*65[*68]8*69*70[*67]6*77*70
+WAVD [*67]6[*67*67*67*67]2*71
+WAVD L
+WAVD *73
+
+; WAVG - SegaPCM track 5 -> OPL4 wave
+WAVG C160?PY4r%1r%11@15?TL32?PA0o3f4*78*79*78*58*78*79*78*80*81*81*81*81*81*81
+WAVG *81*81*82*83*83*83*83*83*83*83*84*83*83*83*83*85*83*83*83*83*83*86*83*87*83
+WAVG *83*83*83*83*83*83*84*83*83*83*83*85*83*83*83*83*83*86*83*87*78*78*78*78*78
+WAVG *78*78*88*89*90*90*90*89*90*90*91*81*81*81*81*81*81*81*81*82*83*83*83*83*83
+WAVG *83*83*83*85*83*83*83*83*83*86*83*92*83*83*83*83*83*86*83*93*83*86*83*93*83
+WAVG *86*83*87
+
+; WAVK - SegaPCM track 6 -> OPL4 wave
+WAVK C160?PY3r%1l16rr@31?TL48?PA0o3f8.*78*94*78*95*78*94*78*96*97*98*98*98*98*98
+WAVK *98*99*100[*101*102*102*102*102*102*102*103*102*102*102*102*102*104[*67]6
+WAVK *105]2*78*78*78*78*78*78*78*106*107[*67]6*67*97*98*98*98*98*98*98*99*100
+WAVK *102*102*102*102*102*102*102*102*102*104[*67]6*108[*67]7[*109*110*67*67]2
+WAVK *105
+
+; WAVX - tempo: 23 ticks of t226 and 9 of t227 = 8.5755 ms on average
+WAVX C160Lt226r%23t227r%9
