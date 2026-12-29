@@ -1,0 +1,4 @@
+; expect: ?VE: the number is 0 to 255 (0 to 1023 in a song with #opl4wavs)
+#opl4wav 1, Tone, tone16.wav, 100
+?VE256={255}
+WAVA @1 c

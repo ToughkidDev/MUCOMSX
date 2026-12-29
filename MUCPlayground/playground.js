@@ -36,7 +36,7 @@ import { voiceAt as oplVoiceAt, formatVoice as formatOplVoice, carriers as oplCa
 import { Opl4WaveEditor } from './opl4-wave-editor.js';
 import { wavTags, instrumentFromTags, listenWaveMub, writeFui as writeWaveFui, forChip as waveForChip, noteSample, isNoiseName, volumeTl, LFO_HZ, VIB_CENTS, AM_DB, FUI_TYPE_MULTIPCM } from './opl4-wave.js';
 import { newPack, readPack, writePack, fitName, fitNames, packSamples, isPack, importWaves as importWaveInstruments, instrumentFile, instrumentLines, quieterRanges, MAX_TEXT, instrumentWhole, instrumentState, leftOut, fitSample, instrumentSize, keptBlock, plainInstrument, PACK_SLOTS, PACK_EXT } from './opl4-pack.js';
-import { TABLE_KINDS, tableTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, pickedWith,
+import { TABLE_KINDS, PACK_TOP, songTop, tableRows, tableDef, tableItem, withTable, newTable, songTables, tableKey, voiceDef, voiceItem, oplVoiceKey, picksIn, pickAt, songPicks, pickedWith,
   renumberLines, oneLine, copyPack, tableUsers, freeTable, renumberTable, carryTables, timerMs, clockTimer, LISTEN_FILE, listenSong } from './opl4-pack-edit.js';
 import { moveToPack, op3Voices, openKinds, rowPicks, sameMub, tableLines, tagPicks } from './opl4-move.js';
 import { PACK_TEXT } from './pack-texts.js';
@@ -1256,8 +1256,8 @@ function tableFromWave(kind, n) {
   const back = waveEdit, inPack = back.pack !== undefined, own = n !== null && songTable(kind, n);
   let fresh = null;
   if (n === null) {
-    const have = new Set(songTables(lines).map((x) => x.kind + x.n)), free = freeTable(packNow() || newPack(), kind, have);
-    if (free < 0) { wavEditor.say(t('bankFull', tableTop(kind) + 1)); return; }
+    const have = new Set(songTables(lines).map((x) => x.kind + x.n)), top = inPack ? PACK_TOP : songTop(lines, kind), free = freeTable(packNow() || newPack(), kind, have, top);
+    if (free < 0) { wavEditor.say(t('bankFull', top + 1)); return; }
     fresh = { kind, n: free };
   } else if (!own && !packNow()?.tables.has(kind + n)) return;
   wavEditor.aside();
@@ -6510,7 +6510,7 @@ async function moveIntoPack(kind, list) {
   if (moving) return { text: t('packChecking') };
   moving = true;
   try {
-    const text = code.value, f = packFile(), numbers = new Set(list.map((x) => (kind === 'tbl' ? TABLE_KINDS[x.n >> 8] + (x.n & 255) : x.n)));
+    const text = code.value, f = packFile(), numbers = new Set(list.map((x) => (kind === 'tbl' ? TABLE_KINDS[x.n >> 10] + (x.n & 1023) : x.n)));
     const file = f.name || PACK_KIND.defaultFile, all = [...files.values()], keepFiles = !f.tagged && !askVoiceFiles();
     const made = moveToPack(text, writablePack(), { [{ tbl: 'tables', opl: 'voices', wav: 'waves' }[kind]]: numbers, file, getFile: wavFile, keepFiles });
     const names = t('packWhy'), stay = made.left.map((x) => `${x.what} (${names[x.why]})`).join(', ');
@@ -6553,11 +6553,13 @@ function fuiType(name, bytes) {
 }
 const oplFromFui = (name, bytes) => { const { voice } = readOplFui(bytes); return [{ data: voice, name: voice.name || name.replace(/\.fui$/i, '') }]; };
 const voiceEntry = (x) => { const v = voiceDef(x); return { n: x.n, name: x.name, data: v ? { ...v, item: x } : { problem: t('packVoiceBad', x.n), item: x, ops: 2, alg: 0, fb: 0, op: [] } }; };
-const tableId = (x) => TABLE_KINDS.indexOf(x.kind) * 256 + x.n;
+// The highest number of a table or an OPL voice ('@') that can go where the bank puts one.
+const bankTop = (kind) => (bank.s.target === 'dat' ? PACK_TOP : songTop(lines, kind));
+const tableId = (x) => TABLE_KINDS.indexOf(x.kind) * 1024 + x.n;
 const tableEntry = (x) => ({ n: tableId(x), name: x.name, data: x });
 // What takes a table: the package's instruments, and the rows of the song.
 const tableUse = (id) => {
-  const kind = TABLE_KINDS[id >> 8], n = id & 255;
+  const kind = TABLE_KINDS[id >> 10], n = id & 1023;
   return { inst: tableUsers(packNow(), kind, n), rows: songPicks(lines).filter((p) => p.kind === kind && p.n === n).map((p) => p.row) };
 };
 // The question before entries are deleted, with what takes each: '' when nothing need be asked.
@@ -6642,7 +6644,7 @@ function tablesToSong(inst, find = null) {
   }
   const all = pack ? copyPack(pack) : newPack();
   for (const x of own) all.tables.set(x.kind + x.n, x.item || { ...newTable(x.kind, x.n), text: x.def.src });
-  const had = new Set(all.tables.keys()), c = carryTables(all, find, inst);
+  const had = new Set(all.tables.keys()), c = carryTables(all, find, inst, (kind) => songTop(lines, kind));
   for (const [key, x] of all.tables) if (!had.has(key)) putSongTable(x);
   if (c.added || c.short.length) bank.o.kinds.wav.note = [c.added && t('packTables', c.added), c.short.length && t('packShort', c.short.join(' '))].filter(Boolean).join(' · ');
   return c.inst;
@@ -6973,7 +6975,7 @@ const bank = new BankView($('bank'), {
     },
     // The package's OPL voices (OP3 rows), and those in the song's text (they win).
     opl: {
-      ...PACK_KIND, id: 'opl', get sub() { return t('bankSub_opl'); }, get nameRoom() { return t('bankRoom_opl'); }, first: 0, last: 255, freeFrom: 1, mark: '@',
+      ...PACK_KIND, id: 'opl', get sub() { return t('bankSub_opl'); }, get nameRoom() { return t('bankRoom_opl'); }, first: 0, get last() { return bankTop('@'); }, fits: (n) => n <= bankTop('@'), freeFrom: 1, mark: '@',
       get choices() { return [['2', t('packOps', 2)], ['4', t('packOps', 4)]]; },
       accept: '.fui,.txt,.muc,.dat,.o4w',
       read: (bytes) => [...(packOf(bytes.buffer)?.voices.values() || [])].map(voiceEntry),
@@ -7031,12 +7033,12 @@ const bank = new BankView($('bank'), {
       },
     },
     // The package's tables (?VE ?KE ?PE ?KT), and those the song defines (they win). Their numbers here:
-    // 256 for each kind, in the order of TABLE_KINDS.
+    // 1,024 for each kind, in the order of TABLE_KINDS.
     tbl: {
-      ...PACK_KIND, id: 'tbl', get sub() { return t('bankSub_tbl'); }, get nameRoom() { return t('bankRoom_tbl'); }, first: 0, last: 4 * 256 - 1, mark: '?',
-      numberText: (n) => `?${TABLE_KINDS[n >> 8]}${n & 255}`, has: (n) => (n & 255) <= tableTop(TABLE_KINDS[n >> 8]),
-      get choices() { return TABLE_KINDS.map((k) => [k, t('packKind')[k]]); }, choiceOf: (n) => TABLE_KINDS[n >> 8],
-      range: (k) => { const i = TABLE_KINDS.indexOf(k); return i < 0 ? null : [i * 256, i * 256 + tableTop(k)]; },
+      ...PACK_KIND, id: 'tbl', get sub() { return t('bankSub_tbl'); }, get nameRoom() { return t('bankRoom_tbl'); }, first: 0, last: 4 * 1024 - 1, mark: '?',
+      numberText: (n) => `?${TABLE_KINDS[n >> 10]}${n & 1023}`, has: (n) => (n & 1023) <= bankTop(TABLE_KINDS[n >> 10]), fits: (n) => (n & 1023) <= bankTop(TABLE_KINDS[n >> 10]),
+      get choices() { return TABLE_KINDS.map((k) => [k, t('packKind')[k]]); }, choiceOf: (n) => TABLE_KINDS[n >> 10],
+      range: (k) => { const i = TABLE_KINDS.indexOf(k); return i < 0 ? null : [i * 1024, i * 1024 + bankTop(k)]; },
       accept: '.muc,.txt,.o4w',
       read: (bytes) => [...(packOf(bytes.buffer)?.tables.values() || [])].map(tableEntry),
       put: (bytes, n, data, name) => bank.o.kinds.tbl.putAll(bytes, [{ n, data, name }]),
@@ -7044,12 +7046,12 @@ const bank = new BankView($('bank'), {
         const pack = bytes && packOf(bytes.buffer) ? copyPack(packOf(bytes.buffer)) : writablePack();
         for (const { n, data: d, name } of list) {
           if (d?.problem) throw new Error(d.problem);
-          const kind = TABLE_KINDS[n >> 8], key = kind + (n & 255);
-          if (d) pack.tables.set(key, { ...d, kind, n: n & 255, name: name ?? d.name }); else pack.tables.delete(key);
+          const kind = TABLE_KINDS[n >> 10], key = kind + (n & 1023);
+          if (d) pack.tables.set(key, { ...d, kind, n: n & 1023, name: name ?? d.name }); else pack.tables.delete(key);
         }
         return packBytes(pack);
       },
-      renumbered: (x, n) => ({ ...x, n: n & 255 }),
+      renumbered: (x, n) => ({ ...x, n: n & 1023 }),
       muc: () => songTableList().map((x) => ({ n: tableId(x), row: x.row, endRow: x.endRow, name: '', editable: !!x.item, data: x.item || { problem: t('packTableBad', `?${x.kind}${x.n}`), kind: x.kind, n: x.n, text: x.def.src } })),
       badText: (m) => m.data.problem,
       key: (x) => (x.problem ? `!${x.text}` : tableKey(x)),
@@ -7071,20 +7073,20 @@ const bank = new BankView($('bank'), {
       },
       drawMini: drawTableMini,
       listen: (x) => { if (!x.problem) playListen(hearTable(x)); },
-      initData: (kind, n) => newTable(kind, n & 255),
+      initData: (kind, n) => newTable(kind, n & 1023),
       removeMuc: (m) => replaceRows(m.row, m.endRow, null),
-      addMuc: (n, x, name) => { putSongTable({ ...x, kind: TABLE_KINDS[n >> 8], n: n & 255, name: name || x.name }); },
+      addMuc: (n, x, name) => { putSongTable({ ...x, kind: TABLE_KINDS[n >> 10], n: n & 1023, name: name || x.name }); },
       editMuc: (m) => { const d = tableAt(lines, m.row); if (d?.fixed) openTableEditor(d); },
-      editFile: (n) => openPackTable(TABLE_KINDS[n >> 8], n & 255),
+      editFile: (n) => openPackTable(TABLE_KINDS[n >> 10], n & 1023),
       moveIn: (list) => moveIntoPack('tbl', list),
-      usedText: (list) => { const open = []; openKinds(lines, open); return askDelete(list, (e) => tableUse(e.n), open.filter((x) => list.some((e) => TABLE_KINDS[e.n >> 8] === x.kind)).map((x) => x.row)); },
+      usedText: (list) => { const open = []; openKinds(lines, open); return askDelete(list, (e) => tableUse(e.n), open.filter((x) => list.some((e) => TABLE_KINDS[e.n >> 10] === x.kind)).map((x) => x.row)); },
       renumberTo: (a, b) => {
-        const kind = TABLE_KINDS[a >> 8], open = [];
+        const kind = TABLE_KINDS[a >> 10], open = [];
         openKinds(lines, open);
-        return renumberIn('tbl', a & 255, b & 255, {
+        return renumberIn('tbl', a & 1023, b & 1023, {
           name: (n) => `?${kind}${n}`, inPack: (pack, n) => pack.tables.has(kind + n), inSong: (n) => songTable(kind, n), found: { picks: songPicks(lines).filter((p) => p.kind === kind), stuck: [], openRows: open.filter((x) => x.kind === kind).map((x) => x.row) }, at: (d) => ({ row: d.row, ...numberAt(lines[d.row - 1], /^\?[A-Z]{2}[ \t]*/g) }),
           change: (pack) => {
-            const made = renumberTable(pack, kind, a & 255, b & 255);
+            const made = renumberTable(pack, kind, a & 1023, b & 1023);
             const follow = [...made.instruments].filter(([n, x]) => x !== pack.instruments.get(n)).length;
             Object.assign(pack, made);
             return follow;

@@ -40,7 +40,7 @@ songs/pack     #opl4wavs: the instruments of a package (.o4w), and #opl4wav line
                samples left in the package, and put back: outside.mjs. With their waves in a package made of them
                (and songs that share such a one): share.mjs.
 songs/pack-texts   tables, OPL voices and commands of instruments in a package (3.6) against the same written in the song
-               (pack-texts-plain); pack-voices: a package without instruments, against #opl3voice; pack-bend: its ?KE
+               (pack-texts-plain); pack-high: the same with numbers up to 1023; pack-voices: a package without instruments, against #opl3voice; pack-bend: its ?KE
                on rows with YM2608 voices: the same files but for the tags.
 songs/unroll-* three rounds against the song with its repeat written out: the OPL4's FM and wave registers
                after every tick, and the keys struck.
@@ -117,7 +117,7 @@ LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')     
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'pack-thousand': 'pack-thousand-plain', 'pack-texts': 'pack-texts-plain', 'pack-voices': 'pack-voices-plain', 'pack-bend': 'pack-bend-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'pack-thousand': 'pack-thousand-plain', 'pack-texts': 'pack-texts-plain', 'pack-voices': 'pack-voices-plain', 'pack-bend': 'pack-bend-plain', 'pack-high': 'pack-high-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):
@@ -729,7 +729,7 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = other is not None and writes_text(other) == got
             note += ', the stream is that of %s' % EQUAL[name] if alike else ', the stream DIFFERS from that of %s' % EQUAL[name]
             ok = ok and alike
-            if name in ('pack-texts', 'pack-voices', 'pack-bend'):
+            if name in ('pack-texts', 'pack-voices', 'pack-bend', 'pack-high'):
                 # Tables, voices and commands in the package or in the song: the file is the same after its
                 # header and the song's tags (its # rows, which are not the same).
                 def after(path):
@@ -737,7 +737,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     return d[struct.unpack_from('<I', d, 0x18)[0]:]
                 whole_file = other is not None and after(other) == after(mub)
                 note += ', and so is the file but for the tags' if whole_file else ', but the file is NOT'
-                ok = ok and whole_file and ('?VE7 of the song is played in place of the package\'s by its instrument 3' in out) == (name == 'pack-texts')
+                ok = ok and whole_file and (re.search(r'\?VE(7|707) of the song is played in place of the package\'s by its instrument 3', out) is not None) == (name in ('pack-texts', 'pack-high'))
         if name in LEVEL:
             # #opl4psg, #opl4scc: the stream of the song without the tags, with the PSG's volumes (port 3,
             # registers 08h-0Ah; one on the hardware envelope stays) so many 3 dB steps down, not to 0, and
@@ -844,7 +844,7 @@ with tempfile.TemporaryDirectory() as tmp:
             alike = twin_mub is not None and sound(twin_mub) == sound(mub)
             note += ', writes and samples are those of the song with %s' % swap[1] if alike else ', writes or samples DIFFER from those of the song with %s' % swap[1]
             ok = ok and alike
-        if name in ('pack', 'pack-many', 'pack-adpb', 'pack-thousand', 'pack-texts'):
+        if name in ('pack', 'pack-many', 'pack-adpb', 'pack-thousand', 'pack-texts', 'pack-high'):
             tag = re.search(r'(?m)^#opl4wavs[ \t]+(\S+)', open(os.path.join(tmp, f), encoding='latin1').read()).group(1)
             r = subprocess.run(['node', os.path.join(here, 'outside.mjs'), mub, os.path.join(tmp, tag)], capture_output=True, text=True)
             note += ', the same with its samples left in the .o4w and put back' if r.returncode == 0 else ', samples left in the .o4w: ' + (r.stdout + r.stderr).strip()

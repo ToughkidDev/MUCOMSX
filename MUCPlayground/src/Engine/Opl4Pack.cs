@@ -6,7 +6,7 @@ namespace MucPlayground;
 // (opl4-pack.js) writes it. Numbers are little endian, names UTF-8 filled with zeros.
 //
 //   header, 64 bytes
-//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00, 0200h: 2.00, 0300h: 3.00)
+//     00h  "O4WV"                      04h  version, 2 bytes (0100h: 1.00, 0200h: 2.00, 0300h: 3.00, 0400h: 4.00)
 //     06h  1.00: instruments (0-128)   07h  samples (0-128)          08h  ranges, 2 bytes
 //          2.00: samples, 2 bytes (0-1024)     0Ah  places for instruments, 2 bytes (0-1024)
 //     0Ch  where the instruments are   10h  the ranges   14h  the samples   18h  the sound data
@@ -33,10 +33,11 @@ namespace MucPlayground;
 //     00h  1 ?VE  2 ?KE  3 ?PE  4 ?KT  5 OPL voice     02h  number, 2 bytes (0-255; ?KT 0-15)
 //     04h  where its text is   08h  the text's bytes (1-65535): what is between the braces
 //     0Ch  ?KE: base speed, 2 bytes   0Eh  ?KE: base depth, 2 bytes (1-9999)     20h  name, 32 bytes
-// What 1.00 can hold is written as 1.00, what 2.00 can as 2.00.
+// 4.00 is 3.00 with up to 1024 of each kind, numbers 0-1023 (the list: 0-5120).
+// What 1.00 can hold is written as 1.00, what 2.00 can as 2.00, what 3.00 can as 3.00.
 static class Opl4Pack
 {
-    public const int Slots = 1024, MaxSamples = 1024, MaxItems = 3 * 256 + 16 + 256;
+    public const int Slots = 1024, MaxSamples = 1024, Top = 1023, MaxItems = 5 * (Top + 1);     // (tables and voices are numbered 0 to Top)
 
     public sealed class Sound
     {
@@ -92,8 +93,8 @@ static class Opl4Pack
         if (b.Length < 4 || Encoding.ASCII.GetString(b, 0, 4) != "O4WV") { error = "it is not a package of OPL4 waves (.o4w)"; return null; }
         const string cut = "the file is cut short or damaged";
         if (b.Length < 64) { error = cut; return null; }
-        if (b[5] is not (1 or 2 or 3)) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads versions 1 to 3"; return null; }
-        bool wide = b[5] >= 2, texts = b[5] == 3;                              // more than 128 of something
+        if (b[5] is not (1 or 2 or 3 or 4)) { error = $"its format is version {b[5]}.{b[4]:X2}, and this compiler reads versions 1 to 4"; return null; }
+        bool wide = b[5] >= 2, texts = b[5] >= 3; int top = b[5] == 4 ? Top : 255;                              // more than 128 of something
         int samples = wide ? U16(b, 6) : b[7], ranges = U16(b, 8), slots = wide ? U16(b, 0x0A) : 128;
         long insAt = U32(b, 0x0C), rangeAt = U32(b, 0x10), sampleAt = U32(b, 0x14);
         if (samples > MaxSamples) { error = $"it says it holds {samples} samples; a package holds {MaxSamples} at most"; return null; }
@@ -109,7 +110,7 @@ static class Opl4Pack
             for (int k = 0; k < items; k++)
             {
                 int at = (int)listAt + k * 64, kind = b[at], number = U16(b, at + 2); long from = U32(b, at + 4), bytes = U32(b, at + 8);
-                if (kind is < 1 or > 5 || number > (kind == 4 ? 15 : 255) || bytes is < 1 or > 65535 || from + bytes > b.Length) { error = cut + $" (table {k + 1})"; return null; }
+                if (kind is < 1 or > 5 || number > (kind == 4 && b[5] == 3 ? 15 : top) || bytes is < 1 or > 65535 || from + bytes > b.Length) { error = cut + $" (table {k + 1})"; return null; }
                 Item x = new() { Kind = Kinds[kind], Number = number, Name = Text(b, at + 32), Text = Encoding.Latin1.GetString(b, (int)from, (int)bytes) };
                 if (kind == 2)
                 {

@@ -1,3 +1,3 @@
-; expect: its format is version 4.00, and this compiler reads versions 1 to 3
+; expect: its format is version 5.00, and this compiler reads versions 1 to 4
 #opl4wavs later.o4w
 WAVA @1 c

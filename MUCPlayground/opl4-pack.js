@@ -23,8 +23,10 @@ import { resample } from './pcm-bank.js';
 export const PACK_SLOTS = 1024, PACK_SAMPLES = 1024;
 const SLOTS_1 = 128, SAMPLES_1 = 128;      // what format 1.00 holds; more is written as 2.00, tables, voices and commands as 3.00
 export const TABLE_KINDS = ['VE', 'KE', 'PE', 'KT'];
-export const tableTop = (kind) => (kind === 'KT' ? 15 : 255);        // the numbers are 0 to this
-const VOICE_KIND = 5, HEADER_3 = 80, ITEM = 64, MAX_ITEMS = 3 * 256 + 16 + 256;
+// The numbers of tables and OPL voices are 0 to this: in a song without a package, and in a package and
+// the songs that have one (#opl4wavs). More than the first is written as format 4.00.
+export const tableTop = (kind) => (kind === 'KT' ? 15 : 255), PACK_TOP = 1023;
+const VOICE_KIND = 5, HEADER_3 = 80, ITEM = 64, MAX_ITEMS = 5 * (PACK_TOP + 1);
 export const MAX_TEXT = 65535;
 export const PACK_EXT = '.o4w';
 const HEADER = 64, INS = 64, RANGE = 8, SAMPLE = 64, NAME = 32;
@@ -45,8 +47,8 @@ export function readPack(bytes) {
   if (!isPack(b)) throw fail('format', 'not a package of OPL4 waves (.o4w)');
   const cut = (where = '') => fail('cut', `the file is cut short or damaged${where}`);
   if (b.length < HEADER) throw cut();
-  if (![1, 2, 3].includes(b[5])) throw fail('version', `format version ${b[5]}`);
-  if (b[5] === 3 && b.length < HEADER_3) throw cut();
+  if (![1, 2, 3, 4].includes(b[5])) throw fail('version', `format version ${b[5]}`);
+  if (b[5] >= 3 && b.length < HEADER_3) throw cut();
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const u16 = (at) => dv.getUint16(at, true), u32 = (at) => dv.getUint32(at, true);
   const text = (at) => { let e = at; while (e < at + NAME && b[e]) e++; return dec.decode(b.subarray(at, e)); };
@@ -73,12 +75,12 @@ export function readPack(bytes) {
   }
   const pack = newPack(text(0x20));
   const mml = (at, bytes, where) => { if (!at || !bytes || at + bytes > b.length) throw cut(where); return dec.decode(b.subarray(at, at + bytes)); };
-  if (b[5] === 3) {
+  if (b[5] >= 3) {
     const listAt = u32(0x40), items = u16(0x44);
     if (items > MAX_ITEMS || listAt + items * ITEM > b.length) throw cut();
     for (let k = 0; k < items; k++) {
       const at = listAt + k * ITEM, where = ` (table ${k + 1})`, voice = b[at] === VOICE_KIND, kind = TABLE_KINDS[b[at] - 1], n = u16(at + 2);
-      if ((!voice && !kind) || n > (voice ? 255 : tableTop(kind)) || u32(at + 8) > MAX_TEXT) throw cut(where);
+      if ((!voice && !kind) || n > (b[5] === 4 ? PACK_TOP : tableTop(voice ? '@' : kind)) || u32(at + 8) > MAX_TEXT) throw cut(where);
       const x = { n, name: text(at + 32), text: mml(u32(at + 4), u32(at + 8), where) }, to = voice ? pack.voices : pack.tables, key = voice ? n : kind + n;
       if (to.has(key)) throw fail('data', `${voice ? 'OPL voice ' : '?'}${key} is there twice`);
       if (!voice) {
@@ -94,7 +96,7 @@ export function readPack(bytes) {
     const inst = { ...newInstrument(text(at + 16)), volume: Math.min(100, b[at + 1]), damp: !!(b[at] & 2), reverb: !!(b[at] & 4), lfoReset: !!(b[at] & 8), levelDirect: !!(b[at] & 16) };
     inst.env = { AR: b[at + 6] >> 4, D1R: b[at + 6] & 15, DL: b[at + 7] >> 4, D2R: b[at + 7] & 15, RC: b[at + 8] >> 4, RR: b[at + 8] & 15 };
     inst.lfo = { LFO: (b[at + 9] >> 3) & 7, VIB: b[at + 9] & 7, AM: b[at + 10] & 7 };
-    if (b[5] === 3 && (u32(at + 0x30) || u16(at + 0x34))) inst.commands = mml(u32(at + 0x30), u16(at + 0x34), ` (instrument ${n})`);
+    if (b[5] >= 3 && (u32(at + 0x30) || u16(at + 0x34))) inst.commands = mml(u32(at + 0x30), u16(at + 0x34), ` (instrument ${n})`);
     const count = b[at + 2], first = u16(at + 4);
     if (first + count > ranges) throw cut(` (instrument ${n})`);
     const mine = new Map(), map = [];
@@ -173,17 +175,17 @@ export function writePack(pack) {
   for (const t of tables) {
     const key = `?${t.kind}${t.n}`, ke = t.kind === 'KE', speed = t.speed ?? 100, depth = t.depth ?? 100;
     if (!TABLE_KINDS.includes(t.kind)) bad(key, 'not a kind of table');
-    numbered(key, t.n, tableTop(t.kind));
+    numbered(key, t.n, PACK_TOP);
     if (ke && !(isBase(speed) && isBase(depth))) bad(key, 'a base value is 1 to 9999');
     items.push({ kind: TABLE_KINDS.indexOf(t.kind) + 1, n: t.n, name: t.name, body: mml(key, t.text), speed: ke ? speed : 0, depth: ke ? depth : 0 });
   }
   for (const v of [...(pack.voices?.values() || [])].sort((x, y) => x.n - y.n)) {
-    numbered(`@${v.n}`, v.n, 255);
+    numbered(`@${v.n}`, v.n, PACK_TOP);
     items.push({ kind: VOICE_KIND, n: v.n, name: v.name, body: mml(`@${v.n}`, v.text), speed: 0, depth: 0 });
   }
   items.forEach((x, i) => { if (i && x.kind === items[i - 1].kind && x.n === items[i - 1].n) bad(x.kind === VOICE_KIND ? `@${x.n}` : `?${TABLE_KINDS[x.kind - 1]}${x.n}`, 'twice'); });
   const commands = new Map([...pack.instruments].filter(([, inst]) => inst.commands?.trim()).map(([n, inst]) => [n, mml(`{} of @${n}`, inst.commands.trim())]));
-  const texts = items.length > 0 || commands.size > 0;
+  const texts = items.length > 0 || commands.size > 0, high = items.some((x) => x.n > tableTop(TABLE_KINDS[x.kind - 1]));
   const samples = [], ranges = [], byHash = new Map();
   // The sample's place in the file, and the semitones its base note there differs from its own (own: not at all).
   const place = (s, own = false) => {
@@ -236,7 +238,7 @@ export function writePack(pack) {
   const b = new Uint8Array(size), dv = new DataView(b.buffer);
   const u32 = (at, v) => dv.setUint32(at, v, true), u16 = (at, v) => dv.setUint16(at, v, true);
   const text = (at, s) => b.set(cutName(s), at);
-  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, texts ? 3 : wide ? 2 : 1, list.length, samples.length], 0);
+  b.set([0x4f, 0x34, 0x57, 0x56, 0x00, high ? 4 : texts ? 3 : wide ? 2 : 1, list.length, samples.length], 0);
   if (wide) { u16(6, samples.length); u16(0x0a, slots); }
   u16(8, ranges.length); u32(0x0c, insAt); u32(0x10, rangeAt); u32(0x14, sampleAt); u32(0x18, dataAt); u32(0x1c, size);
   text(0x20, pack.name);

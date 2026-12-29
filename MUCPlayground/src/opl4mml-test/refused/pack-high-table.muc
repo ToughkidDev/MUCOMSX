@@ -1,0 +1,4 @@
+; expect: ?PE: the number is 0 to 1023.
+#opl4wavs texts.o4w
+?PE1024={0}
+WAVA @1 c

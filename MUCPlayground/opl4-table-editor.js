@@ -426,7 +426,7 @@ export class TableEditor {
     }));
     const text = q('.fe-text');
     text.addEventListener('change', () => {
-      const d = tableAt(text.value.split('\n'), 1);
+      const d = tableAt([...text.value.split('\n'), ...(this.def.n > 255 ? ['#opl4wavs'] : [])], 1);
       const wrong = !d ? this.t('bad', { text: text.value.split('\n')[0].slice(0, 20) }) : d.kind !== this.def.kind || d.n !== this.def.n ? this.t('bad', { text: d.head[1].trim() })
         : d.problems.filter((x) => x.key !== 'tail').map((x) => tableProblem(x, this.lang())).join(' ');
       q('.we-bad').textContent = wrong;

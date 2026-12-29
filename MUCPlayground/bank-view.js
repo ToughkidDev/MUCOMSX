@@ -819,7 +819,7 @@ export class BankView {
     for (const v of found) {
       const key = k.key(v.data);
       if (have.has(key)) { same++; continue; }
-      const n = v.n !== undefined && v.n !== null && (v.n || k.first === 0) && !taken.has(v.n) ? v.n : this.freeNumber(taken, k.choiceOf && v.n !== undefined ? k.choiceOf(v.n) : null);
+      const n = v.n !== undefined && v.n !== null && (v.n || k.first === 0) && !taken.has(v.n) && (k.fits?.(v.n) ?? true) ? v.n : this.freeNumber(taken, k.choiceOf && v.n !== undefined ? k.choiceOf(v.n) : null);
       if (n < 0) { noRoom++; continue; }
       const x = { n, data: k.renumbered ? k.renumbered(v.data, n) : v.data, name: v.name, find: v.find };
       (s.target === 'dat' ? toFile : toMuc).push(x);

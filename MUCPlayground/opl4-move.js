@@ -5,7 +5,7 @@
 // A text is handled line by line with the line ends it has. One read a character a byte (latin1, so
 // that Shift-JIS stays as it is) goes with decode / encode for what goes into the package and comes out.
 
-import { copyPack, noMemos, oplVoiceKey, picksIn, renumberLines, renumberText, songPicks, songTables, tableKey, tableRows, tableTop,
+import { copyPack, noMemos, oplVoiceKey, picksIn, renumberLines, renumberText, songPicks, songTables, tableKey, tableRows, PACK_TOP, tableTop,
   tableUsers, voiceDef, voiceItem } from './opl4-pack-edit.js';
 import { instrumentForPack, instrumentLines, keptBlock, PACK_SLOTS } from './opl4-pack.js';
 import { parseVoices, formatVoice, readFui } from './opl-voice.js';
@@ -217,7 +217,7 @@ export function moveToPack(text, pack, { tables = null, voices = null, waves = n
     }
     const there = [...pack.tables.values()].filter((x) => x.kind === kind).map((x) => [x.n, tableKey(x)]);
     const plan = allot(list, { stay, avoid: new Set(), have: (n) => there.find(([k]) => k === n)?.[1] ?? null, find: (at) => there.filter(([, a]) => a === at).map(([n]) => n),
-      free: (taken) => { for (let n = 0; n <= tableTop(kind); n++) if (!taken(n)) return n; } });
+      free: (taken) => { for (let n = 0; n <= PACK_TOP; n++) if (!taken(n)) return n; } });
     for (const [e, { to, put, why }] of plan) {
       const key = kind + e.n;
       if (why) { left.push({ what: `?${key}`, why }); continue; }
@@ -232,14 +232,14 @@ export function moveToPack(text, pack, { tables = null, voices = null, waves = n
   const fixed = (n) => (taken.open ? 'pick' : taken.shared.has(n) ? 'macro' : '');
   for (const x of ownVoices.list) {
     if (!wants(voices, x.n)) { stay.add(x.n); continue; }
-    if (count(ownVoices.list.map((y) => y.n), x.n) > 1 || x.n > 255) { stay.add(x.n); if (!left.some((y) => y.what === `@${x.n}`)) left.push({ what: `@${x.n}`, why: 'bad' }); continue; }
+    if (count(ownVoices.list.map((y) => y.n), x.n) > 1 || x.n > PACK_TOP) { stay.add(x.n); if (!left.some((y) => y.what === `@${x.n}`)) left.push({ what: `@${x.n}`, why: 'bad' }); continue; }
     list.push({ n: x.n, d: x, x: voiceOf(rows, x, decode), at: oplVoiceKey(x.voice), fixed: fixed(x.n), users: false });
   }
   for (const x of files.list) if (x.n >= 0 && x.n < 256 && !brace.has(x.n) && !list.some((y) => y.n === x.n)) list.push({ n: x.n, d: null, x: x.item, at: oplVoiceKey(voiceDef(x.item)), fixed: fixed(x.n), users: false });
   const mine = new Set(list.map((x) => x.n)), others = new Set([...avoid, ...[...taken.picks.map((p) => p.n), ...taken.shared].filter((n) => !mine.has(n) && !pack.voices.has(n))]);
   const known = [...pack.voices.values()].map((x) => { const v = voiceDef(x); return [x.n, v ? oplVoiceKey(v) : '?']; }), numbers = new Map();
   const plan = allot(list, { stay, avoid: others, have: (n) => known.find(([k]) => k === n)?.[1] ?? null, find: (at) => known.filter(([, a]) => a === at).map(([n]) => n),
-    free: (no) => { for (let n = 1; n <= 256; n++) if (!no(n & 255)) return n & 255; } });
+    free: (no) => { for (let n = 1; n <= PACK_TOP + 1; n++) if (!no(n & PACK_TOP)) return n & PACK_TOP; } });
   for (const [e, { to, put, why }] of plan) {
     // (a file's voice that finds no place in it is written in the song: its file is read no more)
     if (why && !e.d) { add.push(e.x); result.voices.push({ n: e.n, to: null, put: false }); continue; }
@@ -287,6 +287,7 @@ export const tableLines = (x) => { const rows = tableRows(x); return x.name ? [.
 // All that the song's package holds becomes the song's own: #opl4wav lines with files (fileFor(n, inst, ext,
 // bytes, sample | null) -> the name to use), tables and voices. A line that takes one sample of the
 // package (with a base note or a range) stays, and with it #opl4wavs.
+// So does one with a table or a voice of a number that only a song with #opl4wavs has.
 // -> { text, files: [{ name, bytes }], left: [n], tables, voices: how many }
 export function moveFromPack(text, pack, fileFor, { encode = same } = {}) {
   const { rows, ends } = split(text), tags = wavTags(rows.join('\n')), files = [], left = [], put = new Map(), own = new Set(tags.map((t) => t.n));
@@ -307,11 +308,12 @@ export function moveFromPack(text, pack, fileFor, { encode = same } = {}) {
   const have = new Set([...rows.join('\n').matchAll(/^\?(VE|KE|PE|KT)[ \t]*(\d+)[^\n{=]*=/gm)].map((m) => m[1] + +m[2])), spoken = new Set([...rows.join('\n').matchAll(/^[ \t]*@(\d+)[ \t]*:[ \t]*\{/gm)].map((m) => +m[1]));
   const tables = [...pack.tables.values()].filter((x) => !have.has(x.kind + x.n)), voices = [...pack.voices.values()].filter((x) => !spoken.has(x.n));
   const items = [...tables.flatMap((x) => encode(tableLines(x).join('\n')).split('\n')), ...voices.flatMap((x) => encode(voiceLines(x).join('\n')).split('\n'))], out = [];
+  const stays = left.length > 0 || tables.some((x) => x.n > tableTop(x.kind)) || voices.some((x) => x.n > tableTop('@')) || [...have].some((k) => +k.slice(2) > tableTop(k.slice(0, 2))) || [...spoken].some((n) => n > tableTop('@'));
   rows.forEach((l, i) => {
-    if (TAG.test(l)) { out.push(...[...rest, ...items].map((x) => x + ends[i])); if (left.length) out.push(l + ends[i]); }
+    if (TAG.test(l)) { out.push(...[...rest, ...items].map((x) => x + ends[i])); if (stays) out.push(l + ends[i]); }
     else if (put.has(i + 1)) out.push(...put.get(i + 1).map((x) => x + ends[i]));
     // (its files are not read in a song with a package; without one they would be again)
-    else if (!VOICE_TAG.test(l) || left.length) out.push(l + ends[i]);
+    else if (!VOICE_TAG.test(l) || stays) out.push(l + ends[i]);
   });
   return { text: out.join('\n'), files, left, tables: tables.length, voices: voices.length };
 }

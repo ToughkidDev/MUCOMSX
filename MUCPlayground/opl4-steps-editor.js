@@ -224,7 +224,7 @@ export class StepsEditor extends TableEditor {
     const text = q('.fe-text');
     text.addEventListener('change', () => {
       // (one of cents, whatever the song around it says)
-      const d = tableAt([...text.value.split('\n'), `WAVA ?KT${this.def.n}`], 1), first = text.value.split('\n')[0];
+      const d = tableAt([...text.value.split('\n'), `WAVA ?KT${this.def.n}`, ...(this.def.n > 15 ? ['#opl4wavs'] : [])], 1), first = text.value.split('\n')[0];
       const wrong = !d ? this.t('bad', { text: first.slice(0, 20) }) : d.kind !== 'KT' || d.n !== this.def.n ? this.t('bad', { text: d.head[1].trim() })
         : d.problems.filter((x) => x.key !== 'tail').map((x) => tableProblem(x, this.lang())).join(' ');
       q('.we-bad').textContent = wrong;

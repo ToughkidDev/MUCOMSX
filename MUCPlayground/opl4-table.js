@@ -46,6 +46,10 @@ export const noteName = (count, i, start) => {
   return (count === 12 ? '' : `o${Math.floor(k / 12) + 1}`) + NOTES[k % 12];
 };
 
+// A song with a package (#opl4wavs) numbers its tables and OPL voices 0 to 1023.
+export const PACK_ROW = /^#opl4wavs(?![A-Za-z0-9_])/i;
+export const hasPack = (lines) => lines.some((l) => PACK_ROW.test(l));
+
 // The table the caret (row 1-based, col 0-based or undefined) is in, or null:
 // { kind, n, table, row, endRow, col, focus, problems: [{ key, … }], fixed, … }.
 // focus: the value the caret is at (index over main then rel; -1: on the head).
@@ -76,7 +80,8 @@ export function tableAt(lines, row, col) {
   const stop = open ? text.length : starts[end - r] + close;
   const kind = m[2], n = +m[3], problems = [];
   const table = { kind, n, speed: 100, depth: 100, main: [], loop: -1, rel: [] };
-  const top = kind === 'KT' ? 15 : 255;
+  let top = kind === 'KT' ? 15 : 255;
+  if (n > top && hasPack(lines)) top = 1023;
   if (n > top) problems.push({ key: 'number', high: top });
   if (m[4] !== undefined) {
     const given = m[4].split(',').slice(1).map((x) => x.trim());

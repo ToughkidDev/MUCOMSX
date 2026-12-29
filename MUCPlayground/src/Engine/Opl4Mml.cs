@@ -129,6 +129,7 @@ public static class Opl4Mml
     static readonly Regex VoiceHead = new(@"^[ \t]*@[ \t]*([0-9]+)[ \t]*:[ \t]*\{", RegexOptions.CultureInvariant);
     static readonly Regex OldVoice = new(@"^ [ \t]@[%Mm]?[ \t]*([0-9]+)", RegexOptions.CultureInvariant);
     static readonly Regex OwnTag = new(@"^#(opl4wavs?|opl3voice)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    static readonly Regex PackTag = new(@"^#opl4wavs(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex TableTag = new(@"^\?([A-Z][A-Z])[ \t]*([0-9]*)[ \t]*=[ \t]*\{", RegexOptions.CultureInvariant);
     // ?KEn,speed,depth={ (its base values): what ?KEn,speed,depth counts in.
     static readonly Regex BendTag = new(@"^\?(KE)[ \t]*([0-9]*)[ \t]*(,[^={};]*)=[ \t]*\{", RegexOptions.CultureInvariant);
@@ -455,6 +456,11 @@ public static class Opl4Mml
                 return made[n];
             });
         }
+        // The highest number of a kind of table or of an OPL voice (@): 255 (?KT 15), and in a song with
+        // a package (#opl4wavs, on whichever row) that of a package, for the song's own ones too.
+        bool usesPack;
+        static string More(int top) => top == Opl4Pack.Top ? "" : $" (0 to {Opl4Pack.Top} in a song with #opl4wavs)";
+        public int TopNumber(string kind) => usesPack ? Opl4Pack.Top : kind == "KT" ? 15 : 255;
         public string VoicePlace => pack == null ? "in the song or in the #opl3voice file" : $"in the song or in the package '{packName}'";
 
         // ?WTn: ROM wave n as an instrument. At o4a the wave plays as it was recorded (44,100 Hz).
@@ -539,6 +545,7 @@ public static class Opl4Mml
             bool[] opnaVoice = new bool[lines.Length]; StringBuilder voiceText = new();
             List<(int line, int head, string letters)> op3Lines = new();
             List<(int number, int from, int to)> macroRows = new();
+            usesPack = lines.Any(l => PackTag.IsMatch(l));
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i]; int row = i + 1;
@@ -664,6 +671,7 @@ public static class Opl4Mml
                     // an OPL voice is this compiler's; a YM2608 voice (38 values) stays for the rows of the YM2608
                     Match head = VoiceHead.Match(line);
                     Patch made = own[int.Parse(head.Groups[1].Value)]; bool opna = made.Opna;
+                    if (opna && int.Parse(head.Groups[1].Value) > 255) throw new Refused(row, 1, "the number of a YM2608 voice (38 values) is 0 to 255.");
                     // MUCOM88's compiler reads a voice from fixed places of six rows of its own, so
                     // the voice goes to it written so, below the song's last row (Below).
                     if (opna)
@@ -1383,7 +1391,8 @@ public static class Opl4Mml
             Match head = VoiceHead.Match(lines[i]);
             if (!head.Success) return -1;
             string where = file is null or "" ? "" : $"{file} line {i + 1}: ";      // (""): a voice of a package
-            if (head.Groups[1].Length > 3 || int.Parse(head.Groups[1].Value) > 255) throw new Refused(row, 1, where + "a voice number is 0 to 255.");
+            int top = file == null ? TopNumber("@") : file == "" ? Opl4Pack.Top : 255;
+            if (head.Groups[1].Length > 4 || int.Parse(head.Groups[1].Value) > top) throw new Refused(row, 1, where + $"a voice number is 0 to {top}{(file == null ? More(top) : "")}.");
             int number = int.Parse(head.Groups[1].Value);
             List<int> values = new(); bool closed = false; int c = head.Length, first = i;
             for (; i < lines.Length && !closed; i++, c = 0)
@@ -1546,8 +1555,8 @@ public static class Opl4Mml
         // ---- ?VE ?KE ?PE ?KT definitions -----------------------------------------------------------
         void Define(int row, string kind, string digits, List<Ch> body, Group bases)
         {
-            int top = kind == "KT" ? 15 : 255;
-            if (digits.Length == 0 || digits.Length > 3 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}.");
+            int top = TopNumber(kind);
+            if (digits.Length == 0 || digits.Length > 4 || int.Parse(digits) > top) throw new Refused(row, 1, $"?{kind}: the number is 0 to {top}{More(top)}.");
             int number = int.Parse(digits);
             if (HasTable(kind, number)) throw new Refused(row, 1, $"?{kind}{number} is defined twice.");
             int speed = 100, depth = 100;
@@ -4886,14 +4895,14 @@ public static class Opl4Mml
                 case '@' when t.Fm:
                 {
                     i++;
-                    int n = Need("@", 0, 255);
+                    int n = Need("@", 0, song.TopNumber("@"));
                     Patch p = song.PatchOf(n, s[at].Row, s[at].Col) ?? throw Bad(at, $"@{n}: there is no OPL voice {n} (@{n}:{{...}} {song.VoicePlace}).");
                     if (p.Opna) throw Bad(at, $"@{n} is a YM2608 voice (38 values), and the row plays OPL voices: a row plays voices of one kind.");
                     if (p.Ops == 4 && t.Channel >= 6) throw Bad(at, $"@{n} is a voice of 4 operators: {t.Name} is a channel of 2 (OP3A to OP3F take it).");
                     opsNow = p.Ops;
                     if (!Comma()) { Add(K.Inst, at, n); return true; }
                     // @a,b[,clocks[,again]] (mucomDotNET): voice a moves to voice b, a step every so many clocks.
-                    int to = Need("@ (the voice it moves to)", 0, 255);
+                    int to = Need("@ (the voice it moves to)", 0, song.TopNumber("@"));
                     Patch q = song.PatchOf(to, s[at].Row, s[at].Col) ?? throw Bad(at, $"@{n},{to}: there is no OPL voice {to}.");
                     if (q.Opna) throw Bad(at, $"@{n},{to}: voice {to} is a YM2608 voice (38 values); a voice moves to one of its own kind.");
                     if (q.Ops != p.Ops) throw Bad(at, $"@{n},{to}: voice {n} has {p.Ops} operators and voice {to} has {q.Ops}; a voice moves to one with as many.");
@@ -5266,7 +5275,7 @@ public static class Opl4Mml
                 {
                     K kind = name switch { "VE" => K.Ve, "KE" => K.Ke, "PE" => K.Pe, _ => K.Kt };
                     if (i < s.Count && s[i].C == '-') { i++; Add(kind, at, Unset); return; }
-                    int n = Need("?" + name, 0, name == "KT" ? 15 : 255);
+                    int n = Need("?" + name, 0, song.TopNumber(name));
                     if (i < s.Count && s[i].C == '=') throw Bad(at, $"?{name}{n}={{...}} is written on a row of its own, from the row's first column.");
                     if (!song.FindTable(name, n, s[at].Row, s[at].Col)) throw Bad(at, song.NoTable(name, n));
                     Ev e = Add(kind, at, n);

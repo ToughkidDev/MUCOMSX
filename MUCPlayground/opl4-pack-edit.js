@@ -1,16 +1,18 @@
 // What the editors do with the tables (?VE ?KE ?PE ?KT), the OPL voices and the instruments'
-// {commands} of a package of OPL4 waves (.o4w, format 3.00; docs/OPL4_MML.TXT 3.6): a table or a
+// {commands} of a package of OPL4 waves (.o4w, format 3.00 and 4.00; docs/OPL4_MML.TXT 3.6): a table or a
 // voice as the editors take it and back, who takes a table, new numbers, tables that go along with
 // an instrument, and the short song an editor listens to. Nothing here needs the page.
 //
 // The package's own model is opl4-pack.js's: tables Map("VE3" -> { kind, n, name, text, speed, depth }),
 // voices Map(n -> { n, name, text }), instruments Map(n -> instrument), instrument.commands.
 
-import { newPack, TABLE_KINDS, tableTop } from './opl4-pack.js';
-import { tableAt, writeTable, centsTable } from './opl4-table.js';
+import { newPack, TABLE_KINDS, tableTop, PACK_TOP } from './opl4-pack.js';
+import { tableAt, writeTable, centsTable, hasPack } from './opl4-table.js';
 import { parseVoices, formatVoice, cleanName } from './opl-voice.js';
 
-export { TABLE_KINDS, tableTop };
+export { TABLE_KINDS, tableTop, PACK_TOP };
+// The highest number a song gives a table of the kind or an OPL voice ('@').
+export const songTop = (lines, kind) => (hasPack(lines) ? PACK_TOP : tableTop(kind));
 const bare = (s) => s.replace(/;[^\n]*/g, (x) => ' '.repeat(x.length));       // comments as blanks, every place kept
 
 // A row or a macro without its memos ('...', where a ; is no comment), every place kept.
@@ -25,8 +27,8 @@ export function tableRows(x) {
   // (a comment on the last line would take the } with it)
   return `?${x.kind}${x.n}${base}={${text}${/;[^\n]*$/.test(text) ? '\n' : ''}}`.split('\n');
 }
-// It as tableAt reads one (null: not a table at all). The line after it makes a ?KT one of cents.
-const readRows = (rows, kind, n) => { const d = tableAt([...rows, `WAVA ?KT${kind === 'KT' ? n : 0}`], 1); return d && d.kind === kind && d.n === n ? d : null; };
+// It as tableAt reads one (null: not a table at all). The lines after it make a ?KT one of cents, and the numbers a package's.
+const readRows = (rows, kind, n) => { const d = tableAt([...rows, `WAVA ?KT${kind === 'KT' ? n : 0}`, '#opl4wavs'], 1); return d && d.kind === kind && d.n === n ? d : null; };
 export const tableDef = (x) => readRows(tableRows(x), x.kind, x.n);
 // Lines that define a table -> what a package holds of it.
 export function tableItem(rows, name = '') {
@@ -49,7 +51,7 @@ export function songTables(lines) {
   for (let r = 1; r <= lines.length; r++) {
     if (!/^\?(?:VE|KE|PE|KT)[ \t]*\d/.test(lines[r - 1])) continue;
     const d = tableAt(lines, r);
-    if (!d || d.row !== r || d.n > tableTop(d.kind)) continue;
+    if (!d || d.row !== r || d.problems.some((x) => x.key === 'number')) continue;
     out.push({ kind: d.kind, n: d.n, row: r, endRow: d.endRow, def: d, item: d.fixed && !d.problems.some((x) => x.key === 'tail') ? tableItem(lines.slice(r - 1, d.endRow)) : null });
     r = d.endRow;
   }
@@ -195,7 +197,7 @@ export const oneLine = (commands) => bare(commands || '').replace(/\s+/g, ' ').t
 export const copyPack = (p) => ({ ...p, instruments: new Map(p.instruments), tables: new Map(p.tables), voices: new Map(p.voices) });
 // The instruments whose commands take the table.
 export const tableUsers = (pack, kind, n) => (pack ? [...pack.instruments].filter(([, x]) => x.commands && picksIn(x.commands).some((p) => p.kind === kind && p.n === n)).map(([k]) => k) : []);
-export const freeTable = (pack, kind, more = null) => { for (let n = 0; n <= tableTop(kind); n++) if (!pack.tables.has(kind + n) && !more?.has(kind + n)) return n; return -1; };
+export const freeTable = (pack, kind, more = null, top = PACK_TOP) => { for (let n = 0; n <= top; n++) if (!pack.tables.has(kind + n) && !more?.has(kind + n)) return n; return -1; };
 
 // Table a of a kind gets number b (b's table, if there is one, gets a), and the instruments' commands follow.
 export function renumberTable(pack, kind, a, b) {
@@ -212,7 +214,8 @@ export function renumberTable(pack, kind, a, b) {
 // where the instrument comes from. A table the package has under any number is taken as it is
 // there; one whose number is free keeps it; else it gets a free one, and the commands say so.
 // -> { inst, added: how many went in, short: [key of one that found no number] }. `pack` is changed.
-export function carryTables(pack, find, inst) {
+// top(kind): the highest number a table can get there.
+export function carryTables(pack, find, inst, top = () => PACK_TOP) {
   const moved = new Map(), short = [];
   let added = 0;
   if (!inst.commands) return { inst, added, short };
@@ -225,7 +228,7 @@ export function carryTables(pack, find, inst) {
     if (own && tableKey(own) === key) continue;
     const same = [...pack.tables.values()].find((y) => y.kind === p.kind && tableKey(y) === key);
     if (same) { moved.set(p.kind + p.n, same.n); continue; }
-    const n = own ? freeTable(pack, p.kind) : p.n;
+    const n = own || p.n > top(p.kind) ? freeTable(pack, p.kind, null, top(p.kind)) : p.n;
     if (n < 0) { short.push(`?${p.kind}${p.n}`); continue; }
     pack.tables.set(p.kind + n, { ...x, n });
     moved.set(p.kind + p.n, n);

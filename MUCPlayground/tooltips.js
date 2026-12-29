@@ -259,7 +259,7 @@ const BANK = {
     keys: () => 'List the keys of the bank (?)',
   },
   ko: {
-    tab: (w) => `곡의 ${w.noun}(${w.file}과 MUC)을 보여 줍니다. 1 / 2 / 3 / 4 키로 탭을 바꿉니다.`,
+    tab: (w) => `곡의 ${w.noun}(${w.file}, MUC)을 보여 줍니다. 1 / 2 / 3 / 4 키로 탭을 바꿉니다.`,
     target: (w) => `추가·가져오기한 새 ${w.noun}이 들어갈 곳: ${w.file}(${w.label}. 없으면 새로 만들고 ${w.tag} 태그를 넣음) 또는 MUC 텍스트의 정의. 단축키: T`,
     empty: (w) => `빈 번호도 목록에 보여 줍니다 (새 ${w.noun}이 들어갈 자리 확인). 단축키: B`,
     list: () => '클릭: 선택하고 듣기 · Ctrl/⌘+클릭: 추가 선택 · Shift+클릭: 범위 선택 · 더블클릭 또는 @: 커서 위치에 @n 쓰기 · ↑↓ 이동 · Enter 편집 · Delete 삭제 · ? 모든 단축키',

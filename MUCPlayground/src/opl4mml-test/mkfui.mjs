@@ -106,7 +106,7 @@ const whole = writePack(test), hurt = (name, fn) => { const x = whole.slice(); w
 hurt('cut.o4w', (x) => x.subarray(0, x.length - 100));
 hurt('head.o4w', (x) => x.subarray(0, 40));
 hurt('lost.o4w', (x) => { x[64 + 128 * 64 + 2] = 99; });
-hurt('later.o4w', (x) => { x[5] = 4; });
+hurt('later.o4w', (x) => { x[5] = 5; });
 const wide = writePack(thousand);
 wide[64 + 1024 * 64 + 5] = 7; writeFileSync(out + '/lost2.o4w', wide);
 const places = writePack(thousand); places[0x0b] = 5; writeFileSync(out + '/places.o4w', places);
@@ -135,6 +135,12 @@ const voices = [[5, two2, 'Two'], [6, four(20), ''], [7, four('$30'), '\u30d9\u3
 for (const [n, text, name] of voices) texts.voices.set(n, { n, name, text });
 writeFileSync(out + '/texts.o4w', writePack(texts));
 writeFileSync(out + '/texts-plain.o4w', writePack(plainTexts));
+// The same with numbers over those of a song without a package (format 4.00): n + 700, and 1023 for 255.
+const far4 = newPack('Texts'), far = (n) => (+n === 255 ? 1023 : +n + 700), moved = (s) => s.replace(/(\?(?:VE|KE|PE|KT))(\d+)/g, (_, k, n) => k + far(n));
+for (const [n, inst] of texts.instruments) far4.instruments.set(n, { ...inst, commands: moved(inst.commands) });
+for (const x of texts.tables.values()) far4.tables.set(x.kind + far(x.n), { ...x, n: far(x.n) });
+for (const x of texts.voices.values()) far4.voices.set(far(x.n), { ...x, n: far(x.n) });
+writeFileSync(out + '/high.o4w', writePack(far4));
 // The voices and nothing else, and as the file of #opl3voice.
 const fmOnly = newPack('FM'); for (const [n, text, name] of voices) if (n !== 8) fmOnly.voices.set(n, { n, name, text });
 table(fmOnly, 'VE', 1, '255%4,L 160%8,255%8 / 0%20'); table(fmOnly, 'KE', 1, 'L 40%6,-40%6');
@@ -153,5 +159,5 @@ hurt3('text-kind.o4w', (x, list) => { x[list] = 6; });
 hurt3('text-number.o4w', (x, list) => { x[list + 3] = 1; });
 hurt3('text-twice.o4w', (x, list) => { x[list + 64 + 2] = x[list + 2]; });
 hurt3('text-base.o4w', (x, list) => { for (let k = 0; k < 9; k++) if (x[list + k * 64] === 2) x.fill(0, list + k * 64 + 12, list + k * 64 + 14); });
-hurt3('text-many.o4w', (x) => { x[0x45] = 9; });
+hurt3('text-many.o4w', (x) => { x[0x45] = 33; });
 hurt3('text-commands.o4w', (x) => { x[80 + 0x33] = 9; });

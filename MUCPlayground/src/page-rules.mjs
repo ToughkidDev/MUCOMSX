@@ -64,12 +64,25 @@ for (const n of [0, 1025, 1.5]) {
   assert.equal(writePack(p)[5], 1);
   const only = newPack('o'); only.tables.set('VE1', { kind: 'VE', n: 1, name: '', text: '255' });
   assert.equal(readPack(writePack(only)).tables.get('VE1').text, '255');
-  for (const x of [{ kind: 'KT', n: 16, text: '0' }, { kind: 'VE', n: 256, text: '0' }, { kind: 'VE', n: 1, text: '' }, { kind: 'VE', n: 1, text: '1'.repeat(65536) }, { kind: 'KE', n: 1, text: '0', speed: 0 }, { kind: 'XX', n: 1, text: '0' }]) {
+  for (const x of [{ kind: 'KT', n: 1024, text: '0' }, { kind: 'VE', n: 1024, text: '0' }, { kind: 'VE', n: -1, text: '0' }, { kind: 'VE', n: 1, text: '' }, { kind: 'VE', n: 1, text: '1'.repeat(65536) }, { kind: 'KE', n: 1, text: '0', speed: 0 }, { kind: 'XX', n: 1, text: '0' }]) {
     const bad = newPack('b'); bad.tables.set('x', x);
     assert.throws(() => writePack(bad), (e) => e.code === 'table', JSON.stringify(x).slice(0, 60));
   }
-  const bad = newPack('b'); bad.voices.set(256, { n: 256, text: '0' });
-  assert.throws(() => writePack(bad), (e) => e.code === 'table' && e.table === '@256');
+  const bad = newPack('b'); bad.voices.set(1024, { n: 1024, text: '0' });
+  assert.throws(() => writePack(bad), (e) => e.code === 'table' && e.table === '@1024');
+  // Format 4.00: numbers over 255 (?KT over 15), 1,024 of each kind. A 3.00 file with such a number is refused.
+  const all = newPack('all'); for (let n = 0; n < 1024; n++) { for (const kind of ['VE', 'KE', 'PE', 'KT']) all.tables.set(kind + n, { kind, n, name: `${kind}${n}`, text: `${n % 8}`, speed: 100, depth: 100 }); all.voices.set(n, { n, name: '', text: `${n}` }); }
+  const full = writePack(all), whole = readPack(full);
+  assert.equal(full[5], 4); assert.deepEqual([whole.tables.size, whole.voices.size], [4096, 1024]); assert.deepEqual(whole.tables, all.tables); assert.deepEqual(writePack(whole), full);
+  for (const [kind, n, v] of [['KT', 15, 3], ['KT', 16, 4], ['VE', 255, 3], ['PE', 256, 4], ['@', 255, 3], ['@', 256, 4]]) {
+    const x = newPack('x'); if (kind === '@') x.voices.set(n, { n, name: '', text: '0' }); else x.tables.set(kind + n, { kind, n, name: '', text: '0', speed: 100, depth: 100 });
+    const b = writePack(x); assert.equal(b[5], v, `${kind}${n}`);
+    if (v === 4) { b[5] = 3; assert.throws(() => readPack(b), (e) => e.code === 'cut'); }
+  }
+  // A song numbers its own tables so high only with a package.
+  const defs = ['?VE300={ 9 }', '?KT99={ 0,0,0,0,0,0,0,0,0,0,0,0 }', 'WAVA @1 ?VE300 ?KT99 c'];
+  assert.deepEqual(songTables(defs).map((y) => y.kind + y.n), []);
+  assert.deepEqual(songTables(['#opl4wavs a.o4w', ...defs]).map((y) => y.kind + y.n), ['VE300', 'KT99']);
 }
 
 // The OPL4's sample ROM: a whole one is taken, damaged ones are not.
@@ -120,8 +133,14 @@ from.tables.set('VE1', ve('?VE1={ 1%1 }')); from.tables.set('KE2', ve('?KE2={ 5%
 into.tables.set('VE1', ve('?VE1={ 2%2 }')); into.tables.set('KE7', ve('?KE7={5%5}'));
 const came = carryTables(into, (k, n) => from.tables.get(k + n), inst);
 assert.deepEqual([came.inst.commands, came.added, came.short.length, [...into.tables.keys()].sort().join()], ['?VE0 ?KE7 p3', 1, 0, 'KE7,VE0,VE1']);
-for (let n = 0; n < 16; n++) into.tables.set('KT' + n, { ...ve('?KT0={0,0,0,0,0,0,0,0,0,0,0,0}'), n });
+for (let n = 0; n < 1024; n++) into.tables.set('KT' + n, { ...ve('?KT0={0,0,0,0,0,0,0,0,0,0,0,0}'), n });
 assert.equal(freeTable(into, 'KT'), -1);
+// (a song without a package has fewer numbers: a table whose number is over them gets another)
+{
+  const far = newPack('far'), song = newPack(), top = (k) => (k === 'KT' ? 15 : 255); far.tables.set('VE300', { ...ve('?VE1={ 7%7 }'), n: 300 });
+  assert.equal(carryTables(song, (k, n) => far.tables.get(k + n), { ...wave, commands: '?VE300' }, top).inst.commands, '?VE0');
+  assert.equal(carryTables(newPack(), (k, n) => far.tables.get(k + n), { ...wave, commands: '?VE300' }).inst.commands, '?VE300');
+}
 // A number changed: the commands follow; the one that had it gets the old one.
 const two = newPack('two'); two.instruments.set(1, inst); two.tables.set('VE1', from.tables.get('VE1')); two.tables.set('VE3', { ...into.tables.get('VE1'), n: 3 });
 const swapped = renumberTable(copyPack(two), 'VE', 1, 3);
@@ -140,7 +159,7 @@ assert.deepEqual([gone.tables.map((x) => `${x.key}>${x.to}`), gone.voices.map((x
 assert.equal(gone.text, ['#title ?VE1', '#opl4wavs there.o4w', "#*1{ ?VE0 c 'a ; {memo} ?VE1' }", '#*2{ @1 d }', '#opl4wav 4, x, @9, 90 {?VE0 ?KE9,120}', 'OP3A @1 ?VE0 c @1,7 *1 *2 r @"x3"', 'WAVA @3 ?KE9 c *1'].join('\r\n'));
 assert.deepEqual([gone.pack.tables.get('VE0').name, there.tables.size, gone.pack.tables.size, gone.pack.voices.size], ['strong', 2, 3, 2]);
 assert.deepEqual(moveToPack(song.replace('?VE1 c @3,7', '?VE*5 c @3,7').replace('WAVA @3', 'WAVA *2 @3'), there, { tables: 'all', voices: 'all' }).left, [{ what: '?VE1', why: 'pick' }, { what: '@3', why: 'macro' }]);
-const fills = copyPack(there); for (let n = 0; n < 16; n++) fills.tables.set('KT' + n, { ...ve(`?KT${n}={${Array(12).fill(n + 1)}}`), n });
+const fills = copyPack(there); for (let n = 0; n < 1024; n++) fills.tables.set('KT' + n, { ...ve(`?KT0={${n < 16 ? Array(12).fill(n + 1) : [n % 100, ...Array(11).fill(50 + Math.floor(n / 100))]}}`), n });
 assert.deepEqual(moveToPack('#opl4wavs a\n?KT1={9,8,7,6,5,4,3,2,1,0,1,2}\n?KT2={5,5,5,5,5,5,5,5,5,5,5,5}\nWAVA ?KT1 c ?KT2', fills, { tables: 'all' }).left, [{ what: '?KT1', why: 'full' }]);
 // (a ?KT of the MSX's rows is not one of these, and its number is not given to another)
 const msx = moveToPack('#opl4wavs a\n?KT2={1,2,3,4,5,6,7,8,9,10,11,12}\n?KT1={9,8,7,6,5,4,3,2,1,0,1,2}\nD ?KT2 c\nWAVA ?KT1 c', (() => { const p = newPack('p'); for (const n of [0, 1]) p.tables.set('KT' + n, { ...ve(`?KT${n}={${Array(12).fill(n + 1)}}`), n }); return p; })(), { tables: 'all' });

@@ -1,0 +1,16 @@
+#title high
+; pack-texts with numbers up to 1023 (format 4.00).
+#opl4wavs high.o4w
+#opl3voice not-there.txt
+#opl4wav 10, A, @1, 80 {?VE1023 ?PE-}
+#opl4wav 11, B, @2, 80
+#opl4wav 12, C, @1, 70, o4c, o1c-o4b
+#opl4wav 12, C, pluck8.wav, 70, o4c, o5c-o8b
+?VE707={ 200%10, L 255%5, 180%5 / 0%8 }
+@708:{ 3,1, 15,3,6,2,10,0,1,0,0,1,0,0, 15,3,6,2,0,0,2,0,0,1,0,0 }
+OP3A t150 @705 v12 o4 l8 c d ?VE701 e f ?KE702 g a @706 v13 c e ?VE1023 g ?KE702,300,40 >c<
+OP3B @708 v12 o3 l4 c e @707 g @706,707,6 c
+OP3C @1023 v11 o4 l8 [c e g]4
+WAVA @1 v14 o4 l8 c d e ?VE705 f ?VE- g ?KE700 a @2 c e g @3 c d @1 >c<
+WAVB @10 v12 o3 l4 c ?KE- e @11 g @12 o3 c o5 c
+WAVC @3 v12 o4 l4 r c ?KT704,24 e ?VE1023 g

@@ -1,0 +1,3 @@
+; expect: ?VE900: there is no
+#opl4wavs texts.o4w
+WAVA @1 ?VE900 c
