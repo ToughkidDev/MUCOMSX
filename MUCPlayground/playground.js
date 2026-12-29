@@ -4732,7 +4732,7 @@ function shownAt(key, p) {
 }
 const callPlace = (call) => {
   const line = lines[call.row - 1] || '';
-  return { row: call.row, col: byteCount(line, call.col) + 1, len: byteCount(line.slice(call.col), call.len) };
+  return { row: call.row, col: byteCount(line, call.col) + 1, len: byteCount(line.slice(call.col), call.len), macros: call.macros };
 };
 
 // A packed MucoMSX score (?XU, ?FD …) reports its tick instead of source positions: the
@@ -4807,6 +4807,17 @@ function renderTrace() {
     const lh = parseFloat(style.lineHeight) || 20;
     const padTop = parseFloat(style.paddingTop) || 12, padLeft = parseFloat(style.paddingLeft) || 14;
     let html = '';
+    // Following: the definitions of the macros that play, whole. (The view does not go to them.)
+    const ids = $('follow').checked ? new Set([...positions.values()].flatMap((p) => p.at?.macros || [])) : [];
+    for (const id of ids) {
+      const d = macroMap().def(id);
+      for (let row = d?.row; row <= d?.endRow; row++) {
+        const y = padTop + (row - 1) * lh - code.scrollTop;
+        if (y < -lh || y > code.clientHeight) continue;
+        const line = lines[row - 1], w = measure.measureText(expandTabs(row === d.endRow ? line.slice(0, d.end + 1) : line + ' ')).width;
+        html += `<div class="mac" style="left:${padLeft - code.scrollLeft}px;top:${y}px;width:${w}px"></div>`;
+      }
+    }
     for (const [key, { at: p }] of positions) {
       if (!p || p.row > lines.length) continue;   // (a macro heard before it is written: macroSong)
       const tok = tokenAt(p);
@@ -4856,6 +4867,7 @@ function renderParts() {
   }
 }
 window.addEventListener('resize', () => { traceDirty = true; });
+$('follow').addEventListener('change', () => { traceDirty = true; });
 
 // ---------- samples, read live from the repository ----------
 // The Samples folder is listed through the GitHub API and files come from

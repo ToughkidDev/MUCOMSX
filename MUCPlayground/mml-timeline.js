@@ -77,7 +77,8 @@ function trackOrder(name) {
 // belongs to the repeat around the call.
 // A row of OPL4 MML (seg.own): **n is added to the numbers of the macros called after it, and a
 // macro may run over several lines (macros holds its lines).
-// from: the call on the part row whose macro this is (its { row, col, len }), kept with every character of it.
+// from: the call on the part row whose macro this is (its { row, col, len, macros }), kept with every character of it.
+// macros: the numbers of the macros it is in, the one called on the row first.
 function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined) {
   const s = [];
   for (const seg of segments) {
@@ -90,7 +91,7 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
       if (m && macros.has(id)) {
         const body = macros.get(id);
         if (depth < 8) s.push(...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
-          from || { row: seg.row, col: seg.col + i, len: m[0].length }).slice(0, -1));
+          from ? { ...from, macros: [...from.macros, +id] } : { row: seg.row, col: seg.col + i, len: m[0].length, macros: [+id] }).slice(0, -1));
         i += m[0].length - 1;
         continue;
       }

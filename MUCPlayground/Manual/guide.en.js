@@ -121,7 +121,7 @@ export default [
 </ul>
 
 <h3>Playing marks</h3>
-<p>During playback, the command each part is playing now is marked in the editor in that part's colour (MSX and SCC parts included). The editor scrolls to follow the part chosen in the "Now playing" list on the right; turn off <b>Follow playback</b> in the bottom bar to stop this. In split editing, the side you are working in stays where it is and the other side follows. While a macro (<code>*n</code>) plays, the <code>*n</code> on the part's row is marked; the view does not go to the macro's definition.</p>
+<p>During playback, the command each part is playing now is marked in the editor in that part's colour (MSX and SCC parts included). The editor scrolls to follow the part chosen in the "Now playing" list on the right; turn off <b>Follow playback</b> in the bottom bar to stop this. In split editing, the side you are working in stays where it is and the other side follows. While a macro (<code>*n</code>) plays, the <code>*n</code> on the part's row is marked; the view does not go to the macro's definition. With <b>Follow playback</b> on, the whole definition of the macro that plays is highlighted too.</p>
 <p>With <b>Cursor tooltips</b> on, a box tells what the word under the mouse or at the caret means: commands, notes (their pitch and length), part names, tags, macros, the numbers of voices and tables. 📖 opens that entry of the MML guide, and <kbd>Esc</kbd> closes the box.</p>
 
 <h3>Play one line</h3>

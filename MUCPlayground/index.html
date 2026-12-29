@@ -201,6 +201,7 @@ select{border:1px solid var(--line);background:var(--bg);border-radius:8px;paddi
 .trace{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .trace div{position:absolute;height:var(--lh);border-radius:3px;
            background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:inset 0 -2px 0 var(--c)}
+.trace .mac{background:color-mix(in srgb,var(--accent2) 26%,transparent);border:0;border-radius:0;box-shadow:none}
 textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;resize:none;outline:none;
          padding:12px 14px;background:transparent;color:transparent;font:inherit;line-height:inherit;
          white-space:pre;overflow:auto;tab-size:4;caret-color:var(--ink)}
@@ -975,7 +976,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 m</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 n</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -1082,7 +1083,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./mgs-voices.js": "./mgs-voices.js?h=ddc7cef377",
   "./mml-macro.js": "./mml-macro.js?h=7f56871f31",
   "./mml-reference.js": "./mml-reference.js?h=782e8849a0",
-  "./mml-timeline.js": "./mml-timeline.js?h=b850342b96",
+  "./mml-timeline.js": "./mml-timeline.js?h=b89a0897e9",
   "./mml-tips-data.js": "./mml-tips-data.js?h=5e438fa9a8",
   "./mml-tips.js": "./mml-tips.js?h=dec622d5ce",
   "./mub-outside.js": "./mub-outside.js?h=a36714d56e",
@@ -1154,6 +1155,6 @@ addEventListener('error', function failed(e) {
 </script>
 <div id="mmlTip" hidden></div>
 <!-- The number after ?v= is the build shown in the footer: change both together. -->
-<script src="playground.js?v=20261229m" type="module" id="playgroundJs"></script>
+<script src="playground.js?v=20261229n" type="module" id="playgroundJs"></script>
 </body>
 </html>
