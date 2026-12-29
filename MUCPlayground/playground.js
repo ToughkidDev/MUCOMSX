@@ -5187,8 +5187,8 @@ const macroEditor = new MacroEditor($('macroEditor'), {
 const macroSheet = new MacroSheet($('macroSheet'), {
   lang: () => lang,
   song: () => macroMap(),
-  write: (id, body) => putMacro(id, body),
-  remove: (d) => replaceRows(d.row, d.endRow, null),
+  write: (id, body) => bySheet(() => putMacro(id, body)),
+  remove: (d) => bySheet(() => replaceRows(d.row, d.endRow, null)),
   hear: (id, body, failed) => {
     const map = macroMap(), at = caretMacro(), places = map.places(id), place = places.find((p) => at?.call && p.row === at.row && p.at === at.call.at) || places[0] || map.trials(id)[0];
     if (!place) return;
@@ -5196,14 +5196,14 @@ const macroSheet = new MacroSheet($('macroSheet'), {
     play([place.row, place.row], { id, text: song.text, row: place.row, failed: (errors) => failed(errors, song.at) });
   },
   stop: () => { if (playingTrial) stopByUser(); },
-  goTo: (row, col) => goToRow(row, col + 1),
+  goTo: (row, col) => { bySheet(() => goToRow(row, col + 1)); pointSheet(false); },
   openFull: (id) => { const d = macroMap().def(id), p = macroMap().places(id)[0]; if (viewMode === 'channels') setView('editor'); openMacroEditor(id, d?.row ?? p.row, d?.col ?? p.at); },
-  undo: (redo) => {
+  undo: (redo) => bySheet(() => {
     const had = document.activeElement;
     code.focus({ preventScroll: true });
     undoText(redo);
     had?.focus?.({ preventScroll: true });
-  },
+  }),
   onClose: () => setSplit('off'),
 });
 // One step back (or forth) of the song's text. A browser keeps one list for all fields of the page: what was
@@ -5231,7 +5231,12 @@ function scheduleSheet() {
   clearTimeout(sheetTimer);
   sheetTimer = setTimeout(() => { macroSheet.refresh(); pointSheet(); }, 200);
 }
-const pointSheet = () => { if (splitMode === 'macros' && !macroSheet.root.contains(document.activeElement)) macroSheet.point(caretMacro()?.id ?? null); };
+// The sheet follows the caret of the text, but not where the sheet itself moves it.
+let sheetActs = false;
+function bySheet(act) { sheetActs = true; try { act(); } finally { sheetActs = false; } }
+function pointSheet(show = true) {
+  if (splitMode === 'macros' && !sheetActs && !macroSheet.root.contains(document.activeElement)) macroSheet.point(caretMacro()?.id ?? null, (pane.visible ? pane : panes[0]).code.selectionStart, show);
+}
 $('macroToggle').addEventListener('click', () => setSplit(splitMode === 'macros' ? 'off' : 'macros'));
 
 function startEdit(def, fm) {

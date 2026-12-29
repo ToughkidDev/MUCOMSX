@@ -54,9 +54,11 @@ export class MacroSheet {
   // failed(errors, at)) -> whether there is a place to play it at; stop(); goTo(row, col); openFull(id); undo(redo); onClose().
   constructor(root, opts) {
     Object.assign(this, { root, ...opts });
-    this.cur = null; this.edit = null; this.find = ''; this.playing = null; this.here = null; this.next = new Map(); this.rows = []; this.els = new Map();
+    this.cur = null; this.edit = null; this.find = ''; this.playing = null; this.here = null; this.at = null; this.want = false; this.next = new Map(); this.rows = []; this.els = new Map();
     root.addEventListener('keydown', (e) => this.key(e));
     root.addEventListener('click', (e) => this.click(e));
+    // (back in the text at the same place: its macro is shown again)
+    root.addEventListener('focusin', () => { this.at = null; });
     // (a button of the sheet leaves the cell being edited as it is: Listen plays what is in it)
     root.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
   }
@@ -68,7 +70,7 @@ export class MacroSheet {
   open() { this.root.hidden = false; if (!this.list) this.build(); this.refresh(); }
   close() { if (this.edit) this.commit(); this.root.hidden = true; }
   // Another song: what was being edited belongs to the last one.
-  reset() { this.edit = null; this.cur = null; this.next.clear(); this.say(''); }
+  reset() { this.edit = null; this.cur = null; this.here = null; this.at = null; this.want = false; this.next.clear(); this.say(''); }
   get dirty() { return !!this.edit && this.edit.body !== this.edit.was; }
 
   // From the text: on the row of the macro at its caret.
@@ -88,7 +90,7 @@ export class MacroSheet {
     this.list = this.q('.ms-list'); this.els.clear();
     const find = this.q('.ms-find');
     find.value = this.find;
-    find.addEventListener('input', () => { this.typed = true; this.find = find.value.trim(); this.refresh(); });
+    find.addEventListener('input', () => { this.typed = true; this.find = find.value.trim(); this.extra = null; this.refresh(); });
     this.said = ''; this.say('');
   }
   // (nothing to say: how the sheet is used)
@@ -106,7 +108,7 @@ export class MacroSheet {
     const map = this.song(), ed = this.edit, all = sheetRows(map);
     if (ed?.fresh) { all.push({ id: ed.id, key: 'new', def: null, body: '', note: '', uses: 0, fresh: true }); all.sort((a, b) => a.id - b.id); }
     const num = /^\*?(\d+)$/.exec(this.find)?.[1], match = (r) => !this.find || (num && String(r.id).startsWith(num)) || r.body.includes(this.find) || r.note.toLowerCase().includes(this.find.toLowerCase());
-    this.rows = all.filter((r) => match(r) || r.key === ed?.key);
+    this.rows = all.filter((r) => match(r) || r.key === ed?.key || r.key === this.extra);
     const els = new Map(), top = this.list.scrollTop, focus = this.root.contains(document.activeElement) && document.activeElement !== this.q('.ms-find');
     const nodes = this.rows.map((r) => {
       const was = this.els.get(r.key), sig = JSON.stringify([r.body, r.note, r.uses, !!r.over, !!r.missing]);
@@ -130,6 +132,7 @@ export class MacroSheet {
     this.mark();
     this.state(this.playing);
     if (focus && !this.root.contains(document.activeElement)) this.list.focus({ preventScroll: true });
+    this.show();
   }
   row(r) {
     const el = document.createElement('div');
@@ -157,12 +160,32 @@ export class MacroSheet {
     this.mark();
     if (scroll) this.els.get(key)?.row.scrollIntoView({ block: 'nearest' });
   }
-  // The macro at the caret of the text (null: none): its row comes into view.
-  point(id) {
-    if (this.here === id || !this.list) return;
-    this.here = id;
-    this.mark();
-    if (id !== null && !this.edit) this.els.get(`${id}`)?.row.scrollIntoView({ block: 'nearest' });
+  // The macro at the caret of the text (null: none; at: where the caret is): its row is chosen and brought to
+  // the middle of the list, the focus staying in the text. show: false, only marked (the sheet put the caret there).
+  point(id, at, show = true) {
+    if (!this.list || (this.here === id && this.at === at)) return;
+    this.here = id; this.at = at; this.want = show && id !== null;
+    // (one the search leaves out is shown among what it found)
+    const extra = this.want && this.find ? `${id}` : null, other = this.extra !== extra;
+    this.extra = extra;
+    if (other && this.isOpen) this.refresh(); else { this.mark(); this.show(); }
+  }
+  // (a number just typed has its row at the next refresh; a cell still open is chosen until it is written)
+  show() {
+    const key = `${this.here}`;
+    if (!this.want || !this.els.has(key)) return;
+    if (!this.edit) { this.want = false; this.cur = key; this.mark(); }
+    this.centre(key);
+  }
+  // The heights of rows never seen are guesses (content-visibility): looked at again once they are drawn.
+  // Only the list scrolls, not the page.
+  centre(key, tries = 4) {
+    cancelAnimationFrame(this.frame);
+    const row = this.els.get(key)?.row, list = this.list;
+    if (!row?.isConnected) return;
+    const r = row.getBoundingClientRect(), l = list.getBoundingClientRect(), gap = Math.min(32, Math.max(0, (l.height - r.height) / 2));
+    if (r.top < l.top + gap || r.bottom > l.bottom - gap) list.scrollTop += r.top - l.top - Math.max(0, (list.clientHeight - r.height) / 2);
+    if (tries) this.frame = requestAnimationFrame(() => this.centre(key, tries - 1));
   }
   // Which macro plays now (null: none).
   state(id) {
@@ -203,7 +226,7 @@ export class MacroSheet {
   cancel() {
     const ed = this.edit;
     if (!ed) return;
-    this.edit = null; this.els.delete(ed.key);
+    this.edit = null; this.want = false; this.els.delete(ed.key);
     if (ed.fresh) this.cur = null;
     this.say('');
     this.refresh();
@@ -227,8 +250,9 @@ export class MacroSheet {
     if (changed) this.write(ed.id, ed.body);
     this.cur = `${ed.id}`;
     this.say('');
+    const pointed = this.want;   // (the caret of the text went to a macro: that one is shown, not this)
     this.refresh();
-    if (ed.fresh) this.choose(this.cur);
+    if (ed.fresh && !pointed) this.choose(this.cur);
     return true;
   }
   add() {

@@ -533,6 +533,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .ms-row:hover{background:var(--sel)}
 .ms-row.here{box-shadow:inset 3px 0 0 var(--accent)}
 .ms-row.sel{background:color-mix(in srgb,var(--accent2) 16%,transparent)}
+.ms-row.sel.here{background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:inset 5px 0 0 var(--accent)}
 .ms-row.over{opacity:.55}
 .ms-row button{border:0;background:none;color:var(--muted);font:inherit;line-height:1.5;padding:4px 0;cursor:pointer;min-width:0}
 .ms-row button:hover{color:var(--accent2)}
@@ -958,7 +959,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 j</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 k</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -1051,9 +1052,9 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./line-play.js": "./line-play.js?h=b33cf03988",
   "./local-folder.js": "./local-folder.js?h=ea8b70597f",
   "./macro-editor.js": "./macro-editor.js?h=6781839cf3",
-  "./macro-sheet.js": "./macro-sheet.js?h=8d39c14d38",
+  "./macro-sheet.js": "./macro-sheet.js?h=8eabc219a1",
   "./macro-use.js": "./macro-use.js?h=d3077be1de",
-  "./manual-data.js": "./manual-data.js?h=3d9ae29c43",
+  "./manual-data.js": "./manual-data.js?h=63763da380",
   "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
   "./manual.js": "./manual.js?h=6536180fb0",
   "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
