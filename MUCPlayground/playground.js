@@ -1203,7 +1203,8 @@ function writeMacro({ id, body }) {
     writeText(text, start(d.row) + d.col, start(d.endRow) + d.end);
   } else addDefinition(`#*${id}{${text}}`.split('\n'), map.defs, true);
   // (the caret goes back to the call it came from)
-  if (macroMap().def(id).row < waveEdit.row) waveEdit.row += lines.length - rows;
+  const at = macroMap().def(id).row;
+  if (d ? at < waveEdit.row : at <= waveEdit.row) waveEdit.row += lines.length - rows;
 }
 const tableColors = () => ({
   line: cssColor('--accent2'), rel: '#2a9d8f', ghost: cssColor('--accent2', 0.45), accent: cssColor('--accent'), loop: cssColor('--accent', 0.1),
