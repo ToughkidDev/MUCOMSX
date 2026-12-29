@@ -12,6 +12,9 @@
 //   node o4w.mjs outside song.mub drums.o4w out.mub                          (a MUB without the samples the package has)
 //   node o4w.mjs inside song.mub drums.o4w out.mub                           (the other way: they go into it again)
 //                                      (a #mucomsx song's .mub: with its #pcm bank for the .o4w)
+//   node o4w.mjs album newfolder songs/ one.muc two.mub                      (the songs as an album: ALBUM.O4W with the OPL4 waves
+//                                      of all of them once, and .MUB files that name theirs; docs/OPL4_STREAM_MUB.TXT 8.3.
+//                                      The package has the new folder's name; the .muc files are compiled as they are)
 //
 // pack: 10=file gives the file number 10; the others take the next free numbers, those of a folder
 // where every name begins with a number (001_kick.wav, as unpack writes them) that one. An existing
@@ -28,13 +31,14 @@ import { freeTable, oplVoiceKey, renumberText, songTables, tableKey, tableRows, 
 import { lastComment, moveFromPack, moveToPack, op3Voices, sameMub, voiceLines, voiceOf } from '../opl4-move.js';
 import { parseVoices, readFui } from '../opl-voice.js';
 import { noteName } from '../opl4-wave.js';
-import { takeSamplesOut, putSamplesIn } from '../mub-outside.js';
+import { takeSamplesOut, putSamplesIn, samplesOutside } from '../mub-outside.js';
+import { albumFolder } from '../mub-share.js';
 import { compiled } from './engine-node.mjs';
 
 const unchecked = process.argv.includes('--unchecked');
 const [what, file, ...rest] = process.argv.slice(2).filter((x) => x !== '--unchecked');
 const stop = (text) => { console.error(text); process.exit(1); };
-if (!['pack', 'list', 'unpack', 'bundle', 'unbundle', 'tables', 'outside', 'inside'].includes(what) || !file) stop('node o4w.mjs pack out.o4w files...  |  list file.o4w  |  unpack file.o4w folder  |  bundle song.muc out.muc  |  unbundle song.muc out.muc  |  tables folder file.o4w newfolder  |  outside song.mub file.o4w out.mub  |  inside song.mub file.o4w out.mub');
+if (!['pack', 'list', 'unpack', 'bundle', 'unbundle', 'tables', 'outside', 'inside', 'album'].includes(what) || !file) stop('node o4w.mjs pack out.o4w files...  |  list file.o4w  |  unpack file.o4w folder  |  bundle song.muc out.muc  |  unbundle song.muc out.muc  |  tables folder file.o4w newfolder  |  outside song.mub file.o4w out.mub  |  inside song.mub file.o4w out.mub  |  album newfolder songs...');
 const open = () => { try { return readPack(readFileSync(file)); } catch (e) { stop(`${file}: ${e.message}`); } };
 
 // A song is taken one character a byte, so that what is not changed stays byte for byte; what goes into a
@@ -267,6 +271,41 @@ if (what === 'pack') {
   if (made.missing) stop(`${file}: ${made.missing} of its ${made.pieces} samples are not in ${pack}`);
   writeFileSync(out, made.mub);
   console.log(`${out}: ${made.mub.length} bytes (${mub.length} before), ${made.pieces} samples ${what === 'outside' ? `stay in ${basename(pack)}` : `out of ${basename(pack)}`}`);
+} else if (what === 'album') {
+  // (a new folder, so that nothing of another album stays among these files)
+  if (!rest.length) stop('album newfolder songs... (.muc, .mub, folders)');
+  if (existsSync(file) && (!statSync(file).isDirectory() || readdirSync(file).length)) stop(`${file}: there already, and not empty`);
+  const paths = rest.flatMap((p) => { if (!existsSync(p)) stop(`${p}: not there`); return statSync(p).isDirectory() ? readdirSync(p).filter((f) => /\.(muc|mub)$/i.test(f)).sort().map((f) => join(p, f)) : [p]; });
+  if (!paths.length) stop('no .muc or .mub files');
+  const songs = [];
+  let failed = 0;
+  const leave = (path, why) => { failed++; console.error(`${path}: left out: ${why}`); };
+  for (const path of paths) {
+    const folder = dirname(path) || '.', find = near(folder);
+    let mub = new Uint8Array(readFileSync(path));
+    if (/\.muc$/i.test(path)) {
+      const { raw, decode } = songText(path), text = decode(raw), files = namedIn(folder, text);
+      for (const n of ['voice.dat', 'mucompcm.bin']) { const f = find(n); if (f && !files.some((x) => x.name === f.name)) files.push(f); }
+      const made = await compiled(text, files);
+      if (made.error) { leave(path, made.error.split('\n')[0].slice(0, 200)); continue; }
+      mub = made.mub;
+    }
+    let need;
+    try { need = samplesOutside(mub); } catch (e) { leave(path, e.message); continue; }
+    if (need) {
+      const pack = find(need.name), made = putSamplesIn(mub, pack ? [pack.bytes] : []);
+      if (made.missing) { leave(path, `${made.missing} of its samples are not in ${need.name}`); continue; }
+      mub = made.mub;
+    }
+    songs.push({ name: `${basename(path).replace(/\.[^.]*$/, '')}.mub`, mub });
+  }
+  if (!songs.length) stop('no song is left');
+  const made = albumFolder(songs, basename(file).replace(/\./g, '_'));
+  mkdirSync(file, { recursive: true });
+  for (const f of made.files) writeFileSync(join(file, f.name), f.data);
+  made.songs.forEach((s, i) => console.log(`${made.names[i].padEnd(12)}  ${s.name}: ${songs[i].mub.length} -> ${s.mub.length} bytes, ${s.shared} waves`));
+  console.log(`${file}: ${songs.length} songs${made.packs.length ? `, ${made.packs.map((p) => `${p.name} (${p.data.length} bytes)`).join(', ')}: ${made.kept} waves for ${made.waves}, ${made.after} bytes of sound for ${made.before}` : ', none with OPL4 waves: no package'}${made.whole.length ? `; with their waves inside: ${made.whole.join(', ')}` : ''}${failed ? `; ${failed} left out` : ''}`);
+  if (failed) process.exitCode = 1;
 } else if (what === 'unbundle') {
   const out = rest[0];
   if (!out) stop('unbundle song.muc out.muc');

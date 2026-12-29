@@ -1,7 +1,7 @@
 // Stream MUBs whose samples stay in a file of their own, as a MUB without its PCM bank does
 // (mub-pcm.js):
-//   msPs 0103   an OPL4 song's, in the package of its waves (.o4w, #opl4wavs);
-//               docs/OPL4_STREAM_MUB.TXT section 8
+//   msPs 0103   an OPL4 song's, in the package of its waves (.o4w, #opl4wavs; or one made for an
+//               album's songs, mub-share.js); docs/OPL4_STREAM_MUB.TXT section 8
 //   msPs 0201   a #mucomsx song's, in its PCM bank (#pcm); docs/MUCOMSX_STREAM_MUB.TXT section 4.2
 //   msPs 0104   an OPL4 song's (#opl4, ADPB) waves made from the ADPCM samples of its PCM bank
 //   msPs 0105   an OPL4 song's YM2608 ADPCM (a K part) in its PCM bank; OPL4_STREAM_MUB.TXT section 9
@@ -69,9 +69,21 @@ function wavesIn(image) {
     const at = (((h[0] & 0x3f) << 16) | (h[1] << 8) | h[2]) - BASE, count = (((h[5] << 8) | h[6]) ^ 0xffff) + 1, bits = [8, 12, 16][h[0] >> 6];
     if (at < HEADS || !bits) continue;
     const length = Math.min(image.length - at, bits === 8 ? count : bits === 16 ? count * 2 : Math.ceil(count / 2) * 3);
-    if (length > (waves.get(at)?.length ?? 0)) waves.set(at, { bits, length, count, repeats: !(h[3] | h[4]) });
+    if (length > (waves.get(at)?.length ?? 0)) waves.set(at, { bits, length, count, start: (h[3] << 8) | h[4], repeats: !(h[3] | h[4]) });
   }
   return [...waves].sort((a, b) => a[0] - b[0]);
+}
+// The waves in a compiled OPL4 MUB (msPs 0101, 0102), as they are in the chip's memory:
+// [{ bits, count: samples, start: of the loop, bytes }]; none for any other file. (mub-share.js)
+export function wavesOfMub(mub) {
+  mub = bytesOf(mub);
+  if (mub.length < 64 || !['msPs0101', 'msPs0102'].includes(text(mub, 0, 8))) return [];
+  const v = view(mub), at = v.getUint32(0x20, true), size = v.getUint32(0x24, true), out = [];
+  if (!at || size <= HEADS || at + size > mub.length) return [];
+  const image = mub.subarray(at, at + size);
+  let end = HEADS;
+  for (const [p, w] of wavesIn(image)) if (p >= end) { out.push({ bits: w.bits, count: w.count, start: w.start, bytes: image.subarray(p, p + w.length) }); end = p + w.length; }
+  return out;
 }
 
 // Those that the package has.
