@@ -21,6 +21,7 @@ import { isOpl4RomName, loadOpl4Rom, saveOpl4Rom, removeOpl4Rom, opl4RomFault } 
 import { BankView } from './bank-view.js';
 import { Manual } from './manual.js';
 import { targetAt } from './manual-lookup.js';
+import { TipBox } from './tip-box.js';
 import { QuickRef } from './quick-ref.js';
 import { encodeSong, decodeSong, encodeFile, decodeFile, sharedRequest, pageBase, EMBED_LIMIT, FILE_LIMIT } from './share.js';
 import { mubPcm, mubPcmName, mubWithPcm } from './mub-pcm.js';
@@ -69,6 +70,7 @@ const STORE_UI = 'mucplayground.uiSize';
 const STORE_SPLIT = 'mucplayground.split';
 const STORE_MANUAL = 'mucplayground.manualBook';
 const STORE_MANUAL_FOLLOW = 'mucplayground.manualFollow';
+const STORE_TIPS = 'mucplayground.tips';
 const STORE_MANUAL_SIZE = 'mucplayground.manualFontSize';
 const STORE_KEYS = 'mucplayground.keys';      // { open, octave, source }
 const STORE_PLAYLIST = 'mucplayground.playlist';   // '1' while playlist mode is on
@@ -254,7 +256,7 @@ const T = {
     tplName_extPsg: 'MSX PSG, chip extension', tplDesc_extPsg: 'Lead, bass and a drum part made of ?XD effects on the three PSG channels.',
     tplName_extOpll: 'MSX-MUSIC, chip extension', tplDesc_extOpll: 'YM2413 parts with built-in and custom (?IU) instruments, ?QP gate, sustain, and ?ID drums with a kit.',
     audioFailed: 'Audio could not start: ', bytes: (n) => `${n.toLocaleString()} bytes`,
-    saveMub: 'Save .mub', saveVgm: 'Save .vgm', follow: 'Follow playback', exporting: (k) => `Writing .${k}…`,
+    saveMub: 'Save .mub', saveVgm: 'Save .vgm', follow: 'Follow playback', tips: 'Explain', tipOpen: 'Open the MML guide here', exporting: (k) => `Writing .${k}…`,
     mubO4wTitle: 'The samples of the .mub',
     mubO4wText: (file, n, kb) => `The song plays ${n} sample${n === 1 ? '' : 's'} (${kb} KB) of its wave package ${file} (#opl4wavs). Put them inside the .mub, or leave them in ${file}: opening such a .mub takes just those samples from the ${file} beside it, before the song starts.`,
     mubBankText: (file, n, kb) => `The song plays ${kb} KB of the ADPCM samples of its PCM bank ${file} (#pcm). Put them inside the .mub, or leave them in ${file}: opening such a .mub takes just those samples from the ${file} beside it, before the song starts.`,
@@ -506,7 +508,7 @@ const T = {
     tplName_extPsg: 'MSX PSG, 칩 확장', tplDesc_extPsg: 'PSG 3채널로 리드, 베이스, ?XD 효과로 만든 드럼.',
     tplName_extOpll: 'MSX-MUSIC, 칩 확장', tplDesc_extOpll: 'YM2413 파트: 내장·사용자(?IU) 음색, ?QP 게이트, 서스테인, 키트를 쓰는 ?ID 드럼.',
     audioFailed: '오디오를 시작하지 못했습니다: ', bytes: (n) => `${n.toLocaleString()} 바이트`,
-    saveMub: '.mub 저장', saveVgm: '.vgm 저장', follow: '재생 위치 따라가기', exporting: (k) => `.${k} 만드는 중…`,
+    saveMub: '.mub 저장', saveVgm: '.vgm 저장', follow: '재생 위치 따라가기', tips: '명령 설명', tipOpen: '설명서의 이 항목 열기', exporting: (k) => `.${k} 만드는 중…`,
     mubO4wTitle: '.mub의 샘플을 둘 곳',
     mubO4wText: (file, n, kb) => `이 곡은 웨이브 패키지 ${file}(#opl4wavs)의 샘플 ${n}개(${kb} KB)를 연주합니다. .mub 안에 넣을까요, ${file}에 그대로 둘까요? 그대로 두면 .mub를 열 때 옆에 있는 ${file}에서 그 샘플들만 읽어 연주 전에 올립니다.`,
     mubBankText: (file, n, kb) => `이 곡은 PCM 뱅크 ${file}(#pcm)의 ADPCM 샘플 ${kb} KB를 연주합니다. .mub 안에 넣을까요, ${file}에 그대로 둘까요? 그대로 두면 .mub를 열 때 옆에 있는 ${file}에서 그 샘플들만 읽어 연주 전에 올립니다.`,
@@ -758,7 +760,7 @@ const T = {
     tplName_extPsg: 'MSX PSG、チップ拡張', tplDesc_extPsg: 'PSG 3チャンネルでリード、ベース、?XDエフェクトで作るドラム。',
     tplName_extOpll: 'MSX-MUSIC、チップ拡張', tplDesc_extOpll: 'YM2413のパート: 内蔵とユーザー(?IU)の音色、?QPゲート、サステイン、キットを使う?IDドラム。',
     audioFailed: 'オーディオを開始できませんでした: ', bytes: (n) => `${n.toLocaleString()}バイト`,
-    saveMub: '.mubを保存', saveVgm: '.vgmを保存', follow: '再生位置を追う', exporting: (k) => `.${k}を作成中…`,
+    saveMub: '.mubを保存', saveVgm: '.vgmを保存', follow: '再生位置を追う', tips: 'コマンドの説明', tipOpen: '説明書のこの項目を開く', exporting: (k) => `.${k}を作成中…`,
     mubO4wTitle: '.mubのサンプルの置き場所',
     mubO4wText: (file, n, kb) => `この曲はウェーブパッケージ${file}（#opl4wavs）のサンプル${n}個（${kb} KB）を演奏します。.mubの中に入れますか、${file}に置いたままにしますか？置いたままなら、.mubを開くときに隣の${file}からそのサンプルだけを読み、演奏の前に転送します。`,
     mubBankText: (file, n, kb) => `この曲はPCMバンク${file}（#pcm）のADPCMサンプル${kb} KBを演奏します。.mubの中に入れますか、${file}に置いたままにしますか？置いたままなら、.mubを開くときに隣の${file}からそのサンプルだけを読み、演奏の前に転送します。`,
@@ -1049,6 +1051,7 @@ function textPoint(row, charIdx, p = pane) {
   };
 }
 
+let tips = null;            // the box that explains the word at the caret or the pointer (made with the manual)
 function updateCursor() {
   const code = pane.code;
   const before = code.value.slice(0, code.selectionStart);
@@ -1059,6 +1062,7 @@ function updateCursor() {
   if (keysOpen) refreshKeySources();
   if (splitMode === 'tracker' && document.activeElement === code) tracker.caretAt(row, col - 1);
   if (manualReady) pointManual();
+  tips?.caret(pane, row, col - 1);
   pointSheet();
 }
 
@@ -1909,6 +1913,7 @@ function onInput(p, e) {
     if (suggest.open) refreshSuggest(false);
     else if (e.inputType === 'insertText' && /^[A-Za-z@*#]$/.test(e.data || '')) refreshSuggest(false);
   }
+  tips?.typed();
   traceStale = true;
   clearTrace();
   if (pickedMark) { pickedMark = null; document.querySelectorAll('#messages li.picked').forEach((li) => li.classList.remove('picked')); }
@@ -3767,6 +3772,8 @@ function onEngineMessage(m, source) {
       refreshNoteViews();
       packedTracks = null;
       packedAt.clear();
+      playTracks = null;
+      playAt.clear();
       traceEvents = [];
       traceIndex = 0;
       traceStale = false;
@@ -4617,7 +4624,7 @@ function drawScope() {
 let lines = [];
 let traceSession = -1, traceEvents = [], traceIndex = 0, traceStale = false, traceDirty = false, traceMsx = false;
 let clockFrames = 0, clockAt = 0;
-const positions = new Map();     // channel key -> { row, col, len }
+const positions = new Map();     // channel key -> { row, col, len, at }: at, where the text shows it (shownAt)
 let songParts = [];              // channel keys of every part the playing song has
 let followKey = null;
 const measure = document.createElement('canvas').getContext('2d');
@@ -4688,7 +4695,8 @@ function updateTrace() {
     if (key === -1) { packedTick(row, traceEvents[traceIndex - 5] / SAMPLE_RATE, changed); continue; }
     // Playing some lines: the other part rows only set things up, so they are not shown.
     if (playingRows && (row < playingRows[0] || row > playingRows[1]) && partLine(lines[row - 1])) continue;
-    positions.set(key, { row, col: traceEvents[traceIndex - 2], len: traceEvents[traceIndex - 1] });
+    const place = { row, col: traceEvents[traceIndex - 2], len: traceEvents[traceIndex - 1] };
+    positions.set(key, { ...place, at: shownAt(key, place) });
     if (splitMode === 'tracker') trackerTrace(key, row, traceEvents[traceIndex - 2], traceEvents[traceIndex - 5] / SAMPLE_RATE);
     changed.push(key);
   }
@@ -4696,6 +4704,36 @@ function updateTrace() {
   if (changed.length) { follow(changed); renderParts(); traceDirty = true; }
   if (traceDirty) { traceDirty = false; renderTrace(); }
 }
+
+// Where the text shows a part that plays `p`: a note inside a macro at the macro's call (*n) on the
+// part's own row, not in the macro's definition. Which call it is, the timeline of the played text
+// tells: its events are in the order they are played, each with its call. null: not known yet.
+let playTracks = null;           // the timeline (partsOf)
+const playAt = new Map();        // channel key -> { track, places, index } of the last event met
+function shownAt(key, p) {
+  if (playingTrial) return p;    // (a macro played alone: in the macro)
+  let t = playAt.get(key);
+  if (!t) {
+    let name = partInfo(key).label;
+    if (/^2[A-K]/.test(name)) name = String.fromCharCode(name.charCodeAt(1) + 11) + name.slice(2);   // (L–V: the second YM2608)
+    const track = (playTracks || []).find((x) => x.name === name), places = new Map();
+    track?.events.forEach((e, i) => {
+      const k = `${e.src.row}:${byteCount(lines[e.src.row - 1] || '', e.src.col) + 1}`;
+      if (places.has(k)) places.get(k).push(i); else places.set(k, [i]);
+    });
+    playAt.set(key, t = { track, places, index: -1 });
+  }
+  const list = t.places.get(`${p.row}:${p.col}`);
+  if (list) t.index = list.find((i) => i > t.index) ?? list[0];
+  if (partLine(lines[p.row - 1])) return p;
+  const call = list ? t.track.events[t.index].src.call : null;
+  if (!call) return list || !macroRow(p.row) ? p : positions.get(key)?.at ?? null;     // (a command in a macro: still at its call)
+  return callPlace(call);
+}
+const callPlace = (call) => {
+  const line = lines[call.row - 1] || '';
+  return { row: call.row, col: byteCount(line, call.col) + 1, len: byteCount(line.slice(call.col), call.len) };
+};
 
 // A packed MucoMSX score (?XU, ?FD …) reports its tick instead of source positions: the
 // note or rest each part plays at that tick is found in the played text's timeline
@@ -4735,7 +4773,8 @@ function packedTick(tick, at, changed) {
     packedAt.set(tr.key, k);
     const src = tr.events[k].src, line = lines[src.row - 1] || '';
     if (playingRows && (src.row < playingRows[0] || src.row > playingRows[1])) continue;
-    positions.set(tr.key, { row: src.row, col: byteCount(line, src.col) + 1, len: byteCount(line.slice(src.col), src.len) });
+    const place = { row: src.row, col: byteCount(line, src.col) + 1, len: byteCount(line.slice(src.col), src.len) };
+    positions.set(tr.key, { ...place, at: src.call && !playingTrial ? callPlace(src.call) : place });
     if (splitMode === 'tracker') trackerTrace(tr.key, src.row, src.col + 1, at);
     changed.push(tr.key);
   }
@@ -4751,7 +4790,9 @@ function follow(changed) {
     if (now < p.holdUntil) continue;
     const code = p.code;
     const lh = parseFloat(getComputedStyle(code).lineHeight) || 20;
-    const y = (positions.get(key).row - 1) * lh;
+    const at = positions.get(key).at;
+    if (!at) continue;
+    const y = (at.row - 1) * lh;
     if (y < code.scrollTop || y > code.scrollTop + code.clientHeight - lh * 2) {
       code.scrollTop = Math.max(0, y - code.clientHeight / 3);
     }
@@ -4766,8 +4807,8 @@ function renderTrace() {
     const lh = parseFloat(style.lineHeight) || 20;
     const padTop = parseFloat(style.paddingTop) || 12, padLeft = parseFloat(style.paddingLeft) || 14;
     let html = '';
-    for (const [key, p] of positions) {
-      if (p.row > lines.length) continue;   // (a macro heard before it is written: macroSong)
+    for (const [key, { at: p }] of positions) {
+      if (!p || p.row > lines.length) continue;   // (a macro heard before it is written: macroSong)
       const tok = tokenAt(p);
       const x = padLeft + measure.measureText(expandTabs(tok.line.slice(0, tok.start))).width - code.scrollLeft;
       const w = Math.max(measure.measureText(tok.text).width, 6);
@@ -4786,7 +4827,8 @@ function partsOf(text) {
   // Playing some lines: only the parts written on them.
   const shown = (ev) => !playingRows || (ev.src && ev.src.row >= playingRows[0] && ev.src.row <= playingRows[1]);
   try {
-    return timeline(text).filter((tr) => tr.events.some(shown)).map((tr) => packedKey(tr.name)).filter((key) => key !== null);
+    playTracks = timeline(text);
+    return playTracks.filter((tr) => tr.events.some(shown)).map((tr) => packedKey(tr.name)).filter((key) => key !== null);
   } catch { return []; }
 }
 
@@ -6210,6 +6252,22 @@ const quickRef = new QuickRef($('quickRef'), {
   lang,
   onOpen: (target) => { if (splitMode !== 'manual') setSplit('manual'); manual.point(target, true); },
 });
+// The box that explains the word under the mouse or at the caret (tip-box.js), in every language of the page.
+$('tips').checked = store.get(STORE_TIPS) !== 'off';
+$('tips').addEventListener('change', () => { store.set(STORE_TIPS, $('tips').checked ? 'on' : 'off'); tips.hide(); });
+let tipTracks = null;       // { lines, tracks }: the timeline of the text, read when a note is asked about
+tips = new TipBox($('mmlTip'), {
+  panes, t, measure, expand: expandTabs, point: textPoint,
+  lang: () => lang, lines: () => lines, busy: () => suggest.open,
+  on: () => $('tips').checked && viewMode === 'editor' && !$('panes').hidden && !document.querySelector('dialog[open]'),
+  avoid: () => [$('wave')],
+  timing: () => {
+    if (tipTracks?.lines !== lines) { let tracks = []; try { tracks = timeline(lines.join('\n')); } catch { /* a text the reading cannot follow */ } tipTracks = { lines, tracks }; }
+    return tipTracks.tracks;
+  },
+  onOpen: (target) => { if (splitMode !== 'manual') setSplit('manual'); manual.point(target, true); quickRef.point(target); },
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tips.close(); }, true);
 // The entry for the command at the caret (manual-lookup.js), shortly after the caret
 // stops: marked in the quick reference, and shown in the manual when it is open.
 let manualTimer = 0;

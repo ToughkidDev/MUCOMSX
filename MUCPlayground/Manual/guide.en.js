@@ -73,7 +73,7 @@ export default [
 <ul>
   <li><b>Split</b> ▯ ◫ ⊟: Shows the same song once / twice side by side / twice one above the other.</li>
   <li><b>🎼 Tracker</b>, <b>∿ Scope</b>, <b>📖 Manual</b>, <b>🎹 Keys</b>: Open each view in the right-hand frame (while you edit, Keys is a piano at the bottom).</li>
-  <li>Caret position (line, column), song size, the <kbd>Ctrl+Space</kbd> hint, and the <b>Follow playback</b> checkbox.</li>
+  <li>Caret position (line, column), song size, the <kbd>Ctrl+Space</kbd> hint, and the <b>Explain</b> and <b>Follow playback</b> checkboxes.</li>
   <li>In the channel view, a <b>Size</b> button (Fit/100/75/50/25 %) appears.</li>
 </ul>
 
@@ -121,7 +121,8 @@ export default [
 </ul>
 
 <h3>Playing marks</h3>
-<p>During playback, the command each part is playing now is marked in the editor in that part's colour (MSX and SCC parts included). The editor scrolls to follow the part chosen in the "Now playing" list on the right; turn off <b>Follow playback</b> in the bottom bar to stop this. In split editing, the side you are working in stays where it is and the other side follows.</p>
+<p>During playback, the command each part is playing now is marked in the editor in that part's colour (MSX and SCC parts included). The editor scrolls to follow the part chosen in the "Now playing" list on the right; turn off <b>Follow playback</b> in the bottom bar to stop this. In split editing, the side you are working in stays where it is and the other side follows. While a macro (<code>*n</code>) plays, the <code>*n</code> on the part's row is marked; the view does not go to the macro's definition.</p>
+<p>With <b>Explain</b> on, a box tells what the word under the mouse or at the caret means: commands, notes (their pitch and length), part names, tags, macros, the numbers of voices and tables. 📖 opens that entry of the MML guide, and <kbd>Esc</kbd> closes the box.</p>
 
 <h3>Play one line</h3>
 <p>Put the caret on a part line that has notes, and a ▶ appears at the end of the line. It plays only that line, with the settings up to that point (voice, volume, octave, length, tempo and so on) taken from the lines before. Select several lines and press <kbd>Ctrl+Shift+Enter</kbd> to play those lines. During playback the button turns into ■, so you can stop it.</p>

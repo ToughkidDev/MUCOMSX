@@ -53,6 +53,8 @@ const TEXT = {
   ML: { en: 'Multiple (0-15): frequency × ML; 0 = × 0.5', ko: '멀티플 (0-15): 주파수 × ML. 0 = × 0.5', ja: 'マルチプル（0-15）: 周波数 × ML。0 = × 0.5' },
   DT: { en: 'Detune (0-7): 1-3 slightly up, 5-7 slightly down, 0 and 4 none', ko: '디튠 (0-7): 1-3 약간 높게, 5-7 약간 낮게, 0과 4는 없음', ja: 'デチューン（0-7）: 1-3 少し高く、5-7 少し低く、0と4はなし' },
 };
+// (AR, TL … : also said by the box at the caret, mml-tips.js)
+export const FIELD_TEXT = TEXT;
 
 // Furnace's names and order for the operator controls; the MUC field each one sets.
 const CONTROLS = [['AR', 'AR'], ['DR', 'D1R'], ['SL', 'D1L'], ['D2R', 'D2R'], ['RR', 'RR'], ['TL', 'TL'], ['KS', 'KS'], ['MULT', 'ML'], ['DT', 'DT']];

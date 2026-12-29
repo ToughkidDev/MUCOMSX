@@ -383,7 +383,7 @@ MSXD @0 v12 o4 l4 q4 cd q0 ef
 
 #### `E` — Software envelope
 
-**Form:** `Eal,ar,dr,sr,sl,rr` · **Works on:** `PSG`, `SCC`, `OPLL`
+**Form:** `Eal,ar,dr,sl,sr,rr` · **Works on:** `PSG`, `SCC`, `OPLL`
 
 The SSG envelope of MUCOM88 (six values 0–255). On OPLL only in a song with the chip extensions; older MSX songs allow it on PSG and SCC.
 

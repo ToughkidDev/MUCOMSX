@@ -383,7 +383,7 @@ MSXD @0 v12 o4 l4 q4 cd q0 ef
 
 #### `E` — ソフトウェアエンベロープ
 
-**形式:** `Eal,ar,dr,sr,sl,rr` · **対象:** `PSG`, `SCC`, `OPLL`
+**形式:** `Eal,ar,dr,sl,sr,rr` · **対象:** `PSG`, `SCC`, `OPLL`
 
 MUCOM88のSSGエンベロープです（値6つ、0–255）。OPLLではチップ拡張を使う曲でだけ使え、以前のMSX曲はPSGとSCCだけです。
 

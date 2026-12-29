@@ -78,6 +78,8 @@ const TEXT = {
   KSR: { en: 'KSR: the envelope runs faster on higher notes', ko: 'KSR: 높은 음일수록 엔벨로프가 빨라짐', ja: 'KSR: 高い音ほどエンベロープが速くなる' },
   WS: { en: 'Wave select (0-7): sine, half sine, absolute sine, quarter sine, alternating sine, camel sine, square, logarithmic saw', ko: '파형 (0-7): 사인, 반 사인, 절댓값 사인, 1/4 사인, 번갈은 사인, 낙타 사인, 사각파, 로그 톱니', ja: '波形（0-7）: サイン、半サイン、絶対値サイン、1/4サイン、交互サイン、キャメルサイン、矩形、対数ノコギリ' },
 };
+// (AR, TL … : also said by the box at the caret, mml-tips.js)
+export const FIELD_TEXT = TEXT;
 
 const WS_NAMES = ['sine', 'half', 'abs', 'quarter', 'alt', 'camel', 'square', 'log saw'];
 // The sliders, in Furnace's order for OPL; the switches.

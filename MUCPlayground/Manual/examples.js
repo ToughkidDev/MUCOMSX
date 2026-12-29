@@ -85,7 +85,7 @@ ${LEAD}
 A T120 @1 v11 o4 l16 L *1 *1 *2 *2`,
 
   ssg: `#title SSG sounds
-; @0–@9 are SSG presets; E is a software envelope (AL,AR,DR,SR,SL,RR)
+; @0–@9 are SSG presets; E is a software envelope (AL,AR,DR,SL,SR,RR)
 D T120 @0 v12 o4 l4 c e g r
 E @0 E255,0,12,0,0,255 v14 o5 l8 c e g e c4 r4
 ; P2 is noise, P3 tone and noise, P1 tone only

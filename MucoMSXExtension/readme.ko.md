@@ -383,7 +383,7 @@ MSXD @0 v12 o4 l4 q4 cd q0 ef
 
 #### `E` — 소프트웨어 엔벨로프
 
-**형식:** `Eal,ar,dr,sr,sl,rr` · **대상:** `PSG`, `SCC`, `OPLL`
+**형식:** `Eal,ar,dr,sl,sr,rr` · **대상:** `PSG`, `SCC`, `OPLL`
 
 MUCOM88의 SSG 엔벨로프입니다(값 6개, 0–255). OPLL에서는 칩 확장을 쓰는 곡에서만 되고, 예전 MSX 곡은 PSG와 SCC에서만 됩니다.
 

@@ -77,7 +77,8 @@ function trackOrder(name) {
 // belongs to the repeat around the call.
 // A row of OPL4 MML (seg.own): **n is added to the numbers of the macros called after it, and a
 // macro may run over several lines (macros holds its lines).
-function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }) {
+// from: the call on the part row whose macro this is (its { row, col, len }), kept with every character of it.
+function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined) {
   const s = [];
   for (const seg of segments) {
     const text = seg.text;
@@ -88,11 +89,12 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }) {
       const id = m && (seg.own ? String(+m[1] + shift.n) : m[1]);
       if (m && macros.has(id)) {
         const body = macros.get(id);
-        if (depth < 8) s.push(...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift).slice(0, -1));
+        if (depth < 8) s.push(...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
+          from || { row: seg.row, col: seg.col + i, len: m[0].length }).slice(0, -1));
         i += m[0].length - 1;
         continue;
       }
-      s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false });
+      s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
     }
     s.push({ ch: ' ', row: 0, col: 0 });   // lines do not run into each other
   }
@@ -463,7 +465,7 @@ function finish(events) {
     const at = ev.src.at;
     // alone: false when the line is written by several parts (AB c d e): editing it changes them all.
     const brace = ev.src.brace;
-    ev.src = { row: at.row, col: at.col, len: ev.src.len, letterLen: ev.src.letterLen, macro: !!at.macro, alone: at.alone !== false };
+    ev.src = { row: at.row, col: at.col, len: ev.src.len, letterLen: ev.src.letterLen, macro: !!at.macro, alone: at.alone !== false, call: at.call };
     if (brace && brace.row === at.row) ev.src.brace = brace.col;
     const key = `${at.row}:${at.col}`;
     seen.set(key, (seen.get(key) || 0) + 1);
@@ -622,7 +624,7 @@ function plain(line) {
 }
 
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
-// porta, rep, shared, src: { row, col, len, letterLen, macro } }], end, loopTick, clock }]
+// porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
 export function timeline(text) {
   const lines = text.split('\n');
   const macros = new Map();

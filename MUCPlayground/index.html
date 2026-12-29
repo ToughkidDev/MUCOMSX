@@ -234,6 +234,19 @@ textarea::selection{background:var(--sel);color:transparent}
 .wave .fm-legend i{font-style:normal;font-family:var(--mono);font-weight:700}
 .wave .wave-note:empty{display:none}
 .wave .wave-edit{pointer-events:auto;float:right;margin:-2px 0 0 8px;padding:2px 8px}
+/* What the word under the mouse or at the caret means (tip-box.js) */
+.mml-tip{position:fixed;z-index:20;box-sizing:border-box;width:max-content;max-width:min(430px,calc(100vw - 8px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--accent2);
+         border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:7px 11px 8px;font:.82rem/1.5 var(--sans)}
+.mml-tip[hidden]{display:none}
+.mml-tip.by-caret{pointer-events:none}
+.mml-tip p{margin:0;overflow-wrap:anywhere}
+.mml-tip p:empty{display:none}
+.mml-tip .tip-head b{font-family:var(--mono);color:var(--t-mac);margin-right:4px;white-space:pre-wrap}
+.mml-tip .tip-head span{font-weight:700}
+.mml-tip .tip-form{font:.76rem/1.5 var(--mono);color:var(--muted)}
+.mml-tip .tip-value{margin-top:3px;font-weight:600;color:var(--accent2)}
+.mml-tip .tip-open{pointer-events:auto;float:right;margin:-2px -5px 0 8px;padding:1px 5px;border:0;border-radius:5px;background:none;font-size:.85rem;line-height:1.4;cursor:pointer}
+.mml-tip .tip-open:hover{background:color-mix(in srgb,var(--accent2) 18%,transparent)}
 /* ▶ at the end of the caret's part line: plays that line */
 .line-play{position:absolute;z-index:4;width:22px;height:20px;padding:0;border:1px solid var(--accent2);border-radius:5px;background:var(--panel);color:var(--accent2);font-size:11px;line-height:1;cursor:pointer;opacity:.85}
 .line-play:hover{opacity:1;background:var(--accent2);color:var(--on-accent2)}
@@ -638,9 +651,11 @@ textarea::selection{background:var(--sel);color:transparent}
 .ac li[aria-selected="true"]{background:var(--sel)}
 .ac p{margin:0;padding:6px 10px;border-top:1px solid var(--line);color:var(--ink);white-space:normal;line-height:1.4}
 .ac kbd{font-size:.7rem}
-.editor-foot label{margin-left:auto;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.editor-foot .foot-checks{margin-left:auto;display:inline-flex;gap:4px 11px;flex-wrap:wrap}
+.editor-foot #cursor{min-width:6.6em}
+.editor-foot label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .editor-foot input{accent-color:var(--accent);margin:0}
-.editor-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:5px 14px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);background:var(--panel)}
+.editor-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 11px;padding:5px 12px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);background:var(--panel)}
 
 /* ---------- side panel ---------- */
 .side{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
@@ -920,7 +935,8 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
       <span class="ed" id="cursor">Ln 1, Col 1</span><span class="ed" id="bytes"></span>
       <span class="ed"><kbd>Ctrl+Space</kbd> <span data-i18n="hintSuggest">suggestions</span></span>
       <span class="grp cv" hidden><span data-i18n="zoom">Size</span> <button type="button" class="btn small" id="cvZoom">75%</button></span>
-      <label><input type="checkbox" id="follow" checked> <span data-i18n="follow">Follow playback</span></label></div>
+      <span class="foot-checks"><label class="ed"><input type="checkbox" id="tips" checked> <span data-i18n="tips">Explain</span></label>
+      <label><input type="checkbox" id="follow" checked> <span data-i18n="follow">Follow playback</span></label></span></div>
   </section>
 
   <aside class="side">
@@ -959,7 +975,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 k</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 l</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -1045,7 +1061,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./edit-place.js": "./edit-place.js?h=f59dd8c8c9",
   "./editor-assist.js": "./editor-assist.js?h=2fc9d35831",
   "./engine-worker.js": "./engine-worker.js?h=349e83a780",
-  "./fm-editor.js": "./fm-editor.js?h=0886fbb480",
+  "./fm-editor.js": "./fm-editor.js?h=bb52f7de98",
   "./fm-preview.js": "./fm-preview.js?h=ce1d503c0d",
   "./keyboard.js": "./keyboard.js?h=1e2098ddbd",
   "./keys-worklet.js": "./keys-worklet.js?h=d1a962a02d",
@@ -1054,9 +1070,9 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./macro-editor.js": "./macro-editor.js?h=6781839cf3",
   "./macro-sheet.js": "./macro-sheet.js?h=8eabc219a1",
   "./macro-use.js": "./macro-use.js?h=d3077be1de",
-  "./manual-data.js": "./manual-data.js?h=63763da380",
-  "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
-  "./manual.js": "./manual.js?h=6536180fb0",
+  "./manual-data.js": "./manual-data.js?h=6ef6abd4bc",
+  "./manual-lookup.js": "./manual-lookup.js?h=5c7b8f1aec",
+  "./manual.js": "./manual.js?h=3d4b6d5ed5",
   "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
   "./mdx-file.js": "./mdx-file.js?h=d23675d843",
   "./mdx-to-muc.js": "./mdx-to-muc.js?h=5bf9e5a934",
@@ -1066,12 +1082,14 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./mgs-voices.js": "./mgs-voices.js?h=ddc7cef377",
   "./mml-macro.js": "./mml-macro.js?h=7f56871f31",
   "./mml-reference.js": "./mml-reference.js?h=782e8849a0",
-  "./mml-timeline.js": "./mml-timeline.js?h=7b1ad404be",
+  "./mml-timeline.js": "./mml-timeline.js?h=b850342b96",
+  "./mml-tips-data.js": "./mml-tips-data.js?h=5e438fa9a8",
+  "./mml-tips.js": "./mml-tips.js?h=dec622d5ce",
   "./mub-outside.js": "./mub-outside.js?h=a36714d56e",
   "./mub-pcm.js": "./mub-pcm.js?h=0245e2cc7c",
   "./mub-share.js": "./mub-share.js?h=5d3390d71f",
   "./notes-worker.js": "./notes-worker.js?h=c736022df5",
-  "./opl-editor.js": "./opl-editor.js?h=1a80de2ecc",
+  "./opl-editor.js": "./opl-editor.js?h=2d76531556",
   "./opl-voice.js": "./opl-voice.js?h=a4ca54f31c",
   "./opl4-album.js": "./opl4-album.js?h=e6fdfe580a",
   "./opl4-move.js": "./opl4-move.js?h=66a92d0ad5",
@@ -1094,7 +1112,8 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./scope-view.js": "./scope-view.js?h=7da7fff999",
   "./share.js": "./share.js?h=6777845e67",
   "./silence-check.js": "./silence-check.js?h=d6d0144273",
-  "./tooltips.js": "./tooltips.js?h=3a6789693a",
+  "./tip-box.js": "./tip-box.js?h=cfbdc54a2e",
+  "./tooltips.js": "./tooltips.js?h=7333ce0f36",
   "./touch-tap.js": "./touch-tap.js?h=7db6e1dc7f",
   "./tracker.js": "./tracker.js?h=ce6a4a1973",
   "./voice-bank.js": "./voice-bank.js?h=93b9c2a43a",
@@ -1133,7 +1152,8 @@ addEventListener('error', function failed(e) {
   document.body.prepend(box);
 }, true);
 </script>
+<div id="mmlTip" hidden></div>
 <!-- The number after ?v= is the build shown in the footer: change both together. -->
-<script src="playground.js?v=20261229d" type="module" id="playgroundJs"></script>
+<script src="playground.js?v=20261229l" type="module" id="playgroundJs"></script>
 </body>
 </html>

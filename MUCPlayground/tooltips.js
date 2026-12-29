@@ -62,6 +62,7 @@ const TIPS = [
     '건반 모드: 에디터 아래에 건반을 열고 마우스, 손가락, 컴퓨터 키보드(Z S X D C … / Q 2 W 3 E …)로 연주합니다. 커서가 있는 파트의 소리가 납니다. 다시 누르면 닫힙니다.',
     '鍵盤モード: エディタの下に鍵盤を出し、マウス・指・キーボード（Z S X D C … / Q 2 W 3 E …）で演奏します。カーソルのあるパートの音が鳴ります。もう一度押すと閉じます。'],
   ['#cvZoom', 'Size of the channel view; each press steps through the sizes (Fit fills the window)', '채널 뷰의 크기. 누를 때마다 크기가 바뀝니다 (화면 맞춤은 창에 꽉 차게)', 'チャンネルビューの大きさ。押すたびに切り替わります（画面に合わせるはウィンドウいっぱい）'],
+  ['#tips', 'Explain the word under the mouse and at the caret: commands, notes, tags, part names, the numbers of voices. Esc closes the box. Remembered in this browser.', '마우스가 가리키는 낱말과 커서가 놓인 낱말의 뜻을 상자로 보여 줍니다: 명령, 음표, 태그, 채널 이름, 음색의 숫자. Esc로 상자를 닫습니다. 이 브라우저에 기억됩니다.', 'マウスの下とカーソルの位置の語の意味を箱で示します: コマンド、音符、タグ、チャンネル名、音色の数値。Escで箱を閉じます。このブラウザに記憶されます。'],
   ['#follow', 'While playing, scroll the text (and the tracker) to what is playing. Off: the view stays where you put it.', '재생 중에 텍스트(와 트래커)가 연주 위치를 따라 스크롤합니다. 끄면 화면이 그대로 있습니다.', '再生中、テキスト（とトラッカー）が演奏位置に合わせてスクロールします。オフにすると画面は動きません。'],
 
   // ---------- side panel ----------

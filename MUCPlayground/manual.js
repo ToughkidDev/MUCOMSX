@@ -178,7 +178,7 @@ export class Manual {
     const entry = findEntry(target);
     if (!entry) return;
     const key = keyOf(entry);
-    if (this.focused && this.focused.book === target.book && this.focused.key === key) return;
+    if (!force && this.focused && this.focused.book === target.book && this.focused.key === key) return;
     if (this.book !== target.book) {
       this.book = target.book;
       this.opts.onBook?.(target.book);
