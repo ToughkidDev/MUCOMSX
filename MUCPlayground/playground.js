@@ -1,7 +1,7 @@
 // MUCPlayground page logic: editor, examples, attached files and audio plumbing.
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
-import { Highlighter, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
+import { Highlighter, highlightLine, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
 import { explain, readableText } from './diagnostics.js';
 import { silentParts, shortMorphs } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
@@ -11,6 +11,8 @@ import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
 import { tableAt, writeTable, drawTable, drawSteps, ktStarts, clockMs, layout as tableLayout, valueRange as tableRange } from './opl4-table.js';
 import { TableEditor, tableTitle, tableProblem, tableLength } from './opl4-table-editor.js';
 import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
+import { MacroMap, macroKind, macroSong } from './macro-use.js';
+import { MacroEditor, macroText, placeName } from './macro-editor.js';
 import { Keyboard } from './keyboard.js';
 import { Tracker } from './tracker.js';
 import { ScopeView } from './scope-view.js';
@@ -210,6 +212,7 @@ const T = {
     keysAuto: (what) => `Caret's part (${what})`, keysSsg: 'SSG / PSG (square)', keysSine: 'Sine', keysNoise: 'Noise (rhythm)',
     keysFm: (n) => `FM voice @${n}`, keysScc: (n) => `SCC wave @W${n}`, keysDefault: 'default FM voice',
     linePlay: 'Hear only this line (the parts before it are set up as the song has them, the rest is quiet); with several lines selected, those lines. Key: Ctrl+Shift+Enter', lineStop: 'Stop hearing the line (Esc)',
+    macroUsed: (n) => (n ? `called at ${n} place${n === 1 ? '' : 's'}` : 'not called'), macroNone: 'not defined', macroPlay: '▶ Listen', macroStop: '■ Stop', macroPlayTip: 'Plays this macro alone, with the voice, volume and octave the song has at this call (one without a note: with what follows it on the line)', macroEditTip: 'Edit this macro and hear it before it is written into the song', macroMake: '+ Make', macroMakeTip: 'Write this macro, which the song does not define yet', playingMacro: (n) => `Playing macro *${n}`,
     playingLines: (a, b) => (a === b ? `Playing line ${a}` : `Playing lines ${a}–${b}`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · carriers ${car}`, fmLegend: 'solid: carrier (heard) · dashed: modulator · envelopes include TL',
     op3File: (file, k, count) => ` ${file} · voice ${k} of ${count}`, op3Prev: 'The voice before this one in the file', op3Next: 'The next voice in the file', op3EditTip: 'Edit this voice of the attached file in the OPL voice editor: Apply writes it back into the file',
@@ -460,6 +463,7 @@ const T = {
     keysAuto: (what) => `커서 위치 파트 (${what})`, keysSsg: 'SSG / PSG (사각파)', keysSine: '사인파', keysNoise: '노이즈 (리듬)',
     keysFm: (n) => `FM 음색 @${n}`, keysScc: (n) => `SCC 파형 @W${n}`, keysDefault: '기본 FM 음색',
     linePlay: '이 행만 들어 봅니다 (앞부분의 설정은 곡 그대로 적용하고 나머지는 조용히). 여러 행을 선택하면 그 행들을 듣습니다. 단축키: Ctrl+Shift+Enter', lineStop: '행 듣기 멈춤 (Esc)',
+    macroUsed: (n) => (n ? `${n}곳에서 부름` : '부르는 곳 없음'), macroNone: '정의가 없습니다', macroPlay: '▶ 듣기', macroStop: '■ 정지', macroPlayTip: '이 매크로만, 부르는 자리에서 곡이 가진 음색, 음량, 옥타브로 들어 봅니다 (음이 없는 매크로는 행에서 뒤따르는 것까지)', macroEditTip: '이 매크로를 고치고, 곡에 적기 전에 들어 봅니다', macroMake: '+ 만들기', macroMakeTip: '곡에 아직 없는 이 매크로를 만듭니다', playingMacro: (n) => `매크로 *${n} 재생 중`,
     playingLines: (a, b) => (a === b ? `${a}행 재생 중` : `${a}–${b}행 재생 중`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · 캐리어 ${car}`, fmLegend: '실선: 캐리어(들리는 음) · 점선: 모듈레이터 · 엔벨로프는 TL 포함',
     op3File: (file, k, count) => ` ${file} · 음색 ${k}/${count}`, op3Prev: '파일의 앞 음색', op3Next: '파일의 다음 음색', op3EditTip: '첨부 파일의 이 음색을 OPL 음색 편집기에서 편집: 적용하면 파일에 다시 씀',
@@ -710,6 +714,7 @@ const T = {
     keysAuto: (what) => `カーソル位置のパート（${what}）`, keysSsg: 'SSG / PSG（矩形波）', keysSine: 'サイン波', keysNoise: 'ノイズ（リズム）',
     keysFm: (n) => `FM音色 @${n}`, keysScc: (n) => `SCC波形 @W${n}`, keysDefault: '既定のFM音色',
     linePlay: 'この行だけを試聴します（前の部分の設定は曲どおり、他は鳴らさない）。複数行を選ぶとその行を試聴します。キー: Ctrl+Shift+Enter', lineStop: '行の試聴を停止（Esc）',
+    macroUsed: (n) => (n ? `${n}か所で呼び出し` : '呼び出しなし'), macroNone: '定義がありません', macroPlay: '▶ 試聴', macroStop: '■ 停止', macroPlayTip: 'このマクロだけを、呼び出す場所で曲が持つ音色、音量、オクターブで試聴します（音符のないマクロは行で後に続くものまで）', macroEditTip: 'このマクロを編集し、曲に書く前に試聴します', macroMake: '+ 作る', macroMakeTip: '曲にまだないこのマクロを作ります', playingMacro: (n) => `マクロ*${n}を再生中`,
     playingLines: (a, b) => (a === b ? `${a}行目を再生中` : `${a}–${b}行目を再生中`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · キャリア ${car}`, fmLegend: '実線: キャリア（聞こえる音）・点線: モジュレータ・エンベロープはTL込み',
     op3File: (file, k, count) => ` ${file} · 音色 ${k}/${count}`, op3Prev: 'ファイルの前の音色', op3Next: 'ファイルの次の音色', op3EditTip: '添付ファイルのこの音色をOPL音色エディタで編集：適用するとファイルに書き戻す',
@@ -884,7 +889,7 @@ const LABELS = [['.lang', 'language'], ['.editor-wrap', 'editor'], ['#code', 'so
   ['#sampleSearch, #folderSearch', 'search'], ['#sampleClose, #newClose, #shareClose, #folderClose, #sharedDismiss', 'close']];
 function applyLanguage() {
   document.documentElement.lang = lang;
-  if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor, tableEditor, stepsEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
+  if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor, tableEditor, stepsEditor, macroEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
   if (bankReady) { bank.build(); if (bank.isOpen) bank.refresh(); }
   if (manualReady) { manual.setLang(lang); quickRef.setLang(lang); }
   if (typeof keyboard !== 'undefined') { keyboard.build(); refreshKeySources(); }
@@ -909,7 +914,7 @@ function applyLanguage() {
 }
 // The editors, the tracker and the keys build their controls when they open: those get
 // their tooltips then.
-for (const id of ['waveEditor', 'fmEditor', 'pcmEditor', 'oplEditor', 'wavEditor', 'tableEditor', 'stepsEditor', 'tracker', 'keys']) {
+for (const id of ['waveEditor', 'fmEditor', 'pcmEditor', 'oplEditor', 'wavEditor', 'tableEditor', 'stepsEditor', 'macroEditor', 'tracker', 'keys']) {
   new MutationObserver(() => applyTips($(id), lang)).observe($(id), { childList: true });
 }
 document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
@@ -981,6 +986,7 @@ let markRows = new Map();   // row -> 'err' | 'warn'
 let markSpots = [];         // { row, col, kind } for the wavy underline
 let pickedMark = null;      // { row, kind }: the message last clicked, drawn as a red / yellow line
 let playingRows = null;     // [from, to] while only those rows play (line-play.js)
+let playingTrial = null;    // { id, text, row, failed } while a macro plays alone (macro-use.js): text is the song made for it
 let sharedStatus = null;  // what opening a share link said, kept until the engine is ready
 let manualReady = false;   // the manual and the quick reference exist (made further down)
 let bankReady = false;      // the voice bank view exists (it is made further down)
@@ -1068,14 +1074,18 @@ function updateWave(row) {
   if (row === undefined) row = code.value.slice(0, code.selectionStart).split('\n').length;
   updateLinePlay(row);
   const active = document.activeElement === code && !suggest.open && viewMode !== 'channels';
+  const col = code.selectionStart - code.value.lastIndexOf('\n', code.selectionStart - 1) - 1;
+  const macro = active && /\*[ \t]*\d/.test(lines[row - 1] || '') || macroRow(row) ? active && macroMap().at(row, col) : null;
+  box.classList.remove('mac');
+  if (macro?.call) { showMacroPreview(box, macro, row, col); return; }
   const def = active ? waveDef(row) || voiceAt(lines, row) : null;
   const opl = active && !def ? oplPreviewAt(row) : null;
   const op3 = active && !def && !opl ? op3FileAt(row) : null;
   const wav = active && !def && !opl && !op3 ? wavPreviewAt(row) : null;
-  const col = code.selectionStart - code.value.lastIndexOf('\n', code.selectionStart - 1) - 1;
   const table = active && !def && !opl && !op3 && !wav ? tableAt(lines, row, col) : null;
   // What a row takes at the caret: ?VE3 (a table), @5 (an instrument or an OPL voice); a #opl3voice the song does not use.
   const show = active && !def && !opl && !table ? pickPreviewAt(row, col) || (op3 ? null : unusedVoicesAt(row)) : null;
+  if (!def && !opl && !wav && !op3 && !table && !show && macro) { showMacroPreview(box, macro, row, col); return; }
   if (!def && !opl && !wav && !op3 && !table && !show) { hideWave(); return; }
   if (box.parentElement !== pane.area) pane.area.appendChild(box);
   box.classList.toggle('tbl', !!table);
@@ -1138,6 +1148,62 @@ function updateWave(row) {
   if (fm) drawVoice(box.querySelector('canvas'), def, colors);
   else drawWave(box.querySelector('canvas'), def.values, def.expected, colors);
   placeWave(box, def.row, def.endRow, def.col);
+}
+// ---------- macros (macro-use.js, macro-editor.js) ----------
+let macroMemo = null;
+const macroMap = () => (macroMemo?.lines === lines ? macroMemo : (macroMemo = new MacroMap(lines)));
+// Whether a row may be one of a macro over several lines.
+const macroRow = (row) => !partLine(lines[row - 1]) && (macroMemo?.lines === lines || lines.some((l) => /^#[ \t]*\*/.test(l))) && macroMap().defs.some((d) => d.row <= row && row <= d.endRow);
+// The macro of a call under the caret, or the definition the caret is in: its text, Edit and Listen.
+function showMacroPreview(box, { id, def, call }, row, col) {
+  if (box.parentElement !== pane.area) pane.area.appendChild(box);
+  box.classList.remove('fm', 'tbl', 'note');
+  box.classList.add('mac');
+  const map = macroMap(), places = map.places(id), place = places.find((p) => p.row === row && call && p.at === call.at) || places[0] || (def && map.trials(id)[0]) || null;
+  const head = box.querySelector('.wave-head');
+  head.innerHTML = '<b></b><span></span>';
+  head.querySelector('b').textContent = `*${id}`;
+  head.querySelector('span').textContent = def ? t('macroUsed', places.length) + (!call && place ? ` · ${placeName(lang, place)}` : '') : t('macroNone');
+  const button = (text, tip, go) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small wave-edit'; b.textContent = text; b.title = tip;
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', go);
+    head.prepend(b);
+    return b;
+  };
+  if (def && place) {
+    const b = button(t(playingTrial ? 'macroStop' : 'macroPlay'), t('macroPlayTip'), () => {
+      if (playing && playingTrial) { stopByUser(); return; }
+      const kind = macroKind(map, def.body, place), rest = !place.trial && /[a-gx]/.test(lines[place.row - 1].slice(place.end).split(';')[0]);
+      play([place.row, place.row], { id, text: macroSong(map, id, place, kind.sounds || !rest ? 'macro' : 'rest').text, row: place.row });
+    });
+    b.classList.add('macro-play');
+  }
+  button(t(def ? 'waveEdit' : 'macroMake'), t(def ? 'macroEditTip' : 'macroMakeTip'), () => openMacroEditor(id, row, col, call && { row, at: call.at }));
+  box.querySelector('.wave-text').innerHTML = def && call ? def.body.split('\n').map((l) => highlightLine(l, true)).join('\n') : '';
+  box.querySelector('.wave-note').textContent = '';
+  box.hidden = false;
+  if (call) placeWave(box, row, row, call.at); else placeWave(box, def.row, def.endRow, 0);
+}
+function openMacroEditor(id, row, col, at = null) {
+  startEdit({ row }, false);
+  Object.assign(waveEdit, { macro: { id }, col });
+  macroEditor.open(id, at);
+  macroEditor.root.querySelector('.me-text').focus();
+}
+// Into the song: in place of the definition in force, or after the last one (none: before the music).
+function writeMacro({ id, body }) {
+  if (!waveEdit?.macro) return;
+  const map = macroMap(), d = map.def(id), text = macroText(body, map.own), rows = lines.length;
+  if (d) {
+    if (d.body === text) return;
+    const start = (row) => lines.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0);
+    writeText(text, start(d.row) + d.col, start(d.endRow) + d.end);
+  } else addDefinition(`#*${id}{${text}}`.split('\n'), map.defs, true);
+  // (the caret goes back to the call it came from)
+  if (macroMap().def(id).row < waveEdit.row) waveEdit.row += lines.length - rows;
 }
 const tableColors = () => ({
   line: cssColor('--accent2'), rel: '#2a9d8f', ghost: cssColor('--accent2', 0.45), accent: cssColor('--accent'), loop: cssColor('--accent', 0.1),
@@ -1881,7 +1947,7 @@ function setSource(text) {
     fileNotes = null;
     if (autoChannels && viewMode === 'channels') setView('editor');
   }
-  if (waveEdit) { waveEdit = null; pcmEditor.close(); waveEditor.close(); fmEditor.close(); oplEditor.close(); wavEditor.close(); tableEditor.close(); stepsEditor.close(); $('panes').hidden = false; }
+  if (waveEdit) { waveEdit = null; pcmEditor.close(); waveEditor.close(); fmEditor.close(); oplEditor.close(); wavEditor.close(); tableEditor.close(); stepsEditor.close(); macroEditor.close(); $('panes').hidden = false; }
   for (const p of panes) {
     p.code.value = text;
     p.code.scrollTop = 0;
@@ -3641,7 +3707,15 @@ function onEngineMessage(m, source) {
       break;
     case 'compiled':
       // A line being played is checked as part of the whole song; keep its messages.
-      if (!(playingRows && m.result.ok)) { lastResult = m.result; renderMessages(m.result); }
+      if (!(playingRows && m.result.ok) && !playingTrial?.failed) { lastResult = m.result; renderMessages(m.result); }
+      if (!m.result.ok && playingTrial?.failed) {
+        const { failed } = playingTrial;
+        playingTrial = playingRows = null;
+        setStatus(t('compileFailedN', m.result.errors.length), true);
+        failed(m.result.errors.map((e) => ({ ...messagePosition(e), text: [readableText(e.text.replace(/^\[(?:row|行):\s*-?\d+\s*(?:column|桁):\s*-?\d+\]\s*/i, '')), /^(?:E\d|MSX)/.test(e.code || '') ? explain(e, lang).what : ''].filter(Boolean).join(' — ') })));
+        updateLinePlay();
+        break;
+      }
       if (!m.result.ok) {
         setStatus(failedStatus = t('compileFailedN', m.result.errors.length), true);
         $('nowTitle').textContent = '—';
@@ -3657,7 +3731,7 @@ function onEngineMessage(m, source) {
       if (source !== active) break;
       $('nowTitle').textContent = m.info.title || playingName || sourceName;
       $('nowMeta').textContent = [m.info.composer, (m.info.chips || '').replace(/=\d+Hz/g, ''), playingName].filter(Boolean).join(' · ');
-      if (!playingName) setStatus(`${playingRows ? t('playingLines', ...playingRows) : t('playing')} · ${statusEl.textContent}`);
+      if (!playingName) setStatus(`${playingTrial ? t('playingMacro', playingTrial.id) : playingRows ? t('playingLines', ...playingRows) : t('playing')} · ${statusEl.textContent}`);
       // (of a .mub file, completeMub knows: the engine also misses a bank that the song does not play)
       if (m.info.missingPcm && !playingName) setStatus(t('pcmNotFound', m.info.missingPcm), true);
       // (the MUC engine says whether a #opl4 song plays tones of the ROM; a VGM is not looked into)
@@ -3819,7 +3893,7 @@ function onAudioMessage(m, source) {
       showClock(m.frames);
       const rows = playingRows;
       playing = false;
-      playingRows = null;
+      playingRows = playingTrial = null;
       clearTrace();
       channelView.stop();
       silentAudio?.pause();
@@ -3924,14 +3998,14 @@ window.addEventListener('resize', applyUiSize);
 // playSeq bumps on every Play, file played and Stop: one that is still getting ready (the
 // audio path on the first Play, the files of the last visit) when it bumps does not start.
 let playSeq = 0;
-async function play(rows = null) {
-  if (!Array.isArray(rows)) rows = null;   // a click event when bound to the button
+async function play(rows = null, trial = null) {
+  if (!Array.isArray(rows)) rows = trial = null;   // a click event when bound to the button
   const mine = ++playSeq;
   unlockAudio();   // in the tap itself, even while the engine is still loading
   // The channel view a .mub / .vgm opened is showing: Play plays that file (▦ back to the
   // editor, and Play plays the text).
   if (!rows && autoChannels && viewMode === 'channels' && openFile) { replayFile(); return; }
-  writeEdit();   // hear what is being edited
+  if (!trial?.failed) writeEdit();   // hear what is being edited
   if (!engineReady) { pendingPlay = true; setStatus(t('loading')); return; }
   await filesRestored;
   try {
@@ -3952,8 +4026,9 @@ async function play(rows = null) {
   showClock(0);
   setStatus(t('compiling'));
   playingRows = rows;
+  playingTrial = trial;
   updateLinePlay();
-  playedText = rows ? lineSnippet(code.value, rows[0], rows[1]) : code.value;
+  playedText = trial ? trial.text : rows ? lineSnippet(code.value, rows[0], rows[1]) : code.value;
   worker.postMessage({ type: 'compile', text: playedText, play: true });
 }
 
@@ -3974,6 +4049,9 @@ function playLines() {
   play([from, to]);
 }
 function updateLinePlay(row) {
+  macroEditor.state(!!playingTrial);
+  const box = $('wave').querySelector('.macro-play');
+  if (box) box.textContent = t(playingTrial ? 'macroStop' : 'macroPlay');
   const btn = $('linePlay');
   const code = pane.code;
   if (row === undefined) row = code.value.slice(0, code.selectionStart).split('\n').length;
@@ -4018,7 +4096,7 @@ function halt() {
   showClock(0);
   if (playing) setStatus(t('stopped'));
   playing = false;
-  playingRows = null;
+  playingRows = playingTrial = null;
   clearTrace();
   channelView.stop();
   cvSession = -1;
@@ -4156,7 +4234,7 @@ function togglePause() {
     setStatus(t('paused'));
   } else {
     unlockAudio();   // in the tap: resumes the audio (and the iOS media session)
-    setStatus(playingName ? t('playingFile', playingName) : playingRows ? t('playingLines', ...playingRows) : t('playing'));
+    setStatus(playingName ? t('playingFile', playingName) : playingTrial ? t('playingMacro', playingTrial.id) : playingRows ? t('playingLines', ...playingRows) : t('playing'));
   }
   updatePause();
 }
@@ -4648,7 +4726,7 @@ function packedTick(tick, at, changed) {
 
 // With the editor split, the pane you are working in stays put and the other one follows.
 function follow(changed) {
-  if (!$('follow').checked || !positions.size) return;
+  if (!$('follow').checked || playingTrial || !positions.size) return;
   const key = followKey !== null && positions.has(followKey) ? followKey : Math.min(...positions.keys());
   if (!changed.includes(key)) return;
   const now = performance.now();
@@ -5074,6 +5152,17 @@ const pcmEditor = new PcmEditor($('pcmEditor'), {
   volume: () => (+$('volume').value / 100) ** 2,
 });
 
+const macroEditor = new MacroEditor($('macroEditor'), {
+  lang: () => lang,
+  song: () => macroMap(),
+  onApply: (r) => writeMacro(r),
+  onClose: () => closeWaveEditor(),
+  listen: (trial) => play([trial.row, trial.row], trial),
+  stopListen: () => { if (playingTrial) stopByUser(); },
+  length: (text) => Math.max(...timeline(text).map((x) => x.end)) || null,
+  openOther: (id) => { const { row, col } = waveEdit; startEdit({ row }, false); Object.assign(waveEdit, { macro: { id }, col }); macroEditor.open(id); },
+});
+
 function startEdit(def, fm) {
   if (viewMode === 'channels') setView('editor');
   hideWave();
@@ -5119,6 +5208,7 @@ const DRAFT = new Map([
   [oplEditor, { name: () => t('draftName').opl, state: () => JSON.stringify(oplEditor.voice), get: () => oplEditor.voice }],
   [wavEditor, { name: () => t('draftName').wav(`@${wavEditor.n}`), state: () => `${wavEditor.vol} ${wavEditor.inst.commands?.trim() || ''} ${instrumentState(wavEditor.inst)}`, get: () => wavEditor.result() }],
   ...[tableEditor, stepsEditor].map((ed) => [ed, { name: () => t('draftName').table(`?${ed.table.kind}${ed.table.n}`), state: () => JSON.stringify(ed.result()), get: () => ed.result() }]),
+  [macroEditor, { name: () => t('draftName').macro(macroEditor.id), state: () => `${macroEditor.id} ${macroEditor.body}`, get: () => macroEditor.result() }],
   [pcmEditor, { name: () => t('draftName').pcm, state: () => [pcmId(pcmEditor.samples), pcmEditor.rate, pcmEditor.vol, pcmEditor.name].join(), get: () => pcmEditor.result() }],
 ]);
 // Why the last Apply could not be written, in the bank, the editor and the status line until the next one.
@@ -5147,7 +5237,7 @@ for (const [ed, d] of DRAFT) {
     return true;
   };
 }
-const editorOf = (e) => (e.pcm ? pcmEditor : e.table ? e.table : e.opl ? oplEditor : e.wav || e.pack !== undefined ? wavEditor : e.fm ? fmEditor : waveEditor);
+const editorOf = (e) => (e.macro ? macroEditor : e.pcm ? pcmEditor : e.table ? e.table : e.opl ? oplEditor : e.wav || e.pack !== undefined ? wavEditor : e.fm ? fmEditor : waveEditor);
 // The editors open (a table's over the instrument's) with something not applied, the uppermost first.
 function draftsNow() {
   const out = [];
@@ -5251,7 +5341,7 @@ function closeWaveEditor() {
     wavEditor.back();
     return;
   }
-  const row = waveEdit.row, wasDat = !!waveEdit.dat || waveEdit.scc !== undefined || !!waveEdit.pcm || !!waveEdit.toBank;
+  const { row, col = 0 } = waveEdit, wasDat = !!waveEdit.dat || waveEdit.scc !== undefined || !!waveEdit.pcm || !!waveEdit.toBank;
   if (!wasDat && splitMode === 'bank') scheduleBank();
   waveEdit = null;
   if (waveEditor.isOpen) waveEditor.close();
@@ -5261,6 +5351,7 @@ function closeWaveEditor() {
   if (pcmEditor.isOpen) pcmEditor.close();
   if (tableEditor.isOpen) tableEditor.close();
   if (stepsEditor.isOpen) stepsEditor.close();
+  if (macroEditor.isOpen) macroEditor.close();
   $('panes').hidden = false;
   showFoot();
   renderGutter();
@@ -5268,7 +5359,7 @@ function closeWaveEditor() {
   traceDirty = true;
   if (wasDat) { bank.refresh(); bank.root.querySelector('.bank-list').focus(); return; }
   if (viewMode !== 'channels') {
-    const at = lines.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0);
+    const at = lines.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0) + Math.min(col, (lines[row - 1] || '').length);
     code.focus();
     code.setSelectionRange(at, at);
     updateCursor();

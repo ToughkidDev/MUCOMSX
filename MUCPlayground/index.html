@@ -226,7 +226,10 @@ textarea::selection{background:var(--sel);color:transparent}
 .wave.fm canvas{height:270px}
 .wave.tbl{width:460px}
 .wave.tbl canvas{height:170px}
-.wave.note canvas{display:none}
+.wave:is(.note,.mac) canvas,.wave:not(.mac) .wave-text{display:none}
+.wave.mac{width:420px}
+.wave .wave-text{margin:4px 0 0;max-height:7.2em;overflow:hidden;font:.8rem/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--t-note)}
+.wave .wave-text:empty{display:none}
 .wave .fm-legend{display:block;font-size:.72rem;margin-top:1px}
 .wave .fm-legend i{font-style:normal;font-family:var(--mono);font-weight:700}
 .wave .wave-note:empty{display:none}
@@ -250,6 +253,17 @@ textarea::selection{background:var(--sel);color:transparent}
 .we-main{flex:1;display:flex;gap:12px;padding:10px 12px;min-height:280px}
 .we-graph{flex:1;display:flex;flex-direction:column;min-width:0}
 .we-canvas{flex:1;width:100%;min-height:220px;border:1px solid var(--line);border-radius:6px;cursor:crosshair;touch-action:none}
+/* The macro editor (macro-editor.js): the same text drawn in colour under the box, as in the song's own. */
+.me-row{margin:0;padding:8px 14px 0;font:.78rem/1.5 var(--mono);color:var(--t-note);white-space:pre;overflow-x:auto;flex:none;scrollbar-width:none}
+.me-row mark{background:var(--sel);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--accent2);padding:0 2px}
+.me-box{flex:1;display:flex;min-height:150px;padding:8px 12px}
+.me-code{position:relative;flex:1;min-width:0;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;font:.92rem/1.6 var(--mono)}
+.me-code:focus-within{border-color:var(--accent2)}
+.me-code .hl{right:auto;width:100%}
+.me-code :is(.hl,.me-text){padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:0}
+.me-inner .we-hint{margin:0;align-self:center}
+.me-info{width:100%}
+.me-say{min-height:1.2em}
 .we-hint{margin:4px 0 0;font-size:.78rem;color:var(--muted)}
 .we-pos{font-family:var(--mono);color:var(--ink);margin-right:6px}
 .we-side{width:300px;flex:none;display:flex;flex-direction:column;gap:6px;font-size:.82rem;min-height:0}
@@ -817,7 +831,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
           <pre class="hl" aria-hidden="true"><code></code></pre>
           <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="MUC source"></textarea>
           <div class="ac" id="ac" hidden><ul role="listbox" aria-label="Suggestions"></ul><p></p></div>
-          <div class="wave" id="wave" hidden aria-live="polite"><p class="wave-head"></p><canvas width="320" height="128"></canvas><p class="wave-note"></p></div>
+          <div class="wave" id="wave" hidden aria-live="polite"><p class="wave-head"></p><canvas width="320" height="128"></canvas><pre class="wave-text"></pre><p class="wave-note"></p></div>
           <button type="button" class="line-play" id="linePlay" hidden>▶</button>
         </div>
       </div>
@@ -847,6 +861,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
     <div class="wavedit" id="pcmEditor" hidden></div>
     <div class="wavedit" id="tableEditor" hidden></div>
     <div class="wavedit" id="stepsEditor" hidden></div>
+    <div class="wavedit" id="macroEditor" hidden></div>
     </div>
     <div class="splitter pl-splitter" id="plSplitter" role="separator" aria-orientation="vertical" hidden></div>
     <aside class="playlist" id="playlist" hidden aria-label="Playlist"></aside>
@@ -904,7 +919,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 g</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 h</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -994,9 +1009,11 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./fm-preview.js": "./fm-preview.js?h=ce1d503c0d",
   "./keyboard.js": "./keyboard.js?h=1e2098ddbd",
   "./keys-worklet.js": "./keys-worklet.js?h=d1a962a02d",
-  "./line-play.js": "./line-play.js?h=e989cae7bf",
+  "./line-play.js": "./line-play.js?h=b33cf03988",
   "./local-folder.js": "./local-folder.js?h=ea8b70597f",
-  "./manual-data.js": "./manual-data.js?h=ea4b28267e",
+  "./macro-editor.js": "./macro-editor.js?h=ce0a05782d",
+  "./macro-use.js": "./macro-use.js?h=5e0401fe1f",
+  "./manual-data.js": "./manual-data.js?h=9de7542dfe",
   "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
   "./manual.js": "./manual.js?h=6536180fb0",
   "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
@@ -1026,7 +1043,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./opl4-table.js": "./opl4-table.js?h=d0eff635d3",
   "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=0dc795ea26",
   "./opl4-wave.js": "./opl4-wave.js?h=cb0eebad8d",
-  "./pack-texts.js": "./pack-texts.js?h=1b6d4e6c38",
+  "./pack-texts.js": "./pack-texts.js?h=43656f8b19",
   "./pcm-bank.js": "./pcm-bank.js?h=86240bd6a2",
   "./pcm-editor.js": "./pcm-editor.js?h=dbf7b90346",
   "./pcm-worklet.js": "./pcm-worklet.js?h=7ca3aff880",

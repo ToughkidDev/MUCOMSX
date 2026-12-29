@@ -22,6 +22,7 @@ export function partLine(line) {
   const m = PART.exec(line || '');
   return m ? { head: m[0], name: m[2], body: line.slice(m[0].length) } : null;
 }
+export const isOwnRow = (line) => OWN.test(partLine(line)?.name || '');
 
 // Whether a part line has anything that takes time (a note, rest or macro call).
 export function playsSomething(line) {
@@ -229,7 +230,9 @@ export function songMacros(lines) {
 }
 
 // The song rewritten to play rows `from`..`to` (1-based, inclusive).
-export function lineSnippet(text, from, to) {
+// at: only a piece of row `from`, as a macro there: { col (where it starts: what is before it on the row, and then
+// the texts of pre, count as the rows before), put (what plays in its place), end (the row goes on from here; null: it does not) }.
+export function lineSnippet(text, from, to, at = null) {
   const lines = text.split('\n');
   const defs = definitions(lines), song = { macros: songMacros(lines), phrases: new Map(defs.phrases) };
   const parts = new Map();   // part name -> what settle() keeps of it
@@ -268,6 +271,12 @@ export function lineSnippet(text, from, to) {
       return `${p.head} ${kept}${kept ? ' ' : ''}${written(add)}`;
     }
     let s = line;
+    if (at && row === from && !spans.length) {
+      const ctx = parts.get(p.name) || { n: 0, frames: [], mask: '', vm: '' }, add = [];
+      for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
+      // (what plays keeps its column where the settings have room before it)
+      s = `${`${p.head} ${written(add)} `.padEnd(at.col)}${at.put}${at.end === null ? '' : line.slice(at.end)}`;
+    }
     const wipe = (i, n) => { s = s.slice(0, i) + ' '.repeat(n) + s.slice(i + n); };
     for (const { from: a, to: b, def } of spans) {
       const head = /^\?[A-Z]{2}[^{]*=[ \t]*\{/.exec(line.slice(a, b));

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
+import { MacroMap, macroKind, macroSong } from '../macro-use.js';
+import { macroFault, macroText } from '../macro-editor.js';
 import { silentParts } from '../silence-check.js';
 import { fitName, fitNames, fitSample, instrumentState, instrumentWhole, leftOut, newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
@@ -264,4 +266,22 @@ assert.deepEqual(importMap(true).wrong, [], 'run node src/import-map.mjs');
 // The notes a field takes (a #opl4wav line keeps to o4a).
 assert.deepEqual(['o4a', 'A4', 'a4', 'C-4', 'c#4', 'Bb3', 'o4b-', 'C4'].map(typedNote), [69, 69, 69, 60, 61, 58, 70, 60]);
 assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, null, null, null, null, null]);
+// A macro at the caret: which one, where it is called, and the song made to hear it there.
+{
+  const song = ['#opl4wavs a.o4w', '#*38{D0 o4 aag', ' g8 ; tail', '}', '#*5{g4}', '#*3{c8 *5}', '#*7{v9 p1}', '#*105{e4}', 'WAVA @1 v12 l8 o5 c *38 >c+4 *3 *95 ; *5', 'WAVB @1 v11 *7 e **100 *5'];
+  const map = new MacroMap(song), row = (r) => song[r - 1], at = (r, text, add = 1) => map.at(r, row(r).indexOf(text) + add);
+  assert.equal(map.own, true); assert.equal(map.def(38).body, 'D0 o4 aag\n g8 ; tail\n');
+  assert.deepEqual([at(9, '*38').id, at(9, '*95').id, at(9, '*95').def, at(9, '>c+'), at(9, '; *5', 3)], [38, 95, null, null, null]);
+  assert.deepEqual([at(10, '*5').id, at(6, '*5').id, at(3, 'g8').id, at(3, 'g8').call], [105, 5, 38, null]);        // (**100 adds to it; in a definition)
+  assert.deepEqual(map.places(5).map((p) => [p.row, p.part, p.via]), [[9, 'WAVA', 3]]);
+  assert.deepEqual([macroKind(map, 'c', map.places(5)[0]).sounds, macroKind(map, 'v9 p1', map.places(7)[0]).sounds], [true, false]);
+  const heard = (id, mode, body = null) => { const s = macroSong(map, id, map.places(id)[0], mode, body); return { ...s, notes: timeline(s.text).flatMap((x) => x.events.filter((e) => e.kind === 'note').map((e) => [e.midi, e.len])) }; };
+  const whole = heard(38, 'macro'), edited = heard(38, 'macro', 'o3 b2');
+  assert.equal(whole.notes.length, 4); assert.deepEqual(edited.notes.map((e) => e[1]), [64]);
+  assert.equal(edited.text.split('\n')[edited.at - 1], '#*38{o3 b2}');                                          // (its rows are those the compiler names)
+  assert.equal(edited.text.split('\n').length, song.length + 1); assert.equal(heard(7, 'macro').notes.length, 1);          // (a c after what has no note)
+  assert.ok(/v12/.test(whole.text.split('\n')[8]) && /@1/.test(whole.text.split('\n')[8]) && !/c\+4/.test(whole.text.split('\n')[8]));
+  assert.deepEqual([macroFault('c { d', true), macroFault('c } d', true), macroFault('c ; {', true), macroFault('c\nd', false), macroFault('c ; d', false), macroFault('', true)], ['open', 'close', '', '', 'comment', '']);
+  assert.deepEqual([macroText('c ; d', true), macroText('c\n d', false)], ['c ; d\n', 'c d']);
+}
 console.log('page rules OK');
