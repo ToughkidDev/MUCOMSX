@@ -123,6 +123,64 @@ export class BankView {
     });
     list.addEventListener('dblclick', (e) => { const r = e.target.closest('.bank-row'); if (r && this.entry(+r.dataset.n)) this.o.insertAt(this.written(+r.dataset.n)); });
     this.pick = q('.bank-pick');
+    // The rows made for the list, by number (render keeps those that say the same), and those in or near
+    // sight: only these have their picture drawn, the others when they come there.
+    this.rows = { kind: null, map: new Map(), near: new Set(), time: 0 };
+    this.watch?.disconnect();
+    this.watch = new IntersectionObserver((seen) => {
+      for (const { target: row, isIntersecting } of seen) if (isIntersecting) { this.rows.near.add(row); this.picture(row); } else this.rows.near.delete(row);
+    }, { root: list, rootMargin: '300px 0px' });
+  }
+
+  // The small picture of a row, once for each time the list is drawn.
+  picture(row) {
+    const e = this.rows.map.get(+row.dataset.n) === row && this.rows.kind === this.kind && this.entry(+row.dataset.n);
+    if (!e || row.drawn === this.rows.time) return;
+    row.drawn = this.rows.time;
+    this.k.drawMini(row.querySelector('canvas.alg'), e.data);
+  }
+
+  // The list's rows: one that says what it said stays as it is, so of a package of thousands of tables
+  // only what changed is made and laid out again.
+  fill(list, shown) {
+    const T = this.o.t, k = this.k, old = this.rows.kind === k.id ? this.rows.map : new Map(), map = new Map(), rows = [];
+    for (const e of shown) {
+      const src = e.empty ? '' : e.muc && e.file ? 'over' : e.muc ? 'muc' : 'dat';
+      const says = [this.label(e.n), e.empty ? '—' : e.name || (e.muc ? T('bankInline') : ''), src];
+      if (src) says.push(src === 'dat' && k.fileLabel ? k.fileLabel : T('bankSrc_' + src).replace('DAT', k.fileLabel || 'DAT'), k.describe(e.data), e.uses ? `×${e.uses}` : '', src === 'over' ? T('bankOverTip') : '');
+      const key = says.join('\n');
+      let row = old.get(e.n);
+      if (row?.says !== key) {
+        row = document.createElement('div');
+        row.says = key;
+        row.className = 'bank-row' + (src ? '' : ' empty');
+        row.dataset.n = e.n;
+        row.setAttribute('role', 'option');
+        const cell = (tag, name, text) => { const c = document.createElement(tag); c.className = name; if (text) c.textContent = text; row.appendChild(c); };
+        cell('span', 'n', says[0]);
+        cell('span', 'name', says[1]);
+        if (src) {
+          cell('span', 'src ' + src, says[3]);
+          cell('canvas', 'alg');
+          cell('span', 'fa', says[4]);
+          cell('span', 'uses', says[5]);
+          if (says[6]) row.title = says[6];
+          this.watch.observe(row);
+        }
+      }
+      map.set(e.n, row);
+      rows.push(row);
+    }
+    // Rows that are gone, then the new ones at their places.
+    const stay = new Set(rows);
+    for (const row of [...list.children]) if (!stay.has(row)) { this.watch.unobserve(row); this.rows.near.delete(row); row.remove(); }
+    let at = list.firstChild, some = null;
+    const flush = () => { if (some) { list.insertBefore(some, at); some = null; } };
+    for (const row of rows) {
+      if (row === at) { flush(); at = at.nextSibling; } else (some ||= document.createDocumentFragment()).appendChild(row);
+    }
+    flush();
+    Object.assign(this.rows, { kind: k.id, map });
   }
 
   written(n) { return this.k.numberText ? this.label(n) : `@${n}`; }
@@ -201,7 +259,11 @@ export class BankView {
     if (!s.targetChosen) s.target = k.toFile || (f.bytes && !s.fileIgnored) ? 'dat' : 'muc';
   }
 
-  entry(n) { return this.entries.find((e) => e.n === n) || null; }
+  entry(n) {
+    const s = this.s;
+    if (s.byN?.of !== s.entries) s.byN = { of: s.entries, map: new Map(s.entries.map((e) => [e.n, e])) };
+    return s.byN.map.get(n) || null;
+  }
   get last() { return this.k.last ?? 255; }
 
   shown() {
@@ -258,36 +320,17 @@ export class BankView {
     file.classList.toggle('missing', !f.bytes || s.fileIgnored);
     const list = this.root.querySelector('.bank-list');
     const keep = list.scrollTop;
-    list.innerHTML = '';
     const shown = this.shown();
+    this.rows.time++;
+    this.fill(list, shown);
     if (!shown.length) {
       const p = document.createElement('p');
       p.className = 'bank-none';
       p.textContent = T('bankEmpty_' + k.id);
       list.appendChild(p);
     }
-    const frag = document.createDocumentFragment();
-    for (const e of shown) {
-      const row = document.createElement('div');
-      row.className = 'bank-row' + (e.empty ? ' empty' : '');
-      row.dataset.n = e.n;
-      row.setAttribute('role', 'option');
-      if (e.empty) {
-        row.innerHTML = `<span class="n">${this.label(e.n)}</span><span class="name">—</span>`;
-      } else {
-        const src = e.muc && e.file ? 'over' : e.muc ? 'muc' : 'dat';
-        const srcText = src === 'dat' && k.fileLabel ? k.fileLabel : T('bankSrc_' + src).replace('DAT', k.fileLabel || 'DAT');
-        row.innerHTML = `<span class="n">${this.label(e.n)}</span><span class="name"></span><span class="src ${src}">${srcText}</span><canvas class="alg"></canvas><span class="fa"></span><span class="uses"></span>`;
-        row.querySelector('.name').textContent = e.name || (e.muc ? T('bankInline') : '');
-        row.querySelector('.fa').textContent = k.describe(e.data);
-        row.querySelector('.uses').textContent = e.uses ? `×${e.uses}` : '';
-        row.title = e.muc && e.file ? T('bankOverTip') : '';
-      }
-      frag.appendChild(row);
-    }
-    list.appendChild(frag);
-    list.scrollTop = keep;
-    list.querySelectorAll('.bank-row:not(.empty) canvas.alg').forEach((c) => k.drawMini(c, this.entry(+c.parentElement.dataset.n).data));
+    if (list.scrollTop !== keep) list.scrollTop = keep;
+    for (const row of this.rows.near) this.picture(row);
     this.markPicked(false);
     this.info();
   }

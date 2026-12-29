@@ -535,7 +535,7 @@ textarea::selection{background:var(--sel);color:transparent}
 .bank-row:hover{background:var(--sel)}
 .bank-row.sel{background:color-mix(in srgb,var(--accent2) 18%,transparent);border-left-color:var(--accent2)}
 .bank-row.cur{box-shadow:inset 0 0 0 1px var(--accent2)}
-.bank-row{user-select:none}
+.bank-row{user-select:none;content-visibility:auto;contain-intrinsic-size:auto 24px}
 .bank-help{min-width:2em;font-weight:700}
 .bank-row.empty{color:var(--muted);opacity:.6}
 .bank-row .n{color:var(--accent)}
@@ -904,7 +904,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 f</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 g</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -969,7 +969,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 {
  "imports": {
   "./audio-encoder.js": "./audio-encoder.js?h=3dd816c73d",
-  "./bank-view.js": "./bank-view.js?h=0a6131b902",
+  "./bank-view.js": "./bank-view.js?h=6259a97db3",
   "./channel-keys.js": "./channel-keys.js?h=0019961f60",
   "./chip-levels.js": "./chip-levels.js?h=e24f347f3b",
   "./chip-notes.js": "./chip-notes.js?h=01b3a37f3b",
