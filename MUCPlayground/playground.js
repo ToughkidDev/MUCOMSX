@@ -11,8 +11,9 @@ import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
 import { tableAt, writeTable, drawTable, drawSteps, ktStarts, clockMs, layout as tableLayout, valueRange as tableRange } from './opl4-table.js';
 import { TableEditor, tableTitle, tableProblem, tableLength } from './opl4-table-editor.js';
 import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
-import { MacroMap, macroKind, macroSong } from './macro-use.js';
+import { MacroMap, macroTrial } from './macro-use.js';
 import { MacroEditor, macroText, placeName } from './macro-editor.js';
+import { MacroSheet } from './macro-sheet.js';
 import { Keyboard } from './keyboard.js';
 import { Tracker } from './tracker.js';
 import { ScopeView } from './scope-view.js';
@@ -212,6 +213,7 @@ const T = {
     keysAuto: (what) => `Caret's part (${what})`, keysSsg: 'SSG / PSG (square)', keysSine: 'Sine', keysNoise: 'Noise (rhythm)',
     keysFm: (n) => `FM voice @${n}`, keysScc: (n) => `SCC wave @W${n}`, keysDefault: 'default FM voice',
     linePlay: 'Hear only this line (the parts before it are set up as the song has them, the rest is quiet); with several lines selected, those lines. Key: Ctrl+Shift+Enter', lineStop: 'Stop hearing the line (Esc)',
+    macroSheetTitle: 'Macro sheet', macroSheetTip: 'Macro sheet: every macro of the song by its number, right of the text, to edit and hear in place',
     macroUsed: (n) => (n ? `called at ${n} place${n === 1 ? '' : 's'}` : 'not called'), macroNone: 'not defined', macroPlay: '▶ Listen', macroStop: '■ Stop', macroPlayTip: 'Plays this macro alone, with the voice, volume and octave the song has at this call (one without a note: with what follows it on the line)', macroEditTip: 'Edit this macro and hear it before it is written into the song', macroMake: '+ Make', macroMakeTip: 'Write this macro, which the song does not define yet', playingMacro: (n) => `Playing macro *${n}`,
     playingLines: (a, b) => (a === b ? `Playing line ${a}` : `Playing lines ${a}–${b}`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · carriers ${car}`, fmLegend: 'solid: carrier (heard) · dashed: modulator · envelopes include TL',
@@ -463,6 +465,7 @@ const T = {
     keysAuto: (what) => `커서 위치 파트 (${what})`, keysSsg: 'SSG / PSG (사각파)', keysSine: '사인파', keysNoise: '노이즈 (리듬)',
     keysFm: (n) => `FM 음색 @${n}`, keysScc: (n) => `SCC 파형 @W${n}`, keysDefault: '기본 FM 음색',
     linePlay: '이 행만 들어 봅니다 (앞부분의 설정은 곡 그대로 적용하고 나머지는 조용히). 여러 행을 선택하면 그 행들을 듣습니다. 단축키: Ctrl+Shift+Enter', lineStop: '행 듣기 멈춤 (Esc)',
+    macroSheetTitle: '매크로시트', macroSheetTip: '매크로시트: 곡의 매크로를 텍스트 오른쪽에 번호순으로 늘어놓고 그 자리에서 고치고 듣습니다',
     macroUsed: (n) => (n ? `${n}곳에서 부름` : '부르는 곳 없음'), macroNone: '정의가 없습니다', macroPlay: '▶ 듣기', macroStop: '■ 정지', macroPlayTip: '이 매크로만, 부르는 자리에서 곡이 가진 음색, 음량, 옥타브로 들어 봅니다 (음이 없는 매크로는 행에서 뒤따르는 것까지)', macroEditTip: '이 매크로를 고치고, 곡에 적기 전에 들어 봅니다', macroMake: '+ 만들기', macroMakeTip: '곡에 아직 없는 이 매크로를 만듭니다', playingMacro: (n) => `매크로 *${n} 재생 중`,
     playingLines: (a, b) => (a === b ? `${a}행 재생 중` : `${a}–${b}행 재생 중`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · 캐리어 ${car}`, fmLegend: '실선: 캐리어(들리는 음) · 점선: 모듈레이터 · 엔벨로프는 TL 포함',
@@ -714,6 +717,7 @@ const T = {
     keysAuto: (what) => `カーソル位置のパート（${what}）`, keysSsg: 'SSG / PSG（矩形波）', keysSine: 'サイン波', keysNoise: 'ノイズ（リズム）',
     keysFm: (n) => `FM音色 @${n}`, keysScc: (n) => `SCC波形 @W${n}`, keysDefault: '既定のFM音色',
     linePlay: 'この行だけを試聴します（前の部分の設定は曲どおり、他は鳴らさない）。複数行を選ぶとその行を試聴します。キー: Ctrl+Shift+Enter', lineStop: '行の試聴を停止（Esc）',
+    macroSheetTitle: 'マクロシート', macroSheetTip: 'マクロシート: 曲のマクロをテキストの右に番号順に並べ、その場で編集して試聴します',
     macroUsed: (n) => (n ? `${n}か所で呼び出し` : '呼び出しなし'), macroNone: '定義がありません', macroPlay: '▶ 試聴', macroStop: '■ 停止', macroPlayTip: 'このマクロだけを、呼び出す場所で曲が持つ音色、音量、オクターブで試聴します（音符のないマクロは行で後に続くものまで）', macroEditTip: 'このマクロを編集し、曲に書く前に試聴します', macroMake: '+ 作る', macroMakeTip: '曲にまだないこのマクロを作ります', playingMacro: (n) => `マクロ*${n}を再生中`,
     playingLines: (a, b) => (a === b ? `${a}行目を再生中` : `${a}–${b}行目を再生中`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · キャリア ${car}`, fmLegend: '実線: キャリア（聞こえる音）・点線: モジュレータ・エンベロープはTL込み',
@@ -890,7 +894,7 @@ const LABELS = [['.lang', 'language'], ['.editor-wrap', 'editor'], ['#code', 'so
 function applyLanguage() {
   document.documentElement.lang = lang;
   if (typeof waveEditor !== 'undefined') for (const ed of [waveEditor, fmEditor, pcmEditor, oplEditor, wavEditor, tableEditor, stepsEditor, macroEditor]) if (ed.isOpen) { ed.build(); ed.render(); }
-  if (bankReady) { bank.build(); if (bank.isOpen) bank.refresh(); }
+  if (bankReady) { bank.build(); if (bank.isOpen) bank.refresh(); if (!macroSheet.commit(false)) macroSheet.cancel(); macroSheet.build(); macroSheet.refresh(); }
   if (manualReady) { manual.setLang(lang); quickRef.setLang(lang); }
   if (typeof keyboard !== 'undefined') { keyboard.build(); refreshKeySources(); }
   playlist?.render();
@@ -1055,6 +1059,7 @@ function updateCursor() {
   if (keysOpen) refreshKeySources();
   if (splitMode === 'tracker' && document.activeElement === code) tracker.caretAt(row, col - 1);
   if (manualReady) pointManual();
+  pointSheet();
 }
 
 // Definition previews: with the caret on an SCC wave (@Wn) the wave is drawn under it;
@@ -1176,8 +1181,7 @@ function showMacroPreview(box, { id, def, call }, row, col) {
   if (def && place) {
     const b = button(t(playingTrial ? 'macroStop' : 'macroPlay'), t('macroPlayTip'), () => {
       if (playing && playingTrial) { stopByUser(); return; }
-      const kind = macroKind(map, def.body, place), rest = !place.trial && /[a-gx]/.test(lines[place.row - 1].slice(place.end).split(';')[0]);
-      play([place.row, place.row], { id, text: macroSong(map, id, place, kind.sounds || !rest ? 'macro' : 'rest').text, row: place.row });
+      play([place.row, place.row], { id, text: macroTrial(map, id, place).text, row: place.row });
     });
     b.classList.add('macro-play');
   }
@@ -1193,15 +1197,21 @@ function openMacroEditor(id, row, col, at = null) {
   macroEditor.open(id, at);
   macroEditor.root.querySelector('.me-text').focus();
 }
-// Into the song: in place of the definition in force, or after the last one (none: before the music).
+// Into the song: in place of the definition in force, or by its number among the others (none: before the music).
+function putMacro(id, body) {
+  const map = macroMap(), d = map.def(id), text = macroText(body, map.own), start = (row) => lines.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0);
+  if (d) {
+    if (d.body !== text) writeText(text, start(d.row) + d.col, start(d.endRow) + d.end);
+    return;
+  }
+  const rows = `#*${id}{${text}}`.split('\n'), under = map.defs.filter((x) => x.id < id), low = Math.max(...under.map((x) => x.id));
+  if (map.defs.length && !under.length) { const at = start(map.defs[0].row); writeText(`${rows.join('\n')}\n`, at, at); }
+  else addDefinition(rows, under.filter((x) => x.id === low), true);
+}
 function writeMacro({ id, body }) {
   if (!waveEdit?.macro) return;
-  const map = macroMap(), d = map.def(id), text = macroText(body, map.own), rows = lines.length;
-  if (d) {
-    if (d.body === text) return;
-    const start = (row) => lines.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0);
-    writeText(text, start(d.row) + d.col, start(d.endRow) + d.end);
-  } else addDefinition(`#*${id}{${text}}`.split('\n'), map.defs, true);
+  const d = macroMap().def(id), rows = lines.length;
+  putMacro(id, body);
   // (the caret goes back to the call it came from)
   const at = macroMap().def(id).row;
   if (d ? at < waveEdit.row : at <= waveEdit.row) waveEdit.row += lines.length - rows;
@@ -1956,6 +1966,8 @@ function setSource(text) {
     p.highlighter.scroll(0, 0);
   }
   lines = text.split('\n');
+  macroSheet.reset();
+  scheduleSheet();
   renderHighlight();
   markSpots = [];
   scheduleCheck();
@@ -4006,7 +4018,7 @@ async function play(rows = null, trial = null) {
   // The channel view a .mub / .vgm opened is showing: Play plays that file (▦ back to the
   // editor, and Play plays the text).
   if (!rows && autoChannels && viewMode === 'channels' && openFile) { replayFile(); return; }
-  if (!trial?.failed) writeEdit();   // hear what is being edited
+  if (!trial?.failed) { writeEdit(); macroSheet.commit(false); }   // hear what is being edited
   if (!engineReady) { pendingPlay = true; setStatus(t('loading')); return; }
   await filesRestored;
   try {
@@ -4051,6 +4063,7 @@ function playLines() {
 }
 function updateLinePlay(row) {
   macroEditor.state(!!playingTrial);
+  macroSheet.state(playingTrial?.id ?? null);
   const box = $('wave').querySelector('.macro-play');
   if (box) box.textContent = t(playingTrial ? 'macroStop' : 'macroPlay');
   const btn = $('linePlay');
@@ -4557,7 +4570,7 @@ document.addEventListener('keydown', (e) => {
   if (playerMode) return;   // the page's keys are off in player mode
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') { e.preventDefault(); playLines(); }
   else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); play(); }
-  else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveMuc(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (macroSheet.commit()) saveMuc(); }
   // (Esc that closed something, or closes a dialog, is not Stop)
   else if (e.key === 'Escape') { if (!e.defaultPrevented && !document.querySelector('dialog[open]')) stopByUser(); }
   else if (e.key === 'F8') { e.preventDefault(); togglePause(); }
@@ -4565,6 +4578,9 @@ document.addEventListener('keydown', (e) => {
     // F6: between the text and the bank.
     e.preventDefault();
     if (bank.root.contains(document.activeElement)) pane.code.focus(); else bank.focus();
+  } else if (e.key === 'F6' && splitMode === 'macros') {
+    e.preventDefault();
+    if (macroSheet.root.contains(document.activeElement)) pane.code.focus(); else macroSheet.focus();
   }
 });
 
@@ -4751,6 +4767,7 @@ function renderTrace() {
     const padTop = parseFloat(style.paddingTop) || 12, padLeft = parseFloat(style.paddingLeft) || 14;
     let html = '';
     for (const [key, p] of positions) {
+      if (p.row > lines.length) continue;   // (a macro heard before it is written: macroSong)
       const tok = tokenAt(p);
       const x = padLeft + measure.measureText(expandTabs(tok.line.slice(0, tok.start))).width - code.scrollLeft;
       const w = Math.max(measure.measureText(tok.text).width, 6);
@@ -5001,11 +5018,11 @@ async function loadRepoFile(path, { openOnly = false, live = newOpen() } = {}) {
 // ---------- split editor ----------
 // transient: a split the page opens by itself for a while (the keys while playing), not kept.
 function setSplit(mode, transient = false) {
-  splitMode = ['side', 'stack', 'tracker', 'bank', 'manual', 'scope', 'keys'].includes(mode) ? mode : 'off';
+  splitMode = ['side', 'stack', 'tracker', 'bank', 'manual', 'scope', 'keys', 'macros'].includes(mode) ? mode : 'off';
   // Another split chosen while the keys show for a playing song: they make way until the next song.
   if (!transient && playKeysOn && splitMode !== 'keys') { playKeysOn = false; splitBeforeKeys = null; showKeysPiano(); }
   const box = $('panes');
-  const right = ['tracker', 'bank', 'manual', 'scope', 'keys'].includes(splitMode);
+  const right = ['tracker', 'bank', 'manual', 'scope', 'keys', 'macros'].includes(splitMode);
   // Beside the channel view only the right frame's views split; a second text does not.
   const cv = viewMode === 'channels';
   box.classList.toggle('split-side', (splitMode === 'side' && !cv) || right);
@@ -5017,6 +5034,8 @@ function setSplit(mode, transient = false) {
   $('tracker').hidden = splitMode !== 'tracker';
   $('bank').hidden = splitMode !== 'bank';
   $('manual').hidden = splitMode !== 'manual';
+  if (splitMode === 'macros') { macroSheet.open(); pointSheet(); } else if (macroSheet.isOpen) macroSheet.close();
+  $('macroToggle').setAttribute('aria-pressed', String(splitMode === 'macros'));
   $('manualToggle').setAttribute('aria-pressed', String(splitMode === 'manual'));
   $('trackerToggle').setAttribute('aria-pressed', String(splitMode === 'tracker'));
   // The oscilloscope (scope-view.js): the engine keeps each channel's samples only while it shows.
@@ -5164,6 +5183,57 @@ const macroEditor = new MacroEditor($('macroEditor'), {
   openOther: (id) => { const { row, col } = waveEdit; startEdit({ row }, false); Object.assign(waveEdit, { macro: { id }, col }); macroEditor.open(id); },
 });
 
+// The sheet of all macros, right of the text (macro-sheet.js).
+const macroSheet = new MacroSheet($('macroSheet'), {
+  lang: () => lang,
+  song: () => macroMap(),
+  write: (id, body) => putMacro(id, body),
+  remove: (d) => replaceRows(d.row, d.endRow, null),
+  hear: (id, body, failed) => {
+    const map = macroMap(), at = caretMacro(), places = map.places(id), place = places.find((p) => at?.call && p.row === at.row && p.at === at.call.at) || places[0] || map.trials(id)[0];
+    if (!place) return;
+    const song = macroTrial(map, id, place, body);
+    play([place.row, place.row], { id, text: song.text, row: place.row, failed: (errors) => failed(errors, song.at) });
+  },
+  stop: () => { if (playingTrial) stopByUser(); },
+  goTo: (row, col) => goToRow(row, col + 1),
+  openFull: (id) => { const d = macroMap().def(id), p = macroMap().places(id)[0]; if (viewMode === 'channels') setView('editor'); openMacroEditor(id, d?.row ?? p.row, d?.col ?? p.at); },
+  undo: (redo) => {
+    const had = document.activeElement;
+    code.focus({ preventScroll: true });
+    undoText(redo);
+    had?.focus?.({ preventScroll: true });
+  },
+  onClose: () => setSplit('off'),
+});
+// One step back (or forth) of the song's text. A browser keeps one list for all fields of the page: what was
+// typed in the sheet's cells, gone since, is in it too, and is gone over until the text changes.
+function undoText(redo) {
+  const was = code.value, find = macroSheet.root.querySelector('.ms-find'), said = find?.value;
+  for (let i = 0; i < 500 && code.value === was && document.execCommand(redo ? 'redo' : 'undo'); i++);
+  if (find && find.value !== said) find.value = said;
+}
+for (const p of panes) p.code.addEventListener('keydown', (e) => {
+  if (!macroSheet.typed || !(e.ctrlKey || e.metaKey) || e.altKey || !/^[zy]$/i.test(e.key)) return;
+  e.preventDefault();
+  undoText(e.key.toLowerCase() === 'y' || e.shiftKey);
+});
+// The macro at the caret of the text: { id, def, call, row }, or null.
+function caretMacro() {
+  const c = (pane.visible ? pane : panes[0]).code, before = c.value.slice(0, c.selectionStart), row = before.split('\n').length;
+  if (!/\*/.test(lines[row - 1] || '') && !macroRow(row)) return null;
+  const x = macroMap().at(row, before.length - before.lastIndexOf('\n') - 1);
+  return x && { ...x, row };
+}
+let sheetTimer = 0;
+function scheduleSheet() {
+  if (splitMode !== 'macros') return;
+  clearTimeout(sheetTimer);
+  sheetTimer = setTimeout(() => { macroSheet.refresh(); pointSheet(); }, 200);
+}
+const pointSheet = () => { if (splitMode === 'macros' && !macroSheet.root.contains(document.activeElement)) macroSheet.point(caretMacro()?.id ?? null); };
+$('macroToggle').addEventListener('click', () => setSplit(splitMode === 'macros' ? 'off' : 'macros'));
+
 function startEdit(def, fm) {
   if (viewMode === 'channels') setView('editor');
   hideWave();
@@ -5250,6 +5320,11 @@ const draftKey = (list = draftsNow()) => list.map((ed) => DRAFT.get(ed).state())
 async function guardDraft(asked) {
   const el = document.activeElement, inside = waveEdit && [...DRAFT.keys()].some((ed) => ed.root.contains(el));
   if (inside) el.blur();     // (what was typed and not entered counts)
+  // A cell of the macro sheet is written; what cannot be is dropped only when asked.
+  if (!macroSheet.commit(false)) {
+    if (await ask(t('draftTitle'), t('draftText', t('draftName').sheet(macroSheet.edit.id)), [['drop', t('draftDrop')], ['cancel', t('guardCancel'), true]]) !== 'drop') { if (splitMode !== 'macros') setSplit('macros'); macroSheet.commit(); return false; }
+    macroSheet.cancel();
+  }
   const list = draftsNow(), key = draftKey(list);
   if (!list.length || key === asked.draft) return true;
   const a = await ask(t('draftTitle'), t('draftText', list.map((ed) => DRAFT.get(ed).name()).join(', ')), [['apply', t('draftApply'), true], ['drop', t('draftDrop')], ['cancel', t('guardCancel')]]);
@@ -6463,7 +6538,7 @@ function attachGiven(f) {
   bank.forget(name);
   attach(f.name, f.data);
 }
-window.addEventListener('beforeunload', (e) => { if (packUnsaved() || draftsNow().length) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (packUnsaved() || draftsNow().length || macroSheet.dirty) { e.preventDefault(); e.returnValue = ''; } });
 // The numbers the song's #opl4wav lines define, each with the instrument its lines make.
 function mucWaveInstruments() {
   const tags = wavTags(code.value), out = [];
@@ -7273,6 +7348,7 @@ for (const p of panes) p.code.addEventListener('input', (e) => {
   // (the text's Undo and Redo go over what the bank changed in it: its file goes along)
   if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') bank.followText(e.inputType === 'historyUndo');
   scheduleBank();
+  scheduleSheet();
 });
 
 // ---------- start ----------

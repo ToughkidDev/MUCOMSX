@@ -125,6 +125,29 @@ export class MacroMap {
       return way ? [{ ...c, ...way, via: c.id }] : [];
     });
   }
+  // How many calls on the part rows come to each macro, those through other macros too: the lengths of places().
+  uses() {
+    if (this.used) return this.used;
+    const memo = new Map(), reach = (id, shift, depth) => {
+      const key = `${id} ${shift}`;
+      if (memo.has(key)) return memo.get(key);
+      const found = { ids: new Set([id]), after: shift }, d = this.def(id);
+      memo.set(key, found);
+      if (!d || depth > 8) return found;
+      let n = shift;
+      for (const c of callsIn(d.body.split('\n').map((l) => bare(l, this.own).trimEnd()).join(' '), false)) {
+        if (c.set !== undefined) { n = c.set; continue; }
+        const x = reach(c.raw + n, n, depth + 1);
+        for (const i of x.ids) found.ids.add(i);
+        n = x.after;
+      }
+      found.after = n;
+      return found;
+    };
+    this.used = new Map();
+    for (const c of this.calls) for (const id of reach(c.id, c.shift, 0).ids) this.used.set(id, (this.used.get(id) || 0) + 1);
+    return this.used;
+  }
   // For a macro nothing calls: the places it can be tried at, the first note of each part.
   trials(id) {
     const out = [], seen = new Set();
@@ -204,4 +227,11 @@ export function macroSong(map, id, place, mode, body = null) {
   const lead = leadIn(now, body ?? map.def(id)?.body ?? '', place), col = lead ?? place.at;
   const put = `${lines[place.row - 1].slice(col, place.at)}*${place.raw}${rest ? place.post.map((x) => ` ${x}`).join('') : ''}${!rest && !kind.sounds ? ' c2' : ''}${rest || place.alone ? '' : ' r4'}`;
   return { text: lineSnippet(text, place.row, place.row, { col, end: rest ? place.end : null, pre: place.pre, put }), at };
+}
+
+// The song that says most of a macro at one of its places: it alone, with what follows it on the row where it
+// has no note, or its whole row where it is a piece of a command. body as in macroSong. -> { text, at }
+export function macroTrial(map, id, place, body = null) {
+  const kind = macroKind(map, body ?? map.def(id)?.body ?? '', place), rest = !place.trial && /[a-gx]/.test(map.lines[place.row - 1].slice(place.end).split(';')[0]);
+  return macroSong(map, id, place, kind.sounds || !rest ? 'macro' : 'rest', body);
 }

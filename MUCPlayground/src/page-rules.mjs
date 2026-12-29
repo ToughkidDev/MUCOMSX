@@ -5,7 +5,8 @@ import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
 import { MacroMap, macroKind, macroSong } from '../macro-use.js';
-import { macroFault, macroText } from '../macro-editor.js';
+import { macroFault, macroText, trialError } from '../macro-editor.js';
+import { sheetRows } from '../macro-sheet.js';
 import { silentParts } from '../silence-check.js';
 import { fitName, fitNames, fitSample, instrumentState, instrumentWhole, leftOut, newPack, writePack, readPack, packSamples } from '../opl4-pack.js';
 import { carryTables, commandMoves, copyPack, freeTable, listenSong, oneLine, pickedWith, renumberLines, renumberTable, songPicks, songTables,
@@ -282,6 +283,11 @@ assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, nu
   assert.equal(edited.text.split('\n').length, song.length + 1); assert.equal(heard(7, 'macro').notes.length, 1);          // (a c after what has no note)
   assert.ok(/v12/.test(whole.text.split('\n')[8]) && /@1/.test(whole.text.split('\n')[8]) && !/c\+4/.test(whole.text.split('\n')[8]));
   assert.deepEqual([macroFault('c { d', true), macroFault('c } d', true), macroFault('c ; {', true), macroFault('c\nd', false), macroFault('c ; d', false), macroFault('', true)], ['open', 'close', '', '', 'comment', '']);
+  // The sheet: by number, the ones a later line stands for and the ones only called among them.
+  const sheet = sheetRows(new MacroMap(['#*9{c}', '#*2{*9} ; two', '#*2{*9 *4}', 'WAVA *2 *2 **7 *2']));
+  assert.deepEqual(sheet.map((r) => [r.key, r.body, r.note, r.uses, !!r.over, !!r.missing]), [['2 0', '*9', 'two', 0, true, false], ['2', '*9 *4', '', 2, false, false], ['4', '', '', 2, false, true], ['9', 'c', '', 3, false, false]]);
+  for (const id of [38, 5, 3, 7, 105, 95]) assert.equal(map.uses().get(id) || 0, map.places(id).length);
+  assert.deepEqual(trialError([{ row: 12, col: 3, text: 'x' }], 11, 38, 'c4\nd e'), { row: 2, col: 3, text: 'x', inside: true, caret: 5 });
   assert.deepEqual([macroText('c ; d', true), macroText('c\n d', false)], ['c ; d\n', 'c d']);
 }
 console.log('page rules OK');

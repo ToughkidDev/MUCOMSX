@@ -55,6 +55,16 @@ export function macroFault(body, own) {
   if (defs.length) return 'close';
   return !own && text.includes(';') ? 'comment' : 'open';
 }
+export const faultText = (lang, fault) => say(lang, fault);
+// The compiler's message on a macro heard alone (macroSong: its text begins on row `at`, 0: as it is in the
+// song): { text, row, col, inside (of the macro: row and col are of its text), caret (there, or null) }, or null.
+export function trialError(errors, at, id, body) {
+  const e = errors.find((x) => at && x.row >= at) || errors[0];
+  if (!e) return null;
+  if (!at || e.row < at) return { ...e, inside: false, caret: null };
+  const row = e.row - at + 1, col = Math.max(1, e.col - (row === 1 ? `#*${id}{`.length : 0)), rows = body.split('\n');
+  return { text: e.text, row, col, inside: true, caret: row > rows.length ? null : rows.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0) + Math.min(col - 1, rows[row - 1].length) };
+}
 // "WAVA line 12", for a place of macro-use.js.
 export const placeName = (lang, p) => (p.trial ? say(lang, 'trial', p.part) : say(lang, 'at', p.part, p.row, p.via));
 
@@ -121,14 +131,12 @@ export class MacroEditor {
   }
   // The compiler's messages: a place in the new text, at the song's end, is one in this box.
   failed(errors, at) {
-    const e = errors.find((x) => x.row >= at) || errors[0];
+    const e = trialError(errors, at, this.id, this.body);
     if (!e) return;
-    if (e.row < at) { this.say(e.row > 0 ? this.t('error', e.row, e.col, e.text) : e.text); return; }
-    const row = e.row - at + 1, col = Math.max(1, e.col - (row === 1 ? `#*${this.id}{`.length : 0)), rows = this.body.split('\n');
-    this.say(this.t('error', row, col, e.text));
-    if (row > rows.length) return;
-    const caret = rows.slice(0, row - 1).reduce((n, l) => n + l.length + 1, 0) + Math.min(col - 1, rows[row - 1].length), el = this.root.querySelector('.me-text');
-    el.focus(); el.setSelectionRange(caret, caret);
+    this.say(e.row > 0 ? this.t('error', e.row, e.col, e.text) : e.text);
+    if (e.caret === null) return;
+    const el = this.root.querySelector('.me-text');
+    el.focus(); el.setSelectionRange(e.caret, e.caret);
   }
   state(playing) {
     if (this.playing === playing) return;

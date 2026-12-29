@@ -443,10 +443,10 @@ textarea::selection{background:var(--sel);color:transparent}
 .tlink{position:absolute;z-index:3;border:2px solid #5aa0ff;border-radius:3px;pointer-events:none;box-sizing:border-box}
 @media (max-width:900px){.panes.split-tracker{flex-direction:column}.panes.split-tracker .splitter{cursor:row-resize}
   /* the tracker needs height on a phone: the editor area grows, the text takes a third */
-  .editor-wrap:has(#tracker:not([hidden])),.editor-wrap:has(#scopeView:not([hidden])),.editor-wrap:has(#chanKeys:not([hidden])),.editor-wrap:has(#bank:not([hidden])){height:92vh;height:92dvh}
+  .editor-wrap:has(#tracker:not([hidden])),.editor-wrap:has(#scopeView:not([hidden])),.editor-wrap:has(#chanKeys:not([hidden])),.editor-wrap:has(#bank:not([hidden])),.editor-wrap:has(#macroSheet:not([hidden])){height:92vh;height:92dvh}
   /* (an editor opened from the bank is as high as it is: what follows on the page comes after it) */
   .editor-wrap:has(#bank):has(.wavedit:not([hidden])){height:auto}
-  .panes.split-tracker:has(#tracker:not([hidden])) #paneA,.panes.split-tracker:has(#scopeView:not([hidden])) #paneA,.panes.split-tracker:has(#chanKeys:not([hidden])) #paneA{flex-basis:min(var(--split),34%)}}
+  .panes.split-tracker:has(#tracker:not([hidden])) #paneA,.panes.split-tracker:has(#scopeView:not([hidden])) #paneA,.panes.split-tracker:has(#chanKeys:not([hidden])) #paneA,.panes.split-tracker:has(#macroSheet:not([hidden])) #paneA{flex-basis:min(var(--split),34%)}}
 /* Oscilloscope mode (scope-view.js): each channel's wave right of the text, dark like the tracker */
 .scope{position:relative;flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:#07080b;color:#c8ccd6;font-family:var(--sans,system-ui),sans-serif}
 .scope[hidden]{display:none}
@@ -517,6 +517,43 @@ textarea::selection{background:var(--sel);color:transparent}
 @media (max-width:600px){.man-books{grid-template-columns:1fr}}
 @container (max-width:520px){.man-books{grid-template-columns:1fr}}
 .bank[hidden]{display:none}
+/* The macro sheet (macro-sheet.js) */
+.msheet{flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);font:.82rem/1.5 var(--sans,system-ui),sans-serif}
+.msheet[hidden]{display:none}
+.ms-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.ms-bar .btn{padding:2px 8px;font-size:.78rem}
+.ms-count{color:var(--muted)}
+.ms-find{flex:0 1 13em;min-width:7em;padding:3px 8px;font:inherit;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.ms-head,.ms-row{display:grid;grid-template-columns:24px 54px minmax(0,1fr) 34px 48px;gap:0 6px;padding:0 8px}
+.ms-head{padding:3px 8px;color:var(--muted);font-size:.72rem;border-bottom:1px solid var(--line);overflow-y:scroll;scrollbar-gutter:stable}
+.ms-head span:nth-child(4){text-align:right}
+.ms-list{flex:1;min-height:0;overflow-y:scroll;outline:none;font-family:var(--mono);background:var(--code-bg)}
+.ms-list:focus-visible{box-shadow:inset 0 0 0 2px var(--accent2)}
+.ms-row{align-items:start;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 29px}
+.ms-row:hover{background:var(--sel)}
+.ms-row.here{box-shadow:inset 3px 0 0 var(--accent)}
+.ms-row.sel{background:color-mix(in srgb,var(--accent2) 16%,transparent)}
+.ms-row.over{opacity:.55}
+.ms-row button{border:0;background:none;color:var(--muted);font:inherit;line-height:1.5;padding:4px 0;cursor:pointer;min-width:0}
+.ms-row button:hover{color:var(--accent2)}
+.ms-row .ms-play{color:var(--accent2);font-size:.7rem;line-height:1.75}
+.ms-row .ms-play.on{color:var(--accent)}
+.ms-row .ms-n{color:var(--t-mac);font-weight:700;text-align:left}
+.ms-row .ms-uses{text-align:right;color:var(--muted);padding:4px 0}
+.ms-row button.ms-uses{text-decoration:underline dotted}
+.ms-new{width:100%;min-width:0;box-sizing:border-box;margin:2px 0;padding:1px 3px;font:inherit;color:var(--t-mac);background:var(--panel);border:1px solid var(--accent2);border-radius:4px}
+.ms-tools{display:flex;justify-content:flex-end;gap:8px;opacity:0}
+.ms-row:is(:hover,.sel,:focus-within) .ms-tools{opacity:1}
+.ms-body{min-width:0;padding:4px 0;cursor:text;color:var(--t-note)}
+.ms-body pre,.ms-edit :is(pre,textarea){margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:0;tab-size:4}
+.ms-body i,.ms-none{color:var(--muted);font-family:var(--sans,system-ui),sans-serif}
+.ms-body small{display:block;color:var(--t-com);overflow-wrap:anywhere}
+.ms-none{margin:14px}
+.ms-edit{position:relative;margin:-2px -5px;padding:1px 4px;background:var(--panel);border:1px solid var(--accent2);border-radius:4px}
+.ms-edit textarea{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:1px 4px;border:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--ink)}
+.ms-say{margin:0;padding:6px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem;min-height:1.4em}
+.ms-say.bad{color:var(--accent)}
+@media (pointer:coarse){.ms-undo{display:none}.ms-tools{opacity:1}.ms-row button,.ms-row .ms-uses,.ms-body{padding-block:8px}.ms-edit textarea,.ms-edit pre{font-size:16px}}
 .bank-bar,.bank-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:6px 10px;border-bottom:1px solid var(--line)}
 .bank-bar b{font-size:.88rem}
 .bank-tabs .btn{padding:1px 10px;font-size:.78rem}
@@ -851,6 +888,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
       <div class="chankeys" id="chanKeys" hidden></div>
       <div class="bank" id="bank" hidden></div>
       <div class="manual" id="manual" hidden></div>
+      <div class="msheet" id="macroSheet" hidden></div>
     </div>
     <div class="keys" id="keys" hidden></div>
     <iframe class="player-frame" id="playerFrame" title="MDPlayer4Web" hidden allow="autoplay; fullscreen; clipboard-read; clipboard-write"></iframe>
@@ -873,6 +911,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
           <button type="button" data-split="side" aria-pressed="false" data-i18n-title="splitSide">◫</button>
           <button type="button" data-split="stack" aria-pressed="false" data-i18n-title="splitStack">⊟</button>
         </span></span>
+      <button type="button" class="btn small ed both keys-toggle" id="macroToggle" aria-pressed="false" data-i18n-title="macroSheetTip"><span aria-hidden="true">▤</span> <span data-i18n="macroSheetTitle">Macro sheet</span></button>
       <button type="button" class="btn small ed both keys-toggle" id="trackerToggle" aria-pressed="false" data-i18n-title="trkTip"><span aria-hidden="true">🎼</span> <span data-i18n="trkTitle">Tracker</span></button>
       <button type="button" class="btn small ed both keys-toggle" id="scopeToggle" aria-pressed="false" data-i18n-title="scopeTip"><span aria-hidden="true">∿</span> <span data-i18n="scopeTitle">Scope</span></button>
       <button type="button" class="btn small ed both keys-toggle" id="manualToggle" aria-pressed="false" data-i18n-title="manTip"><span aria-hidden="true">📖</span> <span data-i18n="manTitle">Manual</span></button>
@@ -919,7 +958,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
 </main>
 
 <footer>
-  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 i</span></p>
+  <p><strong>MUCPlayground</strong> — Written by ToughkidCST <span class="build" title="build">· build 2026-12-29 j</span></p>
   <p data-i18n="credit1">Compiler, driver and chip emulation are MDPlayer4Mac's, built for the browser: MDPlayer4Mac and MUCOMSX by ToughkidCST, mucomDotNET and MDSound by kuma4649. GPL-3.0.</p>
   <p><span data-i18n="credit2">MUCOM88 © Yuzo Koshiro, CC BY-NC-SA 4.0.</span>
      <a href="https://github.com/ToughkidDev/MUCOMSX/tree/main/MUCPlayground" target="_blank" rel="noopener" data-i18n="source">Source and licenses</a></p>
@@ -1011,9 +1050,10 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./keys-worklet.js": "./keys-worklet.js?h=d1a962a02d",
   "./line-play.js": "./line-play.js?h=b33cf03988",
   "./local-folder.js": "./local-folder.js?h=ea8b70597f",
-  "./macro-editor.js": "./macro-editor.js?h=ce0a05782d",
-  "./macro-use.js": "./macro-use.js?h=5e0401fe1f",
-  "./manual-data.js": "./manual-data.js?h=9de7542dfe",
+  "./macro-editor.js": "./macro-editor.js?h=6781839cf3",
+  "./macro-sheet.js": "./macro-sheet.js?h=8d39c14d38",
+  "./macro-use.js": "./macro-use.js?h=d3077be1de",
+  "./manual-data.js": "./manual-data.js?h=3d9ae29c43",
   "./manual-lookup.js": "./manual-lookup.js?h=93e42f06f8",
   "./manual.js": "./manual.js?h=6536180fb0",
   "./mdx-drums.js": "./mdx-drums.js?h=edcff1190b",
@@ -1043,7 +1083,7 @@ body.player-mode [inert]{opacity:.38;filter:grayscale(.7);user-select:none}
   "./opl4-table.js": "./opl4-table.js?h=d0eff635d3",
   "./opl4-wave-editor.js": "./opl4-wave-editor.js?h=0dc795ea26",
   "./opl4-wave.js": "./opl4-wave.js?h=cb0eebad8d",
-  "./pack-texts.js": "./pack-texts.js?h=43656f8b19",
+  "./pack-texts.js": "./pack-texts.js?h=6d46a3b871",
   "./pcm-bank.js": "./pcm-bank.js?h=86240bd6a2",
   "./pcm-editor.js": "./pcm-editor.js?h=dbf7b90346",
   "./pcm-worklet.js": "./pcm-worklet.js?h=7ca3aff880",
