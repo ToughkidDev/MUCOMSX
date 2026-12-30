@@ -322,7 +322,7 @@ index 027db7d..21958de 100644
      <Content Include="../ThirdParty/mucomDotNET/mucomDotNETCompiler/lang/*.txt" Link="lang/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
      <ProjectReference Include="../ThirdParty/mucomDotNET/Common_NET5/Common_NET6.csproj" />
 diff --git a/macos/MucomCompiler/README.md b/macos/MucomCompiler/README.md
-index de56a75..626f57b 100644
+index de56a75..edbcc8b 100644
 --- a/macos/MucomCompiler/README.md
 +++ b/macos/MucomCompiler/README.md
 @@ -1,7 +1,7 @@
@@ -334,7 +334,7 @@ index de56a75..626f57b 100644
  from that pinned submodule without modification.
  
  Two conditions in SOU1/SOD1 now require `CHCHK() == ChannelType.ADPCM` for
-@@ -11,6 +11,14 @@ rather than tag bytes and verify both K inversion and D isolation.
+@@ -11,6 +11,24 @@ rather than tag bytes and verify both K inversion and D isolation.
  
  Rebase this file together with the driver overlay when changing the submodule.
  
@@ -342,16 +342,26 @@ index de56a75..626f57b 100644
 +`#CarrierCorrection Yes` the driver sets every carrier's level from `v`, as
 +MUCOM88 does, so that TL is never heard; with it there was no warning.
 +
-+`expand.cs` is the same source with one change: the search for an FM voice
++Upstream makes a new list of warnings for each part (`INIT`), so all but the
++last part's were lost. The list is kept here, and the warnings are those of
++something that is heard: W0411 (K part) is of v246 and up, which are silent,
++not of v242 to v245; W0406 only of the two-value `y` on an SSG part, which the
++driver takes for `E`; W0412 only of a `t` on an SSG part after its start; W0401
++of `r&` but not of `r^4`, which is right. W0407 (`p` on an SSG part) and W0410
++(voices 0 and 1) are left out.
++
++`expand.cs` is the same source with two changes. The search for an FM voice
 +(`FVTEXT`) passes over `  @Wn` waveform definitions. Upstream reads them as
 +voice 0, so a waveform above `  @0` took its place (with warning W0409).
++Its warnings gave the row counted from 0; it is from 1, as in every other
++message, and `  @W` without a number says so (upstream has no text for it).
 +
  The 2026-10-13 Work comparison also fixes `pm1 p4..p6`: every selected
  drum's expanded F8 command now carries its own validated wait operand.
  Omitted waits use the current default length; a single trailing operand
 diff --git a/macos/MucomCompiler/expand.cs b/macos/MucomCompiler/expand.cs
 new file mode 100644
-index 0000000..75b926b
+index 0000000..dd48a92
 --- /dev/null
 +++ b/macos/MucomCompiler/expand.cs
 @@ -0,0 +1,550 @@
@@ -460,7 +470,7 @@ index 0000000..75b926b
 +                int n = msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                if (mucInfo.Carry || mucInfo.ErrSign)
 +                {
-+                    muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                    muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                }
 +                if (n != vn) continue;
 +
@@ -478,12 +488,12 @@ index 0000000..75b926b
 +                            byte v = (byte)msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                            if (mucInfo.Carry || mucInfo.ErrSign)
 +                            {
-+                                if(!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                                if(!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                                warningToneFormatFlag = true;
 +                            }
 +                            if (skipSpaceAndTab(i, ref srcCPtr))
 +                            {
-+                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), i, srcCPtr);//mucom88で読み込めない恐れあり
++                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), mucInfo.basSrc[i].Item1, srcCPtr);//mucom88で読み込めない恐れあり
 +                                warningToneFormatFlag = true;
 +                            }
 +                            if (NumPattern.IndexOf(getMoji(i, srcCPtr)) < 0)
@@ -513,13 +523,13 @@ index 0000000..75b926b
 +                    int fb = msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                    if (mucInfo.Carry || mucInfo.ErrSign)
 +                    {
-+                        muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                        muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                    }
 +                    srcCPtr++;
 +                    int alg = msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                    if (mucInfo.Carry || mucInfo.ErrSign)
 +                    {
-+                        muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                        muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                    }
 +                    srcCPtr++;
 +
@@ -535,11 +545,11 @@ index 0000000..75b926b
 +                            byte v = (byte)msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                            if (mucInfo.Carry || mucInfo.ErrSign)
 +                            {
-+                                muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                                muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                            }
 +                            if (skipSpaceAndTab(i, ref srcCPtr))
 +                            {
-+                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), i, srcCPtr);//mucom88で読み込めない恐れあり
++                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), mucInfo.basSrc[i].Item1, srcCPtr);//mucom88で読み込めない恐れあり
 +                                warningToneFormatFlag = true;
 +                            }
 +                            if (NumPattern.IndexOf(getMoji(i, srcCPtr)) < 0)
@@ -559,13 +569,13 @@ index 0000000..75b926b
 +                    int fb = msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                    if (mucInfo.Carry || mucInfo.ErrSign)
 +                    {
-+                        muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                        muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                    }
 +                    srcCPtr++;
 +                    int alg = msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                    if (mucInfo.Carry || mucInfo.ErrSign)
 +                    {
-+                        muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                        muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                    }
 +                    srcCPtr++;
 +
@@ -578,12 +588,12 @@ index 0000000..75b926b
 +                            byte v = (byte)msub.REDATA(mucInfo.basSrc[i], ref srcCPtr);
 +                            if (mucInfo.Carry || mucInfo.ErrSign)
 +                            {
-+                                muc88.WriteWarning(msg.get("W0409"), i, srcCPtr);
++                                muc88.WriteWarning(msg.get("W0409"), mucInfo.basSrc[i].Item1, srcCPtr);
 +                            }
 +
 +                            if (skipSpaceAndTab(i, ref srcCPtr))
 +                            {
-+                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), i, srcCPtr);//mucom88で読み込めない恐れあり
++                                if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), mucInfo.basSrc[i].Item1, srcCPtr);//mucom88で読み込めない恐れあり
 +                                warningToneFormatFlag = true;
 +                            }
 +                            if (NumPattern.IndexOf(getMoji(i, srcCPtr)) < 0)
@@ -639,7 +649,7 @@ index 0000000..75b926b
 +            int n = msub.REDATA(mucInfo.basSrc[srcRow], ref srcCPtr);
 +            if (mucInfo.Carry || mucInfo.ErrSign)
 +            {
-+                muc88.WriteWarning(msg.get("Wxxxx"), srcRow, srcCPtr);//フォーマットが不正です。スペースやカンマをチェックせよ
++                muc88.WriteWarning(msg.get("E0800"), mucInfo.basSrc[srcRow].Item1, srcCPtr);//フォーマットが不正です。スペースやカンマをチェックせよ
 +            }
 +            if (!work.useSSGVoice.Contains(n)) return;
 +
@@ -668,7 +678,7 @@ index 0000000..75b926b
 +
 +                    if (skipSpaceAndTab(srcRow, ref srcCPtr))
 +                    {
-+                        if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), srcRow, srcCPtr);//mucom88で読み込めない恐れあり
++                        if (!warningToneFormatFlag) muc88.WriteWarning(msg.get("W0800"), mucInfo.basSrc[srcRow].Item1, srcCPtr);//mucom88で読み込めない恐れあり
 +                        warningToneFormatFlag = true;
 +                    }
 +                    if (NumPattern.IndexOf(getMoji(srcRow, srcCPtr)) < 0)
@@ -906,10 +916,136 @@ index 0000000..75b926b
 +    }
 +}
 diff --git a/macos/MucomCompiler/muc88.cs b/macos/MucomCompiler/muc88.cs
-index f6e14a6..50b84c9 100644
+index f6e14a6..b06b8f2 100644
 --- a/macos/MucomCompiler/muc88.cs
 +++ b/macos/MucomCompiler/muc88.cs
-@@ -5282,37 +5282,9 @@ namespace mucomDotNET.Compiler
+@@ -962,11 +962,8 @@ namespace mucomDotNET.Compiler
+ 
+         private EnmFCOMPNextRtn SETLR()
+         {
++            // (upstream warns, W0407, of p on an SSG part: it does nothing there, and harms nothing)
+             ChannelType tp = CHCHK();
+-            if (tp == ChannelType.SSG && !mucInfo.SSGExtend)
+-            {
+-                WriteWarning(msg.get("W0407"), mucInfo.row, mucInfo.col);
+-            }
+ 
+             int ptr = mucInfo.srcCPtr;
+             //Ryhthm の内訳
+@@ -1049,7 +1046,7 @@ namespace mucomDotNET.Compiler
+             //1-3なのに,がある時 -> 警告扱い
+             if (c == ',' && rn > 0 && rn < 4)
+             {
+-                WriteWarning(msg.get("W0415"), mucInfo.row, mucInfo.col);
++                WriteWarning(string.Format(msg.get("W0415"), rn), mucInfo.row, mucInfo.col);
+             }
+ 
+             if (tp != ChannelType.RHYTHM || !work.rhythmPanMode)
+@@ -1438,7 +1435,8 @@ namespace mucomDotNET.Compiler
+ 
+             if (work.CHIP_CH >= 3 && work.CHIP_CH < 6)
+             {
+-                WriteWarning(msg.get("W0412"), mucInfo.row, mucInfo.col);
++                // (at the part's start it is the song's tempo from its start, as written)
++                if (work.tcnt[work.ChipIndex][work.CHIP_CH][work.pageNow] > 0) WriteWarning(msg.get("W0412"), mucInfo.row, mucInfo.col);
+                 return EnmFCOMPNextRtn.fcomp1;
+             }
+             if (n >= 253 && n <= 255)
+@@ -2248,7 +2246,8 @@ namespace mucomDotNET.Compiler
+                 mucInfo.srcCPtr = ptr;
+                 if (mucInfo.Carry)
+                 {
+-                    if (c == '^' || c == '&')
++                    // (upstream warns of ^ too, but r^4 is the default length and a quarter more, as written)
++                    if (c == '&')
+                     {
+                         WriteWarning(msg.get("W0401"), mucInfo.row, mucInfo.col);
+                     }
+@@ -2410,7 +2409,8 @@ namespace mucomDotNET.Compiler
+                 mucInfo.srcCPtr = ptr;
+                 if (mucInfo.Carry)
+                 {
+-                    if (c == '^' || c == '&')
++                    // (upstream warns of ^ too, but r^4 is the default length and a quarter more, as written)
++                    if (c == '&')
+                     {
+                         WriteWarning(msg.get("W0401"), mucInfo.row, mucInfo.col);
+                     }
+@@ -2822,12 +2822,6 @@ namespace mucomDotNET.Compiler
+ 
+         private EnmFCOMPNextRtn SETREG()
+         {
+-            ChannelType tp = CHCHK();
+-            if (tp == ChannelType.SSG)
+-            {
+-                WriteWarning(msg.get("W0406"), mucInfo.row, mucInfo.col);
+-            }
+-
+             mucInfo.srcCPtr++;
+             int ptr = mucInfo.srcCPtr;
+             int n = msub.REDATA(mucInfo.lin, ref ptr);
+@@ -2860,8 +2854,16 @@ namespace mucomDotNET.Compiler
+             return SETR1(n);
+         }
+ 
++        // FA, the y of two values, is E on an SSG part: the driver takes what follows for the envelope,
++        // and the part is lost from there. (The y of four values, FF F7, is right on every part.)
++        private void WarnSsgReg()
++        {
++            if (CHCHK() == ChannelType.SSG) WriteWarning(msg.get("W0406"), mucInfo.row, mucInfo.col);
++        }
++
+         private EnmFCOMPNextRtn SETR1(int n)
+         {
++            WarnSsgReg();
+             msub.MWRITE(new MmlDatum(0xfa), new MmlDatum((byte)n));// COM OF 'y'
+ 
+             char c = mucInfo.lin.Item2.Length > mucInfo.srcCPtr ? mucInfo.lin.Item2[mucInfo.srcCPtr] : (char)0;
+@@ -2929,6 +2931,7 @@ namespace mucomDotNET.Compiler
+             c = mucInfo.lin.Item2.Length > mucInfo.srcCPtr ? mucInfo.lin.Item2[mucInfo.srcCPtr] : (char)0;
+             if (c != ',')//0x2c
+             {
++                WarnSsgReg();
+                 msub.MWRITE(new MmlDatum(0xfa), new MmlDatum(n1));
+                 msub.MWRIT2(new MmlDatum(n2));
+                 return EnmFCOMPNextRtn.fcomp1;
+@@ -3590,7 +3593,10 @@ namespace mucomDotNET.Compiler
+                 work.VOLUME = n;
+                 work.VOLINT = n;
+                 n += work.TV_OFS + 4;
+-                if ((byte)n >= 246 && (byte)n <= 251 && mucInfo.VM == 0)
++                // (upstream compared n, which has the 4 in it, with v's 246 to 251, and so warned of
++                // v242 to v245, the loudest. The driver plays 250 to 255 as 0, and 256 is 0 again.
++                // V-2 is kept as 254.)
++                if (work.VOLUME + (sbyte)work.TV_OFS + 4 >= 250 && mucInfo.VM == 0)
+                 {
+                     WriteWarning(msg.get("W0411"), mucInfo.row, mucInfo.col);
+                 }
+@@ -3925,11 +3931,8 @@ namespace mucomDotNET.Compiler
+                     return EnmFCOMPNextRtn.fcomp1;
+                 }
+ 
+-                //音色番号チェック
+-                if (mucInfo.DriverType != MUCInfo.enmDriverType.DotNet)
+-                {
+-                    if (n == 0 || n == 1) WriteWarning(msg.get("W0410"), mucInfo.row, mucInfo.col);
+-                }
++                // (upstream warns here, W0410, of voices 0 and 1, which the first MUCOM88 got wrong:
++                // they are right here and in the MUB)
+ 
+                 STCL2(n);//FM
+                 return EnmFCOMPNextRtn.fcomp1;
+@@ -5152,7 +5155,8 @@ namespace mucomDotNET.Compiler
+             work.CLOCK = 128;
+             work.VOLUME = 0;
+             work.OCTINT = 0;// 検証結果による値。おそらく実機では不定
+-            work.compilerInfo = new CompilerInfo();
++            // (kept from part to part: a new one here lost the warnings of every part but the last)
++            work.compilerInfo ??= new CompilerInfo();
+             work.compilerInfo.jumpRow = -1;
+             work.compilerInfo.jumpCol = -1;
+ 
+@@ -5282,37 +5286,9 @@ namespace mucomDotNET.Compiler
  
                  if (!work.usedFMVoiceNumber.Contains(vn)) work.usedFMVoiceNumber.Add(vn);
  
