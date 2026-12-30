@@ -1,0 +1,17 @@
+#title voice-wave
+; An SCC waveform, @W1, above YM2608 voice @0 of an OP3 row: the voice is the row's, not the waveform.
+; The same stream as voice-wave-plain.
+  @W1:{
+   0,30,60,90,120,90,60,30,
+   0,30,60,90,120,90,60,30,
+   0,-30,-60,-90,-120,-90,-60,-30,
+   0,-30,-60,-90,-120,-90,-60,-30
+  }
+  @0:{
+  7,4
+  31,8,0,7,2,30,0,1,0
+  31,8,0,7,2,0,0,1,0
+  31,8,0,7,2,34,0,2,0
+  31,8,0,7,2,0,0,1,0}
+OP3A t150 @0 v12 l4 o4 c d e f
+SCCA @1 v12 l4 o3 c e g c

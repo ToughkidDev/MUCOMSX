@@ -33,7 +33,7 @@ const TEXT = {
   modulator: { en: 'modulator', ko: '모듈레이터', ja: 'モジュレータ' },
   carrierNote: { en: 'Heard directly: TL is its loudness.', ko: '직접 들리는 오퍼레이터: TL이 음량입니다.', ja: '直接聞こえるオペレータ: TLが音量です。' },
   modulatorNote: { en: 'Shapes the tone: higher TL = less brightness.', ko: '음색을 만드는 오퍼레이터: TL이 클수록 덜 밝아집니다.', ja: '音色を作るオペレータ: TLが大きいほど明るさが減ります。' },
-  tlWarn: { en: 'TL is not 0 on a carrier: the compiler warns (W0408) and the part plays quieter than v says.', ko: '캐리어의 TL이 0이 아님: 컴파일러가 경고(W0408)하고 v보다 작게 들립니다.', ja: 'キャリアのTLが0でない: コンパイラが警告（W0408）し、vより小さく鳴ります。' },
+  tlWarn: { en: 'TL is not 0 on a carrier: in a song v sets that level and this TL is not used (warning W0408), unless the header has #CarrierCorrection Yes.', ko: '캐리어의 TL이 0이 아님: 곡에서는 v가 그 크기를 정해 이 TL이 쓰이지 않습니다(경고 W0408). 헤더에 #CarrierCorrection Yes가 있을 때만 쓰입니다.', ja: 'キャリアのTLが0でない: 曲ではvがその音量を決めるため、このTLは使われません（警告W0408）。ヘッダに#CarrierCorrection Yesがあるときだけ使われます。' },
   copy: { en: 'Copy', ko: '복사', ja: 'コピー' },
   paste: { en: 'Paste', ko: '붙여넣기', ja: '貼り付け' },
   copyTip: { en: 'Copy this operator', ko: '이 오퍼레이터 복사', ja: 'このオペレータをコピー' },

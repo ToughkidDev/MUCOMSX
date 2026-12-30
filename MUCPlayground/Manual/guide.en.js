@@ -209,7 +209,7 @@ export default [
 <p>Each message shows its code (E0498, W0408 …), the line, column and part, the line itself with a <code>^</code> pointing at the place, the compiler's own text, then <b>What it means</b>, <b>How to fix</b> and, for a command, the <b>Correct form</b>. Click a message to go to its line, marked in red (error) or yellow (warning). If the compiler fails without saying where, MUCPlayground compiles the song again, cutting it down step by step, to find the line for you.</p>
 <p>Besides the compiler's messages, MUCPlayground has checks of its own.</p>
 <ul>
-  <li><b>PG01 / PG02</b>: A part that makes no sound (an SSG/PSG part with no <code>@</code> or <code>E</code>, or no <code>v</code>).</li>
+  <li><b>PG01 / PG02</b>: A part whose first notes make no sound (an SSG/PSG part with no <code>@</code> or <code>E</code>, or no <code>v</code>).</li>
   <li><b>PG03</b>: A file the song names (<code>#voice</code>, <code>#pcm</code> and so on) is not attached. It comes with the <b>Attach file…</b> and <b>Find in folder</b> buttons.</li>
   <li><b>MSX19</b>: If the file of the <code>#pcm</code> tag is missing, the song is not compiled, as in MucoMSX.</li>
 </ul>

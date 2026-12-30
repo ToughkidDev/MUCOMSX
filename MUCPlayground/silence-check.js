@@ -1,13 +1,20 @@
-// Parts that compile but cannot make a sound with MUCOM88's defaults. The compiler does
-// not warn about these, so the page does:
+// Parts that compile but start silent with MUCOM88's defaults. The compiler does not
+// warn about these, so the page does:
 //   SSG / MSX PSG (D E F, MSXD-F)  start with a silent envelope and volume 0: they need
 //                                   @ (a preset) or E (an envelope), and v; or S
 //                                   (the hardware envelope)
 //   SCC (SCCA-E), MSX-MUSIC drums   start at volume 0: they need v
 //   (MSXG)
-// Only what comes before a part's first note counts; macros (*n) are followed.
+// MucoMSX's extensions set them too (measured on the engine, MSXD and SCCA; ?XT4 is assumed):
+//   ?XT1 ?XT3 ?XT4  compact rows: no envelope is needed, v is
+//   ?EP8            a phrase as the envelope: it sounds without v
+//   ?EP0            sounds without v (its attack and decay not 0,0)
+//   ?EP-, other ?EP an envelope: v is still needed
+//   ?EL ?MV ?EA ?ET ?EN  none of the two by themselves
+// Only what comes before a part's first note counts; macros (*n) and phrases (?FCn of
+// ?FDn={ ... }) are followed.
 
-import { songMacros } from './line-play.js';
+import { definitions, songMacros } from './line-play.js';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 
@@ -38,7 +45,8 @@ function byteColumn(line, index) {
 export function silentParts(text) {
   const lines = text.split(/\r\n|\r|\n/);
   const ssgExtend = /^#SSGExtend[ \t]+On\b/im.test(text);
-  const macros = songMacros(lines);
+  const inMacro = new Set(), macros = songMacros(lines, inMacro);   // (the lines a macro goes on over are no part's)
+  const { at: defined, phrases } = definitions(lines);
   const state = new Map();   // part -> { env, vol, done, need }
   const found = [];
 
@@ -50,9 +58,16 @@ export function silentParts(text) {
       const digit = /\d/.test(s[i + 1] || '');
       if (c === ';') break;
       if (c === '?' && /[A-Z]{2}/.test(s.slice(i + 1, i + 3))) {
-        // MucoMSX chip extensions: ?EP / ?EA / ?ET shape the level, like E; on a ?XT4 track
-        // the notes start ?XD effects, which set the level themselves.
-        if (/^(EP|EA|ET)$/.test(s.slice(i + 1, i + 3)) || /^XT4(?!\d)/.test(s.slice(i + 1, i + 5))) st.env = true;
+        const ext = s.slice(i + 1, i + 3), n = /^\d+/.exec(s.slice(i + 3))?.[0];
+        if (ext === 'FC' && n) {
+          if (depth < 8 && phrases.has(+n) && walk(phrases.get(+n), st, depth + 1) >= 0) return i;
+          i += 2 + n.length;
+          continue;
+        }
+        if (ext === 'EP') {
+          st.env = true;
+          if (n === '8' || (n === '0' && !/^0,0,0(?!\d)/.test(s.slice(i + 3)))) st.vol = true;
+        } else if (ext === 'XT' && /^[134]$/.test(n)) st.env = true;
         i += 2;
         while (/[\d,\-$A-Fa-f]/.test(s[i + 1] || '') && !/[a-g]/.test(s[i + 1])) i++;
         continue;
@@ -73,7 +88,9 @@ export function silentParts(text) {
 
   lines.forEach((line, row) => {
     const m = PART.exec(line);
-    if (!m) return;
+    if (!m || inMacro.has(row)) return;
+    // (what a definition holds is not played by its row)
+    for (const d of defined.get(row + 1) || []) line = line.slice(0, d.from) + ' '.repeat(d.to - d.from) + line.slice(d.to);
     const body = line.slice(m[0].length);
     for (const part of partsOf(m[1])) {
       if (!state.has(part)) {

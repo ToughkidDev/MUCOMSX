@@ -209,7 +209,7 @@ export default [
 <p>메시지마다 코드(E0498, W0408 …), 줄·칸·파트, 해당 줄과 위치를 가리키는 <code>^</code>, 컴파일러 원문, 그리고 <b>무슨 뜻</b>, <b>고치는 법</b>, 명령이면 <b>올바른 형식</b>이 나옵니다. 메시지를 누르면 그 줄로 가고, 빨간 줄(오류)이나 노란 줄(경고)로 표시됩니다. 컴파일러가 위치를 알려 주지 않고 실패하면 MUCPlayground가 곡을 줄여 가며 다시 컴파일해 그 줄을 찾아 줍니다.</p>
 <p>컴파일러 메시지 외에 MUCPlayground 자체 검사도 있습니다.</p>
 <ul>
-  <li><b>PG01 / PG02</b>: 소리가 나지 않는 파트(SSG/PSG에 <code>@</code>·<code>E</code>가 없음, <code>v</code>가 없음).</li>
+  <li><b>PG01 / PG02</b>: 첫 음들의 소리가 나지 않는 파트(SSG/PSG에 <code>@</code>·<code>E</code>가 없음, <code>v</code>가 없음).</li>
   <li><b>PG03</b>: 곡이 지정한 파일(<code>#voice</code>, <code>#pcm</code> 등)이 첨부되지 않음. <b>파일 첨부…</b>와 <b>폴더에서 찾기</b> 버튼이 함께 나옵니다.</li>
   <li><b>MSX19</b>: <code>#pcm</code> 태그의 파일이 없으면 MucoMSX와 같이 컴파일하지 않습니다.</li>
 </ul>

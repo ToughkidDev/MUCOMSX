@@ -39,6 +39,26 @@ assert.equal(psg('E255,255,0,0,0,255 ; {\n v12', 'WAVA ?GM0 c'), 0);
 assert.equal(psg('E255,255,0,0,0,255\n v12'), 1);
 assert.equal(psg('o4\n', 'WAVA ?GM0 c'), 1);
 
+// So does what MucoMSX's extensions set before the first note (heard on the engine: ?XT1 rows
+// need v only, ?EP8 and ?EP0 not even that), in a phrase too, however many rows it takes; the
+// notes of a definition are not the row's own.
+const missing = (song) => silentParts(song).map((s) => `${s.part} ${s.row} ${s.missing.join('+')}`).join();
+const P = 'PSGS ?FD1={?EN2 ?XS15 ?XS10 ?FR}\n';
+assert.equal(missing('MSXD ?XU1 ?XT1 o4 c%4 !'), 'MSXD 1 vol');
+assert.equal(missing('MSXD ?XU1 ?XT1 v12 o4 c%4 !'), '');
+assert.equal(missing(P + 'MSXD ?XU1 ?XT1 ?EP8,1,2,0,0 ?EL10 o4 c%4 !'), '');
+assert.equal(missing(P + 'MSXD ?XU1 ?XT1 ?FC1 ?EL10 o4 c%4 !'), 'MSXD 2 vol');
+assert.equal(missing(P + 'PSGS ?FD2={?EP8,1,2,0,0 ?FR}\nMSXE ?XU1 ?XT1 ?FC2 o4 c%4 !'), '');
+assert.equal(missing(P + 'PSGS ?FD2={?EP8,1,2,0,0 ; }\nPSGS o4 c%4 ?FR}\nMSXE ?XU1 ?XT1 ?FC2 !'), '');
+assert.equal(missing('PSGS ?FD2={o4 c%4 ?FR}\nMSXD ?XU1 ?XT1 ?FC2 v12 !'), 'MSXD 2 vol');
+assert.equal(missing('MSXD ?FD1={c8 d8 ?FR}\nMSXD ?EP2,41,112 v12 o4 l8 ?FC1 !'), '');
+assert.equal(missing('MSXD ?FD1={c8 ?FC1 ?FR}\nMSXD ?EP2,41,112 o4 ?FC1 !'), 'MSXD 2 vol');
+assert.equal(missing('MSXD ?EP0,$81,$38 o4 c\nMSXE ?EP0,0,0 o4 c\nMSXF o4 c'), 'MSXE 2 vol,MSXF 3 env+vol');
+// The rows a macro goes on over are its own, not a part's (D41 is a detune there).
+assert.equal(missing('#*1{o3 c\nD41 <f+ D4 c}\nWAVA @1 v9 *1'), '');
+assert.equal(missing('#*1{o3 c\nD41 <f+ D4 c}\nWAVA @1 v9 *1\nD o4 c'), 'D 4 env+vol');
+assert.equal(missing('SCCA @0 ?XU1 ?XT1 ?EL10 o4 c%4 !'), 'SCCA 1 vol');
+
 // A package keeps every instrument it is given, or says which it cannot number.
 const wave = newInstrument('a'); wave.samples = [{ name: 's', data: Int16Array.from({ length: 64 }, (_, i) => (i % 9) * 900), bits: 16, rate: 22050, loopStart: 0, loopEnd: 64 }];
 const pack = newPack('p'); pack.instruments.set(1024, wave);

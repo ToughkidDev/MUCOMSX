@@ -123,8 +123,8 @@ const T = {
     loadFailed: 'The engine could not be loaded: ', compiling: 'Compiling…', playing: 'Playing',
     compiled: (ms, size) => `Compiled in ${ms} ms, ${size.toLocaleString()} bytes.`,
     compileFailed: 'Compile error. See the messages on the right.', stopped: 'Stopped.', paused: 'Paused. Press Resume (F8) to go on.', ended: 'Finished.',
-    silentEnv: (p) => `Part ${p} has no @ or E before its first note, so it makes no sound.`,
-    silentVol: (p) => `Part ${p} has no v before its first note, so it makes no sound.`,
+    silentEnv: (p) => `Part ${p} has no @ or E before its first note, so its first notes make no sound.`,
+    silentVol: (p) => `Part ${p} has no v before its first note, so its first notes make no sound.`,
     sjisLoss: (chars, n) => `${n} kind(s) of character cannot be written in Shift-JIS as they are and will be saved as "?" or a look-alike (é as e): ${chars}\nMUC files for the MSX can hold English and Japanese only. Save anyway?`,
     waveInfo: (n, e, lo, hi) => `${n}/${e} samples · min ${lo} · max ${hi}`, wave64: ' · played as 32 (averaged)',
     waveFromFile: (m, f) => ` · wave ${m} of ${f}`, waveCopyOf: (m) => ` · a copy of ?WD${m}`, waveNoSource_file: (m, f) => `${f} has no wave ${m}, or the file is not attached.`, waveNoSource_muc: (m) => `?WD${m} is not defined in this song.`, waveShareTip: 'Edit the wave this one takes, not this line',
@@ -375,8 +375,8 @@ const T = {
     loadFailed: '엔진을 불러오지 못했습니다: ', compiling: '컴파일 중…', playing: '재생 중',
     compiled: (ms, size) => `${ms} ms에 컴파일, ${size.toLocaleString()} 바이트.`,
     compileFailed: '컴파일 오류입니다. 오른쪽 메시지를 확인하세요.', stopped: '정지했습니다.', paused: '일시정지했습니다. 계속(F8)을 누르면 이어서 연주합니다.', ended: '끝났습니다.',
-    silentEnv: (p) => `${p} 파트는 첫 음표 앞에 @나 E가 없어서 소리가 나지 않습니다.`,
-    silentVol: (p) => `${p} 파트는 첫 음표 앞에 v가 없어서 소리가 나지 않습니다.`,
+    silentEnv: (p) => `${p} 파트는 첫 음표 앞에 @나 E가 없어서 첫 음들의 소리가 나지 않습니다.`,
+    silentVol: (p) => `${p} 파트는 첫 음표 앞에 v가 없어서 첫 음들의 소리가 나지 않습니다.`,
     sjisLoss: (chars, n) => `Shift-JIS로 그대로 쓸 수 없는 문자 ${n}종류가 "?"나 비슷한 다른 문자(é는 e)로 저장됩니다: ${chars}\nMSX용 MUC에는 영어와 일본어만 쓸 수 있습니다. 그래도 저장할까요?`,
     waveInfo: (n, e, lo, hi) => `샘플 ${n}/${e} · 최소 ${lo} · 최대 ${hi}`, wave64: ' · 평균 내어 32개로 연주',
     waveFromFile: (m, f) => ` · ${f}의 파형 ${m}`, waveCopyOf: (m) => ` · ?WD${m}의 복사`, waveNoSource_file: (m, f) => `${f}에 파형 ${m}이 없거나 파일이 첨부되지 않았습니다.`, waveNoSource_muc: (m) => `이 곡에 ?WD${m}이 정의되어 있지 않습니다.`, waveShareTip: '이 줄이 아니라 가져오는 원래 파형을 편집',
@@ -627,8 +627,8 @@ const T = {
     loadFailed: 'エンジンを読み込めませんでした: ', compiling: 'コンパイル中…', playing: '再生中',
     compiled: (ms, size) => `${ms} msでコンパイル、${size.toLocaleString()}バイト。`,
     compileFailed: 'コンパイルエラーです。右のメッセージを確認してください。', stopped: '停止しました。', paused: '一時停止しました。再開（F8）で続きから演奏します。', ended: '再生が終わりました。',
-    silentEnv: (p) => `${p}パートは最初の音符の前に@もEも無いため、鳴りません。`,
-    silentVol: (p) => `${p}パートは最初の音符の前にvが無いため、鳴りません。`,
+    silentEnv: (p) => `${p}パートは最初の音符の前に@もEも無いため、最初の音が鳴りません。`,
+    silentVol: (p) => `${p}パートは最初の音符の前にvが無いため、最初の音が鳴りません。`,
     sjisLoss: (chars, n) => `Shift-JISでそのまま書けない文字${n}種類が「?」か似た別の文字（éはe）として保存されます: ${chars}\nMSX用のMUCに使えるのは英語と日本語だけです。それでも保存しますか？`,
     waveInfo: (n, e, lo, hi) => `サンプル ${n}/${e} · 最小 ${lo} · 最大 ${hi}`, wave64: ' · 平均して32個で演奏',
     waveFromFile: (m, f) => ` · ${f}の波形${m}`, waveCopyOf: (m) => ` · ?WD${m}のコピー`, waveNoSource_file: (m, f) => `${f}に波形${m}がないか、ファイルが添付されていません。`, waveNoSource_muc: (m) => `この曲に?WD${m}が定義されていません。`, waveShareTip: 'この行ではなく取り込む元の波形を編集',
@@ -3721,6 +3721,7 @@ function onEngineMessage(m, source) {
       if (sharedStatus) setStatus(sharedStatus.text, sharedStatus.err); else if (romDropped) setStatus(t('opl4RomDropped', romDropped), true); else setStatus(t('ready'));
       sharedStatus = null;
       if (pendingPlay) { pendingPlay = false; play(); }
+      else scheduleCheck();   // (what was opened while the engine loaded has not been checked)
       if (pendingFile) { const f = pendingFile; pendingFile = null; openFile = f; replayFile(); }
       break;
     case 'compiled':

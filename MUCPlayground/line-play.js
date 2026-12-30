@@ -176,8 +176,8 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
 }
 
 // The places of the definitions written on part lines (?FDn={ … }, over several rows of the part):
-// row -> [{ from, to, def }] with def { id, first, last, text }.
-function definitions(lines) {
+// row -> [{ from, to, def }] with def { id, first, last, text }; and phrases: n -> the text of ?FDn.
+export function definitions(lines) {
   const at = new Map(), open = new Map(), phrases = new Map();
   lines.forEach((line, k) => {
     const shared = /^[ \t]*(OPLS|PSGS|SCCS)[ \t]/.exec(line), p = shared ? { head: shared[0], name: shared[1] } : partLine(line);
@@ -207,16 +207,18 @@ function definitions(lines) {
 }
 
 // The song's macros by number. In a song with rows of OPL4 MML a macro runs to its closing
-// brace, over several lines (Opl4Mml.cs).
-export function songMacros(lines) {
+// brace, over several lines (Opl4Mml.cs); below, if given, gets the indices of the lines below its first.
+export function songMacros(lines, below = null) {
   const macros = new Map(), over = lines.some((l) => OWN.test(partLine(l)?.name || ''));
   lines.forEach((line, k) => {
+    if (below?.has(k)) return;
     const m = readMacro(line);
     if (m) { macros.set(+m.id, m.text); return; }
     const head = over && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
     if (!head) return;
     let text = '', depth = 1;
-    for (let at = head[0].length; k < lines.length; k++, at = 0) {
+    for (let at = head[0].length, first = k; k < lines.length; k++, at = 0) {
+      if (k > first) below?.add(k);
       const l = lines[k].split(';')[0];
       for (let i = at; i < l.length; i++) {
         if (l[i] === '"' && l.indexOf('"', i + 1) > 0) { i = l.indexOf('"', i + 1); continue; }   // (a brace in a voice's name)
