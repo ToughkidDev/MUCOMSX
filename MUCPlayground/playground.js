@@ -2066,7 +2066,7 @@ function renderMessages(result) {
       if (row > 0) pos = { row, col: 0 };
     }
     if (!pos) {
-      // Voice messages (W0408 …) name the voice number but no line: point at the voice.
+      // Voice messages name the voice number but no line: point at the voice.
       const voice = /instrument number:\s*(\d+)|FM音色番号\s*(\d+)/i.exec(m.text);
       if (voice) { pos = voiceRow(Number(voice[1] ?? voice[2])); located = !!pos; }
     }

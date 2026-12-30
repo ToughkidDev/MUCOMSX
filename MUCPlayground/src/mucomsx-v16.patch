@@ -322,7 +322,7 @@ index 027db7d..21958de 100644
      <Content Include="../ThirdParty/mucomDotNET/mucomDotNETCompiler/lang/*.txt" Link="lang/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
      <ProjectReference Include="../ThirdParty/mucomDotNET/Common_NET5/Common_NET6.csproj" />
 diff --git a/macos/MucomCompiler/README.md b/macos/MucomCompiler/README.md
-index de56a75..4ce2bd4 100644
+index de56a75..626f57b 100644
 --- a/macos/MucomCompiler/README.md
 +++ b/macos/MucomCompiler/README.md
 @@ -1,7 +1,7 @@
@@ -334,10 +334,14 @@ index de56a75..4ce2bd4 100644
  from that pinned submodule without modification.
  
  Two conditions in SOU1/SOD1 now require `CHCHK() == ChannelType.ADPCM` for
-@@ -11,6 +11,10 @@ rather than tag bytes and verify both K inversion and D isolation.
+@@ -11,6 +11,14 @@ rather than tag bytes and verify both K inversion and D isolation.
  
  Rebase this file together with the driver overlay when changing the submodule.
  
++Upstream's warning W0408 (a carrier's TL is not 0) is left out. Without
++`#CarrierCorrection Yes` the driver sets every carrier's level from `v`, as
++MUCOM88 does, so that TL is never heard; with it there was no warning.
++
 +`expand.cs` is the same source with one change: the search for an FM voice
 +(`FVTEXT`) passes over `  @Wn` waveform definitions. Upstream reads them as
 +voice 0, so a waveform above `  @0` took its place (with warning W0409).
@@ -901,6 +905,51 @@ index 0000000..75b926b
 +
 +    }
 +}
+diff --git a/macos/MucomCompiler/muc88.cs b/macos/MucomCompiler/muc88.cs
+index f6e14a6..50b84c9 100644
+--- a/macos/MucomCompiler/muc88.cs
++++ b/macos/MucomCompiler/muc88.cs
+@@ -5282,37 +5282,9 @@ namespace mucomDotNET.Compiler
+ 
+                 if (!work.usedFMVoiceNumber.Contains(vn)) work.usedFMVoiceNumber.Add(vn);
+ 
+-                ////
+-                //TLチェック処理
+-                ////
+-
+-                //24:FB/CON
+-                // 7:CON bit0-2
+-                int wAlg = bufVoi[vAdr + 12 + 4 + 8] & 7;
+-                // 4-7:TL ope1-4
+-                int[] wTL = new int[]{
+-                bufVoi[vAdr + 4] & 0x7f//op1
+-                ,bufVoi[vAdr + 6] & 0x7f//op2 6がop2
+-                ,bufVoi[vAdr + 5] & 0x7f//op3
+-                ,bufVoi[vAdr + 7] & 0x7f//op4
+-                };
+-                int[] wCar = new int[]
+-                {
+-                    8 , 8 , 8 , 8 , 10 , 14 , 14 , 15
+-                };
+-
+-                if (!mucInfo.carriercorrection)
+-                {
+-                    for (int i = 0; i < 4; i++)
+-                    {
+-                        if ((wCar[wAlg] & (1 << i)) == 0) continue;
+-                        if (wTL[i] != 0)
+-                        {
+-                            WriteWarning(string.Format(msg.get("W0408"), vn, i + 1, wAlg, wTL[0], wTL[1], wTL[2], wTL[3]));
+-                            break;
+-                        }
+-                    }
+-                }
++                // (mucomDotNET warns here, W0408, of a carrier whose TL is not 0 in a song without
++                // #CarrierCorrection. As in MUCOM88 itself, v sets that level and the TL is not used:
++                // it is no mistake, and changes nothing that is heard.)
+ 
+                 //KUMA:最初の12byte分の音色データをコピー
+ 
 diff --git a/macos/MucomDriver/driver.cs b/macos/MucomDriver/driver.cs
 index 1441fff..dce9923 100644
 --- a/macos/MucomDriver/driver.cs

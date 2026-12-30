@@ -206,7 +206,7 @@ export default [
 <p>When you stop typing for a moment, the song is compiled in the background (playback is not interrupted). Errors and warnings appear as underlines and as marks next to the line numbers, and are listed in <b>Compiler messages</b> on the right.</p>
 
 <h3>Reading compiler messages</h3>
-<p>Each message shows its code (E0498, W0408 …), the line, column and part, the line itself with a <code>^</code> pointing at the place, the compiler's own text, then <b>What it means</b>, <b>How to fix</b> and, for a command, the <b>Correct form</b>. Click a message to go to its line, marked in red (error) or yellow (warning). If the compiler fails without saying where, MUCPlayground compiles the song again, cutting it down step by step, to find the line for you.</p>
+<p>Each message shows its code (E0498, W0412 …), the line, column and part, the line itself with a <code>^</code> pointing at the place, the compiler's own text, then <b>What it means</b>, <b>How to fix</b> and, for a command, the <b>Correct form</b>. Click a message to go to its line, marked in red (error) or yellow (warning). If the compiler fails without saying where, MUCPlayground compiles the song again, cutting it down step by step, to find the line for you.</p>
 <p>Besides the compiler's messages, MUCPlayground has checks of its own.</p>
 <ul>
   <li><b>PG01 / PG02</b>: A part whose first notes make no sound (an SSG/PSG part with no <code>@</code> or <code>E</code>, or no <code>v</code>).</li>
@@ -438,7 +438,7 @@ export default [
 
 <h3>FM voice editor</h3>
 <p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/shzcwZWtg9w?t=39s" target="_blank" rel="noopener noreferrer">Adjust the FM algorithm, MULT and TL (0:39)</a></p>
-<p>Open it from an FM voice preview or with <b>Edit</b> in the FM bank. Modelled on Furnace's FM instrument editor, it has pictures of the 8 algorithms, OP1 feedback, and for each operator sliders for AR, DR (D1R), SL (D1L), D2R, RR, TL, KS, MULT and DT, with a picture of the envelope. It warns you when a carrier's TL is not 0. You can use <b>▶ Listen</b> (o1–o7, an approximate sound), copy and paste operators, <b>Init</b> and undo. <b>Apply</b>/<b>Done</b> write the voice back, keeping the original line layout and comments.</p>
+<p>Open it from an FM voice preview or with <b>Edit</b> in the FM bank. Modelled on Furnace's FM instrument editor, it has pictures of the 8 algorithms, OP1 feedback, and for each operator sliders for AR, DR (D1R), SL (D1L), D2R, RR, TL, KS, MULT and DT, with a picture of the envelope. It tells you when a carrier's TL is not 0: <code>v</code> sets that level, so the TL is not used unless the header has <code>#CarrierCorrection Yes</code>. You can use <b>▶ Listen</b> (o1–o7, an approximate sound), copy and paste operators, <b>Init</b> and undo. <b>Apply</b>/<b>Done</b> write the voice back, keeping the original line layout and comments.</p>
 
 <h3>SCC wave editor</h3>
 <p><strong>▶ Video tutorial</strong> <a href="https://youtu.be/_j-AyaMZ8ek?t=58s" target="_blank" rel="noopener noreferrer">Draw a triangle wave and adjust the pulse width (0:58)</a></p>
