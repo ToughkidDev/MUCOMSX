@@ -390,7 +390,7 @@ onmessage = async (event) => {
         const t = performance.now();
         const result = JSON.parse(E.Compile(m.text));
         result.ms = Math.round(performance.now() - t);
-        postMessage({ type: 'compiled', result, play: m.play });
+        postMessage({ type: 'compiled', id: m.id, result, play: m.play });
         if (result.ok && m.play && await wantOpl4Rom(m.text, null)) playing(session, () => E.Start(), m.text);
         break;
       }

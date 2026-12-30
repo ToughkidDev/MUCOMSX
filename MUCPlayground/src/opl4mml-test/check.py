@@ -85,6 +85,7 @@ songs/msx-tempo-fold   a row that only sets the tempo, with a repeat that does n
 songs/own-uneven   repeats (L) of the song's own rows that never meet: the stream repeats the longest.
 songs/with-echo    the echo (\\) on rows compiled apart that set and echo their own: no warning (refused/echo-*: the warnings).
 refused/*.muc  must give a message that holds the text after "; expect:" on their first row.
+               ("; expect not:": the song compiles, and none of its messages holds the text.)
 
 --only=a,b     the songs a and b alone (nothing of what comes after the songs).
 --part=1/3     the first third of the songs and of refused/ (2/3, 3/3: the others), so that three runs can go side by side.
@@ -925,10 +926,12 @@ with tempfile.TemporaryDirectory() as tmp:
         if not f.endswith('.muc'): continue
         name = f[:-4]
         shutil.copy(os.path.join(here, 'refused', f), tmp)
-        expect = open(os.path.join(here, 'refused', f)).readline().split('expect:', 1)[1].strip()
+        first = open(os.path.join(here, 'refused', f)).readline()
+        absent = 'expect not:' in first                                  # (the song compiles and does not say it)
+        expect = first.split('expect not:' if absent else 'expect:', 1)[1].strip()
         out, mub = compile_song(tmp, name)
         said = [l.strip() for l in out.split('\n') if l.strip().startswith(('error', 'warn'))]
-        ok = any(expect in l for l in said)
+        ok = 'ok=True' in out and not any(expect in l for l in said) if absent else any(expect in l for l in said)
         print('ok  ' if ok else 'FAIL', name + ('' if ok else ': wanted "%s", got %s' % (expect, said)))
         if not ok: failed.append(name)
 print('play positions looked at: %d' % positions[0])

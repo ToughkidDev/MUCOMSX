@@ -99,6 +99,33 @@ const ABSENT = { what: H('The song names this file, but it is not attached and w
 const VOICE_FILE_UNUSED = { what: H('The song has #opl4wavs, so its OP3 rows take OPL voices from the song and from that package. The #opl3voice file is not read.', '곡에 #opl4wavs가 있어서 OP3 줄은 곡에 적은 OPL 음색과 그 패키지의 OPL 음색을 씁니다. #opl3voice 파일은 읽지 않습니다.', '曲に#opl4wavsがあるので、OP3行は曲に書いたOPL音色とそのパッケージのOPL音色を使います。#opl3voiceのファイルは読みません。'),
   fix: H('Remove the #opl3voice line. If the song needs voices of that file, write them in the song (@n:{…}) or put them in the package.', '#opl3voice 줄을 지우세요. 그 파일의 음색이 필요하면 곡에 적거나(@n:{…}) 패키지에 넣으세요.', '#opl3voiceの行を消してください。そのファイルの音色が必要なら、曲に書く（@n:{…}）か、パッケージに入れてください。') };
 
+// Warnings of the OPL4 compiler, by their words: the song compiled, and nothing in it was refused.
+const NO_CHANGE = H('If the song sounds as you want it, nothing has to be changed.', '들리는 대로 좋다면 고칠 것은 없습니다.', '聞こえるとおりでよければ、直すところはありません。');
+const OPL4_WARNINGS = [
+  [/ had their release cut short, /, {
+    what: H('A new note took over a wave channel whose last note was still fading out, so that fade ends early. The number is of places in the song where this can be heard; the line shown is the loudest.',
+      '새 음이 아직 여운이 남아 있는 웨이브 채널을 가져가서 그 여운이 일찍 끝납니다. 수는 들릴 만한 자리가 곡에 몇 군데 있는지이며, 표시된 줄은 그중 여운이 가장 큰 자리입니다.',
+      '新しい音が、まだ余韻の残っている波形チャンネルを使ったため、その余韻が早く終わります。数は曲の中でそれが聞こえそうな場所の数で、示した行はそのうち余韻が最も大きい場所です。'),
+    fix: H('Listen there. If the cut is heard, raise n of ?PYn (all rows together have 24 channels, those of ?EC rows too) or shorten the release. If not, leave it: a smaller ?PY cuts more.',
+      '그 자리를 들어 보세요. 끊겨 들리면 ?PYn의 n을 늘리거나(?EC 줄까지 모두 합해 24채널) 릴리스를 줄이세요. 들리지 않으면 그대로 두세요. ?PY를 줄이면 더 많이 끊깁니다.',
+      'その場所を聞いてみてください。途切れて聞こえるなら、?PYnのnを増やす（?ECの行も含めて全部で24チャンネル）か、リリースを短くします。聞こえなければそのままで構いません。?PYを減らすともっと途切れます。') }],
+  [/ hold more writes than an MSX /, {
+    what: H('The song plays here as written. This is an estimate for a real MSX: its Z80 may not get through all the writes of these ticks in time, and the tick after them would come late.',
+      '여기서는 곡이 그대로 연주됩니다. 실제 MSX에 대한 어림입니다. Z80이 이 틱들의 쓰기를 제때 마치지 못해 다음 틱이 늦어질 수 있습니다.',
+      'ここでは曲はそのまま演奏されます。実際のMSXについての見積もりで、Z80がこれらのティックの書き込みを時間内に終えられず、次のティックが遅れることがあります。'),
+    fix: H('For a song that is to play on an MSX: fewer rows that start a note at the same moment, or fewer ?VE, ?KE, ?PE and slides that change every clock.',
+      'MSX에서 연주할 곡이라면 같은 순간에 음을 시작하는 줄이나, 클럭마다 바뀌는 ?VE, ?KE, ?PE, 슬라이드를 줄이세요.',
+      'MSXで演奏する曲なら、同時に音を始める行や、クロックごとに変わる?VE・?KE・?PE・スライドを減らしてください。') }],
+  [/ note\(s\).* are (?:higher|lower) than the /, {
+    what: H('These notes are outside the pitches the chip can play, so they sound at the highest or lowest pitch it has.', '칩이 낼 수 있는 음높이를 벗어난 음이라, 칩이 낼 수 있는 가장 높은(낮은) 높이로 울립니다.', 'チップが出せる音の高さを外れた音なので、出せる最も高い（低い）高さで鳴ります。'),
+    fix: H('Check o, > and < of the row, or the key the wav is given in #opl4wav.', '그 줄의 o, >, <나 #opl4wav에서 wav에 준 기준 음을 확인하세요.', 'その行のo、>、<や、#opl4wavでwavに指定した基準音を確認してください。') }],
+  [/the stream repeats|the tempo's repeat starts again|: the level stops there|do not come back to the same/, {
+    what: H('The song plays. The message says how its repeat (or the level) comes out where the rows do not agree exactly.', '곡은 연주됩니다. 줄들이 정확히 맞지 않는 곳에서 반복(또는 음량)이 어떻게 되는지 알리는 말입니다.', '曲は演奏されます。行どうしがぴったり合わない所で、繰り返し（または音量）がどうなるかを知らせています。'),
+    fix: NO_CHANGE }],
+];
+const OPL4_WARNING = { what: H('The song compiled and plays. The message says what the compiler did here.', '곡은 컴파일되었고 연주됩니다. 컴파일러가 이곳을 어떻게 처리했는지 알리는 말입니다.', '曲はコンパイルされ、演奏されます。コンパイラがここをどう扱ったかを知らせています。'),
+  fix: NO_CHANGE };
+
 // The trimmed browser engine reports .NET exceptions by resource key (Arg_DivideByZero);
 // say what they are. These mean the compiler crashed on the input instead of reporting it.
 const EXCEPTIONS = {
@@ -121,8 +148,8 @@ export function readableText(text) {
 }
 
 // Explanation for one message: { what, fix, form }, where form is the command's correct
-// argument form from the reference when the message names a command.
-export function explain(message, language) {
+// argument form from the reference when the message names a command. warning: it is one.
+export function explain(message, language, warning = false) {
   const pick = (h) => h[language] || h.en;
   const text = message.text || '';
   let hint = HINTS[message.code];
@@ -132,6 +159,7 @@ export function explain(message, language) {
   if (!hint && /^#opl3voice is not used /.test(text)) hint = VOICE_FILE_UNUSED;
   const quoted = /'([^']{1,4})'/.exec(text);
   const command = quoted ? COMMANDS.find((c) => c.label === quoted[1]) : null;
+  if (!hint && warning && message.code === 'OPL4') hint = OPL4_WARNINGS.find(([words]) => words.test(text))?.[1] ?? OPL4_WARNING;
   if (!hint) hint = GENERIC;
   return {
     what: pick(hint.what),

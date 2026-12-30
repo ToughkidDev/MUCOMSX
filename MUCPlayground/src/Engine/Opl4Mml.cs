@@ -2288,6 +2288,11 @@ public static class Opl4Mml
             public double Left = double.PositiveInfinity, RelLeft, RelTotal;      // samples of a wave that plays once; seconds of release
             public int R38 = -1, R20, Oct, Fn; public double Rate;
             public Sound Out;
+            // How far the envelope generator has fallen, in dB, and the samples played; and of a
+            // channel taken from a note that still sounded, how far under full that was, in dB, and
+            // how fast it fell (Pass.Cut; NaN: none was). Only for what the song is told of its cut
+            // releases: not in State.
+            public double Eg, Played, CutDb = double.NaN, CutFall;
 
             public string State() =>
                 $"{(Zone == null ? -1 : Zone.GetHashCode())}.{Note}.{Cents}.{(Key ? 1 : 0)}{(Releasing ? 1 : 0)}{(Silent ? 1 : 0)}{(Mute ? 1 : 0)}.{Age}.{Qf}.{BaseTl}.{PanBase}."
@@ -2325,7 +2330,8 @@ public static class Opl4Mml
             public int InsVe = Unset, InsKe = Unset, InsPe = Unset, InsKt = Unset, InsKtStart, InsQf = Unset;
             public int Qd; public Ev Late; public bool OnTime;      // ?QD: its clocks, the note it holds back, and whether the next note is not delayed
             public Slide VolSlide, PanSlide;
-            public Tone[] Tones; public Tone Cur; public int Cuts;
+            public Tone[] Tones; public Tone Cur;
+            public readonly Dictionary<(int row, int col), double> Cuts = new();    // the notes that cut a release that is heard, and how far that was under them in dB
             // A voice for State: a morph's (@a,b,n) has the number of the voice it goes to and operators of its own.
             static string Voiced(Patch p) => p == null ? "-1" : p.Number + ":" + p.Ops + "." + p.Fb + "." + p.Alg + ":" + string.Join('.', p.Op.SelectMany(x => x));
             public int FirstLoop = -1, LoopLength = -1, Wraps, EndTick;
@@ -2740,8 +2746,14 @@ public static class Opl4Mml
             notes = used.Notes + compatNotes; highNotes = used.High; lowNotes = used.Low; fmHigh = used.FmHigh; fmLow = used.FmLow;
             foreach (Voice v in used.Voices)
             {
-                if (v.Cuts > 0)
-                    Warn(v.T.Row, -1, $"{v.T.Name}: {v.Cuts} note(s) had their release cut short, all {v.Tones.Length} channels of ?PY{v.Tones.Length} still sounding when the next note came.");
+                if (v.Cuts.Count > 0)
+                {
+                    // (Places of the song, not times of the stream: that goes round as often as the
+                    // turns of the row's channels need, so its count says nothing of the song.)
+                    var (at, under) = v.Cuts.OrderBy(x => Math.Round(x.Value, 1)).ThenBy(x => x.Key).First();
+                    Warn(at.row, at.col, $"{v.T.Name}: {v.Cuts.Count} note(s) had their release cut short, all {v.Tones.Length} channels of ?PY{v.Tones.Length} still sounding when the next note came. The loudest was "
+                        + (under < 0.5 ? "as loud as this note." : $"{under:0} dB under this note."));
+                }
                 if (v.Source != null)
                 {
                     facts.Echoes.Add((v.T.Name, v.Source.T.Name, v.Delay, Math.Round(v.Delay * (256 - used.FirstTimerB) * Opl4Converter.TimerBUnit * 1000, 1), used.Tempos > 1));
@@ -3207,14 +3219,72 @@ public static class Opl4Mml
                 foreach (Tone t in v.Tones) if ((!t.Key || t.Releasing) && (best == null || t.OffTick < best.OffTick)) best = t;
                 if (best != null)
                 {
-                    // Its release is cut; that counts while it can still be heard (the first half of
-                    // the release's time, about 48 dB at the chip's even fall, or a ?VE table's own).
-                    if (best.Releasing || double.IsInfinity(best.RelLeft) || best.RelLeft > best.RelTotal / 2) v.Cuts++;
+                    Cut(best);
+                    best.CutFall = best.Releasing ? 0 : FallOf(best, best.Out.E3 < 0 || best.Damp ? 15 : best.Out.E3 & 15);
                     return best;
                 }
                 foreach (Tone t in v.Tones) if (best == null || t.OnTick < best.OnTick) best = t;
-                v.Cuts++;
+                Cut(best); best.CutFall = 0;
                 return best;
+            }
+
+            // The release of t is cut here: how loud it was.
+            void Cut(Tone t)
+            {
+                t.CutDb = t.Eg + 0.375 * t.Out.Tl - WaveDb(t, t.Played);
+            }
+
+            // The wave's own level where it is played from, in dB (its RMS over HeardSeconds; 0 of a
+            // ROM wave, which is not known here).
+            double WaveDb(Tone t, double from)
+            {
+                Sample sm = t.Zone.Sample;
+                if (sm.Rom >= 0 || sm.Wave < 0) return 0;
+                Opl4Converter.RamWave w = song.waves[sm.Wave];
+                int n = Math.Max(1, (int)(t.Rate * HeardSeconds)), length = w.Pcm.Length;
+                double sum = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    double at = from + i;
+                    if (at >= length)
+                    {
+                        if (!sm.Loops || w.Loop >= length) break;       // it has played to its end
+                        at = w.Loop + (at - w.Loop) % (length - w.Loop);
+                    }
+                    double x = w.Pcm[(int)at] / 32768.0;
+                    sum += x * x;
+                }
+                return Math.Max(-96, 10 * Math.Log10(sum / n + 1e-12));
+            }
+
+            // How fast the chip lets a note fall at rate rr, in dB a second.
+            static double FallOf(Tone t, int rr) => 511 * 0.1875 / ReleaseSeconds(t.Damp ? 15 : t.Out.E3 < 0 ? 15 : t.Out.E3 >> 4, rr, t.Oct, t.Fn);
+
+            // The envelope generator's fall in this tick (an attack is taken as over at once; what a
+            // ROM wave picked by its number has of its own is not known here, and taken as no fall).
+            void Fall(Tone t)
+            {
+                Sound s = t.Out;
+                int rr;
+                if (!t.Key) rr = t.Damp || s.E3 < 0 ? 15 : t.Rv && t.Eg >= 18 ? 5 : s.E3 & 15;
+                else if (s.E1 < 0 || s.E2 < 0) return;
+                else { int dl = s.E2 >> 4; rr = t.Eg < (dl == 15 ? 93 : 3 * dl) ? s.E1 & 15 : s.E2 & 15; }
+                t.Eg = Math.Min(96, t.Eg + FallOf(t, rr) * period);
+            }
+
+            // A release cut short by the note of t counts where it is heard: it would have gone on
+            // for HeardSeconds or more at no more than HeardDb under that note. (Of the rows of six
+            // songs, played with 2 and 3 channels against 8, what this finds is as far under the
+            // note as the difference that is measured, within about 5 dB down to 34 dB.)
+            const double HeardDb = 30, HeardSeconds = 0.03;
+            void Heard(Voice v, Tone t, Ev e)
+            {
+                double loud = -96;
+                for (int i = 0; i < 4; i++) loud = Math.Max(loud, WaveDb(t, i * HeardSeconds * t.Rate));     // (the attack, for a tenth of a second)
+                double under = t.CutDb - (0.375 * Math.Max(0, Math.Min(127, t.BaseTl + t.Zone.Tl + 8 * headroom)) - loud);
+                t.CutDb = double.NaN;
+                if (under + t.CutFall * HeardSeconds > HeardDb) return;
+                if (!v.Cuts.TryGetValue((e.Row, e.Col), out double was) || under < was) v.Cuts[(e.Row, e.Col)] = under;
             }
 
             void Fetch(Voice v, int tick)
@@ -3371,6 +3441,7 @@ public static class Opl4Mml
                                 t.Pe = Run(song.panTables, v.Pe, v.InsPe);
                                 t.Qf = Math.Max(0, Or(v.Qf, v.InsQf));
                                 t.BaseTl = RowTl(v, tick); t.PanBase = NotePan(v, t.Zone, tick);
+                                t.Eg = t.Played = 0;
                                 t.Left = t.Zone.Sample.Loops ? double.PositiveInfinity : t.Zone.Sample.Length;
                                 v.Held = true; Notes++;
                             }
@@ -3387,6 +3458,7 @@ public static class Opl4Mml
                             int rv = Or(v.Rv, v.InsRv);
                             t.Rv = rv != Unset ? rv != 0 : v.Ins.Reverb; t.Damp = v.Ins.Damp; t.LfoOff = v.Ins.LfoOff;
                             Pitch(t, count: true);
+                            if (!double.IsNaN(t.CutDb)) Heard(v, t, e);
                             v.Counter = e.A2; v.TieOut = v.TieIn = e.Tie;
                             return;
                         }
@@ -4052,6 +4124,7 @@ public static class Opl4Mml
                     if (t.Key) t.Age = Math.Min(t.Age + 1, 256);
                     if (!t.Silent)
                     {
+                        Fall(t); t.Played += t.Rate * period;
                         if (!double.IsInfinity(t.Left)) t.Left -= t.Rate * period;
                         if (!t.Key) t.RelLeft -= period;
                         // Silent by the next tick: the wave has played to its end, or the release has run out.

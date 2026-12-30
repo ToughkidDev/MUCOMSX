@@ -225,7 +225,7 @@ const T = {
     fuiSave: 'Save .fui', wavFuiTip: 'Save this instrument as a Furnace MultiPCM instrument (.fui), its samples included', oplFuiTip: 'Save this voice as a Furnace OPL instrument (.fui)', fuiSaved: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes).`,
     wavMissing: (l) => `Not attached: ${l}.`, wavBadFile: (l) => `Cannot read: ${l}.`, wavLineBad: { count: 'Write #opl4wav number, name, file, volume.', number: 'The number is 1 to 1024.', volume: 'The volume is 0 to 100.', base: 'The base note is written like o4c.', range: 'The range is written like o1c-o4b.' },
     fmCount: (w, n, need) => `${w}: ${need} values are needed; this has ${n}.`, fmRange: (w, f, v, max) => `${w} ${f} ${v} is outside 0–${max}.`,
-    noMessages: 'No messages.', loop: (n) => `loop ${n}`, missing: 'not attached', remove: 'Remove this file from the song\'s attached files (and from this browser)',
+    noMessages: 'No messages.', messagesOf: (song, file) => `These are of the song in the editor (${song}), not of the opened file ${file}.`, loop: (n) => `loop ${n}`, missing: 'not attached', remove: 'Remove this file from the song\'s attached files (and from this browser)',
     demo: 'Demo (FM + SSG + rhythm)', template: 'Template (OPNA + MSX chips)', yourSong: 'Your song (autosaved)', samples: 'Samples',
     loadingSample: (n) => `Loading ${n}…`, sampleFailed: 'Could not load the sample: ',
     openFolder: 'Folder…', folderOther: 'Another folder…', folderFailed: 'Could not read the folder: ',
@@ -477,7 +477,7 @@ const T = {
     fuiSave: '.fui 저장', wavFuiTip: '이 악기를 Furnace의 MultiPCM 악기(.fui)로 저장 (샘플 포함)', oplFuiTip: '이 음색을 Furnace의 OPL 악기(.fui)로 저장', fuiSaved: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트).`,
     wavMissing: (l) => `첨부되지 않음: ${l}.`, wavBadFile: (l) => `읽을 수 없음: ${l}.`, wavLineBad: { count: '#opl4wav 번호, 이름, 파일, 음량으로 씁니다.', number: '번호는 1~1024입니다.', volume: '음량은 0~100입니다.', base: '기준음은 o4c처럼 씁니다.', range: '음역은 o1c-o4b처럼 씁니다.' },
     fmCount: (w, n, need) => `${w}: 값이 ${need}개 필요한데 ${n}개입니다.`, fmRange: (w, f, v, max) => `${w} ${f} ${v}: 0–${max} 범위를 벗어났습니다.`,
-    noMessages: '메시지 없음.', loop: (n) => `루프 ${n}`, missing: '첨부 안 됨', remove: '이 파일을 곡의 첨부 파일에서 뺍니다 (이 브라우저에서도 지워짐)',
+    noMessages: '메시지 없음.', messagesOf: (song, file) => `편집기에 있는 곡(${song})의 메시지입니다. 지금 연 파일 ${file}의 것이 아닙니다.`, loop: (n) => `루프 ${n}`, missing: '첨부 안 됨', remove: '이 파일을 곡의 첨부 파일에서 뺍니다 (이 브라우저에서도 지워짐)',
     demo: '데모 (FM + SSG + 리듬)', template: '템플릿 (OPNA + MSX 칩)', yourSong: '내 곡 (자동 저장)', samples: '샘플',
     loadingSample: (n) => `${n} 불러오는 중…`, sampleFailed: '샘플을 불러오지 못했습니다: ',
     openFolder: '폴더…', folderOther: '다른 폴더…', folderFailed: '폴더를 읽지 못했습니다: ',
@@ -729,7 +729,7 @@ const T = {
     fuiSave: '.fui保存', wavFuiTip: 'この楽器をFurnaceのMultiPCM楽器（.fui）として保存（サンプル込み）', oplFuiTip: 'この音色をFurnaceのOPL楽器（.fui）として保存', fuiSaved: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。`,
     wavMissing: (l) => `添付されていません: ${l}。`, wavBadFile: (l) => `読めません: ${l}。`, wavLineBad: { count: '#opl4wav 番号, 名前, ファイル, 音量 と書きます。', number: '番号は1〜1024です。', volume: '音量は0〜100です。', base: '基準音はo4cのように書きます。', range: '音域はo1c-o4bのように書きます。' },
     fmCount: (w, n, need) => `${w}: 値が${need}個必要ですが、${n}個です。`, fmRange: (w, f, v, max) => `${w} ${f} ${v}は0–${max}の範囲外です。`,
-    noMessages: 'メッセージなし。', loop: (n) => `ループ ${n}`, missing: '未添付', remove: 'このファイルを曲の添付ファイルから外します（このブラウザからも消える）',
+    noMessages: 'メッセージなし。', messagesOf: (song, file) => `エディターの曲（${song}）のメッセージです。開いているファイル${file}のものではありません。`, loop: (n) => `ループ ${n}`, missing: '未添付', remove: 'このファイルを曲の添付ファイルから外します（このブラウザからも消える）',
     demo: 'デモ（FM + SSG + リズム）', template: 'テンプレート（OPNA + MSXチップ）', yourSong: '自分の曲（自動保存）', samples: 'サンプル曲',
     loadingSample: (n) => `${n}を読み込み中…`, sampleFailed: 'サンプルを読み込めませんでした: ',
     openFolder: 'フォルダ…', folderOther: '別のフォルダ…', folderFailed: 'フォルダを読めませんでした: ',
@@ -1985,6 +1985,7 @@ function setSource(text) {
   $('messages').innerHTML = '';
   $('msgCount').textContent = '';
   $('msgCount').className = 'count';
+  tellMessagesOf();
   renderGutter();
   updateBytes();
   updateCursor();
@@ -2071,7 +2072,7 @@ function renderMessages(result) {
       if (voice) { pos = voiceRow(Number(voice[1] ?? voice[2])); located = !!pos; }
     }
     const text = m.text.replace(/^\[(?:row|行):\s*-?\d+\s*(?:column|桁):\s*-?\d+\]\s*/i, '');
-    const info = explain({ ...m, text }, lang);
+    const info = explain({ ...m, text }, lang, kind !== 'err');
     const head = document.createElement('div');
     head.className = 'm-head';
     head.innerHTML = '<span class="badge"></span><code></code><span class="where"></span>';
@@ -2149,7 +2150,14 @@ function renderMessages(result) {
       list.appendChild(li);
     }
   }
+  tellMessagesOf();
   renderGutter();
+}
+// While a file is open, the messages are still those of the song in the editor: said above them.
+function tellMessagesOf() {
+  const other = !!playingName && !!openFile && !!$('messages').children.length;
+  $('messagesOf').hidden = !other;
+  $('messagesOf').textContent = other ? t('messagesOf', sourceName, playingName) : '';
 }
 // Where voice `n` is defined in the song (a line starting with spaces and @n), else the
 // first part line that selects it.
@@ -3725,8 +3733,10 @@ function onEngineMessage(m, source) {
       if (pendingFile) { const f = pendingFile; pendingFile = null; openFile = f; replayFile(); }
       break;
     case 'compiled':
-      // A line being played is checked as part of the whole song; keep its messages.
-      if (!(playingRows && m.result.ok) && !playingTrial?.failed) { lastResult = m.result; renderMessages(m.result); }
+      // A line being played is checked as part of the whole song; keep its messages. And once the
+      // text has changed (another song opened, say) this result is not of it: its own check follows.
+      const ofThis = m.id === compileId && compileOf === code.value;
+      if (ofThis && !(playingRows && m.result.ok) && !playingTrial?.failed) { lastResult = m.result; renderMessages(m.result); }
       if (!m.result.ok && playingTrial?.failed) {
         const { failed } = playingTrial;
         playingTrial = playingRows = null;
@@ -3741,7 +3751,7 @@ function onEngineMessage(m, source) {
         $('nowMeta').textContent = '';
         const first = m.result.errors.map(messagePosition).find(Boolean)
           || (m.result.locatedRow > 0 ? { row: m.result.locatedRow, col: 1 } : null);
-        if (first) goToRow(first.row, first.col, 'err');
+        if (first && ofThis) goToRow(first.row, first.col, 'err');
       } else {
         setStatus(t('compiled', m.result.ms, m.result.size));
       }
@@ -4042,6 +4052,7 @@ async function play(rows = null, trial = null) {
   if (autoChannels) setView('editor');
   active = 'muc';
   playingName = '';
+  tellMessagesOf();
   underruns = 0;
   loopCount = 0;
   showClock(0);
@@ -4050,7 +4061,8 @@ async function play(rows = null, trial = null) {
   playingTrial = trial;
   updateLinePlay();
   playedText = trial ? trial.text : rows ? lineSnippet(code.value, rows[0], rows[1]) : code.value;
-  worker.postMessage({ type: 'compile', text: playedText, play: true });
+  compileOf = code.value;
+  worker.postMessage({ type: 'compile', id: ++compileId, text: playedText, play: true });
 }
 
 // ---------- playing a line ----------
@@ -4353,6 +4365,7 @@ function openFileOnly(name, data, repoPath = null, lack = null) {
   stop();
   playingName = name;
   openFile = { name, data, repoPath, lack };
+  tellMessagesOf();
   fileNotes = null;
   setView('channels', true);
   channelView.start([]);
@@ -4379,6 +4392,7 @@ async function playFile(name, data, repoPath = null, from = {}) {
   playedText = '';   // (the editor's song is not what plays: none of its parts are shown)
   playingName = name;
   openFile = { name, data, repoPath, lack };
+  tellMessagesOf();
   fileNotes = null;
   underruns = 0;
   loopCount = 0;
@@ -4741,6 +4755,7 @@ const callPlace = (call) => {
 // (mml-timeline.js), which counts in the same ticks; a part past its end goes round its
 // loop (L, or ?FJ back to a label).
 let playedText = '';
+let compileId = 0, compileOf = '';   // the last compile for playing, and the editor's text then
 let packedTracks = null;
 const packedAt = new Map();   // channel key -> index of the event shown
 function packedKey(name) {
