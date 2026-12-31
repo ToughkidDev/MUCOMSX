@@ -3,6 +3,7 @@
 //   node --experimental-default-type=module lists.mjs      (with the page's engine)
 import { compiled } from '../engine-node.mjs';
 import { lineSnippet } from '../../line-play.js';
+import { timeline } from '../../mml-timeline.js';
 const H = 'WAVA C96?GM0l8o4 ', B = 'WAVB C96?GM0l8o4 ';
 const DEFS = '\n?VL1={11,22,33,44,55}\n?VL2={(1,1),(2,2),(3,3)}\n?PL1={-7,0,7}\n#*1{?VL2cd}\n#*2{e[f]3}';
 const OP3 = '\n@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }';
@@ -30,6 +31,20 @@ const ROWS = [
   ['[a/b]1 in a macro', [H + 'v5*3c', 'WAVA d', '#*3{[c/v12 d]1 }'], 2, H + 'v5d'],
   ['[a/b]1 over rows', [H + 'v5 [c', 'WAVA /v12 c', 'WAVA ]1 c', 'WAVA d'], 4, H + 'v5d'],
   ['[a/b]1, the octave in b', [H + 'v5 [c/>v12 c]1', 'WAVA d'], 2, H + 'v5>d'],
+  ['[a/b/c]1', [H + '?VL1?PL1 [c/c/c]1', 'WAVA d'], 2, H + '?TL22?PA0d'],
+  ['[a/b/c]2', [H + '?VL1 [c/c/c]2', 'WAVA d'], 2, H + '?TL55d'],
+  // (K k V C o l s are read once, in the text's order, whatever the repeat plays)
+  ['K in b', [H + 'v5 [c/K2c]1', 'WAVA d'], 2, H + 'v5K2d'],
+  ['k in b, in a repeat', [H + 'v5 [c[d/k-3e]1]2', 'WAVA d'], 2, H + 'v5k-3d'],
+  ['K in a macro in b', [H + 'v5 [c/*3]1', 'WAVA d', '#*3{K1c}'], 2, H + 'v5K1d'],
+  ['K twice in a repeat', [H + 'v5 [K1c/K5c]3', 'WAVA d'], 2, H + 'v5K5d'],
+  ['V in b', [H + 'v5 [c/V3c]1', 'WAVA dv5d'], 2, H + 'v5dv8d'],
+  ['v before and after V', [H + 'V2[v5c/V-1c]2', 'WAVA dv5d'], 2, H + 'v7dv4d'],
+  ['C in b', [H + 'v5 [c/C192c]1', 'WAVA dl8d'], 2, H + 'v5d%12d%24'],
+  ['C and l in b', [H + 'v5 [c/C192l4c]1', 'WAVA dl8d'], 2, H + 'v5d%48d%24'],
+  ['s, an odd number of notes', [H + 'v5 s3 cde', 'WAVA de'], 2, H + 'v5d%9e%15'],
+  ['POS POR POL', [H + 'v5 POR-3POL6POS1 c', 'WAVA de'], 2, H + 'v5 PO1,-3,6de'],
+  [') past 15', [H + 'v9 [c)]20(', 'WAVA (d'], 2, H + 'v13d'],
   ['rows of two letters', ['WAVAB C96?GM0l8o4 ?VL1 cc', 'WAVB ccc', 'WAVAB d'], 3, H + '?TL33d\n' + B + '?TL11d'],
   ['a text for each letter', ['WAVAB C96?GM0l8o4 ?VL1 [|c|cdc|]', 'WAVAB d'], 2, H + '?TL22d\n' + B + '?TL44d'],
   ['?VL+n', [H + '?VL1 c?VL+2c', 'WAVA d'], 2, H + '?TL55d'],
@@ -41,6 +56,11 @@ for (const [name, rows, from, hand, more = ''] of ROWS) {
   const x = await compiled(lineSnippet(rows.join('\n') + DEFS + more, from, rows.length), []), y = await compiled(hand + more, []);
   const ok = x.mub && y.mub && Buffer.compare(Buffer.from(x.mub), Buffer.from(y.mub)) === 0;
   if (!ok) { failed++; console.log('FAIL', name, x.error || '', y.error || ''); }
+}
+// The page's own reading of the repeats (the tracker, the play marks).
+for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]2f', 'cdcf']]) {
+  const got = timeline(`WAVA ${mml}`)[0].events.map((e) => 'c d ef g a b'[e.midi % 12]).join('');
+  if (got !== notes) { failed++; console.log('FAIL', mml, got); }
 }
 console.log(failed ? `${failed} of ${ROWS.length} failed` : `all ${ROWS.length} the same`);
 process.exit(failed ? 1 : 0);

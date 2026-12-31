@@ -282,7 +282,7 @@ function parse(s, msx = false, lex = null, own = false) {
       i++;
       top().push(c === '[' ? { t: 'lstart' } : c === '/' ? { t: 'lexit' } : { t: 'lend', count: num() ?? 2 });
     } else if (c === '[') { i++; const loop = { t: 'loop', body: [], exit: -1, count: 2 }; top().push(loop); stack.push(loop); }
-    else if (c === '/') { i++; if (stack.length > 1) stack[stack.length - 1].exit = top().length; }
+    else if (c === '/') { i++; if (stack.length > 1 && stack[stack.length - 1].exit < 0) stack[stack.length - 1].exit = top().length; }     // (the last round ends at the first one)
     else if (c === ']') {
       i++;
       const n = num();

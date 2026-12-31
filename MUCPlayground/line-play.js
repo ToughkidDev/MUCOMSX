@@ -40,8 +40,9 @@ const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(
 
 // ---------- the rows before: their settings ----------
 // What the rows before the selected ones leave behind is worked out rather than copied: every
-// repeat is run as often as it says ("[c)]3" leaves the volume three higher; the octave and the
-// default length go by the text alone, as the compilers read it), macros are expanded, and a setting that a later one of its kind replaces is left out, so a row stays short (the
+// repeat is run as often as it says ("[c)]3" leaves the volume three higher; what the
+// compilers work out as they read, the octave, l, K, k, C, V, s ..., goes by the text alone), macros are expanded, and
+// a setting that a later one of its kind replaces is left out, so a row stays short (the
 // compilers take 1,023 bytes). An effect is a list of { key, abs, rel } or { key, text }, in the
 // order the settings were made; one without a key is kept where it is, and what is before it too.
 function push(list, item) {
@@ -52,7 +53,7 @@ function push(list, item) {
       if (old.key !== item.key) continue;
       if (item.key === '?XU') { list[i] = item; return; }   // (makes the row one of MucoMSX's compact ones: stays first)
       list.splice(i, 1);
-      if (item.abs === undefined && item.text === undefined) item = { key: item.key, abs: old.abs, rel: old.rel + item.rel };
+      if (item.abs === undefined && item.text === undefined) item = { ...old, rel: old.rel + item.rel, ...(item.ends && { ends: (old.ends || [0, 15]).map((x) => level(x + item.rel, item.ends)) }) };
       break;
     }
   } else if (list.length && !list.at(-1).key && list.at(-1).text === item.text) return;
@@ -87,40 +88,65 @@ function pushList(list, item) {
     if (other >= 0) list.splice(other, 1);
   }
 }
+// ) and ( of the OPL4 rows stop at 0 and 15, so many of them are not their sum. An item of them has what 0 and 15
+// come to (ends): what is between moves by rel and stops there. steps: the same in three of them at most.
+const level = (x, [low, high]) => Math.max(low, Math.min(high, x));
+function steps(rel, [low, high]) {
+  const by = (n) => (n > 0 ? ')' : '(') + Math.min(15, Math.abs(n));
+  const all = low === level(rel, [0, 15]) && high === level(15 + rel, [0, 15]) ? [rel]
+    : low >= rel ? [rel - low, 15 + low - high, high - 15] : [15 + rel - high, high - low - 15, low];
+  return all.filter(Boolean).map(by);
+}
 function pushAll(list, more, times = 1) {
   if (more.some((x) => !x.key)) times = Math.min(times, 1);
   for (let k = 0; k < times; k++) for (const x of more) push(list, x);
 }
-function written(list) {
-  return list.map(({ key, abs, rel, text }) => {
+// from, to: C and V as they are before the list and after it. A volume, a length or T stands for what it was
+// under the V or C it was read with (item.V, item.C), which is written before it where another is in force.
+const SCALES = { C: 'C128', V: 'V0' };
+function written(list, from = {}, to = {}) {
+  const now = { ...from }, scale = (x, all) => Object.keys(SCALES).map((k) => {
+    if ((!all && !(k in x)) || x[k] === now[k]) return '';
+    now[k] = x[k];
+    return x[k]?.text ?? SCALES[k];
+  });
+  return [...list.flatMap((x) => (x.scale ? scale({ [x.key]: x.scale }) : [...scale(x), one(x)])), ...scale(to, true)].filter(Boolean).join(' ');
+  function one({ key, abs, rel, text, ends }) {
     if (text !== undefined) return text;
     const out = abs === undefined ? [] : [abs];
     if (/^\?[VP]L/.test(key)) { if (rel > 0) out.push(`${key.slice(0, 3)}+${rel}`); return out.join(' '); }   // (so many of the list's items on)
     if (rel && key === 'o') out.push((rel > 0 ? '>' : '<').repeat(Math.abs(rel)));
+    else if (ends) out.push(...steps(rel, ends));
     else if (rel && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel));
     else if (rel) out.push(`${key}${rel}+`);          // D5+, ?DT5+
     return out.join(' ');
-  }).filter(Boolean).join(' ');
+  }
 }
 
 const NUM = String.raw`[-+]?(?:\$[0-9a-fA-F]+|%?\d+)`;
 const ARGS = new RegExp(String.raw`^(?:[ \t]*${NUM}(?:[ \t]*,[ \t]*(?:${NUM})?)*)?`);
 // The commands' names: a ? command, one of two or more letters, or a letter.
-const NAME = /^(?:\?[A-Z]{2}|yTL|y[A-Z]{2,3}|EXON|EXOF|EX|KD|PO|RF|Rm|MF|MW|MC|ML|MD|MT|vm|pm|[a-zA-Z@])/;
+const NAME = /^(?:\?[A-Z]{2}|yTL|y[A-Z]{2,3}|EXON|EXOF|EX|KD|PO[SRL]?|PC|RF|Rm|MF|MW|MC|ML|MD|MT|vm|pm|[a-zA-Z@])/;
 
 // The lists a WAV row of the song takes an item a note of (?VL, ?PL): the notes that are lost are counted for them.
 const listsOf = (name, lines) => (/^WAV/.test(name) ? ['?VL', '?PL'].filter((k) => lines.some((l) => l[0] !== '?' && new RegExp(`\\${k}[ \\t]*\\d`).test(l.split(';')[0]))) : []);
 
+// What the compilers keep as they read, once and in the order of the text, whatever a repeat does (also after
+// the / of its last round, which is not played): octave, length, transposition, the scales of lengths (C) and
+// volumes (V), and on the OPL4 rows the lengths' swing. The other commands are played, as often as the repeat says.
+const READ = new Set(['o', 'l', 'K', 'k', 'C', 'V', 's', '\\=', '**', 'PO', 'POS', 'POR', 'POL']);
+
 // The settings of a piece of MML. ctx: { n, frames, mask, over, lists } of the part so far (over: after
 // a jump); add: the effect list the row is written from.
 function settle(body, song, ctx, add, own, drums, depth = 0) {
-  const drop = (key) => ctx.mute && key !== 'o' && key !== 'l';     // (after the / of a repeat of one round: never played, but read)
-  const put = (item) => { if (drop(item.key)) return; push(add, item); if (item.key !== 'o' && item.key !== 'l') for (const f of ctx.frames) push(f.body, item); };
+  const put = (item) => { if (ctx.mute && !READ.has(item.key)) return; push(add, item); if (!READ.has(item.key)) for (const f of ctx.frames) push(f.body, item); };
   const putAll = (list, times) => { if (ctx.mute) return; pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
   let i = 0;
   const length = () => { if (body[i] === '%') i++; while (/[0-9.]/.test(body[i] || '')) i++; };
   // (a note after & takes no item: it has the one of the note before it, which & gives back till then)
   const step = (by) => { ctx.tie = by < 0; for (const key of ctx.lists || []) put({ key, rel: by }); };
+  // (s: the sign of what it adds to a length turns with every note and ^ the compiler reads)
+  const turn = () => { if (ctx.swing) { ctx.swing = -ctx.swing; put({ key: 's', text: `s${ctx.swing}` }); } };
   while (i < body.length) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
@@ -128,9 +154,10 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '[' && body[i + 1] === '|' && body.indexOf('|]', i + 2) > 0) {   // a text for each part or channel
       const close = body.indexOf('|]', i + 2);
       put({ text: `[|${body.slice(i + 2, close).split('|').map((x) => {
-        const list = [];
-        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask, lists: ctx.lists, pairs: ctx.pairs, tie: ctx.tie, once: ctx.once }, list, own, drums, depth);
-        return ` ${written(list)} `;
+        ctx.each = true;               // (which may set C and V for some of the letters alone)
+        const list = [], now = { ...ctx, frames: [], read: { ...ctx.read }, mute: null };
+        settle(x, song, now, list, own, drums, depth);
+        return ` ${written(list, ctx.read, now.read)} `;
       }).join('|')}|]` });
       i = close + 2; continue;
     }
@@ -150,18 +177,18 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       if (text !== undefined && /^(?:[ \t]*(?:[wP]\d+|\?(?!F[CJB]|ID)[A-Z]{2}[-\d$a-fA-F,]*))*[ \t]*$/.test(text)) put({ key: `?FC${/w/.test(text) ? 'w' : m[2]}`, text: `?FC${m[2]}` });
       else if (depth < 8 && text !== undefined) {
         const list = [];
-        settle(text, song, { n: ctx.n, frames: [], mask: ctx.mask, vm: ctx.vm, once: ctx.once }, list, own, drums, depth + 1);
-        putAll(list.filter((x) => x.key !== 'o' && x.key !== 'l'), 1);
+        settle(text, song, { n: ctx.n, frames: [], mask: ctx.mask, vm: ctx.vm, read: {}, once: ctx.once }, list, own, drums, depth + 1);
+        putAll(list.filter((x) => !READ.has(x.key)).map(({ C, V, ...x }) => x), 1);
       }
       continue;
     }
     // a drum hit, a label, phrases' ends and repeats, the end of the part, "start here"
     if ((m = /^(?:\?ID[-\d$a-fA-F, \t]*|\?FB[\d, \t]*|\?FR|:\d+|!|J)/.exec(rest))) { i += m[0].length; continue; }
-    if (/[a-grx]/.test(c)) { if (c !== 'r') step(1); ctx.tie = false; i++; while (/[+\-#]/.test(body[i] || '')) i++; length(); continue; }
-    if (c === '^') { i++; length(); continue; }
+    if (/[a-grx]/.test(c)) { if (c !== 'r') { step(1); turn(); } ctx.tie = false; i++; while (/[+\-#]/.test(body[i] || '')) i++; length(); continue; }
+    if (c === '^') { turn(); i++; length(); continue; }
     if (c === '&' || c === '\\') { step(c === '&' ? -1 : 1); i++; continue; }
     if (c === '{') {
-      step(1);
+      step(1); turn();
       const close = body.indexOf('}', i), end = close < 0 ? body.length : close + 1;
       for (const x of body.slice(i, end).match(/o\d+|[<>]/g) || []) put(x[0] === 'o' ? { key: 'o', abs: x, rel: 0 } : { key: 'o', rel: x === '>' ? 1 : -1 });
       i = end;
@@ -169,7 +196,9 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       length(); continue;
     }
     if (c === '[') { ctx.frames.push({ body: [], exit: null }); i++; continue; }
-    if (c === '/') { const f = ctx.frames.at(-1); if (f) {
+    if (c === '/') {
+      const f = ctx.frames.at(-1);
+      if (f && !f.exit) {              // (the last round ends at the first one)
         f.exit = f.body.slice(); f.slash = ctx.once.n++;
         if (!ctx.mute && ctx.once.dead.has(f.slash)) ctx.mute = { f, mask: ctx.mask, vm: ctx.vm, tie: ctx.tie };
       }
@@ -187,7 +216,10 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === ')' || c === '(') {
       m = /^[()][ \t]*(\d*)/.exec(rest); i += m[0].length;
       if (drums) put({ text: m[0].trim() });
-      else put({ key: 'v', rel: (c === ')' ? 1 : -1) * (m[1] === '' ? 1 : +m[1]) });
+      else {
+        const rel = (c === ')' ? 1 : -1) * (m[1] === '' ? 1 : +m[1]);
+        put({ key: 'v', rel, ...(own && !/[23]/.test(ctx.vm) && { ends: [0, 15].map((x) => level(x + rel, [0, 15])) }) });
+      }
       continue;
     }
     if (loopPointAt(body, i)) { i++; continue; }
@@ -204,18 +236,20 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const plus = (name === 'D' || name === '?DT') && rest[j] === '+' && !/\d/.test(rest[j + 1] || '');
       const text = rest.slice(0, j).trim();
       i += j + (plus ? 1 : 0);
-      if (plus) put({ key: name, rel: parseInt(text.slice(name.length), 10) || 0 });
+      if (SCALES[name]) { if (ctx.each || ctx.read[name]?.text !== text) ctx.read[name] = { text }; put({ key: name, scale: ctx.read[name] }); }
+      else if (/^s[-+]?\d+$/.test(text)) { ctx.swing = +text.slice(1); put({ key: 's', text }); }
+      else if (plus) put({ key: name, rel: parseInt(text.slice(name.length), 10) || 0 });
       else if (own && (name === '?VL' || name === '?PL')) put(text[3] === '+' ? { key: name, rel: +text.slice(4) || 0 } : { key: name, abs: text, pair: ctx.pairs?.has(text), rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });
       else if (name === 'o' || name === 'D' || name === '?DT') put({ key: name, abs: text, rel: 0 });
       else if (drums && name === '@') { ctx.mask = text; put({ key: '@', text }); }
       else if (drums && ['v', 'vm', 'p', 'pm'].includes(name)) {
         // what the drums chosen by the last @ get
-        if (text.includes(',') || !ctx.mask) put({ key: name + ',', text });
-        else { put({ key: `${ctx.mask} ${name}`, text: `${ctx.mask} ${text}` }); put({ key: '@', text: ctx.mask }); }
-      } else if (name === 'v') put({ key: 'v', abs: text, rel: 0 });
+        if (text.includes(',') || !ctx.mask) put({ key: name + ',', text, ...(name === 'v' && { V: ctx.read.V }) });
+        else { put({ key: `${ctx.mask} ${name}`, text: `${ctx.mask} ${text}`, ...(name === 'v' && { V: ctx.read.V }) }); put({ key: '@', text: ctx.mask }); }
+      } else if (name === 'v') put({ key: 'v', abs: text, rel: 0, V: ctx.read.V });
       else if (name === 'vm') { if (ctx.vm !== text) { ctx.vm = text; put({ text }); } }   // (a volume is read by the mode in force)
       else if (name[0] === 'y') put({ key: text.slice(0, text.lastIndexOf(',')), text });
-      else put({ key: name, text });
+      else put({ key: name, text, ...((name === 'l' && !text.includes('%') || name === 'T') && { C: ctx.read.C }) });
       continue;
     }
     if (!/[\s&|\\]/.test(c)) put({ text: c });
@@ -305,20 +339,21 @@ export function lineSnippet(text, from, to, at = null) {
   // once: the /s of each part's rows by number, and those in a repeat of one round ([a/b]1), whose rest is not
   // played. Its ] comes later, so the rows are read twice where there is one.
   const dead = new Map();
-  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', lists: listsOf(name, lines), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  // (-> the settings of a row, as text)
   const settleRow = (line, p, spans, ctx) => {
     let body = line;
     for (const s of [...spans].reverse()) {
       body = body.slice(0, s.from) + (cut(s.def) ? line.slice(s.from, s.to).replace(/^\?[A-Z]{2}[^{]*=[ \t]*\{/, '') : '') + body.slice(s.to);
     }
-    const add = [];
+    const add = [], was = { ...ctx.read };
     settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
-    return add;
+    return { list: add, was, now: { ...ctx.read } };
   };
   const settleAt = (line, p, ctx) => {
-    const add = [];
+    const add = [], was = { ...ctx.read };
     for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
-    return add;
+    return written(add, was, ctx.read);
   };
   if (/\/[^]*\][ \t]*0*1(?!\d)/.test(text)) {
     const read = new Map();
@@ -343,13 +378,13 @@ export function lineSnippet(text, from, to, at = null) {
       parts.set(p.name, ctx);
       const add = settleRow(line, p, spans, ctx);
       before.set(p.name, [...(before.get(p.name) || []), { row, add, kept, head: p.head }]);
-      return `${p.head} ${kept}${kept ? ' ' : ''}${written(add)}`;
+      return `${p.head} ${kept}${kept ? ' ' : ''}${written(add.list, add.was, add.now)}`;
     }
     let s = line;
     if (at && row === from && !spans.length) {
       const add = settleAt(line, p, parts.get(p.name) || newCtx(p.name));
       // (what plays keeps its column where the settings have room before it)
-      s = `${`${p.head} ${written(add)} `.padEnd(at.col)}${at.put}${at.end === null ? '' : line.slice(at.end)}`;
+      s = `${`${p.head} ${add} `.padEnd(at.col)}${at.put}${at.end === null ? '' : line.slice(at.end)}`;
     }
     const wipe = (i, n) => { s = s.slice(0, i) + ' '.repeat(n) + s.slice(i + n); };
     for (const { from: a, to: b, def } of spans) {
@@ -418,10 +453,10 @@ export function lineSnippet(text, from, to, at = null) {
     const rows = before.get(name) || [];
     if (!rows.length) { if (chosen) close(chosen, '!'); continue; }
     const all = [];
-    for (const { add } of rows) pushAll(all, add);
+    for (const { add } of rows) pushAll(all, add.list);
     rows.forEach(({ row, kept, head }) => { out[row - 1] = `${head} ${kept}`; });
     if (chosen) while (defs.phrases.has(free)) free--;
-    out[rows[0].row - 1] = `${rows[0].head} ${written(all)} ${chosen ? `?FJ${free}` : '!'} ${rows[0].kept}`;
+    out[rows[0].row - 1] = `${rows[0].head} ${written(all, rows[0].add.was, rows.at(-1).add.now)} ${chosen ? `?FJ${free}` : '!'} ${rows[0].kept}`;
     if (chosen) {
       // Its opening goes on the row above, so that the selected row keeps its columns; a definition's
       // row of another part there joins the one above it first.
