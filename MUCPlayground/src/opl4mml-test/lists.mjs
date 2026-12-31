@@ -45,6 +45,30 @@ const ROWS = [
   ['s, an odd number of notes', [H + 'v5 s3 cde', 'WAVA de'], 2, H + 'v5d%9e%15'],
   ['POS POR POL', [H + 'v5 POR-3POL6POS1 c', 'WAVA de'], 2, H + 'v5 PO1,-3,6de'],
   [') past 15', [H + 'v9 [c)]20(', 'WAVA (d'], 2, H + 'v13d'],
+  // (?VS is v: V is added to it; a slide starts at the volume before it and leaves its own)
+  ['V and ?VS', [H + 'V2?VS5cV-1', 'WAVA dv5d'], 2, H + 'v7dv4d'],
+  ['V and ?VS in a repeat', [H + '[V2?VS5c/V-1c]2', 'WAVA dv5d'], 2, H + 'v7dv4d'],
+  ['a slide of ?VS', [H + 'v9V2?VS5,6cV-1', 'WAVA dv5d'], 2, H + 'v9?VS7,6dv4d'],
+  [') after ?VS', [H + 'v3?VS5)2c', 'WAVA d'], 2, H + 'v7d'],
+  [') after a slide', [H + 'v3?VS5,6)2c', 'WAVA d'], 2, H + 'v7d'],
+  ['?VS and a slide', [H + '?VS5c?VS9,6c', 'WAVA d'], 2, H + 'v5?VS9,6d'],
+  ['two slides on two rows', [H + 'v3?VS5,6c', 'WAVA ?VS9,6c', 'WAVA d'], 3, H + 'v5?VS9,6d'],
+  // (numbers: decimal or $ and hexadecimal, blanks before them)
+  ['?VL$01', [H + '?VL$01 cc', 'WAVA d'], 2, H + '?TL33d'],
+  ['?PL $01', [H + 'v5?PL $01 cc', 'WAVA d'], 2, H + 'v5?PA7d'],
+  ['?VL+$01', [H + '?VL1?VL+$01 c', 'WAVA d'], 2, H + '?TL33d'],
+  ['?PL+ 1', [H + 'v5?PL1?PL+ 1c', 'WAVA d'], 2, H + 'v5?PA7d'],
+  ['s 3', [H + 'v5s 3 c', 'WAVA de'], 2, H + 'v5d%9e%15'],
+  ['s-$03', [H + 'v5s-$03 c', 'WAVA de'], 2, H + 'v5d%15e%9'],
+  ['lengths', [H + 'v5c$8 c%$C >c% 12l$10 ', 'WAVA d'], 2, H + 'v5>d16'],
+  [']$3 and )$2', [H + 'v5[c)$2 ]$3 ', 'WAVA d'], 2, H + 'v11d'],
+  ['o alone', [H + 'v5o3>>o c', 'WAVA d'], 2, H + 'v5o3d'],
+  ['a row under an echo row', [H + 'v5c', 'WAVB ?ECA,16,21', 'WAVA d'], 3, H + 'v5d\nWAVB ?ECA,16,21'],
+  // (^ and & of the rows' first macros, which belong to the note before)
+  ['a macro of ^', [H + 'v5c', 'WAVA *4*4d*4', '#*4{^8^8}'], 2, H + 'v5r8^8^8^8d^8^8'],
+  ['a macro of settings, then ^', [H + 'v5c', 'WAVA *4^8d*5*5', '#*4{v7*3}', '#*5{&e}', '#*3{q2}'], 2, H + 'v7q2r8d&e&e'],
+  ['a macro in a macro of ^', [H + 'v5c', 'WAVA *4d', '#*4{v7*5*5}', '#*5{^4}'], 2, H + 'v7r4^4d'],
+  ['D and ?DT', [H + 'v5D5?DT10D$3+c', 'WAVA d'], 2, H + 'v5D13d'],
   ['rows of two letters', ['WAVAB C96?GM0l8o4 ?VL1 cc', 'WAVB ccc', 'WAVAB d'], 3, H + '?TL33d\n' + B + '?TL11d'],
   ['a text for each letter', ['WAVAB C96?GM0l8o4 ?VL1 [|c|cdc|]', 'WAVAB d'], 2, H + '?TL22d\n' + B + '?TL44d'],
   ['?VL+n', [H + '?VL1 c?VL+2c', 'WAVA d'], 2, H + '?TL55d'],
@@ -58,7 +82,7 @@ for (const [name, rows, from, hand, more = ''] of ROWS) {
   if (!ok) { failed++; console.log('FAIL', name, x.error || '', y.error || ''); }
 }
 // The page's own reading of the repeats (the tracker, the play marks).
-for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]2f', 'cdcf']]) {
+for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]2f', 'cdcf'], ['[c/d]$1 y3,$4a', 'c'], ['[c]$2 o$4 d', 'ccd']]) {
   const got = timeline(`WAVA ${mml}`)[0].events.map((e) => 'c d ef g a b'[e.midi % 12]).join('');
   if (got !== notes) { failed++; console.log('FAIL', mml, got); }
 }

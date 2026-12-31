@@ -45,6 +45,10 @@ const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(
 // a setting that a later one of its kind replaces is left out, so a row stays short (the
 // compilers take 1,023 bytes). An effect is a list of { key, abs, rel } or { key, text }, in the
 // order the settings were made; one without a key is kept where it is, and what is before it too.
+// ?VSn,clocks is { key: 'v', abs: ?VSn, slide: its text, from: the volume it starts at }; what comes after it goes on
+// from where it went (still).
+const still = ({ slide, from, ...item }) => item;
+const more = (old, item) => ({ ...still(old), rel: old.rel + item.rel, ...(item.ends && { top: item.top, ends: (old.ends || [0, item.top]).map((x) => level(x + item.rel, item.ends)) }) });
 function push(list, item) {
   if (/^\?[VP]L/.test(item.key || '')) { pushList(list, item); return; }
   if (item.key) {
@@ -53,7 +57,8 @@ function push(list, item) {
       if (old.key !== item.key) continue;
       if (item.key === '?XU') { list[i] = item; return; }   // (makes the row one of MucoMSX's compact ones: stays first)
       list.splice(i, 1);
-      if (item.abs === undefined && item.text === undefined) item = { ...old, rel: old.rel + item.rel, ...(item.ends && { ends: (old.ends || [0, 15]).map((x) => level(x + item.rel, item.ends)) }) };
+      if (item.abs === undefined && item.text === undefined) item = more(old, item);
+      else if (item.slide && item.from?.abs === undefined) item = { ...item, from: item.from ? more(old, item.from) : still(old) };
       break;
     }
   } else if (list.length && !list.at(-1).key && list.at(-1).text === item.text) return;
@@ -88,13 +93,14 @@ function pushList(list, item) {
     if (other >= 0) list.splice(other, 1);
   }
 }
-// ) and ( of the OPL4 rows stop at 0 and 15, so many of them are not their sum. An item of them has what 0 and 15
-// come to (ends): what is between moves by rel and stops there. steps: the same in three of them at most.
+// ) and ( of the WAV and OP3 rows stop at 0 and at top (15; after vm2 and vm3 127), so many of them are not their
+// sum. An item of them has what 0 and top come to (ends): what is between moves by rel and stops there. steps: the
+// same in three of them at most.
 const level = (x, [low, high]) => Math.max(low, Math.min(high, x));
-function steps(rel, [low, high]) {
-  const by = (n) => (n > 0 ? ')' : '(') + Math.min(15, Math.abs(n));
-  const all = low === level(rel, [0, 15]) && high === level(15 + rel, [0, 15]) ? [rel]
-    : low >= rel ? [rel - low, 15 + low - high, high - 15] : [15 + rel - high, high - low - 15, low];
+function steps(rel, [low, high], top) {
+  const by = (n) => (n > 0 ? ')' : '(') + Math.min(top, Math.abs(n));
+  const all = low === level(rel, [0, top]) && high === level(top + rel, [0, top]) ? [rel]
+    : low >= rel ? [rel - low, top + low - high, high - top] : [top + rel - high, high - low - top, low];
   return all.filter(Boolean).map(by);
 }
 function pushAll(list, more, times = 1) {
@@ -110,26 +116,31 @@ function written(list, from = {}, to = {}) {
     now[k] = x[k];
     return x[k]?.text ?? SCALES[k];
   });
-  return [...list.flatMap((x) => (x.scale ? scale({ [x.key]: x.scale }) : [...scale(x), one(x)])), ...scale(to, true)].filter(Boolean).join(' ');
-  function one({ key, abs, rel, text, ends }) {
+  const each = list.flatMap((x) => (x.slide ? [...(x.from ? [x.from] : []), { text: x.slide, V: x.V }] : [x]));
+  return [...each.flatMap((x) => (x.scale ? scale({ [x.key]: x.scale }) : [...scale(x), one(x)])), ...scale(to, true)].filter(Boolean).join(' ');
+  function one({ key, abs, rel, text, ends, top }) {
     if (text !== undefined) return text;
     const out = abs === undefined ? [] : [abs];
     if (/^\?[VP]L/.test(key)) { if (rel > 0) out.push(`${key.slice(0, 3)}+${rel}`); return out.join(' '); }   // (so many of the list's items on)
     if (rel && key === 'o') out.push((rel > 0 ? '>' : '<').repeat(Math.abs(rel)));
-    else if (ends) out.push(...steps(rel, ends));
-    else if (rel && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel));
+    else if (ends) out.push(...steps(rel, ends, top));
+    else if (rel % 256 && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel % 256));     // (a byte: ADPB's goes round)
     else if (rel) out.push(`${key}${rel}+`);          // D5+, ?DT5+
     return out.join(' ');
   }
 }
 
-const NUM = String.raw`[-+]?(?:\$[0-9a-fA-F]+|%?\d+)`;
+// A number as the compilers read it: decimal, or $ and hexadecimal; blanks may stand before it (and after a %).
+const DIGITS = String.raw`(?:\$[0-9a-fA-F]+|\d+)`, NUM = String.raw`[-+]?(?:%[ \t]*)?${DIGITS}`;
+const value = (text) => { const m = /([-+]?)[ \t]*(?:\$([0-9a-fA-F]+)|(\d+))/.exec(text); return m ? (m[1] === '-' ? -1 : 1) * (m[2] ? parseInt(m[2], 16) : +m[3]) : 0; };
+const LENGTH = new RegExp(String.raw`^(?:%?[ \t]*${DIGITS})?\.*`), COUNT = new RegExp(String.raw`^[\])(](?:[ \t]*(${DIGITS}))?`);
+const LIST_USE = new RegExp(String.raw`^\?[VP]L[ \t]*(\+?)[ \t]*${DIGITS}`);
 const ARGS = new RegExp(String.raw`^(?:[ \t]*${NUM}(?:[ \t]*,[ \t]*(?:${NUM})?)*)?`);
 // The commands' names: a ? command, one of two or more letters, or a letter.
 const NAME = /^(?:\?[A-Z]{2}|yTL|y[A-Z]{2,3}|EXON|EXOF|EX|KD|PO[SRL]?|PC|RF|Rm|MF|MW|MC|ML|MD|MT|vm|pm|[a-zA-Z@])/;
 
 // The lists a WAV row of the song takes an item a note of (?VL, ?PL): the notes that are lost are counted for them.
-const listsOf = (name, lines) => (/^WAV/.test(name) ? ['?VL', '?PL'].filter((k) => lines.some((l) => l[0] !== '?' && new RegExp(`\\${k}[ \\t]*\\d`).test(l.split(';')[0]))) : []);
+const listsOf = (name, lines) => (/^WAV/.test(name) ? ['?VL', '?PL'].filter((k) => lines.some((l) => l[0] !== '?' && new RegExp(`\\${k}[ \\t]*[$\\d]`).test(l.split(';')[0]))) : []);
 
 // What the compilers keep as they read, once and in the order of the text, whatever a repeat does (also after
 // the / of its last round, which is not played): octave, length, transposition, the scales of lengths (C) and
@@ -142,11 +153,13 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
   const put = (item) => { if (ctx.mute && !READ.has(item.key)) return; push(add, item); if (!READ.has(item.key)) for (const f of ctx.frames) push(f.body, item); };
   const putAll = (list, times) => { if (ctx.mute) return; pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
   let i = 0;
-  const length = () => { if (body[i] === '%') i++; while (/[0-9.]/.test(body[i] || '')) i++; };
+  const length = () => { i += LENGTH.exec(body.slice(i))[0].length; };
   // (a note after & takes no item: it has the one of the note before it, which & gives back till then)
   const step = (by) => { ctx.tie = by < 0; for (const key of ctx.lists || []) put({ key, rel: by }); };
   // (s: the sign of what it adds to a length turns with every note and ^ the compiler reads)
   const turn = () => { if (ctx.swing) { ctx.swing = -ctx.swing; put({ key: 's', text: `s${ctx.swing}` }); } };
+  // (o without a number: the last one written with one)
+  const octave = (text) => { if (/\d/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || text, rel: 0 }); };
   while (i < body.length) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
@@ -161,8 +174,8 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       }).join('|')}|]` });
       i = close + 2; continue;
     }
-    let m = /^\\=[ \t]*[-+\d, \t]*/.exec(rest);
-    if (m) { put({ key: '\\=', text: m[0].trim() }); i += m[0].length; continue; }   // (an echo note is a note: \ alone goes)
+    let m = /^\\=/.exec(rest);
+    if (m) { const text = m[0] + ARGS.exec(rest.slice(2))[0]; put({ key: '\\=', text }); i += text.length; continue; }   // (an echo note is a note: \ alone goes)
     if ((m = /^\*\*(-?\d+)/.exec(rest))) { ctx.n = +m[1]; put({ key: '**', text: m[0] }); i += m[0].length; continue; }
     if ((m = /^\*(\d+)/.exec(rest))) {
       i += m[0].length;
@@ -190,7 +203,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '{') {
       step(1); turn();
       const close = body.indexOf('}', i), end = close < 0 ? body.length : close + 1;
-      for (const x of body.slice(i, end).match(/o\d+|[<>]/g) || []) put(x[0] === 'o' ? { key: 'o', abs: x, rel: 0 } : { key: 'o', rel: x === '>' ? 1 : -1 });
+      for (const x of body.slice(i, end).match(/o[ \t]*(?:\$[0-9a-fA-F]+|\d*)|[<>]/g) || []) if (x[0] === 'o') octave(x); else put({ key: 'o', rel: x === '>' ? 1 : -1 });
       i = end;
       while (body[i] === ' ' || body[i] === '\t') i++;
       length(); continue;
@@ -205,8 +218,8 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       i++; continue;
     }
     if (c === ']') {
-      m = /^\][ \t]*(\d*)/.exec(rest); i += m[0].length;
-      const f = ctx.frames.pop(), times = m[1] === '' ? 2 : +m[1];
+      m = COUNT.exec(rest); i += m[0].length;
+      const f = ctx.frames.pop(), times = m[1] ? value(m[1]) : 2;
       if (f?.exit && times === 1) ctx.once.seen.add(f.slash);
       if (f && ctx.mute?.f === f) { ctx.mask = ctx.mute.mask; ctx.vm = ctx.mute.vm; ctx.tie = ctx.mute.tie; ctx.mute = null; }
       if (f && times > 1) { putAll(f.body, times - 2); putAll(f.exit || f.body, 1); }
@@ -214,18 +227,26 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     }
     if (c === '>' || c === '<') { put({ key: 'o', rel: c === '>' ? 1 : -1 }); i++; continue; }
     if (c === ')' || c === '(') {
-      m = /^[()][ \t]*(\d*)/.exec(rest); i += m[0].length;
+      m = COUNT.exec(rest); i += m[0].length;
       if (drums) put({ text: m[0].trim() });
       else {
-        const rel = (c === ')' ? 1 : -1) * (m[1] === '' ? 1 : +m[1]);
-        put({ key: 'v', rel, ...(own && !/[23]/.test(ctx.vm) && { ends: [0, 15].map((x) => level(x + rel, [0, 15])) }) });
+        const rel = (c === ')' ? 1 : -1) * (m[1] ? value(m[1]) : 1), top = [2, 3].includes(value(ctx.vm)) ? 127 : 15;
+        put({ key: 'v', rel, ...((ctx.wav || ctx.op3) && { top, ends: [0, top].map((x) => level(x + rel, [0, top])) }) });
       }
       continue;
     }
     if (loopPointAt(body, i)) { i++; continue; }
-    if ((m = /^%[ \t]*\d+/.exec(rest))) { put({ key: 'l', text: m[0] }); i += m[0].length; continue; }   // a length in clocks alone
+    if ((m = /^%[ \t]*(?:\$[0-9a-fA-F]+|\d+)/.exec(rest))) { put({ key: 'l', text: m[0] }); i += m[0].length; continue; }   // a length in clocks alone
+    // (an echo row: its row's letter)
+    if (own && (m = /^\?EC[A-X]/.exec(rest))) { const text = m[0] + /^(?:[ \t]*,[-+\d$a-fA-F \t]*)*/.exec(rest.slice(4))[0]; put({ key: '?EC', text: text.trim() }); i += text.length; continue; }
+    if (own && (m = LIST_USE.exec(rest))) {
+      const name = rest.slice(0, 3), n = value(m[0].slice(3)), abs = name + n;
+      i += m[0].length;
+      put(m[1] ? { key: name, rel: n } : { key: name, abs, pair: ctx.pairs?.has(abs), rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });
+      continue;
+    }
     if ((m = NAME.exec(rest))) {
-      const name = m[0];
+      const name = m[0], cents = name === '?DT' && ctx.wav ? 'D' : name;   // (a WAV row's ?DT is its D)
       let j = name.length;
       if (name === '@' && (m = /^@[ \t]*"[^"]*"?/.exec(rest))) j = m[0].length;   // a voice by name
       else if (name === '@' && (m = /^@[ \t]*[%W$][0-9a-fA-F]*/.exec(rest))) j = m[0].length;
@@ -237,10 +258,12 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const text = rest.slice(0, j).trim();
       i += j + (plus ? 1 : 0);
       if (SCALES[name]) { if (ctx.each || ctx.read[name]?.text !== text) ctx.read[name] = { text }; put({ key: name, scale: ctx.read[name] }); }
-      else if (/^s[-+]?\d+$/.test(text)) { ctx.swing = +text.slice(1); put({ key: 's', text }); }
-      else if (plus) put({ key: name, rel: parseInt(text.slice(name.length), 10) || 0 });
-      else if (own && (name === '?VL' || name === '?PL')) put(text[3] === '+' ? { key: name, rel: +text.slice(4) || 0 } : { key: name, abs: text, pair: ctx.pairs?.has(text), rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });
-      else if (name === 'o' || name === 'D' || name === '?DT') put({ key: name, abs: text, rel: 0 });
+      else if (name === 's' && /\d/.test(text)) { ctx.swing = value(text); put({ key: 's', text: `s${ctx.swing}` }); }
+      else if (plus) put({ key: cents, rel: value(text) });
+      else if (own && (name === '?VL' || name === '?PL')) put({ key: name, abs: text, rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });     // (?VL-)
+      else if (name === 'o') octave(text);
+      else if (name === 'D' || name === '?DT') put({ key: cents, abs: text, rel: 0 });
+      else if (name === '?VS') put({ key: 'v', abs: `?VS${value(text)}`, rel: 0, V: ctx.read.V, ...(text.includes(',') && { slide: text }) });
       else if (drums && name === '@') { ctx.mask = text; put({ key: '@', text }); }
       else if (drums && ['v', 'vm', 'p', 'pm'].includes(name)) {
         // what the drums chosen by the last @ get
@@ -313,6 +336,31 @@ export function songMacros(lines, below = null) {
   return macros;
 }
 
+// An OPL4 row's macro as its rows' first text: a ^ or & before its first note, which belongs to a note before the
+// rows, becomes a rest or nothing. -> { text, moved: there was one, note: it has a note or a rest }; null: not known (**).
+function opening(text, macros, n, depth = 0) {
+  let out = '', moved = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], rest = text.slice(i);
+    let m = /^(?:"[^"]*"|'[^']*'|\?[A-Z]{2}|\$[0-9a-fA-F]+)/.exec(rest);
+    if (m) { out += m[0]; i += m[0].length - 1; continue; }
+    if (/[a-grx{]/.test(c)) return { text: out + rest, moved, note: true };
+    if (c === '^') return { text: `${out}r${rest.slice(1)}`, moved: true, note: true };
+    if (c === '&') { moved = true; out += ' '; continue; }
+    if (rest.startsWith('**')) return null;
+    if ((m = /^\*(\d+)/.exec(rest))) {
+      const body = macros.get(+m[1] + n), inside = body === undefined || depth > 7 ? null : opening(body, macros, n, depth + 1);
+      if (!inside) return null;
+      moved ||= inside.moved; i += m[0].length - 1;
+      if (inside.note) return { text: out + (inside.moved ? inside.text : m[0]) + text.slice(i + 1), moved, note: true };
+      out += inside.moved ? inside.text : m[0];
+      continue;
+    }
+    out += c;
+  }
+  return { text: out, moved, note: false };
+}
+
 // The song rewritten to play rows `from`..`to` (1-based, inclusive).
 // at: only a piece of row `from`, as a macro there: { col (where it starts: what is before it on the row, and then
 // the texts of pre, count as the rows before), put (what plays in its place), end (the row goes on from here; null: it does not) }.
@@ -339,7 +387,13 @@ export function lineSnippet(text, from, to, at = null) {
   // once: the /s of each part's rows by number, and those in a repeat of one round ([a/b]1), whose rest is not
   // played. Its ] comes later, so the rows are read twice where there is one.
   const dead = new Map();
-  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), wav: /^WAV/.test(name), op3: /^OP3/.test(name), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  // (a slide of the volume starts where one of a row above went: the rows before all pass at once)
+  const slides = (add, ctx) => {
+    const at = add.findIndex((x) => !x.key || x.key === 'v'), first = add[at], last = add.findLast((x) => x.key === 'v');
+    if (first?.slide && !first.from && ctx.went) add[at] = { ...first, from: ctx.went };
+    if (last) ctx.went = last.slide ? still(last) : null;
+  };
   // (-> the settings of a row, as text)
   const settleRow = (line, p, spans, ctx) => {
     let body = line;
@@ -348,14 +402,16 @@ export function lineSnippet(text, from, to, at = null) {
     }
     const add = [], was = { ...ctx.read };
     settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
+    slides(add, ctx);
     return { list: add, was, now: { ...ctx.read } };
   };
   const settleAt = (line, p, ctx) => {
     const add = [], was = { ...ctx.read };
     for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
+    slides(add, ctx);
     return written(add, was, ctx.read);
   };
-  if (/\/[^]*\][ \t]*0*1(?!\d)/.test(text)) {
+  if (/\/[^]*\][ \t]*(?:0*1(?!\d)|\$0*1(?![\da-fA-F]))/.test(text)) {
     const read = new Map();
     lines.slice(0, at ? from : from - 1).forEach((line, k) => {
       const p = partLine(line), spans = defs.at.get(k + 1) || [];
@@ -366,6 +422,15 @@ export function lineSnippet(text, from, to, at = null) {
     });
     for (const [name, ctx] of read) dead.set(name, ctx.once.seen);
   }
+  const added = [];          // the macros made for the first notes (opening): a free number of as many digits calls each
+  const copyOf = (digits, n, body) => {
+    for (let id = 10 ** digits.length - 1; id >= 0; id--) {
+      if (song.macros.has(id + n)) continue;
+      song.macros.set(id + n, body); added.push(`#*${id + n}{${body}}`);
+      return String(id).padStart(digits.length, '0');
+    }
+    return null;
+  };
   const out = lines.map((line, k) => {
     const row = k + 1;
     const p = partLine(line);
@@ -400,6 +465,14 @@ export function lineSnippet(text, from, to, at = null) {
     for (let i = p.head.length; i < s.length && s[i] !== ';'; i++) {
       if (s[i] === '"' || (own && s[i] === "'")) { const close = s.indexOf(s[i], i + 1); if (close > 0) i = close; continue; }
       if (s[i] === '?') { i += 2; continue; }
+      if (own && s[i] === '*' && !begun.has(p.name)) {
+        const m = /^\*(\d+)/.exec(s.slice(i)), n = parts.get(p.name)?.n || 0;
+        const body = m && !s.slice(p.head.length, i).includes('**') && song.macros.get(+m[1] + n);
+        const first = typeof body === 'string' ? opening(body, song.macros, n) : null;
+        const id = first?.moved ? copyOf(m[1], n, first.text) : null;
+        if (id) s = s.slice(0, i + 1) + id + s.slice(i + 1 + id.length);
+        if (first && !first.note) { i += m[0].length - 1; continue; }
+      }
       if (!begun.has(p.name)) {
         // a tie or an added length with its note before the selected rows
         if (s[i] === '&') wipe(i, 1);
@@ -424,7 +497,7 @@ export function lineSnippet(text, from, to, at = null) {
       else if (open.length) open.pop();
       else {
         // "]n" with no "[" before it: the count goes too.
-        const digits = /^\](?:[ \t]*\d+)?/.exec(out[m.row - 1].slice(m.i))[0].length;
+        const digits = COUNT.exec(out[m.row - 1].slice(m.i))[0].length;
         blank(m.row, m.i, digits);
       }
     }
@@ -477,5 +550,5 @@ export function lineSnippet(text, from, to, at = null) {
       close(chosen, `! }${stub}`); free--;
     }
   }
-  return out.join('\n');
+  return [...out, ...added].join('\n');
 }

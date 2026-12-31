@@ -108,12 +108,19 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
 function parse(s, msx = false, lex = null, own = false) {
   let i = 0;
   const peek = (k = 0) => (s[i + k] ? s[i + k].ch : '');
+  // A number as the compilers read it: decimal, or $ and hexadecimal; blanks may stand before it.
   const num = () => {
-    let t = '';
-    if (peek() === '-' && /\d/.test(peek(1))) { t = '-'; i++; }
-    while (/\d/.test(peek())) t += s[i++].ch;
-    return t === '' || t === '-' ? null : +t;
+    let k = 0, t = '', hex = false;
+    while (peek(k) === ' ' || peek(k) === '\t') k++;
+    const sign = /[-+]/.test(peek(k)) && /[$\d]/.test(peek(k + 1)) ? peek(k++) : '';
+    if (peek(k) === '$') { hex = true; k++; }
+    while ((hex ? /[0-9A-Fa-f]/ : /\d/).test(peek(k))) t += peek(k++);
+    if (t === '') return null;
+    i += k;
+    return (sign === '-' ? -1 : 1) * parseInt(t, hex ? 16 : 10);
   };
+  // The values after a command that is not looked at (a hex number's letters are not notes: p$4c, y$4a,$1f).
+  const skip = (more = /[-+\d,]/) => { while (peek() === '$' || more.test(peek())) if (peek() === '$') { i++; while (/[0-9A-Fa-f]/.test(peek())) i++; } else i++; };
   // A length: { div } (n), { clocks } (%n) or {} (the default), with dots.
   const length = () => {
     const len = {};
@@ -197,35 +204,35 @@ function parse(s, msx = false, lex = null, own = false) {
       i++;
       for (let k = 0; k < 2 && /[A-Z]/.test(peek()); k++) i++;
       if (/[A-X]/.test(peek()) && /[\d,]/.test(peek(1))) i++;
-      while (/[-+\d,]/.test(peek())) i++;
+      skip();
       continue;
     }
     // (two-letter commands of the rows whose second letter is a command here: ML MC, POL, EXON …)
     if (own && ((c === 'M' && /[FWCLDT]/.test(peek(1))) || (c === 'R' && /[Fm]/.test(peek(1))) || (c === 'K' && peek(1) === 'D'))) {
       i += 2;
-      while (/[-+\d,]/.test(peek())) i++;
+      skip();
       continue;
     }
     // K n and k n move the notes that follow by semitones (the two add up), so the tracker shows
     // the notes that sound; shift is what an edit takes off again before it writes the note.
     // (The rows of OPL4 MML, and the parts mucomDotNET's compiler reads: msub.KEYSIFT adds the two
     // to every note it reads. Not the MSX channels of a MucoMSX song, where K is not a command.)
-    if ((own || !msx) && (c === 'K' || c === 'k') && /[-+\d]/.test(peek(1))) {
+    if ((own || !msx) && (c === 'K' || c === 'k')) {
       i++;
-      if (peek() === '+') i++;
-      top().push({ t: c === 'K' ? 'shiftK' : 'shiftk', v: num() ?? 0 });
-      continue;
+      const v = num();
+      if (v !== null) { top().push({ t: c === 'K' ? 'shiftK' : 'shiftk', v }); continue; }
+      i--;
     }
     if (own && c === 'P' && peek(1) === 'O') {
       i += 2;
       if (/[SRL]/.test(peek())) i++;
-      while (/[-+\d,]/.test(peek())) i++;
+      skip();
       continue;
     }
     if (own && c === 'E' && peek(1) === 'X') {
       i += 2;
       if (peek() === 'O' && /[NF]/.test(peek(1))) i += 2;
-      while (/[-+\d,]/.test(peek())) i++;
+      skip();
       continue;
     }
     if (msx && c === ':' && /\d/.test(peek(1))) { i++; top().push({ t: 'label', id: num() }); continue; }
@@ -293,8 +300,8 @@ function parse(s, msx = false, lex = null, own = false) {
     else if (c === 'C') { i++; top().push({ t: 'C', v: num() }); }
     else if (c === '@') {
       i++;
-      if (/\d/.test(peek())) top().push({ t: '@', v: num() });
-      else if (peek() === '$') { let t = ''; i++; while (/[0-9A-Fa-f]/.test(peek())) t += s[i++].ch; if (t) top().push({ t: '@', v: parseInt(t, 16) }); }
+      const n = /[-+]/.test(peek()) ? null : num();
+      if (n !== null) top().push({ t: '@', v: n });
       else if (peek() === '"') {
         // A voice by name: @"name"
         let name = '';
@@ -304,7 +311,7 @@ function parse(s, msx = false, lex = null, own = false) {
         top().push({ t: '@', v: name });
       }
     }
-    else if (c === 'v') { i++; top().push({ t: 'v', v: num() }); while (peek() === ',' || /\d/.test(peek())) i++; }
+    else if (c === 'v') { i++; top().push({ t: 'v', v: num() }); skip(/[\d,]/); }
     else if (c === ')' || c === '(') { i++; const n = num(); top().push({ t: 'vrel', d: (c === ')' ? 1 : -1) * (n ?? 1) }); }
     else if (c === '&') { i++; top().push({ t: 'tie' }); }
     else if (c === 'L') { i++; top().push({ t: 'L' }); }
@@ -316,7 +323,7 @@ function parse(s, msx = false, lex = null, own = false) {
       // \=n,v picks the echo (the n-th note back); \ alone plays it for the last note's length.
       const at = s[i];
       i++;
-      if (peek() === '=') { i++; top().push({ t: 'echoSet', v: num() }); while (/[\d,]/.test(peek())) i++; }
+      if (peek() === '=') { i++; top().push({ t: 'echoSet', v: num() }); skip(/[\d,]/); }
       else top().push({ t: 'echo', src: { at, letterLen: 1, len: 1 } });
     }
     else if (own && (c === ' ' || c === '\t')) i++;   // (a blank takes no numbers with it: c %7 c)
@@ -330,10 +337,8 @@ function parse(s, msx = false, lex = null, own = false) {
       // A named OPNA register such as yTL,2,14 contains no loop marker.
       i++;
       if (c === 'y' && /[A-Z]/.test(peek()) && /[A-Z]/.test(peek(1)) && peek(2) === ',') i += 2;
-      while ((own ? /[-+\d,.$]/ : /[-+\d,.$%]/).test(peek())) {
-        // (a hex number's letters are not notes: p$4c, y$4a,$1f; %n after a command is the length in clocks)
-        if (own && peek() === '$') { i++; while (/[0-9A-Fa-f]/.test(peek())) i++; } else i++;
-      }
+      if (c === '$') i--;
+      skip(own ? /[-+\d,.]/ : /[-+\d,.%]/);     // (%n after a command of an OPL4 row is the length in clocks)
     }
   }
   return nodes;
@@ -413,7 +418,7 @@ function run(nodes, st, out, rep) {
       case 'shiftk': st.shiftk = node.v; break;
       case 'up': st.oct = Math.min(8, st.oct + 1); break;
       case 'down': st.oct = Math.max(1, st.oct - 1); break;
-      case 'o': if (node.v !== null) st.oct = Math.max(1, Math.min(8, node.v)); break;
+      case 'o': st.oct = Math.max(1, Math.min(8, node.v ?? st.octSet ?? (st.ext ? st.oct : 1))); if (node.v !== null) st.octSet = node.v; break;     // (without a number: the last one)
       case 'l': st.count = ticksOf(node.len, st, 'l'); break;
       case 's': st.shuffle = node.v || 0; break;
       case 'C': if (node.v && !st.compact) st.clock = node.v; break;
