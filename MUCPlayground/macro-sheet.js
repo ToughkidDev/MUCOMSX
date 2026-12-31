@@ -107,7 +107,7 @@ export class MacroSheet {
     if (!this.isOpen || !this.list) return;
     const map = this.song(), ed = this.edit, all = sheetRows(map);
     if (ed?.fresh) { all.push({ id: ed.id, n: ed.id, key: 'new', def: null, body: '', note: '', uses: 0, fresh: true }); all.sort((a, b) => a.n - b.n); }
-    const num = /^\*?(\$?)([\da-f]+)$/i.exec(this.find), base = num?.[1] ? 16 : 10;
+    const num = /^\*?(\$?)0*([\da-f]+)$/i.exec(this.find), base = num?.[1] ? 16 : 10;
     const match = (r) => !this.find || (num && r.n.toString(base).startsWith(num[2].toLowerCase())) || r.body.includes(this.find) || r.note.toLowerCase().includes(this.find.toLowerCase());
     this.rows = all.filter((r) => match(r) || r.key === ed?.key || r.key === this.extra);
     const els = new Map(), top = this.list.scrollTop, focus = this.root.contains(document.activeElement) && document.activeElement !== this.q('.ms-find');

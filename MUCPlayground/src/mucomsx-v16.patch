@@ -79,6 +79,258 @@ index 2d810dd..d3f30b9 100644
 +            chn.clockRemainder = 0;
          }
 
+diff --git a/macos/MucoNative/MucoMsxSourceRules.cs b/macos/MucoNative/MucoMsxSourceRules.cs
+index f283e2b..ab47d31 100644
+--- a/macos/MucoNative/MucoMsxSourceRules.cs
++++ b/macos/MucoNative/MucoMsxSourceRules.cs
+@@ -157,28 +157,36 @@ public static class MucoMsxSourceRules
+     {
+         if (source == null) return null;
+         List<(int Start, int Length)> rows = SplitRows(source);
+-        int row = MacroCallDepth(source, rows, MaxMacroDepth, out _);
++        int row = MacroCallDepth(source, rows, MaxMacroDepth, out _, out _);
+         return row < 0 ? null : Diagnostic(source, rows[row], row + 1, 16, "Invalid macro definition");
+     }
+ 
+     /// <summary>
+-    /// The deepest macro nesting a track row calls (0 without macro calls). MUCOM88
+-    /// nests four deep; MucoMSX writes a score that goes deeper in its extended format.
++    /// Whether MucoMSX writes the score in its extended format for its macro calls: MUCOM88
++    /// nests four deep, and has no **n (a number added to the calls after it) and no macro
++    /// above 255. Only what the parts play counts: not a macro nothing calls, nor what
++    /// follows a part's end (!).
+     /// </summary>
+-    public static int MacroCallDepth(byte[] source)
++    public static bool MacrosNeedExtended(byte[] source)
+     {
+-        if (source == null) return 0;
+-        MacroCallDepth(source, SplitRows(source), int.MaxValue, out int deepest);
+-        return deepest;
++        if (source == null) return false;
++        MacroCallDepth(source, SplitRows(source), int.MaxValue, out int deepest, out bool extended);
++        return extended || deepest > ClassicMacroDepth;
+     }
+ 
+-    // Returns the first track row whose macro call nests deeper than `limit` (-1 when
+-    // there is none); `deepest` is the deepest call seen up to there.
+-    private static int MacroCallDepth(byte[] source, List<(int Start, int Length)> rows, int limit, out int deepest)
++    // What a macro (or a row) does: how deep its calls nest, the **n in force after it, and
++    // whether the part ends in it (!) or it has a call only the extended format takes.
++    private readonly record struct MacroRun(int Depth, int After, bool Ends, bool Extended);
++
++    // Returns the first track row whose macro calls nest deeper than `limit` or never end (-1
++    // when there is none); `deepest` and `extended` are those of the rows up to there.
++    private static int MacroCallDepth(byte[] source, List<(int Start, int Length)> rows, int limit, out int deepest, out bool extended)
+     {
++        const int endless = 1000;                                // deeper than anything: no need to go on
+         deepest = 0;
+-        var bodies = new Dictionary<int, List<int>>();
+-        var calls = new List<(int Row, List<int> Ids)>();
++        extended = false;
++        var bodies = new Dictionary<int, (int Start, int End)>();
++        var tracks = new List<int>();
+         for (int row = 0; row < rows.Count; row++)
+         {
+             (int start, int length) = rows[row];
+@@ -186,71 +194,128 @@ public static class MucoMsxSourceRules
+             if (length == 0) continue;
+             if (source[start] == '#')
+             {
+-                int p = start + 1;
+-                while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
++                int p = SkipBlanks(source, start + 1, end);
+                 if (p >= end || source[p] != '*') continue;
+-                int id = Number(source, ref p, end, 1);
+-                while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
+-                if (id < 0 || p >= end || source[p] != '{') continue;
+-                bodies[id] = MacroCalls(source, p + 1, end);
+-                continue;
++                p++;
++                if (!MacroNumber(source, ref p, end, out int id)) continue;
++                p = SkipBlanks(source, p, end);
++                if (id >= 0 && p < end && source[p] == '{') bodies[id] = (p + 1, end);
+             }
+-            if (source[start] < 'A' || source[start] > 'Z') continue;   // column-1 track label
+-            int body = start;
+-            while (body < end && source[body] != ' ' && source[body] != '\t') body++;
+-            if (body >= end) continue;
+-            List<int> ids = MacroCalls(source, body, end);
+-            if (ids.Count > 0) calls.Add((row, ids));
++            else if (source[start] >= 'A' && source[start] <= 'Z') tracks.Add(row);   // column-1 track label
+         }
+-        if (bodies.Count == 0) return -1;
+-        var depth = new Dictionary<int, int>();
+-        int Depth(int id, int guard)
++
++        var known = new Dictionary<(int Id, int Shift), MacroRun>();
++        MacroRun Run(int id, int shift, int depth)
+         {
+-            if (depth.TryGetValue(id, out int known)) return known;
+-            if (!bodies.TryGetValue(id, out List<int> inner) || guard > 64) return 1;
+-            int deepest = 0;
+-            foreach (int next in inner) deepest = Math.Max(deepest, Depth(next, guard + 1));
+-            return depth[id] = deepest + 1;
++            if (known.TryGetValue((id, shift), out MacroRun run)) return run;
++            if (!bodies.TryGetValue(id, out var body)) return new(0, shift, false, false);
++            if (depth >= 64) return new(endless, shift, true, false);
++            run = Walk(body.Start, body.End, shift, depth, true);
++            run = run with { Depth = run.Depth + 1 };
++            if (run.Depth < endless) known[(id, shift)] = run;
++            return run;
+         }
+-        foreach ((int row, List<int> ids) in calls)
+-            foreach (int id in ids)
++        // The calls (*n) and shifts (**n) of source[p..end), up to a ';' comment, a ':' (the rest of
++        // the row is not read) or, in a macro, its closing brace. Names in quotes and memos are skipped.
++        MacroRun Walk(int p, int end, int shift, int depth, bool macro)
++        {
++            int nested = 0, braces = 1;
++            bool above = false;
++            for (; p < end; p++)
+             {
+-                if (!bodies.ContainsKey(id)) continue;
+-                deepest = Math.Max(deepest, Depth(id, 0));
+-                if (deepest > limit) return row;
++                byte c = source[p];
++                if (c == '"' || c == '\'')
++                {
++                    int close = Array.IndexOf(source, c, p + 1, end - p - 1);
++                    if (close < 0 && c == '\'') break;
++                    if (close >= 0) p = close;
++                    continue;
++                }
++                if (c == ';' || c == ':') break;
++                if (c == '!') return new(nested, shift, true, above);
++                if (macro && c == '{') braces++;
++                if (macro && c == '}' && --braces == 0) break;
++                if (c != '*') continue;
++                bool set = p + 1 < end && source[p + 1] == '*';
++                int q = p + (set ? 2 : 1);
++                if (!MacroNumber(source, ref q, end, out int number)) continue;
++                p = q - 1;
++                if (set) { shift = number; above = true; continue; }
++                int id = number + shift;
++                if (id is < 0 or > 255) above = true;
++                MacroRun run = Run(id, shift, depth + 1);
++                nested = Math.Max(nested, run.Depth);
++                above |= run.Extended;
++                if (run.Ends || run.Depth >= endless) return new(nested, run.After, true, above);
++                shift = run.After;
+             }
++            return new(nested, shift, false, above);
++        }
++
++        var parts = new Dictionary<string, (int Shift, bool Ended)>();
++        foreach (int row in tracks)
++        {
++            (int start, int length) = rows[row];
++            int end = start + length, body = start;
++            while (body < end && source[body] != ' ' && source[body] != '\t') body++;
++            if (body >= end) continue;
++            foreach (string part in PartsOf(Encoding.Latin1.GetString(source, start, body - start)))
++            {
++                (int shift, bool ended) = parts.GetValueOrDefault(part);
++                if (ended) continue;
++                MacroRun run = Walk(body, end, shift, 0, false);
++                parts[part] = (run.After, run.Ends);
++                deepest = Math.Max(deepest, run.Depth);
++                extended |= run.Extended;
++                if (deepest > limit || run.Depth >= endless) return row;
++            }
++        }
+         return -1;
+     }
+ 
+-    // Macro ids called (*n) in source[p..end), up to a ';' comment. A voice name in
+-    // quotes is skipped.
+-    private static List<int> MacroCalls(byte[] source, int p, int end)
++    // The parts a row's label names, each with its own **n: A, D0 (the same as D), D1, AB; MSXD, SCCE …
++    private static List<string> PartsOf(string label)
+     {
+-        var ids = new List<int>();
+-        bool quoted = false;
+-        for (; p < end; p++)
++        var parts = new List<string>();
++        string kind = label.Length > 3 && label[..3] is "MSX" or "SCC" or "PSG" or "OPL" or "WAV" ? label[..3] : string.Empty;
++        for (int i = kind.Length; i < label.Length;)
+         {
+-            byte c = source[p];
+-            if (c == '"') { quoted = !quoted; continue; }
+-            if (quoted) continue;
+-            if (c == ';') break;
+-            if (c != '*') continue;
+-            int q = p;
+-            int id = Number(source, ref q, end, 1);
+-            if (id >= 0) { ids.Add(id); p = q - 1; }
++            char part = label[i++];
++            int digits = i;
++            while (i < label.Length && label[i] is >= '0' and <= '9') i++;
++            if (digits == i) parts.Add(kind + part + '0');
++            for (; digits < i; digits++) parts.Add(kind + part + label[digits]);
+         }
+-        return ids;
++        return parts;
++    }
++
++    private static int SkipBlanks(byte[] source, int p, int end)
++    {
++        while (p < end && (source[p] == ' ' || source[p] == '\t')) p++;
++        return p;
+     }
+ 
+-    private static int Number(byte[] source, ref int p, int end, int skip)
++    // A macro's number at p, after any blanks: decimal, or hexadecimal after a $. It may have a minus.
++    private static bool MacroNumber(byte[] source, ref int p, int end, out int value)
+     {
+-        int q = p + skip;
+-        while (q < end && (source[q] == ' ' || source[q] == '\t')) q++;
+-        if (q >= end || source[q] < '0' || source[q] > '9') return -1;
+-        int value = 0;
+-        while (q < end && source[q] >= '0' && source[q] <= '9') { value = Math.Min(value * 10 + (source[q] - '0'), 1 << 20); q++; }
++        value = 0;
++        int q = SkipBlanks(source, p, end);
++        bool minus = q < end && source[q] == '-';
++        if (minus) q++;
++        int radix = q < end && source[q] == '$' ? 16 : 10;
++        if (radix == 16) q++;
++        int first = q;
++        for (; q < end; q++)
++        {
++            int digit = source[q] is >= (byte)'0' and <= (byte)'9' ? source[q] - '0'
++                : (source[q] | 32) is >= 'a' and <= 'f' ? (source[q] | 32) - 'a' + 10 : 16;
++            if (digit >= radix) break;
++            value = Math.Min(value * radix + digit, 1 << 20);
++        }
++        if (q == first) return false;
++        if (minus) value = -value;
+         p = q;
+-        return value;
++        return true;
+     }
+ 
+     /// <summary>Code 19 check. Returns the MucoMSX error text, or null.</summary>
+diff --git a/macos/MucoNative/MucomCompileMode.cs b/macos/MucoNative/MucomCompileMode.cs
+index 1c5cf88..cc82fc2 100644
+--- a/macos/MucoNative/MucomCompileMode.cs
++++ b/macos/MucoNative/MucomCompileMode.cs
+@@ -17,7 +17,7 @@ namespace MDPlayer.MucoNative;
+ //  * names a driver itself (#driver ...), or uses a DotNet-only header tag;
+ //  * has a track label beyond MUCOM88's A-K, or a page digit (A0, B1, ...);
+ //  * uses portamento braces on a pitched track (MucoMSX: PTM_EXTENDED);
+-//  * calls macros nested more than four deep; or
++//  * calls macros nested more than four deep, with a shift (**n) or numbered above 255; or
+ //  * does not compile in classic mode at all (the upstream compiler rejects
+ //    DotNet-only commands there).
+ public static class MucomCompileMode
+@@ -33,7 +33,7 @@ public static class MucomCompileMode
+ 
+     public static bool PrefersClassic(byte[] source)
+     {
+-        if (MucoMsxSourceRules.MacroCallDepth(source) > MucoMsxSourceRules.ClassicMacroDepth) return false;
++        if (MucoMsxSourceRules.MacrosNeedExtended(source)) return false;
+         string text = Encoding.Latin1.GetString(source);
+         foreach (string raw in text.Split('\n'))
+         {
 diff --git a/macos/MucoNative/NativeMucomSession.cs b/macos/MucoNative/NativeMucomSession.cs
 index 8595f18..31a7ad5 100644
 --- a/macos/MucoNative/NativeMucomSession.cs

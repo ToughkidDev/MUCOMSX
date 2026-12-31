@@ -315,6 +315,14 @@ assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, nu
     for (const row of ['D C96 @0 l8 **1*1', 'WAVA C96 ?GM0 l8 **1*1', 'MSXD C96 @0 l8 **1*1']) assert.deepEqual(play(row, 2), [[62, 12]]);
     for (const row of ['D C96 @0 l8 **1 c', 'D C96 @0 l8 **1*1 c', 'WAVA C96 ?GM0 l8 **1 c']) assert.deepEqual(play(row, 6), [[76, 12]]);      // (nothing calls it)
     assert.deepEqual([play('D C96 @0 l8 o4 c**1*4', 5), play('D C96 @0 l8 *$4*5', 5), play('D C96 @0 l8 * 4*5', 5)], [60, 62, 62].map((n) => [[n, 36], [60, 48]]));      // (goes on from the note before it; a c after it)
+    // (that note in the macros the call comes through, in one before it, or on a row above: heard as in the song)
+    const song5 = ['#*5{^4}', '#*2{d*4}', '#*7{o4 l16 c d}', '#*8{r8 *5}'], goes = (...rows) => { const m = new MacroMap([...song5, ...rows]); return timeline(macroTrial(m, 5, m.places(5)[0]).text)[0].events.filter((e) => e.kind === 'note').map((e) => [e.midi, e.len]); };
+    for (const head of ['D @0', 'MSXD @0', 'WAVA ?GM0']) {
+      const part = head.split(' ')[0];
+      for (const rows of [['o4 l8 **1*1'], ['o4 l8 c d', '**1*4'], ['o4 l8 c d', ' ; -', '**1*4'], ['o4 l8 **1*1 c'], ['o4 l8 [c d]2 **1*4']]) assert.deepEqual(goes(`${part} C96`, `${head} ${rows[0]}`, ...rows.slice(1).map((r) => `${part} ${r}`))[0], [62, 36], `${part} ${rows}`);
+      assert.deepEqual(goes(`${head} C96 *7*5`)[0], [62, 30]); assert.deepEqual(goes(`${head} C96 *7`, `${part} *5`)[0], [62, 30]);
+      assert.deepEqual(goes(`${head} C96 o4 c*8 e4`)[0], [64, 24]);                    // (it makes the rest longer)
+    }
     const round = (...rows) => new MacroMap(rows).circle();
     assert.deepEqual([round('#*1{c*2}', '#*2{*1}', 'WAVA *1'), round('#*1{c*1}', 'D c'), round('#*2{c*1}', 'D **1*1'), round('#*1{c}', '#*2{*1*1}', 'D *2')], [[1, 2, 1], null, [2, 2], null]);
   }

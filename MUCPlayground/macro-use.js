@@ -153,11 +153,13 @@ export class MacroMap {
     if (this.list) return this.list;
     const shifts = new Map();
     this.list = [];
+    this.begins = new Map();   // what is added to the calls where a row begins
     this.lines.forEach((line, k) => {
       const p = partLine(line);
       if (!p || !line.includes('*')) return;
       const own = isOwnRow(line);
       let n = shifts.get(p.name) || 0;
+      this.begins.set(k + 1, n);
       for (const c of callsIn(line.slice(p.head.length), own)) {
         if (c.set !== undefined) { n = c.set; continue; }
         const id = this.resolve(c.raw + n, own);
@@ -271,15 +273,49 @@ export function macroKind(map, body, place = null) {
   return { sounds: /[a-g]|\\(?!=)/.test(s), part: open || depth > 0 || (/^[ \t]*[-+%$]?\d/.test(s) && /[A-Za-z@,?%$]/.test(before)) || !!(place && /\[\|/.test(map.lines[place.row - 1] || '')) };
 }
 
-// A macro that goes on from the note before it (its first is x, & or ^): where on the row that note is, or null.
+// The last note of a piece of MML (rests: or rest), in the macros it calls too: { pre: the texts before it, tail: it and
+// what follows }, or null. shift: what is added to the calls where the text begins.
+function lastNote(map, text, own, shift, rests, depth = 0) {
+  const s = bare(text).trimEnd(), notes = notesIn(s, own).filter((k) => rests || s[k] !== 'r'), calls = map.within(s, own, shift);
+  const body = (c) => (map.def(c.id)?.body || '').split('\n').map((l) => l.slice(0, bare(l).trimEnd().length)).join(' ');
+  const sounds = (c) => { const x = whole(map, body(c), own, { n: c.shift }); return notesIn(x, own).some((k) => rests || x[k] !== 'r'); };
+  const note = notes.at(-1) ?? -1, call = calls.findLast((c) => c.at > note && sounds(c)), at = (k) => ({ pre: [text.slice(0, k)], tail: text.slice(k, s.length) });
+  if (!call) {
+    if (note < 0) return null;
+    const open = s.lastIndexOf('{', note);          // (a note of a slide: the slide)
+    return at(open >= 0 && !s.slice(open, note).includes('}') ? open : note);
+  }
+  const last = depth < 8 && lastNote(map, body(call), own, call.shift, rests, depth + 1), after = text.slice(call.end, s.length);
+  // (whole where what follows the call would be read as the note's, or a tie ends with the macro)
+  if (!last || /^[ \t]*[\d.,%$]/.test(after) || /&[ \t]*$/.test(last.tail)) return at(call.at);
+  return { pre: [text.slice(0, call.at), ...last.pre], tail: `${last.tail} ${after}` };
+}
+
+// A macro that goes on from the note before it (its first is x, & or ^): where that note is, or null. It may be on the
+// row, in the macros the call comes through, or on a row of the part above.
+// -> { row, pre (the texts of the part's row before the note), tail (from the note to the macro's call) }
 function leadIn(map, body, place) {
-  if (place.trial || place.alone || place.pre.length) return null;
-  const s = whole(map, body, place.own, { n: place.shift }).replace(/\?[A-Z]{2}[-+\d$A-F, ]*/g, (x) => ' '.repeat(x.length)), first = /[a-gx&^{]/.exec(s.replace(/yTL|y[A-Z]{2,3}/g, ' '))?.[0];
+  if (place.trial || place.alone) return null;
+  const own = place.own, s = whole(map, body, own, { n: place.shift }).replace(/\?[A-Z]{2}[-+\d$A-F, ]*/g, (x) => ' '.repeat(x.length)), first = /[a-grx&^{]/.exec(s.replace(/yTL|y[A-Z]{2,3}/g, ' '))?.[0];
   if (!first || !'x&^'.includes(first)) return null;
-  const head = partLine(map.lines[place.row - 1]).head.length, before = map.lines[place.row - 1].slice(head, place.at);
-  const sounds = (c) => /[a-g]/.test(whole(map, map.def(c.id)?.body || '', place.own, { n: c.shift }).replace(/\$[0-9a-fA-F]+/g, ''));
-  const at = Math.max(notesIn(before, place.own).findLast((k) => before[k] !== 'r') ?? -1, (map.calls.findLast((c) => c.row === place.row && c.end <= place.at && sounds(c))?.at ?? -1) - head);
-  return at < 0 ? null : head + at;
+  const rests = first === '^', call = map.calls.find((c) => c.row === place.row && c.at === place.at);
+  // The texts the part plays before it on this row, with what is added to the calls where each begins.
+  const add = { n: map.begins.get(place.row) ?? 0 }, texts = [map.lines[place.row - 1].slice(partLine(map.lines[place.row - 1]).head.length, place.at), ...place.pre];
+  const at = texts.map((text, k) => { if (k === 1) add.n = call.shift; const n = add.n; whole(map, text, own, add); return n; });
+  for (let k = texts.length - 1; k >= 0; k--) {
+    const x = lastNote(map, texts[k], own, at[k], rests);
+    if (x) return { row: place.row, pre: [...texts.slice(0, k), ...x.pre], tail: [x.tail, ...texts.slice(k + 1)].join(' ') };
+  }
+  const later = [texts.join(' ')];
+  for (let r = place.row - 1; r > 0; r--) {
+    const p = partLine(map.lines[r - 1]);
+    if (p?.name !== place.part) continue;
+    if (/\?[A-Z]{2}[^{;]*=[ \t]*\{/.test(p.body)) return null;         // (a definition on the part's row stays where it is)
+    const text = p.body.slice(0, bare(p.body).trimEnd().length), x = lastNote(map, text, own, map.begins.get(r) ?? 0, rests);
+    if (x) return { row: r, pre: x.pre, tail: [x.tail, ...later].join(' ') };
+    later.unshift(text);
+  }
+  return null;
 }
 
 // The song that plays macro id at one of its places. mode: 'macro' (it alone; one without a note
@@ -299,9 +335,15 @@ export function macroSong(map, id, place, mode, body = null) {
   const kind = macroKind(now, body ?? map.def(id)?.body ?? '', place);
   if (mode === 'row' || (kind.part && !place.trial)) return { text: lineSnippet(text, place.row, place.row), at };
   const rest = mode === 'rest' && !place.trial;
-  const lead = leadIn(now, body ?? map.def(id)?.body ?? '', place), col = lead ?? place.at;
-  const put = `${lines[place.row - 1].slice(col, place.at)}${place.trial && text.includes('**') ? '**0' : ''}*${place.raw}${rest ? place.post.map((x) => ` ${x}`).join('') : ''}${!rest && !kind.sounds ? ' c2' : ''}${rest || place.alone ? '' : ' r4'}`;
-  return { text: lineSnippet(text, place.row, place.row, { col, end: rest ? place.end : null, pre: place.pre, put }), at };
+  const lead = leadIn(now, body ?? map.def(id)?.body ?? '', place), head = partLine(lines[place.row - 1]).head.length;
+  // (a note on a row above: that row ends before it, and the rest of it plays on this one)
+  if (lead && lead.row < place.row) for (let r = lead.row; r < place.row; r++) {
+    const p = partLine(lines[r - 1]);
+    if (p?.name === place.part) lines[r - 1] = `${p.head}${r === lead.row ? lead.pre.join(' ') : ' '}`;
+  }
+  const here = lead?.row === place.row, col = !lead ? place.at : here ? head + lead.pre[0].length : head, pre = !lead ? place.pre : here ? lead.pre.slice(1) : [];
+  const put = `${lead?.tail ?? ''}${place.trial && text.includes('**') ? '**0' : ''}*${place.raw}${rest ? place.post.map((x) => ` ${x}`).join('') : ''}${!rest && !kind.sounds ? ' c2' : ''}${rest || place.alone ? '' : ' r4'}`;
+  return { text: lineSnippet(lead ? lines.join('\n') : text, place.row, place.row, { col, end: rest ? place.end : null, pre, put }), at };
 }
 
 // The song that says most of a macro at one of its places: it alone, with what follows it on the row where it

@@ -19,6 +19,12 @@ const VOICE = `  @1:{
 let bad = 0, done = 0;
 const say = (ok, ...what) => { done++; if (!ok) { bad++; console.log('DIFFERENT', ...what); } };
 const mub = async (text) => { const r = await compiled(text, []); return r.mub ? Buffer.from(r.mub) : null; };
+// Two songs' MUBs. A song of A–K rows with a **n or a macro above 255 is written in the extended format, so a silent row
+// with one goes under both.
+const mubs = async (a, b) => {
+  const more = /\*\*|\*256|\*\$100/.test(a) && /^(?:[AD]|OP3A) /m.test(a) ? '\nC **0' : '';
+  return [await mub(a + more), await mub(b + more)];
+};
 
 // Lengths: [row, its ticks on A–K and MSX, on an OP3 row with a YM2608 voice (its memos and comment are off it first)]
 const LENGTHS = [['c>>o;cd', 48, 16], ['c>>o ;cd', 48, 16], ['c>>o -;cd', 48, 16], ['cv5v;d', 32, 16], ['c>>o;o;cd', 48, 16], ["c'a;b'd", 32, 32], ["c'a;b'd;e", 32, 32],
@@ -35,7 +41,7 @@ const ALONE = [['o3>>o>', 'o3'], ['o3 v9 v5 v ;v2', 'o3 v2', 'o3 v5'], ["'intro'
 for (const part of ['A', 'D', 'OP3A']) for (const [row, plain, ym] of ALONE) {
   const song = (r) => `#*2{'o6;'o3}\n#*3{o3'x'}\n${part} ${part === 'D' ? '@0' : '@1'} v7 ${r}\n${part} c4 d4\n${VOICE}`;
   if (part === 'OP3A' && ym === null) continue;
-  const a = await mub(lineSnippet(song(row), 4, 4)), b = await mub(lineSnippet(song((part === 'OP3A' && ym) || plain), 4, 4));
+  const [a, b] = await mubs(lineSnippet(song(row), 4, 4), lineSnippet(song((part === 'OP3A' && ym) || plain), 4, 4));
   say(a && b && a.equals(b), part, 'alone', row, lineSnippet(song(row), 4, 4).split('\n')[2]);
 }
 
@@ -55,9 +61,9 @@ for (const part of ['A', 'D', 'MSXD', 'WAVA']) for (const [defs, call, want] of 
   ['#*0255{e}', '**0254*01', 'e'], ['#*1{g}\n#*01{e}', '*1', 'e'], ['#*01{e}\n#*1{g}', '*01', 'g'], ['#*$1{e}', '*1', 'e', 1], ['#*$0a{e}', '*10', 'e', 1], ['#*$100{e}', '*256', 'e', 1], ['#* $1{e}', '*$1', 'e', 1], ['#*1{g}\n#*$1{e}', '*1', 'e', 1]]) {
   const wav = part === 'WAVA';
   if (wav && defs.includes('$')) continue;
-  const song = (x) => `${defs}\n${part} C96l8o3${wav ? '?GM0' : 'v8'}${x}\n${part} d\n${part} ${call === '**-1*2' || call.startsWith('**0') ? 'c' : call}`, a = await mub(song(call)), b = await mub(song(want));
+  const song = (x) => `${defs}\n${part} C96l8o3${wav ? '?GM0' : 'v8'}${x}\n${part} d\n${part} ${call === '**-1*2' || call.startsWith('**0') ? 'c' : call}`, [a, b] = await mubs(song(call), song(want));
   say(a && b && a.equals(b) && midi(song(call), part) === midi(song(want), part), part, defs, call);
-  const c = await mub(lineSnippet(song(call), 2, 2 + defs.split('\n').length - 1)), d = await mub(lineSnippet(song(want), 2, 2 + defs.split('\n').length - 1));
+  const [c, d] = await mubs(lineSnippet(song(call), 2, 2 + defs.split('\n').length - 1), lineSnippet(song(want), 2, 2 + defs.split('\n').length - 1));
   say(c && d && c.equals(d), part, 'alone', defs, call);
 }
 for (const [defs, wav, d] of [['#*1{g}\n#*$1{e}', '7', '4'], ['#*$1{e}\n#*1{g}', '7', '7'], ['#*$1{e}', '', '4']]) {
@@ -73,9 +79,9 @@ for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [defs, call, want, row
   ['#*1{*031}\n#*31{o4d}', '*1', 'o4d', 1], ['#*1{*$1F}\n#*$1F{o4d}', '*1', 'o4d', 1], ['#*31{o4g}\n#*$1F{o5e}', '*31', 'o5e', 2], ['#*$1F{o5e}\n#*31{o4g}', '*31', 'o4g', 2], ['#*1{o3c\n  e}\n#*1{o4d\n  f}', '*1', 'o4d f', 3], ['#*1{*2}\n#*01{*3}\n#*2{o3c}\n#*3{o4d}', '*1', 'o4d', 2]]) {
   const ym = part === 'OP3A', plays = ym && defs === '#*31{o4g}\n#*$1F{o5e}' ? 'o4g' : want, at = plays === want ? row : 1;
   if (ym && /[$]|\* /.test(call + (defs.startsWith('#*1{*$') ? '$' : ''))) continue;      // (an error there)
-  const rows = defs.split('\n').length, song = (x) => `${defs}\nWAVA ?GM0 C96l8o3r2\n${part} ${/D$/.test(part) ? '@0' : '@1'} C96l8o3v8${x}\n${part} e\n${VOICE}`, a = await mub(song(call)), b = await mub(song(plays));
+  const rows = defs.split('\n').length, song = (x) => `${defs}\nWAVA ?GM0 C96l8o3r2\n${part} ${/D$/.test(part) ? '@0' : '@1'} C96l8o3v8${x}\n${part} e\n${VOICE}`, [a, b] = await mubs(song(call), song(plays));
   say(a && b && a.equals(b) && midi(song(call), part) === midi(song(plays), part), part, 'with a WAV row', defs, call);
-  const c = await mub(lineSnippet(song(call), rows + 3, rows + 3)), d = await mub(lineSnippet(song(plays), rows + 3, rows + 3));
+  const [c, d] = await mubs(lineSnippet(song(call), rows + 3, rows + 3), lineSnippet(song(plays), rows + 3, rows + 3));
   say(c && d && c.equals(d), part, 'with a WAV row, alone', defs, call);
   const map = new MacroMap(song(call).split('\n')), x = map.calls[0], def = map.def(x.id), used = map.uses();
   say(def?.row === at && used.get(x.id) === 1 && map.places(x.id).length === 1 && map.defs.filter((y) => map.inForce(y)).every((y) => used.get(y.id) || y !== def), part, 'its macro', defs, call, def?.row);
