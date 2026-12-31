@@ -16,6 +16,7 @@
 
 import { definitions, songMacros } from './line-play.js';
 import { numberlessIn } from './mml-timeline.js';
+import { readMacro, readRow } from './mml-macro.js';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 
@@ -112,17 +113,26 @@ export function silentParts(text) {
   return found;
 }
 
-// An o or v without a number: [{ row, col, cmd, last (the number it takes), lost, end }]. lost: what the compiler of the
-// A–K and MSX rows drops after it ('' at the end of a row and on the rows of OPL4 MML, where nothing is); end: it ends a
-// macro, from which the compiler then does not come back.
-const NUMBERLESS = /o(?![ \t]*[\d$])|(?<![A-Z?])v(?![ \t]*[\d$m])/;
+// An o or v without a number, a # on an A–K or MSX row (no sharp there), and a macro without its closing brace ({):
+// [{ row, col, cmd, last (the number an o or v takes), lost, end, endless }]. lost: what the compiler of the A–K and MSX
+// rows drops after it ('' at the end of a row and on the rows of OPL4 MML, where nothing is); end: it ends a macro, from
+// which the compiler then does not come back; endless: the row that calls the macro, where that is below it. The compiler
+// comes to that row again and again then, and never ends: endlessMacro is for the page to look before it is asked.
+const NUMBERLESS = /o(?![ \t]*[\d$])|v(?![ \t]*[\d$m])|.#/, MACRO = /^#[ \t]*\*[ \t]*\d+[ \t]*\{/;
+const looseMacro = (line) => {
+  const m = MACRO.test(line) ? readMacro(line) : { text: '' }, last = m && readRow(m.text).memos.at(-1);
+  return !m || /[ov#][ \t]*-?[ \t]*$/.test(m.text) || (!!last && !/^'[^]*'$/.test(m.text.slice(...last)));
+};
+const found = (lines) => numberlessIn(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part)))      // (K: an error)
+  .map(({ cmd, at, lost, end, endless, last }) => ({ row: at.row, col: byteColumn(lines[at.row - 1], at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost, end, ...(endless && { endless }) }));
 export function numberless(text) {
   const lines = text.split(/\r\n|\r|\n/);
-  if (!lines.some((l) => (l[0] !== '#' || /^#[ \t]*\*/.test(l)) && NUMBERLESS.test(l.split(';')[0].replace(/"[^"]*"/g, '')))) return [];
-  return numberlessIn(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part))).map(({ cmd, at, own, end, last }) => {      // (K: an error)
-    const line = lines[at.row - 1], next = own || end ? '' : /^[ \t]*(-.|.)?/.exec(line.slice(at.col + 1))[1] || '';
-    return { row: at.row, col: byteColumn(line, at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost: next, end };
-  });
+  if (!lines.some((l) => (l[0] !== '#' && NUMBERLESS.test(l.slice(0, readRow(l).end).replace(/"[^"]*"/g, ''))) || (MACRO.test(l) && (looseMacro(l) || NUMBERLESS.test(l.slice(1)))))) return [];
+  return found(lines);
+}
+export function endlessMacro(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  return (lines.some((l) => l[0] === '#' && looseMacro(l)) && found(lines).find((x) => x.endless)) || null;
 }
 
 // ?WMn,rate morphs read 32 samples from wave n on with a step that grows to 31 bytes, so

@@ -56,6 +56,7 @@ function mml(text) {
   while (i < text.length) {
     const ch = text[i];
     if (ch === ';') { out += span('t-com', text.slice(i)); break; }
+    if (ch === "'" && text.indexOf("'", i + 1) > 0) { const to = text.indexOf("'", i + 1) + 1; out += span('t-com', text.slice(i, to)); i = to; continue; }   // a 'memo'
     if (ch === ' ' || ch === '\t') { out += ch; i++; continue; }
     let j = i + 1;
     if (ch === '?' && /[A-Z]{2}/.test(text.slice(j, j + 2)) && !/[A-Za-z]/.test(text[j + 2] || '')) {

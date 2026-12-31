@@ -1,3 +1,37 @@
+// How many characters an o or v without a number, or a #, takes at i on a row that the compiler of the A–K parts
+// reads as it stands: itself, the blanks after it and the character behind them, whatever it is (after a - the next
+// too), which is lost: a ; there starts no comment. 0: none of them.
+const TAKES = /(?:#|o(?![ \t]*[$\d])|v(?![ \t]*[$\dm]))[ \t]*(?:-.|.)?/y;
+export function taken(text, i) {
+  TAKES.lastIndex = i;
+  return TAKES.exec(text)?.[0].length ?? 0;
+}
+
+// Such a row's 'memos' ([from, to) each) and where its comment begins (or it ends).
+export function readRow(text) {
+  const memos = [];
+  let i = 0;
+  while (i < text.length && text[i] !== ';') {
+    const c = text[i], close = c === "'" || c === '"' ? text.indexOf(c, i + 1) : -1;
+    if (c === "'") { memos.push([i, close < 0 ? text.length : close + 1]); i = memos.at(-1)[1]; }
+    else i = close > 0 ? close + 1 : i + (taken(text, i) || 1);
+  }
+  return { memos, end: i };
+}
+
+// A line of a song with rows of OPL4 MML, its 'memos' blank and its comment cut off (a ; or a brace in a
+// memo is the memo's): Opl4Mml.cs's Plain.
+export function plain(line) {
+  let out = '', memo = false;
+  for (const c of line) {
+    if (c === "'") { memo = !memo; out += ' '; }
+    else if (memo) out += ' '.repeat(c.length);
+    else if (c === ';') break;
+    else out += c;
+  }
+  return out;
+}
+
 // A macro can itself contain braced slides (or other nested definitions).
 // Keep the original body and its column for the tracker and line preview.
 export function readMacro(line) {
@@ -10,6 +44,9 @@ export function readMacro(line) {
     if (c === '"') quoted = !quoted;
     if (quoted) continue;
     if (c === ';') break;
+    if (c === "'") { i = line.indexOf("'", i + 1); if (i < 0) break; continue; }
+    const n = taken(line, i);
+    if (n > 1 && /[;'"{]/.test(line[i + n - 1])) { i += n - 1; continue; }     // (lost: it is none of these)
     if (c === '{') depth++;
     if (c === '}' && --depth === 0) return { id: head[1], text: line.slice(col, i), col };
   }

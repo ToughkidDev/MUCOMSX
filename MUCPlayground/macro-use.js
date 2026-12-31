@@ -10,10 +10,10 @@ const HEAD = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/;
 export const longMacros = (lines) => lines.some((l) => isOwnRow(l));
 
 // What of a line is MML: the same line with names in quotes, memos and the comment blank.
-function bare(line, own) {
+function bare(line) {
   let out = '';
   for (let i = 0; i < line.length; i++) {
-    const c = line[i], close = c === '"' || (own && c === "'") ? line.indexOf(c, i + 1) : -1;
+    const c = line[i], close = c === '"' || c === "'" ? line.indexOf(c, i + 1) : -1;
     if (c === ';') break;
     if (close < 0) { out += c; continue; }
     out += ' '.repeat(close + 1 - i); i = close;
@@ -36,7 +36,7 @@ export function macroDefs(lines, own = longMacros(lines)) {
     if (!head) continue;
     let depth = 1;
     for (let r = k, at = head[0].length; r < lines.length && depth; r++, at = 0) {
-      const l = bare(lines[r], true);
+      const l = bare(lines[r]);
       for (let i = at; i < l.length; i++) {
         if (l[i] === '{') depth++;
         if (l[i] !== '}' || --depth) continue;
@@ -53,8 +53,8 @@ export const macroOf = (defs, id) => defs.findLast((d) => d.id === id) || null;
 
 // The macro calls of a piece of text: { raw (the number written), set (the number of a **n: added to
 // those after it), at, end }.
-function callsIn(text, own) {
-  const out = [], s = bare(text, own);
+function callsIn(text) {
+  const out = [], s = bare(text);
   for (const m of s.matchAll(/\*(\*)?(-?)(\d+)/g)) {
     if (m[1]) out.push({ set: +(m[2] + m[3]), at: m.index, end: m.index + m[0].length });
     else if (!m[2]) out.push({ raw: +m[3], at: m.index, end: m.index + m[0].length });
@@ -73,7 +73,7 @@ export class MacroMap {
   // The numbers a macro's text calls, each once.
   inside(body) {
     const out = new Set(), shift = { n: 0 };
-    for (const c of body.split('\n').flatMap((l) => callsIn(l, this.own))) if (c.set !== undefined) shift.n = c.set; else out.add(c.raw + shift.n);
+    for (const c of body.split('\n').flatMap((l) => callsIn(l))) if (c.set !== undefined) shift.n = c.set; else out.add(c.raw + shift.n);
     return [...out];
   }
   // How macro `from`, called with `shift` added to its calls, comes to macro `to`: { pre, raw, post } (the texts
@@ -84,9 +84,9 @@ export class MacroMap {
     const d = this.def(from), found = { way: null, after: shift };
     this.memo.set(key, found);
     if (!d || depth > 8) return found;
-    const body = d.body.split('\n').map((l) => bare(l, this.own).trimEnd()).join(' '), raw = d.body.split('\n').map((l) => l.slice(0, bare(l, this.own).trimEnd().length || 0)).join(' ');
+    const body = d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '), raw = d.body.split('\n').map((l) => l.slice(0, bare(l).trimEnd().length || 0)).join(' ');
     let n = shift;
-    for (const c of callsIn(body, false)) {
+    for (const c of callsIn(body)) {
       if (c.set !== undefined) { n = c.set; continue; }
       const id = c.raw + n;
       if (id === to) found.way ||= { pre: [raw.slice(0, c.at)], raw: c.raw, post: [raw.slice(c.end)] };
@@ -107,7 +107,7 @@ export class MacroMap {
       if (!p || !line.includes('*')) return;
       const own = isOwnRow(line);
       let n = shifts.get(p.name) || 0;
-      for (const c of callsIn(line.slice(p.head.length), own)) {
+      for (const c of callsIn(line.slice(p.head.length))) {
         if (c.set !== undefined) { n = c.set; continue; }
         const id = c.raw + n;
         this.list.push({ row: k + 1, at: p.head.length + c.at, end: p.head.length + c.end, raw: c.raw, id, part: p.name, own, shift: n });
@@ -135,7 +135,7 @@ export class MacroMap {
       memo.set(key, found);
       if (!d || depth > 8) return found;
       let n = shift;
-      for (const c of callsIn(d.body.split('\n').map((l) => bare(l, this.own).trimEnd()).join(' '), false)) {
+      for (const c of callsIn(d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '))) {
         if (c.set !== undefined) { n = c.set; continue; }
         const x = reach(c.raw + n, n, depth + 1);
         for (const i of x.ids) found.ids.add(i);
@@ -154,7 +154,7 @@ export class MacroMap {
     this.lines.forEach((line, k) => {
       const p = partLine(line);
       if (!p || seen.has(p.name)) return;
-      const own = isOwnRow(line), note = /(?<![A-Z?])[a-gr]|\*\d/.exec(bare(line, own).slice(p.head.length));
+      const own = isOwnRow(line), note = /(?<![A-Z?])[a-gr]|\*\d/.exec(bare(line).slice(p.head.length));
       if (!note) return;
       seen.add(p.name);
       const at = p.head.length + note.index;
@@ -173,7 +173,7 @@ export class MacroMap {
     const d = this.defs.find((x) => x.row <= row && row <= x.endRow);
     if (!d) return null;
     const from = row === d.row ? d.col : 0, to = row === d.endRow ? d.end : line.length;
-    const c = callsIn(line.slice(0, to), this.own).find((x) => x.raw !== undefined && x.at >= from && x.at <= col && col <= x.end);
+    const c = callsIn(line.slice(0, to)).find((x) => x.raw !== undefined && x.at >= from && x.at <= col && col <= x.end);
     if (c) return { id: c.raw, def: this.def(c.raw), call: { row, at: c.at, end: c.end } };
     return { id: d.id, def: d, call: null };
   }
@@ -181,7 +181,7 @@ export class MacroMap {
 
 // A macro's text with the macros it calls in place of their calls.
 function whole(map, body, depth = 0) {
-  return body.split('\n').map((l) => bare(l, map.own).trimEnd()).join(' ')
+  return body.split('\n').map((l) => bare(l).trimEnd()).join(' ')
     .replace(/(?<!\*)\*(\d+)/g, (x, n) => { const d = depth < 8 && map.def(+n); return d ? whole(map, d.body, depth + 1) : ' '; });
 }
 // What a macro's text is by itself: sounds (it has a note), part (of a command or a repeat, and only
@@ -201,7 +201,7 @@ function leadIn(map, body, place) {
   if (!first || !'x&^'.includes(first)) return null;
   let at = null;
   const head = partLine(map.lines[place.row - 1]).head.length;
-  for (const m of bare(map.lines[place.row - 1], place.own).slice(head, place.at).matchAll(/\?[A-Z]{2}|\$[0-9a-fA-F]+|\*(\d+)|[a-g]/g)) {
+  for (const m of bare(map.lines[place.row - 1]).slice(head, place.at).matchAll(/\?[A-Z]{2}|\$[0-9a-fA-F]+|\*(\d+)|[a-g]/g)) {
     if (m[1] !== undefined ? /[a-g]/.test(whole(map, map.def(+m[1] + place.shift)?.body || '').replace(/\$[0-9a-fA-F]+/g, '')) : /^[a-g]/.test(m[0])) at = head + m.index;
   }
   return at;

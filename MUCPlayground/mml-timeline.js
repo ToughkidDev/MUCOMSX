@@ -23,7 +23,7 @@
 // Other commands are skipped with their numbers. This is a reading for display and
 // editing, not a compiler: what it cannot follow it leaves out.
 
-import { readMacro } from './mml-macro.js';
+import { plain, readMacro, readRow } from './mml-macro.js';
 
 // The rows of OPL4 MML (OP3A–OP3L, RHTM, ADPB with their pages; WAVA–WAVX never matches) are not
 // parts O, P, A …: the engine reads them with its own compiler (Opl4Mml.cs). They are tracks of
@@ -40,6 +40,7 @@ const MSX_ORDER = ['MSXD', 'MSXE', 'MSXF', 'SCCA', 'SCCB', 'SCCC', 'SCCD', 'SCCE
 // MucoMSX one-letter forms of the commands that change timing.
 const MSX_ALIAS = { u: 'XU', p: 'FC', r: 'FR', j: 'FJ', b: 'FB', D: 'ID', P: 'FD', R: 'XD', k: 'XT', x: 'XM', z: 'XS', f: 'XP' };
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const OPEN = '\u0002';    // the end of a macro without a closing brace (streamOf)
 const ROUTE = '\u0001';   // where a channel's own code starts (msxTracks)
 const ORDER = 'ABCDEFGHIJKLMNOPQRSTUV';
 const ORDER_OPL4 = 'ABCDEFGHIJKLMNOPQRSTUVWX';
@@ -82,13 +83,20 @@ function trackOrder(name) {
 // a blank stands there (shift.into: none before it).
 // from: the call on the part row whose macro this is (its { row, col, len, macros }), kept with every character of it.
 // macros: the numbers of the macros it is in, the one called on the row first.
+// A 'memo' of a row that the compiler of the A–K rows reads calls no macro. A macro without its closing brace (open: a
+// comment on its line hides it) ends in OPEN: there the compiler goes on below its line.
 // shift.alt: the compiler of the A–K rows takes [| a | b |], in macros too: seg.pos is the row's place among its names.
 function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined) {
   const s = [];
   for (const seg of segments) {
-    const text = seg.text;
+    const text = shift.into || shift.glue ? seg.text : seg.written ?? seg.text, memos = !shift.into && !shift.glue && text.includes("'") ? readRow(text).memos : [];
     if (shift.alt && !depth) shift.pos = seg.pos;
     for (let i = 0; i < text.length; i++) {
+      if (memos[0]?.[0] === i) {
+        for (const to = memos.shift()[1]; i < to; i++) s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
+        i--;
+        continue;
+      }
       if (shift.alt && text[i] === '[' && text[i + 1] === '|') {
         i += 2; shift.on = true;
         for (let left = shift.pos; left > 0; left--) {
@@ -113,6 +121,7 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
       }
       s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
     }
+    if (seg.open) s.push({ ch: OPEN, row: seg.row, col: seg.col - 1, macro: true, call: from });
     s.push({ ch: ' ', row: 0, col: 0 });   // lines do not run into each other
   }
   return s;
@@ -188,22 +197,30 @@ function parse(s, msx = false, lex = null, own = false) {
   // An o or v without a number: the last one written. The compiler of the A–K rows (and of a plain song's MSX rows) has
   // looked at the character after it and goes on behind that one, so it is lost (after a - the next too). At the end of
   // a macro there is none, and it goes on below the row of the macro's definition: without end where that is above.
+  // So is it after a #, which is no sharp there.
   const numberless = (t, start) => {
-    const node = { t, v: null, bare: { cmd: t, at: s[start], own, end: false } };
+    const node = { t, v: null, bare: { cmd: t, at: s[start], own, end: false, lost: '' } };
     if (numberlessFound) numberlessFound.push(node.bare);
     if (own) return node;
     const here = s[start], row = (x) => x.call?.row ?? x.row;
     const there = (k) => !!s[k] && s[k].row === here.row && s[k].col === here.col + k - start && !s[k].macro === !here.macro;
     let j = i;
     while (there(j) && (s[j].ch === ' ' || s[j].ch === '\t')) j++;
-    if (there(j)) i = j + (s[j].ch === '-' && there(j + 1) ? 2 : 1);
-    else if (here.macro) {
-      node.bare.end = true;
-      const below = row(here) < here.row ? s.findIndex((x, k) => k >= i && row(x) > here.row) : -1;
-      i = below < 0 ? s.length : below;
-    }
+    const two = there(j) && s[j].ch === '-';
+    if (there(j) && !(two && here.macro && !there(j + 1))) {
+      i = j + (two && there(j + 1) ? 2 : 1);
+      node.bare.lost = s.slice(j, i).map((x) => x.ch).join('');
+    } else if (here.macro) { node.bare.end = true; goBelow(here, node.bare); }
     return node;
   };
+  // On below the line of the macro that s[k] = here is in. Where that is above the call, the call comes again, and again.
+  const goBelow = (here, bare) => {
+    const row = (x) => x.call?.row ?? x.row, call = row(here), below = call < here.row ? s.findIndex((x, k) => k >= i && row(x) > here.row) : -1;
+    if (call > here.row && !over) bare.endless = call;
+    i = below < 0 ? s.length : below;
+  };
+  const loose = (k) => { const bare = { cmd: '{', at: s[k], own, end: true, lost: '' }; numberlessFound?.push(bare); goBelow(s[k], bare); };
+  let over = false;     // (after the end of the part, : or !, the compiler reads no more)
   // MUCOM88 x repeats the last written pitch class in the current octave.
   // Resolve it while parsing, before the repeat blocks are played.
   let lastPitch = 0;
@@ -308,7 +325,7 @@ function parse(s, msx = false, lex = null, own = false) {
     if (c in SEMI || c === 'x' || c === 'r') {
       i++;
       let semi = c === 'r' ? null : c === 'x' ? lastPitch : SEMI[c];
-      while (c !== 'r' && /[+\-#]/.test(peek())) semi += peek() === '-' ? -1 : 1, i++;
+      while (c !== 'r' && (msx || own ? /[+\-#]/ : /[+-]/).test(peek())) semi += peek() === '-' ? -1 : 1, i++;
       if (semi !== null) lastPitch = (semi + 12) % 12;
       const letterLen = i - start;
       const len = length();
@@ -360,6 +377,8 @@ function parse(s, msx = false, lex = null, own = false) {
       if (stack.length > 1) { const loop = stack.pop(); if (n !== null) loop.count = n; }
     } else if (c === '>' || c === '<') { i++; top().push({ t: c === '>' ? 'up' : 'down' }); }
     else if (c === 'o') { i++; const v = num(); top().push(v === null && !msx ? numberless('o', start) : { t: 'o', v }); }
+    else if (c === '#' && !msx && !own) { i++; top().push({ ...numberless('#', start), t: 'wrote' }); }
+    else if (c === OPEN) { i++; loose(start); }
     else if (c === 'l') { i++; top().push({ t: 'l', len: length() }); }
     else if (c === 'C') { i++; top().push({ t: 'C', v: num() }); }
     else if (c === '@') {
@@ -393,7 +412,7 @@ function parse(s, msx = false, lex = null, own = false) {
       top().push({ t: 'tie', at: s[start], last: !own && !!from && to !== from && (to?.macros.length || 0) <= from.macros.length });
     }
     else if (c === 'L') { i++; top().push({ t: 'L' }); }
-    else if (c === ':' || c === '!') { i++; top().push({ t: 'end', at: s[start] }); }
+    else if (c === ':' || c === '!') { i++; over = true; top().push({ t: 'end', at: s[start] }); }
     else if (c === '%') { i++; top().push({ t: 'count', v: num() }); }
     else if (c === 's') { i++; top().push({ t: 's', v: num() }); }
     else if (c === '^') { i++; const len = length(); top().push({ t: 'extend', len, src: { at: s[start], letterLen: 1, len: i - start } }); }
@@ -418,7 +437,8 @@ function parse(s, msx = false, lex = null, own = false) {
       i++;
       if (!own) top().push({ t: 'wrote' });
       while (i < s.length && peek() !== "'" && s[i].row === s[start].row) i++;
-      i++;
+      if (peek() === "'" && s[i].row === s[start].row) i++;
+      else if (s[start].macro && !own) loose(start);       // (its ' was lost to an o: it hides the macro's })
     }
     else {
       // A named OPNA register such as yTL,2,14 contains no loop marker.
@@ -826,27 +846,16 @@ function chosen(text, pos) {
   return out.join('');
 }
 
-// A line of a song with rows of OPL4 MML, its 'memos' blank and its comment cut off (a ; or a brace in a
-// memo is the memo's): Opl4Mml.cs's Plain.
-function plain(line) {
-  let out = '', memo = false;
-  for (const c of line) {
-    if (c === "'") { memo = !memo; out += ' '; }
-    else if (memo) out += ' '.repeat(c.length);
-    else if (c === ';') break;
-    else out += c;
-  }
-  return out;
-}
-
-// The o and v without a number of a song: [{ cmd, at: { row, col }, own (a row of OPL4 MML), end (the end of a macro),
-// last (the number it takes), part }], in a macro once.
+// The o and v without a number of a song, the #s of its A–K and MSX rows, and the macros that are called there and have no
+// closing brace ({): [{ cmd, at: { row, col }, own (a row of OPL4 MML), lost (what it takes away with it), end (the end of
+// a macro, from which the compiler does not come back), endless (the row that calls that macro again and again), last (the
+// number it takes), part }], in a macro once.
 let numberlessFound = null;
 export function numberlessIn(text) {
   const all = new Map();
   numberlessFound = [];
   try {
-    for (const x of (timeline(text), numberlessFound)) { const key = `${x.at.row}:${x.at.col}`, old = all.get(key); if (!old || (old.own && !x.own)) all.set(key, x); }
+    for (const x of (timeline(text), numberlessFound)) { const key = `${x.at.row}:${x.at.col}`, old = all.get(key); if (!old || (old.own && !x.own) || (x.endless && !old.endless)) all.set(key, x); }
   } finally { numberlessFound = null; }
   return [...all.values()].sort((a, b) => a.at.row - b.at.row || a.at.col - b.at.col);
 }
@@ -890,20 +899,19 @@ function countsAsDotnet(text, lines, streams, ym = null) {
   return false;
 }
 
-// The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
-// porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
-export function timeline(text) {
+// The song's rows, macros and the characters of each track (streamOf).
+function readSong(text) {
   const lines = text.split('\n');
-  const macros = new Map();
+  const macros = new Map(), ownSong = lines.some((line) => OPL4_PART.test(line));
   lines.forEach((line, k) => {
-    const m = readMacro(line);
+    let m = readMacro(line);
     if (m) macros.set(m.id, { text: m.text, row: k + 1, col: m.col, macro: true });
+    else if (!ownSong && (m = MACRO_HEAD.exec(line))) macros.set(m[1], { text: line.slice(m[0].length, m[0].length + readRow(line.slice(m[0].length)).end), row: k + 1, col: m[0].length, macro: true, open: true });
   });
   // A song with rows of OPL4 MML: its compiler reads a macro to its closing brace, over lines.
-  const ownSong = lines.some((line) => OPL4_PART.test(line));
   if (ownSong) {
     for (let k = 0; k < lines.length; k++) {
-      const head = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(lines[k]);
+      const head = MACRO_HEAD.exec(lines[k]);
       if (!head) continue;
       const segs = [];
       let depth = 1, at = head[0].length, closed = false;
@@ -915,7 +923,8 @@ export function timeline(text) {
           if (l[end] === '{') depth++;
           if (l[end] === '}' && --depth === 0) { closed = true; break; }
         }
-        segs.push({ text: l.slice(at, end), row: k + 1, col: at, macro: true, own: true });
+        // (written: as the compiler of the A–K rows gets it, an o without a number may take a memo's first ')
+        segs.push({ text: l.slice(at, end), written: lines[k].slice(at, end), row: k + 1, col: at, macro: true, own: true });
         if (closed) break;
       }
       if (closed) macros.set(String(+head[1]), segs);
@@ -928,7 +937,8 @@ export function timeline(text) {
     const m = PART.exec(line) || OPL4_PART.exec(line);
     if (!m) return;
     let body = OPL4_PART.test(line) ? plain(line.slice(m[0].length)) : line.slice(m[0].length);
-    const semicolon = body.indexOf(';');
+    // (MucoMSX's own reader, of an extended song's MSX rows, knows no memos)
+    const semicolon = extended && /^(MSX|SCC|PSGS|OPLS)/.test(m[2]) ? body.indexOf(';') : readRow(body).end;
     if (semicolon >= 0) body = body.slice(0, semicolon);
     // PSGS / SCCS / OPLS: definitions for the first channel of their chip; not a track.
     const share = SHARED[m[2]];
@@ -949,9 +959,25 @@ export function timeline(text) {
   });
   const streams = new Map([...segments].map(([name, segs]) => [name, streamOf(segs, macros, 0, { n: 0, into: OPL4_NAME.test(name) })]));
   const ym = ymRows(text, streams);
+  return { lines, macros, extended, segments, msxRows, streams, ym };
+}
+const MACRO_HEAD = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/;
+
+// Which rows, by the name they start with, are read by the compiler of the A–K rows though they are named as OPL4 MML's
+// (ymRows): all of the tracks of the row are.
+export function ymNames(text) {
+  const ym = /^[ \t]*OP3[A-L0-9]*[A-F]/m.test(text) ? readSong(text).ym : new Set();
+  return (name) => ym.size > 0 && OPL4_NAME.test(name) && partTracks(name).every((t) => ym.has(t));
+}
+export const extendedSong = (text) => EXTENDED.test(text);
+
+// The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
+// porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
+export function timeline(text) {
+  const { lines, macros, extended, segments, msxRows, streams, ym } = readSong(text);
   for (const name of ym) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros));
   const dotnet = countsAsDotnet(text, lines, streams), ymDotnet = ym.size > 0 && countsAsDotnet(text, lines, streams, ym);
-  const tracks = extended ? msxTracks(msxRows, macros) : [];
+  const tracks = extended ? msxTracks(msxRows, new Map([...macros].filter(([, m]) => !m.open))) : [];
   for (const [name, s] of streams) {
     if ((ym.has(name) ? ymDotnet : dotnet && !OPL4_NAME.test(name)) && s.some((x, i) => x.ch === '[' && s[i + 1]?.ch === '|')) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros, 0, { n: 0, alt: true }));
   }

@@ -3,7 +3,7 @@
 
 import { Highlighter, highlightLine, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
 import { explain, readableText } from './diagnostics.js';
-import { silentParts, shortMorphs, numberless } from './silence-check.js';
+import { silentParts, shortMorphs, numberless, endlessMacro } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
 import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
@@ -47,7 +47,7 @@ import { PACK_TEXT } from './pack-texts.js';
 import { placeText } from './edit-place.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
-import { timeline } from './mml-timeline.js';
+import { timeline, oplVoiceSource } from './mml-timeline.js';
 import { lineSnippet, playsSomething, partLine } from './line-play.js';
 import { ChannelView, PANELS, SCALES, DEFAULT_SCALE, gunzipIfNeeded } from './chview/channel-view.js';
 import { installTouchTaps } from './touch-tap.js';
@@ -237,6 +237,12 @@ const T = {
     numberless: (c, n, lost) => `${c} without a number is ${c}${n}, and the compiler does not read the "${lost}" after it. Write the number: ${c}${n}.`,
     numberlessKept: (c, n) => `${c} without a number is the last one written, ${c}${n}. On the A–K and MSX rows the character after it is lost, so write the number: ${c}${n}.`,
     numberlessEnd: (c, n) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and goes on with the row below it. Write the number: ${c}${n}.`,
+    macroOpen: 'The compiler finds no end of this macro and goes on with the row below it. Close it with } on its row, before any comment.',
+    sharpLost: (lost) => `# is no sharp on the A–K and MSX rows: write + for it.${lost ? ` The compiler also does not read the "${lost}" after it.` : ''}`,
+    endlessO: (c, n, row) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and reads row ${row}, which calls it, without end. Write the number: ${c}${n}.`,
+    endlessOpen: (row) => `The compiler finds no end of this macro, so it reads row ${row}, which calls it, without end. Close the macro with } on its row, before any comment.`,
+    endlessSharp: (row) => `# at the end of a macro: the compiler does not come back from the macro and reads row ${row}, which calls it, without end. Write + for a sharp.`,
+    engineRestarted: 'The engine stopped on this song and was started again. Change the song before you play it again.',
     missingFile_sccvoice: (f) => `${f} (#sccvoice) is not attached, so SCC waves the MUC does not define itself cannot be found.`, missingFile_atpcm: (f, n) => `${f} (#@pcm ${n}) is not attached, so PCM sample @${n} is silent.`,
     missingAttach: 'Attach file…', missingAttachTip: (f) => `Pick ${f} (and any other files the song needs) from your computer; several can be picked at once`,
     missingFolder: 'Find in folder', missingFolderTip: (f) => `Look for ${f} in the song's folder: the folder opened with Folder… (or the one remembered), else pick the folder the song is in; every file the song names is attached from there`,
@@ -493,6 +499,12 @@ const T = {
     numberless: (c, n, lost) => `번호 없는 ${c}(= ${c}${n}) 바로 뒤의 글자 "${lost}"를 컴파일러가 읽지 않습니다. ${c}${n}처럼 번호를 적으세요.`,
     numberlessKept: (c, n) => `번호 없는 ${c}(= ${c}${n})는 마지막에 적은 번호를 씁니다. A~K와 MSX 파트에서는 바로 뒤의 글자를 잃으므로 ${c}${n}처럼 번호를 적으세요.`,
     numberlessEnd: (c, n) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 않고 매크로 다음 줄부터 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
+    macroOpen: '컴파일러가 이 매크로의 끝을 찾지 못하고 다음 줄부터 읽습니다. 같은 줄에서, 주석보다 앞에 }를 적어 닫으세요.',
+    sharpLost: (lost) => `A~K와 MSX 파트에서 #은 샤프가 아닙니다. +로 적으세요.${lost ? ` 컴파일러는 바로 뒤의 글자 "${lost}"도 읽지 않습니다.` : ''}`,
+    endlessO: (c, n, row) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 못하고, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
+    endlessOpen: (row) => `컴파일러가 이 매크로의 끝을 찾지 못해, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. 같은 줄에서, 주석보다 앞에 }를 적어 닫으세요.`,
+    endlessSharp: (row) => `매크로 끝에 #이 있습니다. 컴파일러가 매크로에서 돌아오지 못하고, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. 샤프는 +로 적으세요.`,
+    engineRestarted: '엔진이 이 곡에서 멈춰서 다시 시작했습니다. 곡을 고친 뒤 재생하세요.',
     missingFile_sccvoice: (f) => `${f}(#sccvoice)가 첨부되지 않아 MUC에 정의되지 않은 SCC 파형을 찾을 수 없습니다.`, missingFile_atpcm: (f, n) => `${f}(#@pcm ${n})가 첨부되지 않아 PCM 샘플 @${n}이 소리 나지 않습니다.`,
     missingAttach: '파일 첨부…', missingAttachTip: (f) => `내 컴퓨터에서 ${f}(와 곡에 필요한 다른 파일)를 고릅니다. 여러 개를 한 번에 고를 수 있습니다`,
     missingFolder: '폴더에서 찾기', missingFolderTip: (f) => `곡의 폴더에서 ${f}를 찾습니다. 폴더…로 연 폴더(또는 기억된 폴더)를 쓰고, 없으면 곡이 있는 폴더를 고르게 합니다. 곡이 쓰는 파일을 모두 거기서 첨부합니다`,
@@ -749,6 +761,12 @@ const T = {
     numberless: (c, n, lost) => `番号のない${c}は${c}${n}になり、コンパイラはすぐ後の文字「${lost}」を読みません。${c}${n}のように番号を書いてください。`,
     numberlessKept: (c, n) => `番号のない${c}は最後に書いた${c}${n}になります。A〜KとMSXのパートではすぐ後の文字が失われるので、${c}${n}のように番号を書いてください。`,
     numberlessEnd: (c, n) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻らず、マクロの次の行から読みます。${c}${n}のように番号を書いてください。`,
+    macroOpen: 'コンパイラはこのマクロの終わりを見つけられず、次の行から読みます。同じ行の、コメントより前に}を書いて閉じてください。',
+    sharpLost: (lost) => `A〜KとMSXのパートで#はシャープではありません。+と書いてください。${lost ? `コンパイラはすぐ後の文字「${lost}」も読みません。` : ''}`,
+    endlessO: (c, n, row) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻れず、マクロを呼ぶ${row}行目を終わりなく読み直します。${c}${n}のように番号を書いてください。`,
+    endlessOpen: (row) => `コンパイラはこのマクロの終わりを見つけられず、マクロを呼ぶ${row}行目を終わりなく読み直します。同じ行の、コメントより前に}を書いて閉じてください。`,
+    endlessSharp: (row) => `マクロの最後に#があります。コンパイラはマクロから戻れず、マクロを呼ぶ${row}行目を終わりなく読み直します。シャープは+と書いてください。`,
+    engineRestarted: 'エンジンがこの曲で止まったため、もう一度起動しました。曲を直してから再生してください。',
     missingFile_sccvoice: (f) => `${f}（#sccvoice）が添付されていないため、MUCで定義していないSCC波形が見つかりません。`, missingFile_atpcm: (f, n) => `${f}（#@pcm ${n}）が添付されていないため、PCMサンプル@${n}が鳴りません。`,
     missingAttach: 'ファイルを添付…', missingAttachTip: (f) => `自分のパソコンから${f}（と曲に必要な他のファイル）を選びます。複数まとめて選べます`,
     missingFolder: 'フォルダから探す', missingFolderTip: (f) => `曲のフォルダで${f}を探します。フォルダ…で開いたフォルダ（または記憶したフォルダ）を使い、なければ曲のあるフォルダを選びます。曲が使うファイルをすべてそこから添付します`,
@@ -1604,6 +1622,7 @@ function tableListen({ with: id, table, ...what }) {
   return songListen({ inst: x.inst, voice: x.voice, find: (kind, n) => (kind === table.kind && n === table.n ? item : findTable(kind, n)), ...what });
 }
 function listenWorker() {
+  if (oplListenWorker?.dead) { oplListenWorker.terminate(); oplListenWorker = null; }
   if (!oplListenWorker) {
     oplListenWorker = new Worker(asset('engine-worker.js'), { type: 'module' });
     oplListenWorker.postMessage({ type: 'boot', language: 'en' });
@@ -1612,6 +1631,8 @@ function listenWorker() {
 }
 // A song's .mub made there, with these files: { mub } or { error }.
 function mubOf(text, list) {
+  const never = endlessFault(text);
+  if (never) return Promise.resolve({ error: never });
   const job = oplListenQueue.then(async () => {
     const w = listenWorker(), done = workerReply(w, ['exported']);
     sendFiles(w, list);
@@ -2025,8 +2046,24 @@ function withSilenceWarnings(result) {
   // Files the song names that are not attached.
   for (const m of missingFileRefs()) extra.push({ row: m.row, col: 0, code: 'PG03', text: t('missingFile_' + m.tag, m.file, m.n), missingFile: m.file });
   for (const m of shortMorphs(code.value)) extra.push({ row: m.row, col: m.col, code: 'PG04', text: t('shortMorph', m.wave, m.have) });
-  for (const m of numberless(code.value)) extra.push({ row: m.row, col: m.col, code: 'PG05', text: t(m.end ? 'numberlessEnd' : m.lost ? 'numberless' : 'numberlessKept', m.cmd, m.last, m.lost) });
+  for (const m of numberless(code.value)) if (!m.endless) extra.push(m.cmd === '{' ? { row: m.row, col: m.col, code: 'PG06', text: t('macroOpen') }
+    : m.cmd === '#' ? { row: m.row, col: m.col, code: 'PG07', text: t('sharpLost', m.lost) }
+    : { row: m.row, col: m.col, code: 'PG05', text: t(m.end ? 'numberlessEnd' : m.lost ? 'numberless' : 'numberlessKept', m.cmd, m.last, m.lost) });
   return extra.length ? { ...result, warnings: [...result.warnings, ...extra] } : result;
+}
+// A song whose macro the compiler never comes back from: it reads the row of the call again and again, for half a minute,
+// until its runtime ends. Such a song is not given to an engine: its error (as the compiler's are), or null.
+function endlessError(text) {
+  const m = endlessMacro(text.split('\x1a')[0]);
+  return m && { row: m.row, col: m.col, code: 'PG06', text: m.cmd === '{' ? t('endlessOpen', m.endless) : m.cmd === '#' ? t('endlessSharp', m.endless) : t('endlessO', m.cmd, m.last, m.endless) };
+}
+const endlessFault = (text) => { const m = endlessError(text); return m && `[row:${m.row} column:${m.col}] ${m.text}`; };
+// What the engine is asked about a text (check, compile, export): answered here when it is such a song.
+function askEngine(m) {
+  const error = endlessError(m.text);
+  if (!error) { engineText = m.text; worker.postMessage(m); }
+  else if (m.type === 'export') onEngineMessage({ type: 'exported', id: m.id, kind: m.kind, error: endlessFault(m.text) }, 'muc');
+  else onEngineMessage({ type: m.type === 'check' ? 'checked' : 'compiled', id: m.id, result: { ok: false, errors: [error], warnings: [], locatedRow: 0 } }, 'muc');
 }
 // Attached under its name, or under the 8.3 name MSX-DOS (and the engine) reads it as.
 function isAttached(name) {
@@ -2758,6 +2795,7 @@ async function openPicked(list, playMuc) {
 // The OPL4's sample ROM (yrw801.rom), opened like any file: kept in this browser for the
 // engines (opl4-rom.js), never attached to the song or shared.
 let opl4Rom = null;   // { name, size } of the ROM the engines have, or null
+let romHere = null;   // its bytes, where the browser could not keep it
 let romDropped = '';  // the name of a kept one that was damaged, for the status when the engine is ready
 // (Builds before 2026-12-28 kept any file of that name: a damaged one goes, and the free set plays.)
 loadOpl4Rom().then(async (r) => {
@@ -2773,6 +2811,7 @@ async function takeOpl4Rom(name, data) {
   if (why) { setStatus(t('opl4RomBad', base, why), true); return; }
   const kept = await saveOpl4Rom(base, data.slice(0));
   opl4Rom = { name: base, size: data.byteLength };
+  romHere = kept ? null : data.slice(0);
   for (const w of [worker, vgmWorker]) w?.postMessage({ type: 'opl4Rom', data: data.slice(0) });
   setStatus(t(kept ? 'opl4RomSaved' : 'opl4RomNotKept', base, data.byteLength));
 }
@@ -3034,14 +3073,11 @@ class SaveJob {
   }
   engine(vgm = false) {
     const key = vgm ? 'vgm' : 'muc';
+    if (this.workers[key]?.dead) { this.workers[key].terminate(); delete this.workers[key]; }
     if (!this.workers[key]) {
       const w = this.workers[key] = new Worker(asset('engine-worker.js', vgm ? 'engine=vgm' : ''), { type: 'module' });
       w.postMessage({ type: 'boot', language: 'en', mucomHeadroom: !vgm && mucomHeadroom });
-      if (!vgm) for (const [k, vol] of channelView.volumes) {
-        if (!vol) continue;
-        const [chip, id, ch] = k.split(':');
-        w.postMessage({ type: 'channelVolume', chip, id: +id, ch: +ch, vol });
-      }
+      if (!vgm) sendVolumes(w);
     }
     return this.workers[key];
   }
@@ -3050,11 +3086,20 @@ class SaveJob {
   cancel() { this.cancelled = true; this.stop(); this.close(); }
   close() { for (const w of Object.values(this.workers)) w.terminate(); this.workers = {}; }
 }
-// Messages from a worker until one of `types` comes (resolves with it) or an error.
+// The channel view's faders, to a new engine.
+function sendVolumes(w) {
+  for (const [k, vol] of channelView.volumes) {
+    if (!vol) continue;
+    const [chip, id, ch] = k.split(':');
+    w.postMessage({ type: 'channelVolume', chip, id: +id, ch: +ch, vol });
+  }
+}
+// Messages from a worker until one of `types` comes (resolves with it) or an error. (dead: another is made for the next job.)
 function workerReply(w, types, onOther) {
   return new Promise((resolve, reject) => {
     w.onmessage = (e) => {
       const m = e.data;
+      if (m.dead) w.dead = true;
       if (types.includes(m.type)) resolve(m);
       else if (m.type === 'error') reject(new Error(m.message));
       else onOther?.(m);
@@ -3065,6 +3110,8 @@ function workerReply(w, types, onOther) {
 const sendFiles = (w, list) => { w.postMessage({ type: 'clearFiles' }); for (const f of list) w.postMessage({ type: 'setFile', name: f.name, data: new Uint8Array(f.data).slice().buffer }); };
 // A song as an MP3 / WAV. src: { text, files } (a MUC) or { data, vgm } (a .mub, or a .vgm / .vgz).
 async function renderAudio(job, src, kind, quality, title, composer, onProgress) {
+  const never = src.text != null && endlessFault(src.text);
+  if (never) throw new Error(never);
   const w = job.engine(!!src.vgm), enc = job.encoder(), id = ++job.id;
   if (src.text != null) sendFiles(w, src.files || []);
   enc.postMessage({ type: 'start', kind, ...(quality || {}), title, composer });
@@ -3086,6 +3133,8 @@ async function renderAudio(job, src, kind, quality, title, composer, onProgress)
 }
 // A MUC as a .mub / .vgm, compiled with its own files (not the editor's).
 async function exportText(job, src, kind) {
+  const never = endlessFault(src.text);
+  if (never) throw new Error(never);
   const w = job.engine(false), id = ++job.id;
   sendFiles(w, src.files || []);
   const reply = workerReply(w, ['exported']);
@@ -3312,7 +3361,7 @@ function exportAs(kind) {
   // a #mucomsx song's MUB is made from the song played through (as far as an hour): it takes longer
   const text = kind === 'mub' ? code.value.split('\x1a')[0] : '';
   setStatus(/^[ \t]*#mucomsx(?![\p{L}\p{Nd}_])/imu.test(text) ? t('exportingMucomsx') : t('exporting', kind));
-  worker.postMessage({ type: 'export', id, kind, text: code.value });
+  askEngine({ type: 'export', id, kind, text: code.value });
 }
 // A .mub of a song with a #pcm tag: the bank inside the MUB (one file, as MucoMSX's MUC2MUB
 // /P), or beside it (MUC2MUB without /P): the MUB without its PCM block and the #pcm file,
@@ -3735,11 +3784,40 @@ $('plSplitter').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- engine ----------
-const worker = new Worker(asset('engine-worker.js'), { type: 'module' });
 let engineReady = false;
 let pendingPlay = false;
+let engineText = '', engineEnder = null;   // the text the engine was last given; the one its runtime ended on
+let worker = startEngine();
 
-worker.onmessage = (e) => onEngineMessage(e.data, 'muc');
+function startEngine() {
+  const w = new Worker(asset('engine-worker.js'), { type: 'module' });
+  w.onmessage = (e) => onEngineMessage(e.data, 'muc');
+  w.onerror = (e) => { if (engineReady) setStatus(t('loadFailed') + (e.message || 'worker error'), true); else failEngine(e.message || 'worker error'); };
+  w.postMessage({ type: 'boot', language: lang === 'ja' ? 'ja' : 'en', mucomHeadroom });
+  return w;
+}
+// The engine's runtime has ended (out of memory, on a song it could not finish) and would refuse every song from now on:
+// another takes its place, with the files and settings this one had. The song it ended on is not checked again by itself.
+function restartEngine() {
+  halt();
+  worker.onmessage = worker.onerror = null;
+  worker.terminate();
+  engineReady = false;
+  engineEnder = engineText;
+  pendingExports.clear();
+  for (const p of pendingEncodes.values()) p.reject(new Error(t('engineRestarted')));
+  pendingEncodes.clear();
+  worker = startEngine();
+  for (const f of files.values()) worker.postMessage({ type: 'setFile', name: f.name, data: f.data.slice(0) });
+  if (romHere) worker.postMessage({ type: 'opl4Rom', data: romHere.slice(0) });
+  sendVolumes(worker);
+  worker.postMessage({ type: 'speed', value: +$('speed').value / 100 });
+  if (sentLoops !== null) worker.postMessage({ type: 'loops', value: sentLoops });
+  worker.postMessage({ type: 'scope', on: splitMode === 'scope' });
+  if (node) { connectAudio(); worker.postMessage({ type: 'stop' }); }     // (what the old one had still sent ahead goes)
+  sharedStatus = { text: t('engineRestarted'), err: true };
+  setStatus(sharedStatus.text, true);
+}
 
 function onEngineMessage(m, source) {
   switch (m.type) {
@@ -3871,9 +3949,8 @@ function onEngineMessage(m, source) {
       else setStatus(readableText(m.message), true);
       break;
   }
+  if (m.dead && source === 'muc' && engineReady) restartEngine();
 }
-worker.onerror = (e) => { if (engineReady) setStatus(t('loadFailed') + (e.message || 'worker error'), true); else failEngine(e.message || 'worker error'); };
-worker.postMessage({ type: 'boot', language: lang === 'ja' ? 'ja' : 'en', mucomHeadroom });
 
 // ---------- audio ----------
 let ctx = null, node = null, gain = null, analyser = null;
@@ -3929,11 +4006,15 @@ async function setUpAudio() {
   mixAnalyser.fftSize = 8192;
   gain.connect(mixAnalyser);
   setVolume();
+  connectAudio();
+  node.port.onmessage = (e) => onAudioMessage(e.data, 'muc');
+  drawScope();
+}
+
+function connectAudio() {
   const channel = new MessageChannel();
   node.port.postMessage({ type: 'enginePort', port: channel.port1 }, [channel.port1]);
   worker.postMessage({ type: 'audioPort', port: channel.port2 }, [channel.port2]);
-  node.port.onmessage = (e) => onAudioMessage(e.data, 'muc');
-  drawScope();
 }
 
 function onAudioMessage(m, source) {
@@ -4087,7 +4168,7 @@ async function play(rows = null, trial = null) {
   updateLinePlay();
   playedText = trial ? trial.text : rows ? lineSnippet(code.value, rows[0], rows[1]) : code.value;
   compileOf = code.value;
-  worker.postMessage({ type: 'compile', id: ++compileId, text: playedText, play: true });
+  askEngine({ type: 'compile', id: ++compileId, text: playedText, play: true });
 }
 
 // ---------- playing a line ----------
@@ -4425,6 +4506,7 @@ async function playFile(name, data, repoPath = null, from = {}) {
   setView('channels', true);
   if (kind === 'mub') {
     if (!engineReady) { pendingPlay = false; pendingFile = openFile; setStatus(t('loading')); return; }
+    engineText = '';
     active = 'muc';
     worker.postMessage({ type: 'playFile', data: data.slice(0) });
   } else {
@@ -4503,7 +4585,7 @@ function scheduleCheck() {
       if (await Promise.race([found.then(() => false), new Promise((ok) => setTimeout(ok, 3000, true))])) found.then((f) => { if (f.length) scheduleCheck(); });
       if (id !== checkId) return;
     }
-    worker.postMessage({ type: 'check', id, text: code.value });
+    if (code.value !== engineEnder) askEngine({ type: 'check', id, text: code.value });
   }, 700);
 }
 
@@ -5807,6 +5889,9 @@ function oplVoices() {
   oplMemo = { text, files: refs, value };
   return value;
 }
+// (for the tracker and ▶ a row: a number that is none of them plays a voice of the YM2608. Of a file that is not here
+// nothing is known: its numbers count as OPL voices.)
+oplVoiceSource((n) => oplVoices().has(n) || oplMemo.files.includes(null));
 // A note on the keys' synthesizer. A WAV row's instrument becomes the sample of the note
 // (its key ranges choose), handed to the synthesizer once.
 let keysSent = new WeakMap(), keysSampleId = 0;

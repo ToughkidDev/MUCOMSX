@@ -196,6 +196,12 @@ function silentTail(start, score, previous, next, trace) {
 // play and renderSong run on beside the messages: what they throw is told like any other error,
 // and the engine is left stopped, ready for the next song.
 const fault = (error) => String(error && error.message || error);
+// Has the runtime itself ended (out of memory, say)? Everything asked of it fails from then on, however good the song:
+// the page starts another worker (dead: true in the message).
+function dead() {
+  if (VGM_ENGINE || !E?.Check) return false;
+  try { return !E.Check('A c4'); } catch { return true; }
+}
 function begin(job, id, onFault) {
   job.catch((error) => {
     if (id !== null && id !== session) return;
@@ -204,8 +210,8 @@ function begin(job, id, onFault) {
     onFault(fault(error));
   });
 }
-const playing = (id, start, score) => begin(play(id, start, score), id, (message) => postMessage({ type: 'error', message }));
-const rendering = (id, start, score, most) => begin(renderSong(id, start, score, most), null, (error) => postMessage({ type: 'renderDone', id, error }));
+const playing = (id, start, score) => begin(play(id, start, score), id, (message) => postMessage({ type: 'error', message, dead: dead() }));
+const rendering = (id, start, score, most) => begin(renderSong(id, start, score, most), null, (error) => postMessage({ type: 'renderDone', id, error, dead: dead() }));
 
 // `start` begins the song in the engine and returns its JSON status.
 async function play(id, start, score) {
@@ -436,10 +442,10 @@ onmessage = async (event) => {
         break;
       }
       case 'export': {
-        let bytes = null, failed = '';
-        try { bytes = originalMix(() => m.kind === 'vgm' ? E.ExportVgm(m.text, EXPORT_MAX_SECONDS) : E.ExportMub(m.text)); } catch (error) { failed = fault(error); }
+        let bytes = null, failed = '', gone = false;
+        try { bytes = originalMix(() => m.kind === 'vgm' ? E.ExportVgm(m.text, EXPORT_MAX_SECONDS) : E.ExportMub(m.text)); } catch (error) { failed = fault(error); gone = dead(); }
         if (!bytes) {
-          postMessage({ type: 'exported', id: m.id, kind: m.kind, error: failed || E.ExportError() });
+          postMessage({ type: 'exported', id: m.id, kind: m.kind, error: failed || E.ExportError(), dead: gone });
         } else {
           const copy = bytes.slice();
           postMessage({ type: 'exported', id: m.id, kind: m.kind, data: copy.buffer }, [copy.buffer]);
@@ -463,6 +469,6 @@ onmessage = async (event) => {
       }
     }
   } catch (error) {
-    postMessage({ type: 'error', message: String(error && error.message || error) });
+    postMessage({ type: 'error', message: fault(error), dead: dead() });
   }
 };
