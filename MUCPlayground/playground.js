@@ -11,7 +11,7 @@ import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
 import { noteLists, tableAt, writeTable, drawTable, drawSteps, ktStarts, clockMs, layout as tableLayout, valueRange as tableRange } from './opl4-table.js';
 import { TableEditor, tableTitle, tableProblem, tableLength } from './opl4-table-editor.js';
 import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
-import { MacroMap, macroTrial } from './macro-use.js';
+import { MacroMap, macroTrial, replacedMacros } from './macro-use.js';
 import { MacroEditor, macroText, placeName } from './macro-editor.js';
 import { MacroSheet } from './macro-sheet.js';
 import { Keyboard } from './keyboard.js';
@@ -239,6 +239,7 @@ const T = {
     numberlessEnd: (c, n) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and goes on with the row below it. Write the number: ${c}${n}.`,
     macroOpen: 'The compiler finds no end of this macro and goes on with the row below it. Close it with } on its row, before any comment.',
     sharpLost: (lost) => `# is no sharp on the A–K and MSX rows: write + for it.${lost ? ` The compiler also does not read the "${lost}" after it.` : ''}`,
+    macroTwice: (n, row) => `Macro *${n} is defined again on row ${row}. That one is played everywhere, and this one is not used. (MUC2MUB on the MSX plays the first.)`,
     endlessO: (c, n, row) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and reads row ${row}, which calls it, without end. Write the number: ${c}${n}.`,
     endlessOpen: (row) => `The compiler finds no end of this macro, so it reads row ${row}, which calls it, without end. Close the macro with } on its row, before any comment.`,
     endlessSelf: (row) => `This call is met inside the macro that it calls (row ${row} starts it), so the compiler would read it without end. A macro cannot call itself.`,
@@ -502,6 +503,7 @@ const T = {
     numberlessEnd: (c, n) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 않고 매크로 다음 줄부터 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
     macroOpen: '컴파일러가 이 매크로의 끝을 찾지 못하고 다음 줄부터 읽습니다. 같은 줄에서, 주석보다 앞에 }를 적어 닫으세요.',
     sharpLost: (lost) => `A~K와 MSX 파트에서 #은 샤프가 아닙니다. +로 적으세요.${lost ? ` 컴파일러는 바로 뒤의 글자 "${lost}"도 읽지 않습니다.` : ''}`,
+    macroTwice: (n, row) => `매크로 *${n}이(가) ${row}줄에서 다시 정의되었습니다. 곡 전체에서 ${row}줄의 것이 연주되고, 이 정의는 쓰이지 않습니다. (MSX의 MUC2MUB은 첫 정의를 씁니다.)`,
     endlessO: (c, n, row) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 못하고, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
     endlessOpen: (row) => `컴파일러가 이 매크로의 끝을 찾지 못해, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. 같은 줄에서, 주석보다 앞에 }를 적어 닫으세요.`,
     endlessSelf: (row) => `이 호출이 부른 매크로 안에서 같은 호출을 다시 만나 컴파일러가 끝없이 읽게 됩니다 (${row}줄에서 시작). 매크로는 자기 자신을 부를 수 없습니다.`,
@@ -765,6 +767,7 @@ const T = {
     numberlessEnd: (c, n) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻らず、マクロの次の行から読みます。${c}${n}のように番号を書いてください。`,
     macroOpen: 'コンパイラはこのマクロの終わりを見つけられず、次の行から読みます。同じ行の、コメントより前に}を書いて閉じてください。',
     sharpLost: (lost) => `A〜KとMSXのパートで#はシャープではありません。+と書いてください。${lost ? `コンパイラはすぐ後の文字「${lost}」も読みません。` : ''}`,
+    macroTwice: (n, row) => `マクロ*${n}は${row}行目で再び定義されています。曲全体で${row}行目のものが演奏され、この定義は使われません。（MSXのMUC2MUBは最初の定義を使います。）`,
     endlessO: (c, n, row) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻れず、マクロを呼ぶ${row}行目を終わりなく読み直します。${c}${n}のように番号を書いてください。`,
     endlessOpen: (row) => `コンパイラはこのマクロの終わりを見つけられず、マクロを呼ぶ${row}行目を終わりなく読み直します。同じ行の、コメントより前に}を書いて閉じてください。`,
     endlessSelf: (row) => `この呼び出しは、呼んだマクロの中でまた同じ呼び出しに出会い、コンパイラが終わりなく読むことになります（${row}行目から）。マクロは自分自身を呼べません。`,
@@ -2053,6 +2056,7 @@ function withSilenceWarnings(result) {
   for (const m of numberless(code.value)) if (!m.endless) extra.push(m.cmd === '{' ? { row: m.row, col: m.col, code: 'PG06', text: t('macroOpen') }
     : m.cmd === '#' ? { row: m.row, col: m.col, code: 'PG07', text: t('sharpLost', m.lost) }
     : { row: m.row, col: m.col, code: 'PG05', text: t(m.end ? 'numberlessEnd' : m.lost ? 'numberless' : 'numberlessKept', m.cmd, m.last, m.lost) });
+  for (const m of replacedMacros(code.value.split('\n'))) extra.push({ row: m.row, col: m.col, code: 'PG08', text: t('macroTwice', m.n, m.used) });
   return extra.length ? { ...result, warnings: [...result.warnings, ...extra] } : result;
 }
 // The macros a song's rows go round in: ' (*1 → *2 → *1)', or ''.

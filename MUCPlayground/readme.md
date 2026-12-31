@@ -336,7 +336,8 @@ attached), without a `#pcm` tag no PCM file is read, and the PCM file goes into 
 when the K part has a note; a score without `t` / `T` plays at Timer-B 225 as MucoMSX's does
 (it played at Timer-B 0, about seven times slower, before); macros nested five to eight deep
 make the extended (muPb) format, as a `**n` or a macro above 255 does, and more than eight deep
-(counted after `**n`) are refused (`MSX16`); a score in the
+(counted after `**n`) are refused (`MSX16`); a `:` skips the rest of its row, or of the macro
+it is in, and the part goes on (`!` ends the part); a score in the
 MSX grammar larger than one MucoMSX input window (14,976 bytes) is refused (`MSX9`). Companion
 files are also found under the 8.3 name MSX-DOS reads a long name as (`bosco_pcm.bin` →
 `BOSCO_PC.BIN`), except the driver's own default bank names of the other chips

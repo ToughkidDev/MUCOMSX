@@ -87,15 +87,19 @@ function trackOrder(name) {
 // A 'memo' of a row that the compiler of the A–K rows reads calls no macro. A macro without its closing brace (open: a
 // comment on its line hides it) ends in OPEN: there the compiler goes on below its line.
 // shift.alt: the compiler of the A–K rows takes [| a | b |], in macros too: seg.pos is the row's place among its names.
+// At a : the compiler of the A–K rows passes over the rest of the row; in a macro, over the rest of the macro.
 const BLANK = Object.freeze({ ch: ' ', row: 0, col: 0 });
+const NOTHING = Object.freeze({ memos: [], colons: [] });
 const MOST = 1 << 21;     // characters of a track: macros that call macros can write more than there is memory for
 function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined, s = []) {
   for (const seg of segments) {
-    const text = shift.into || shift.glue ? seg.text : seg.written ?? seg.text, memos = !shift.into && !shift.glue && text.includes("'") ? readRow(text).memos : [];
-    if (shift.alt && !depth) shift.pos = seg.pos;
+    const text = shift.into || shift.glue ? seg.text : seg.written ?? seg.text, { memos, colons } = !shift.into && !shift.glue && /[':]/.test(text) ? readRow(text) : NOTHING;
+    let memo = 0, passed = false;
+    if (shift.alt && !depth) { shift.pos = seg.pos; shift.on = false; }
     for (let i = 0; i < text.length; i++) {
-      if (memos[0]?.[0] === i) {
-        for (const to = memos.shift()[1]; i < to; i++) s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
+      if (colons.includes(i)) { passed = true; break; }
+      if (memos[memo]?.[0] === i) {
+        for (const to = memos[memo++][1]; i < to; i++) s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
         i--;
         continue;
       }
@@ -135,8 +139,9 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
       }
       s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
     }
-    if (seg.open) s.push({ ch: OPEN, row: seg.row, col: seg.col - 1, macro: true, call: from });
+    if (seg.open && !passed) s.push({ ch: OPEN, row: seg.row, col: seg.col - 1, macro: true, call: from });
     s.push(BLANK);   // lines do not run into each other
+    if (passed && depth) break;
   }
   return s;
 }
@@ -234,7 +239,7 @@ function parse(s, msx = false, lex = null, own = false) {
     i = below < 0 ? s.length : below;
   };
   const loose = (k) => { const bare = { cmd: '{', at: s[k], own, end: true, lost: '' }; numberlessFound?.push(bare); goBelow(s[k], bare); };
-  let over = false;     // (after the end of the part, : or !, the compiler reads no more)
+  let over = false;     // (after the end of the part, ! or a : of an OPL4 or extended MSX row, the compiler reads no more)
   // MUCOM88 x repeats the last written pitch class in the current octave.
   // Resolve it while parsing, before the repeat blocks are played.
   let lastPitch = 0;
@@ -732,10 +737,13 @@ function finish(events) {
 }
 
 // Where more notes for a track can be written: after its last line's MML (or on a new line
-// after it), at the octave the track ends on; on a compact MucoMSX row, in front of its !.
-function tailOf(segs, st, compact) {
+// after it), at the octave the track ends on; on a compact MucoMSX row, in front of its !, and in front of the : of
+// a row of A–K (skips).
+function tailOf(segs, st, compact, skips = false) {
   const lastSeg = segs[segs.length - 1];
   const tail = { row: lastSeg.row, col: lastSeg.end, alone: lastSeg.alone, oct: st.oct, shift: (st.shiftK || 0) + (st.shiftk || 0), ended: st.ended };
+  const colon = skips ? readRow(lastSeg.raw).colons[0] : undefined;
+  if (colon !== undefined) Object.assign(tail, { col: lastSeg.col + colon, before: true });
   if (compact && st.endAt && st.endAt.row === lastSeg.row && st.endAt.col === lastSeg.end - 1) Object.assign(tail, { col: st.endAt.col, before: true, ended: false });
   return tail;
 }
@@ -915,7 +923,7 @@ function countsAsDotnet(text, lines, streams, ym = null) {
   for (const [name, s] of streams) {
     if (ym ? !ym.has(name) : OPL4_NAME.test(name)) continue;
     if (s.some((x) => (x.ch === '{' && !x.macro) || x.call?.macros.length > 4)) return true;
-    const mml = s.map((x) => x.ch).join('').replace(/"[^"]*"/g, '').split(/[!:]/)[0];
+    const mml = s.map((x) => x.ch).join('').replace(/"[^"]*"/g, '').split('!')[0];
     if (/r[ \t]*%?[ \t]*(\$[\dA-Fa-f]+|\d*)\.\.|\](?![ \t]*[$\d])|\[\|.*\|\]|KD|MT|@[ \t]*\d+=|p[ \t]*(\$[\dA-Fa-f]+|\d+)[ \t]*,|\{[^}]*[<>][ \t]*[<>]/.test(mml)) return true;
   }
   return false;
@@ -1020,7 +1028,7 @@ export function timeline(text) {
     Object.assign(st, { oct: c.oct, clock: c.clock, shiftK: c.shiftK, shiftk: c.shiftk });      // (what a note written after them gets)
     finish(events);
     // A part with no notes yet still gets a column, to start writing it from the tracker.
-    tracks.push({ name, events, end: st.tick, loopTick: st.loopTick, clock: st.clock, unit: 0, tail: tailOf(segs, st, false) });
+    tracks.push({ name, events, end: st.tick, loopTick: st.loopTick, clock: st.clock, unit: 0, tail: tailOf(segs, st, false, !OPL4_NAME.test(name) || ym.has(name)) });
   }
   tracks.sort((a, b) => trackOrder(a.name) - trackOrder(b.name));
   return tracks;

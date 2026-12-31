@@ -101,7 +101,7 @@ export const COMMANDS = [
   { label: 'L', sig: 'L', en: 'Song loop point for this part', ko: '이 파트의 곡 루프 지점', ja: 'このパートのループ位置' },
   { label: '*', sig: '*n', en: 'Call macro n (defined with #*n{…})', ko: '매크로 n 호출 (#*n{…}로 정의)', ja: 'マクロnを呼び出す（#*n{…}で定義）' },
   { label: '|', sig: '|', en: 'Separator for readability only', ko: '읽기 쉽게 하는 구분 기호일 뿐', ja: '読みやすくするための区切りのみ' },
-  { label: ':', sig: ':', en: 'Stop compiling this part from here', ko: '이 파트는 여기부터 컴파일하지 않음', ja: 'このパートはここから先をコンパイルしない' },
+  { label: ':', sig: ':', en: 'Skip the rest of this row (on rows of OPL4 MML: the rest of the part)', ko: '이 줄의 나머지를 건너뜀 (OPL4 MML 줄에서는 파트의 나머지)', ja: 'この行の残りを読まない（OPL4 MMLの行ではパートの残り）' },
   { label: ';', sig: '; text', en: 'Comment to the end of the line', ko: '줄 끝까지 주석', ja: '行末までコメント' },
 ];
 

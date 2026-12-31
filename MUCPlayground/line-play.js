@@ -30,8 +30,9 @@ export const isOwnRow = (line) => OWN.test(partLine(line)?.name || '');
 export function playsSomething(line) {
   const p = partLine(line);
   if (!p) return false;
-  const body = OWN.test(p.name) ? plain(p.body) : p.body, { memos, end } = readRow(body);
-  return /[a-grx]|\*\d/.test(memos.reduceRight((s, [a, b]) => s.slice(0, a) + s.slice(b), body.slice(0, end)));
+  const own = OWN.test(p.name), body = own ? plain(p.body) : p.body, { memos, colons, end } = readRow(body);
+  const last = own || /^(?:MSX|SCC|PSG|OPL)/.test(p.name) ? end : colons[0] ?? end;       // (:n is a label of an extended MSX row)
+  return /[a-grx]|\*\d/.test(memos.reduceRight((s, [a, b]) => (a < last ? s.slice(0, a) + s.slice(b) : s), body.slice(0, last)));
 }
 
 // An "L" that is the loop point, not the last letter of a command's name (ML, yTL, ySL …):
@@ -173,6 +174,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
   while (i < body.length && !ctx.lost) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
+    if (c === ':' && ctx.sharp) break;          // (the rest of the row, or of the macro, is not read)
     if (c === '#' && ctx.sharp) { i++; lose(); continue; }
     if (c === "'") { const close = body.indexOf("'", i + 1); i = close < 0 ? body.length : close + 1; if (close < 0 && depth && !own) ctx.lost = true; continue; }
     if (c === '[' && body[i + 1] === '|' && body.indexOf('|]', i + 2) > 0) {   // a text for each part or channel
@@ -190,9 +192,9 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '*' && body[i + 1] === '*' && (m = macroNumber(body, i + 2, !own))) { ctx.n = m.n; put({ key: '**', text: body.slice(i, m.end) }); i = m.end; continue; }
     if (c === '*' && (m = macroNumber(body, i + 1, !own))) {
       i = m.end;
-      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? (ctx.decimal ? song.decimal : song.macros).get(id);
+      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open?.text ?? (ctx.decimal ? song.decimal : song.macros).get(id);
       if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
-      if (ctx.lost === true || (open !== undefined && ctx.lost === undefined)) ctx.lost = song.rows.get(id) || 0;
+      if (ctx.lost === true || (open?.loose && ctx.lost === undefined)) ctx.lost = song.rows.get(id) || 0;
       continue;
     }
     if ((m = /^\?F([CJ])[ \t]*(\d+)/.exec(rest))) {   // MucoMSX's shared phrases: what they set
@@ -384,12 +386,14 @@ export function lineSnippet(text, from, to, at = null) {
   const ym = ymNames(text), ownRow = (name) => OWN.test(name) && !ym(name), ext = extendedSong(text);
   const lines = text.split('\n').map((line) => { const p = partLine(line); return p && ym(p.name) ? p.head + plain(p.body) : line; });
   const below = new Set(), defs = definitions(lines), song = { macros: songMacros(lines, below), decimal: songMacros(lines, null, true), phrases: new Map(defs.phrases), rows: new Map(), open: new Map() };
-  // open: a macro whose } the compiler of the A–K rows does not find on its line (a memo or a comment hides it).
+  // open: a macro whose } the compiler of the A–K rows does not find on its line (a memo or a comment hides it); loose:
+  // it does not come back from there (a : before that sends it back).
   lines.forEach((line, k) => {
     const head = !below.has(k) && macroHead(line);
     if (!head) return;
     song.rows.set(head.id, k + 1);
-    if (!readMacro(line) && !below.has(k + 1)) { const body = line.slice(head.col); song.open.set(head.id, body.slice(0, readRow(body).end)); }
+    if (!readMacro(line) && !below.has(k + 1)) { const body = line.slice(head.col); const { end, colons } = readRow(body); song.open.set(head.id, { text: body.slice(0, end), loose: !colons.length }); }
+    else song.open.delete(head.id);
   });
   const parts = new Map();   // part name -> what settle() keeps of it
   const isDrums = (name) => /^(?:MSX)?(?:[A-V]\d*)*G/.test(name) || /^RHTM/.test(name);
@@ -494,6 +498,7 @@ export function lineSnippet(text, from, to, at = null) {
     const own = ownRow(p.name), msx = ext && /^(?:MSX|SCC)/.test(p.name);
     for (let i = p.head.length; i < s.length && s[i] !== ';'; i++) {
       if (s[i] === '"' || s[i] === "'") { const close = s.indexOf(s[i], i + 1); if (close > 0) i = close; continue; }
+      if (s[i] === ':' && !own && !msx) break;
       if (s[i] === '?') { i += 2; continue; }
       if (s[i] === '$') { i += hexAt(s, i) - 1; continue; }
       if (!own && !msx && s[i] !== 'v' && taken(s, i)) { i += taken(s, i) - 1; continue; }     // (o without a number, #: what is lost)

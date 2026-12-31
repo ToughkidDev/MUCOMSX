@@ -574,7 +574,7 @@ index 027db7d..21958de 100644
      <Content Include="../ThirdParty/mucomDotNET/mucomDotNETCompiler/lang/*.txt" Link="lang/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
      <ProjectReference Include="../ThirdParty/mucomDotNET/Common_NET5/Common_NET6.csproj" />
 diff --git a/macos/MucomCompiler/README.md b/macos/MucomCompiler/README.md
-index de56a75..ced5b75 100644
+index de56a75..d9b43c0 100644
 --- a/macos/MucomCompiler/README.md
 +++ b/macos/MucomCompiler/README.md
 @@ -1,7 +1,7 @@
@@ -586,7 +586,7 @@ index de56a75..ced5b75 100644
  from that pinned submodule without modification.
  
  Two conditions in SOU1/SOD1 now require `CHCHK() == ChannelType.ADPCM` for
-@@ -11,6 +11,30 @@ rather than tag bytes and verify both K inversion and D isolation.
+@@ -11,6 +11,34 @@ rather than tag bytes and verify both K inversion and D isolation.
  
  Rebase this file together with the driver overlay when changing the submodule.
  
@@ -607,6 +607,10 @@ index de56a75..ced5b75 100644
 +hides it. A call from below the macro then comes again and again, and the compiler
 +took memory without end. A macro that calls itself over `**n` did the same. The
 +output of every score that has an end is unchanged.
++
++`:` skips the rest of its row, as in MucoMSX; the later rows of the part go on. In a
++macro it ends the macro, and the row goes on behind the call. Upstream ends the part
++at a `:`, as at a `!`.
 +
 +`expand.cs` is the same source with two changes. The search for an FM voice
 +(`FVTEXT`) passes over `  @Wn` waveform definitions. Upstream reads them as
@@ -1174,7 +1178,7 @@ index 0000000..dd48a92
 +    }
 +}
 diff --git a/macos/MucomCompiler/muc88.cs b/macos/MucomCompiler/muc88.cs
-index f6e14a6..bfd9933 100644
+index f6e14a6..2a693cc 100644
 --- a/macos/MucomCompiler/muc88.cs
 +++ b/macos/MucomCompiler/muc88.cs
 @@ -207,6 +207,9 @@ namespace mucomDotNET.Compiler
@@ -1227,7 +1231,20 @@ index f6e14a6..bfd9933 100644
              }
  
              if (tp != ChannelType.RHYTHM || !work.rhythmPanMode)
-@@ -1438,7 +1449,8 @@ namespace mucomDotNET.Compiler
+@@ -1406,9 +1417,11 @@ namespace mucomDotNET.Compiler
+             return EnmFCOMPNextRtn.comovr;
+         }
+ 
++        // MDPlayer4Mac: ':' ends the row, as in MucoMSX (upstream: the whole part, as '!' does). In a macro it
++        // ends the macro, as its } does: the row goes on behind the call.
+         private EnmFCOMPNextRtn STRET()
+         {
+-            return EnmFCOMPNextRtn.comovr;
++            return work.ADRSTC > partMacros ? ENDMAC() : EnmFCOMPNextRtn.NextLine;
+         }
+ 
+         // **	TEMPO(TIMER_B) SET**
+@@ -1438,7 +1451,8 @@ namespace mucomDotNET.Compiler
  
              if (work.CHIP_CH >= 3 && work.CHIP_CH < 6)
              {
@@ -1237,7 +1254,7 @@ index f6e14a6..bfd9933 100644
                  return EnmFCOMPNextRtn.fcomp1;
              }
              if (n >= 253 && n <= 255)
-@@ -2248,7 +2260,8 @@ namespace mucomDotNET.Compiler
+@@ -2248,7 +2262,8 @@ namespace mucomDotNET.Compiler
                  mucInfo.srcCPtr = ptr;
                  if (mucInfo.Carry)
                  {
@@ -1247,7 +1264,7 @@ index f6e14a6..bfd9933 100644
                      {
                          WriteWarning(msg.get("W0401"), mucInfo.row, mucInfo.col);
                      }
-@@ -2410,7 +2423,8 @@ namespace mucomDotNET.Compiler
+@@ -2410,7 +2425,8 @@ namespace mucomDotNET.Compiler
                  mucInfo.srcCPtr = ptr;
                  if (mucInfo.Carry)
                  {
@@ -1257,7 +1274,7 @@ index f6e14a6..bfd9933 100644
                      {
                          WriteWarning(msg.get("W0401"), mucInfo.row, mucInfo.col);
                      }
-@@ -2822,12 +2836,6 @@ namespace mucomDotNET.Compiler
+@@ -2822,12 +2838,6 @@ namespace mucomDotNET.Compiler
  
          private EnmFCOMPNextRtn SETREG()
          {
@@ -1270,7 +1287,7 @@ index f6e14a6..bfd9933 100644
              mucInfo.srcCPtr++;
              int ptr = mucInfo.srcCPtr;
              int n = msub.REDATA(mucInfo.lin, ref ptr);
-@@ -2860,8 +2868,16 @@ namespace mucomDotNET.Compiler
+@@ -2860,8 +2870,16 @@ namespace mucomDotNET.Compiler
              return SETR1(n);
          }
  
@@ -1287,7 +1304,7 @@ index f6e14a6..bfd9933 100644
              msub.MWRITE(new MmlDatum(0xfa), new MmlDatum((byte)n));// COM OF 'y'
  
              char c = mucInfo.lin.Item2.Length > mucInfo.srcCPtr ? mucInfo.lin.Item2[mucInfo.srcCPtr] : (char)0;
-@@ -2929,6 +2945,7 @@ namespace mucomDotNET.Compiler
+@@ -2929,6 +2947,7 @@ namespace mucomDotNET.Compiler
              c = mucInfo.lin.Item2.Length > mucInfo.srcCPtr ? mucInfo.lin.Item2[mucInfo.srcCPtr] : (char)0;
              if (c != ',')//0x2c
              {
@@ -1295,7 +1312,7 @@ index f6e14a6..bfd9933 100644
                  msub.MWRITE(new MmlDatum(0xfa), new MmlDatum(n1));
                  msub.MWRIT2(new MmlDatum(n2));
                  return EnmFCOMPNextRtn.fcomp1;
-@@ -3590,7 +3607,10 @@ namespace mucomDotNET.Compiler
+@@ -3590,7 +3609,10 @@ namespace mucomDotNET.Compiler
                  work.VOLUME = n;
                  work.VOLINT = n;
                  n += work.TV_OFS + 4;
@@ -1307,7 +1324,7 @@ index f6e14a6..bfd9933 100644
                  {
                      WriteWarning(msg.get("W0411"), mucInfo.row, mucInfo.col);
                  }
-@@ -3925,11 +3945,8 @@ namespace mucomDotNET.Compiler
+@@ -3925,11 +3947,8 @@ namespace mucomDotNET.Compiler
                      return EnmFCOMPNextRtn.fcomp1;
                  }
  
@@ -1321,7 +1338,7 @@ index f6e14a6..bfd9933 100644
  
                  STCL2(n);//FM
                  return EnmFCOMPNextRtn.fcomp1;
-@@ -4498,6 +4515,7 @@ namespace mucomDotNET.Compiler
+@@ -4498,6 +4517,7 @@ namespace mucomDotNET.Compiler
  
                  work.bufStartPtr = work.MDATA;
                  work.MacroShift = 0;
@@ -1329,7 +1346,7 @@ index f6e14a6..bfd9933 100644
  
                  COMPST();
                  if (mucInfo.ErrSign) return;
-@@ -5152,7 +5170,8 @@ namespace mucomDotNET.Compiler
+@@ -5152,7 +5172,8 @@ namespace mucomDotNET.Compiler
              work.CLOCK = 128;
              work.VOLUME = 0;
              work.OCTINT = 0;// 検証結果による値。おそらく実機では不定
@@ -1339,7 +1356,7 @@ index f6e14a6..bfd9933 100644
              work.compilerInfo.jumpRow = -1;
              work.compilerInfo.jumpCol = -1;
  
-@@ -5282,37 +5301,9 @@ namespace mucomDotNET.Compiler
+@@ -5282,37 +5303,9 @@ namespace mucomDotNET.Compiler
  
                  if (!work.usedFMVoiceNumber.Contains(vn)) work.usedFMVoiceNumber.Add(vn);
  

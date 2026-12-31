@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), PAGE = pathToFileURL(path.resolve(process.argv[2] || path.join(HERE, '../..')) + '/');
 const { compiled } = await import(new URL('src/engine-node.mjs', pathToFileURL(path.join(HERE, '../..') + '/')));
-const { timeline } = await import(new URL('mml-timeline.js', PAGE)), { lineSnippet } = await import(new URL('line-play.js', PAGE));
+const { timeline } = await import(new URL('mml-timeline.js', PAGE)), { lineSnippet, playsSomething } = await import(new URL('line-play.js', PAGE));
 const { numberless, endlessMacro } = await import(new URL('silence-check.js', PAGE));
 const VOICE = `  @1:{
  7, 4
@@ -27,7 +27,7 @@ const mubs = async (a, b) => {
 };
 
 // Lengths: [row, its ticks on A–K and MSX, on an OP3 row with a YM2608 voice (its memos and comment are off it first)]
-const LENGTHS = [['c>>o;cd', 48, 16], ['c>>o ;cd', 48, 16], ['c>>o -;cd', 48, 16], ['cv5v;d', 32, 16], ['c>>o;o;cd', 48, 16], ["c'a;b'd", 32, 32], ["c'a;b'd;e", 32, 32],
+const LENGTHS = [['c>>o;cd', 48, 16], ['c>>o ;cd', 48, 16], ['c>>o -;cd', 48, 16], ['cv5v;d', 32, 16], ['c>>o;o;cd', 48, 16], ["c'a;b'd", 32, 32], ["c'a:b'd", 32, 32], ["c'a;b'd;e", 32, 32],
   ["co'ab'd", 48, 16], ["c'*1'd", 32, 32], ['**2*1d', 32, 32], ['** 2* 1 d*2', 48, null], ['ov*1', 32, 32], ['*5', 32, 32], ['**2c**0*1', 48, 48], ['**-1*4d', 32, 32], ['v**1d', 48, 48], ['c#d e', 32, 32], ['c# -de', 32, 32], ['c#;de', 48, 16], ['c+d', 32, 32], ['*3d', 32, 32], ['*4e', 32, 32]];
 for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [row, plain, ym] of LENGTHS) {
   const text = `#*1{e8f8}\n#*3{'x;y'c}\n#*4{'}'c}\n#*5{v{c>e}c}\n${part} ${/D$/.test(part) ? '' : '@1 '}l8 o4 v5 ${row}\n${VOICE}WAVX ?GM0 r%1\n`, want = part === 'OP3A' ? ym : plain;
@@ -92,5 +92,34 @@ for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [defs, call, want, row
 }
 for (const id of ['01', '$1']) for (const [body, want] of [['o', 2], ['v', 2], ['c#', 2], ['c;', 2], ['c*1', 2], ['c*$1', 2], ['c!*1', null], ['o4c', null]]) say((endlessMacro(`#*${id}{${body}}\nD *1d`)?.endless ?? null) === want, 'never ends', id, body);
 for (const id of ['01', '$1']) say(lost(`#*${id}{c#d}\nD *1`) === '#d', 'lost', id);
+// A : on those rows passes over the rest of the row, and in a macro over the rest of the macro (as MUC2MUB does): [definitions,
+// the row, the same without it]. The part goes on with its next row; !, and a : on a row of OPL4 MML, end the part.
+const DEFS = '#*1{e:f}\n#*2{*1g}\n#*3{:f}\n#*4{e:f;}\n#*5{o4:o5}\n#*6{e :*1}\n';
+for (const wav of [false, true]) for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [row, same] of [['c:e', 'c'], [':c', ''], ['c :;e', 'c'], ['c*1g', 'ceg'], ['*2 c', 'e g c'], ['c*3d', 'c d'], ['c*4g', 'ceg'], ['*5 c', 'o4 c'], ['*1:*1', 'e'], ['c&:e', 'c&'], ['c:!', 'c'],
+  ['c4:8', 'c4'], ['[c*1]2', '[ce]2'], ['c:]2', 'c'], ['l4:l16', 'l4'], ['*6 c', 'e c'], ['o5:', 'o5'], ['v4c:v9', 'v4c']]) {
+  if ((wav || part === 'OP3A') && row.includes('*4')) continue;      // (an error there)
+  if (part === 'MSXD' && row === 'c4:8') continue;     // (:8 is a label there, and makes the song an extended one)
+  const text = (x) => `${wav || part === 'OP3A' ? DEFS.replace(/#\*4.*\n/, '\n') : DEFS}${wav ? 'WAVA ?GM0 C96 r2\n' : ''}${part} ${/D$/.test(part) ? '@0' : '@1'} C96l8o3v8 ${x}\n${part} d\n${VOICE}`, at = DEFS.split('\n').length + wav;
+  const [a, b] = [await mub(text(row)), await mub(text(same))], notes = (x) => JSON.stringify((({ events, end }) => [events.map((e) => [e.tick, e.kind, e.midi, e.len, e.vol]), end])(timeline(x).find((t) => t.name === part)));
+  say(a && b && a.equals(b), part, wav ? 'with a WAV row' : '', 'skipped', row);
+  say(notes(text(row)) === notes(text(same)), part, 'skipped, tracker', row);
+  for (const k of [at, at + 1]) {
+    const [c, d] = [await mub(lineSnippet(text(row), k, k)), await mub(lineSnippet(text(same), k, k))];
+    say(c && d ? c.equals(d) : !c === !d && !playsSomething(text(row).split('\n')[k - 1]), part, 'skipped, alone', k - at, row);
+  }
+}
+for (const [row, end] of [['D @0 l8 c!e\nD g', 16], ['WAVA ?GM0 l8 c:e\nWAVA g', 16], ['D @0 l8 c:e\nD g', 32]]) say(timeline(row)[0].end === end, 'ends', row);
+{ // (a note added at the end of the part goes in front of it)
+  const t = timeline('D @0 l8 c :e')[0].tail;
+  say(t.col === 10 && t.before && !t.ended, 'added before', t);
+}
+say(lost('D @0 c:o;e') === '' && lost('#*1{c:o}\nD *1') === '' && endlessMacro('#*1{c:o}\nD *1') === null && endlessMacro('#*1{c:;}\nD *1') === null && endlessMacro('#*1{c;:}\nD *1')?.endless === 2, 'skipped, no warning');
+// A number defined twice with different texts: the earlier ones, and the row of the one in force.
+const { replacedMacros } = await import(new URL('macro-use.js', PAGE));
+for (const [rows, want] of [[['#*1{c}', '#*1{d}', 'D *1'], '1>2'], [['#*1{c}', '#*1{c} ; again', 'D *1'], ''], [['#*1{c}', '#*2{c}', 'D *1'], ''], [['#*1{c}', '#*01{d}', '#*$1{e}', 'D *1'], '1>3,1>3'], [['#*1{c}', '#*1{d}', '#*1{c}'], '1>3'],
+  [['#*31{c}', '#*$1F{d}', 'WAVA *31'], ''], [['#*$1F{c}', '#*$1f{d}', 'WAVA c'], '$1F>2'], [['#*1{c', ' d}', '#*1{e}', 'WAVA *1'], '1>3'], [['; #*1{c}', '#*1{d}', 'D *1'], '']]) {
+  const got = replacedMacros(rows).map((x) => `${x.n}>${x.used}`).join();
+  say(got === want, 'defined twice', rows, got);
+}
 console.log(bad ? `${bad} of ${done} DIFFERENT` : `all ${done} the same`);
 process.exit(bad ? 1 : 0);

@@ -8,12 +8,13 @@ import { isOwnRow, lineSnippet, partLine } from './line-play.js';
 // A song with rows of OPL4 MML: its compiler reads a macro to its closing brace, over several lines, and has 'memos'.
 export const longMacros = (lines) => lines.some((l) => isOwnRow(l));
 
-// What of a line is MML: the same line with names in quotes, memos and the comment blank.
-function bare(line) {
+// What of a line is MML: the same line with names in quotes, memos and the comment blank. own false: read by the compiler
+// of the A–K rows, which passes over what is behind a : (:n is a label of an extended MSX row).
+function bare(line, own = true) {
   let out = '';
   for (let i = 0; i < line.length; i++) {
     const c = line[i], close = c === '"' || c === "'" ? line.indexOf(c, i + 1) : -1;
-    if (c === ';') break;
+    if (c === ';' || (c === ':' && !own && !/\d/.test(line[i + 1] || ''))) break;
     if (close < 0) { out += c; continue; }
     out += ' '.repeat(close + 1 - i); i = close;
   }
@@ -49,6 +50,16 @@ export function macroDefs(lines, own = longMacros(lines)) {
     }
   }
   return out;
+}
+// The definitions that a later one of the same number replaces: { row, col, n (as written: 1, $1F), used (the row of the
+// one in force) }. Those with the same text are left out: it makes no difference which is played.
+export function replacedMacros(lines) {
+  if (lines.filter((l) => l[0] === '#' && macroHead(l)).length < 2) return [];
+  const last = new Map(), defs = macroDefs(lines);
+  for (const d of defs) last.set(d.id, d);
+  const text = (d) => d.body.split('\n').map((l) => bare(l).trim()).join(' ');
+  return defs.filter((d) => last.get(d.id) !== d && text(last.get(d.id)) !== text(d))
+    .map((d) => ({ row: d.row, col: 1, n: d.hex ? `$${d.n.toString(16).toUpperCase()}` : `${d.n}`, used: last.get(d.id).row }));
 }
 export const macroOf = (defs, id) => defs.findLast((d) => d.id === id) || null;
 
@@ -135,7 +146,7 @@ export class MacroMap {
     const d = this.def(from), found = { way: null, after: shift };
     this.memo.set(key, found);
     if (!d || depth > 8) return found;
-    const body = d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '), raw = d.body.split('\n').map((l) => l.slice(0, bare(l).trimEnd().length || 0)).join(' ');
+    const body = d.body.split('\n').map((l) => bare(l, own).trimEnd()).join(' '), raw = d.body.split('\n').map((l) => l.slice(0, bare(l, own).trimEnd().length || 0)).join(' ');
     let n = shift;
     for (const c of callsIn(body, own)) {
       if (c.set !== undefined) { n = c.set; continue; }
@@ -189,7 +200,7 @@ export class MacroMap {
       memo.set(key, found);
       if (!d || depth > 8) return found;
       let n = shift;
-      for (const c of callsIn(d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '), own)) {
+      for (const c of callsIn(d.body.split('\n').map((l) => bare(l, own).trimEnd()).join(' '), own)) {
         if (c.set !== undefined) { n = c.set; continue; }
         const x = reach(this.resolve(c.raw + n, own), n, own, depth + 1);
         for (const i of x.ids) found.ids.add(i);
@@ -253,7 +264,7 @@ function notesIn(text, own) {
 // A macro's text with the macros it calls in place of their calls, as a row of OPL4 MML (own) or another reads it.
 // add: { n }, what the **n so far add to its calls.
 function whole(map, body, own, add = { n: 0 }, depth = 0) {
-  const text = body.split('\n').map((l) => bare(l).trimEnd()).join(' ');
+  const text = body.split('\n').map((l) => bare(l, own).trimEnd()).join(' ');
   let out = '', from = 0;
   for (const c of callsIn(text, own)) {
     out += text.slice(from, c.at); from = c.end;
@@ -276,8 +287,8 @@ export function macroKind(map, body, place = null) {
 // The last note of a piece of MML (rests: or rest), in the macros it calls too: { pre: the texts before it, tail: it and
 // what follows }, or null. shift: what is added to the calls where the text begins.
 function lastNote(map, text, own, shift, rests, depth = 0) {
-  const s = bare(text).trimEnd(), notes = notesIn(s, own).filter((k) => rests || s[k] !== 'r'), calls = map.within(s, own, shift);
-  const body = (c) => (map.def(c.id)?.body || '').split('\n').map((l) => l.slice(0, bare(l).trimEnd().length)).join(' ');
+  const s = bare(text, own).trimEnd(), notes = notesIn(s, own).filter((k) => rests || s[k] !== 'r'), calls = map.within(s, own, shift);
+  const body = (c) => (map.def(c.id)?.body || '').split('\n').map((l) => l.slice(0, bare(l, own).trimEnd().length)).join(' ');
   const sounds = (c) => { const x = whole(map, body(c), own, { n: c.shift }); return notesIn(x, own).some((k) => rests || x[k] !== 'r'); };
   const note = notes.at(-1) ?? -1, call = calls.findLast((c) => c.at > note && sounds(c)), at = (k) => ({ pre: [text.slice(0, k)], tail: text.slice(k, s.length) });
   if (!call) {
@@ -311,7 +322,7 @@ function leadIn(map, body, place) {
     const p = partLine(map.lines[r - 1]);
     if (p?.name !== place.part) continue;
     if (/\?[A-Z]{2}[^{;]*=[ \t]*\{/.test(p.body)) return null;         // (a definition on the part's row stays where it is)
-    const text = p.body.slice(0, bare(p.body).trimEnd().length), x = lastNote(map, text, own, map.begins.get(r) ?? 0, rests);
+    const text = p.body.slice(0, bare(p.body, own).trimEnd().length), x = lastNote(map, text, own, map.begins.get(r) ?? 0, rests);
     if (x) return { row: r, pre: x.pre, tail: [x.tail, ...later].join(' ') };
     later.unshift(text);
   }

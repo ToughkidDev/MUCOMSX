@@ -7,16 +7,18 @@ export function taken(text, i) {
   return TAKES.exec(text)?.[0].length ?? 0;
 }
 
-// Such a row's 'memos' ([from, to) each) and where its comment begins (or it ends).
+// Such a row's 'memos' ([from, to) each), where its comment begins (or it ends), and its colons: at a : that compiler
+// passes over the rest of the row, or of the macro it is in.
 export function readRow(text) {
-  const memos = [];
+  const memos = [], colons = [];
   let i = 0;
   while (i < text.length && text[i] !== ';') {
     const c = text[i], close = c === "'" || c === '"' ? text.indexOf(c, i + 1) : -1;
     if (c === "'") { memos.push([i, close < 0 ? text.length : close + 1]); i = memos.at(-1)[1]; }
     else i = close > 0 ? close + 1 : i + (taken(text, i) || 1);
+    if (c === ':') colons.push(i - 1);
   }
-  return { memos, end: i };
+  return { memos, colons, end: i };
 }
 
 // A line of a song with rows of OPL4 MML, its 'memos' blank and its comment cut off (a ; or a brace in a

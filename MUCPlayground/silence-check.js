@@ -58,7 +58,7 @@ export function silentParts(text) {
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
       const digit = /\d/.test(s[i + 1] || '');
-      if (c === ';') break;
+      if (c === ';' || (c === ':' && !digit)) break;
       if (c === '?' && /[A-Z]{2}/.test(s.slice(i + 1, i + 3))) {
         const ext = s.slice(i + 1, i + 3), n = /^\d+/.exec(s.slice(i + 3))?.[0];
         if (ext === 'FC' && n) {
