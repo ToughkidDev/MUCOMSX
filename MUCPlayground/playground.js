@@ -48,7 +48,7 @@ import { placeText } from './edit-place.js';
 import { applyTips, bankTip } from './tooltips.js';
 import { pickFolder, fromDropEntries, findRef, findSong, openRemembered } from './local-folder.js';
 import { timeline, oplVoiceSource } from './mml-timeline.js';
-import { lineSnippet, playsSomething, partLine } from './line-play.js';
+import { lineSnippet, playsSomething, partLine, isOwnRow } from './line-play.js';
 import { ChannelView, PANELS, SCALES, DEFAULT_SCALE, gunzipIfNeeded } from './chview/channel-view.js';
 import { installTouchTaps } from './touch-tap.js';
 import { Playlist } from './playlist.js';
@@ -1241,9 +1241,9 @@ function putMacro(id, body) {
     if (d.body !== text) writeText(text, start(d.row) + d.col, start(d.endRow) + d.end);
     return;
   }
-  const rows = `#*${id}{${text}}`.split('\n'), under = map.defs.filter((x) => x.id < id), low = Math.max(...under.map((x) => x.id));
+  const rows = `#*${id}{${text}}`.split('\n'), under = map.defs.filter((x) => x.n < id), low = Math.max(...under.map((x) => x.n));
   if (map.defs.length && !under.length) { const at = start(map.defs[0].row); writeText(`${rows.join('\n')}\n`, at, at); }
-  else addDefinition(rows, under.filter((x) => x.id === low), true);
+  else addDefinition(rows, under.filter((x) => x.n === low), true);
 }
 function writeMacro({ id, body }) {
   if (!waveEdit?.macro) return;
@@ -4940,7 +4940,7 @@ function renderTrace() {
     const padTop = parseFloat(style.paddingTop) || 12, padLeft = parseFloat(style.paddingLeft) || 14;
     let html = '';
     // Following: the definitions of the macros that play, whole. (The view does not go to them.)
-    const ids = $('follow').checked ? new Set([...positions.values()].flatMap((p) => p.at?.macros || [])) : [];
+    const ids = $('follow').checked ? new Set([...positions.values()].flatMap((p) => (p.at?.macros || []).map((n) => macroMap().resolve(n, isOwnRow(lines[p.at.row - 1]))))) : [];
     for (const id of ids) {
       const d = macroMap().def(id);
       for (let row = d?.row; row <= d?.endRow; row++) {

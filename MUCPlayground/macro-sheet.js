@@ -35,18 +35,18 @@ const TEXT = {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const color = (body) => body.split('\n').map((l) => highlightLine(l, true)).join('\n');
 
-// The rows of the sheet, by number: { id, key, def, body, note (the comment after it), uses, over (a later
-// definition stands), missing (called, not defined) }.
+// The rows of the sheet, by number: { id, n (its number), key, def, body, note (the comment after it), uses, over (a later
+// definition stands, for every row that could call it), missing (called, not defined) }.
 export function sheetRows(map) {
   const uses = map.uses(), seen = new Map(), out = [];
   for (const d of map.defs) {
     const k = seen.get(d.id) || 0;
     seen.set(d.id, k + 1);
-    const over = map.def(d.id) !== d;
-    out.push({ id: d.id, key: over ? `${d.id} ${k}` : `${d.id}`, def: d, body: d.body, note: /^[ \t]*;[ \t]*(.*)/.exec(map.lines[d.endRow - 1].slice(d.end + 1))?.[1].trim() || '', uses: over ? 0 : uses.get(d.id) || 0, over });
+    const over = !map.inForce(d);
+    out.push({ id: d.id, n: d.n, key: over ? `${d.id} ${k}` : `${d.id}`, def: d, body: d.body, note: /^[ \t]*;[ \t]*(.*)/.exec(map.lines[d.endRow - 1].slice(d.end + 1))?.[1].trim() || '', uses: over ? 0 : uses.get(d.id) || 0, over });
   }
-  for (const [id, n] of uses) if (!seen.has(id)) out.push({ id, key: `${id}`, def: null, body: '', note: '', uses: n, missing: true });
-  return out.sort((a, b) => a.id - b.id || (a.def?.row ?? 0) - (b.def?.row ?? 0));
+  for (const [id, n] of uses) if (!seen.has(id)) out.push({ id, n: id, key: `${id}`, def: null, body: '', note: '', uses: n, missing: true });
+  return out.sort((a, b) => a.n - b.n || (a.def?.row ?? 0) - (b.def?.row ?? 0));
 }
 
 export class MacroSheet {
@@ -106,8 +106,8 @@ export class MacroSheet {
   refresh() {
     if (!this.isOpen || !this.list) return;
     const map = this.song(), ed = this.edit, all = sheetRows(map);
-    if (ed?.fresh) { all.push({ id: ed.id, key: 'new', def: null, body: '', note: '', uses: 0, fresh: true }); all.sort((a, b) => a.id - b.id); }
-    const num = /^\*?(\d+)$/.exec(this.find)?.[1], match = (r) => !this.find || (num && String(r.id).startsWith(num)) || r.body.includes(this.find) || r.note.toLowerCase().includes(this.find.toLowerCase());
+    if (ed?.fresh) { all.push({ id: ed.id, n: ed.id, key: 'new', def: null, body: '', note: '', uses: 0, fresh: true }); all.sort((a, b) => a.n - b.n); }
+    const num = /^\*?(\d+)$/.exec(this.find)?.[1], match = (r) => !this.find || (num && String(r.n).startsWith(num)) || r.body.includes(this.find) || r.note.toLowerCase().includes(this.find.toLowerCase());
     this.rows = all.filter((r) => match(r) || r.key === ed?.key || r.key === this.extra);
     const els = new Map(), top = this.list.scrollTop, focus = this.root.contains(document.activeElement) && document.activeElement !== this.q('.ms-find');
     const nodes = this.rows.map((r) => {
@@ -126,7 +126,7 @@ export class MacroSheet {
       this.list.scrollTop = top;
     }
     if (!nodes.length) this.list.innerHTML = `<p class="ms-none">${this.t(all.length ? 'nothing' : 'none')}</p>`;
-    this.q('.ms-count').textContent = this.t('count', map.defs.filter((d) => map.def(d.id) === d).length);
+    this.q('.ms-count').textContent = this.t('count', map.defs.filter((d) => map.inForce(d)).length);
     if (this.cur !== null && !els.has(this.cur)) this.cur = null;
     if (!this.said) this.say('');
     this.mark();
@@ -191,7 +191,7 @@ export class MacroSheet {
   state(id) {
     this.playing = id;
     for (const { row } of this.els.values()) {
-      const b = row.querySelector('.ms-play'), on = id !== null && +row.dataset.id === id;
+      const b = row.querySelector('.ms-play'), on = id !== null && row.dataset.id === `${id}`;
       if (b && b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.textContent = on ? '■' : '▶'; }
     }
   }
@@ -240,7 +240,7 @@ export class MacroSheet {
       if (!ed.body.trim()) { this.cancel(); return true; }
       const n = (ed.number ?? `${ed.id}`).trim();
       if (!/^\d{1,5}$/.test(n)) return no(this.t('badNumber'));
-      if (this.song().def(+n)) return no(this.t('taken', +n));
+      if (this.song().defs.some((d) => d.n === +n)) return no(this.t('taken', +n));
       ed.id = +n;
     }
     const own = this.song().own, fault = macroFault(ed.body, own);
@@ -257,7 +257,7 @@ export class MacroSheet {
   }
   add() {
     if (this.edit && !this.commit()) return;
-    const map = this.song(), id = Math.max(-1, ...map.defs.map((d) => d.id), ...map.uses().keys()) + 1;
+    const map = this.song(), id = Math.max(-1, ...sheetRows(map).map((r) => r.n)) + 1;
     this.find = ''; this.q('.ms-find').value = '';
     this.edit = { key: 'new', id: Math.min(id || 1, 99999), body: '', was: '', fresh: true };
     this.refresh();

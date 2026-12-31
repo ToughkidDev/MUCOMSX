@@ -190,7 +190,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '*' && body[i + 1] === '*' && (m = macroNumber(body, i + 2, !own))) { ctx.n = m.n; put({ key: '**', text: body.slice(i, m.end) }); i = m.end; continue; }
     if (c === '*' && (m = macroNumber(body, i + 1, !own))) {
       i = m.end;
-      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? (own ? song.decimal : song.macros).get(id);
+      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? (ctx.decimal ? song.decimal : song.macros).get(id);
       if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
       if (ctx.lost === true || (open !== undefined && ctx.lost === undefined)) ctx.lost = song.rows.get(id) || 0;
       continue;
@@ -413,7 +413,7 @@ export function lineSnippet(text, from, to, at = null) {
   // once: the /s of each part's rows by number, and those in a repeat of one round ([a/b]1), whose rest is not
   // played. Its ] comes later, so the rows are read twice where there is one.
   const dead = new Map();
-  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), wav: /^WAV/.test(name), op3: /^OP3/.test(name) && !ym(name), sharp: !ownRow(name) && !(ext && /^(?:MSX|SCC)/.test(name)), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), wav: /^WAV/.test(name), op3: /^OP3/.test(name) && !ym(name), decimal: OWN.test(name) || (ext && /^(?:MSX|SCC)/.test(name)), sharp: !ownRow(name) && !(ext && /^(?:MSX|SCC)/.test(name)), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
   // (a slide of the volume starts where one of a row above went: the rows before all pass at once)
   const slides = (add, ctx) => {
     const at = add.findIndex((x) => !x.key || x.key === 'v'), first = add[at], last = add.findLast((x) => x.key === 'v');

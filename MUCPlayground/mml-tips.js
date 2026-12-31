@@ -14,6 +14,7 @@ import { FIELDS as OPL_FIELDS } from './opl-voice.js';
 import { FIELD_TEXT as FM_TEXT } from './fm-editor.js';
 import { FIELD_TEXT as OPL_TEXT } from './opl-editor.js';
 import { lengthText } from './mml-timeline.js';
+import { macroNumber } from './mml-macro.js';
 import { MacroMap } from './macro-use.js';
 import { waveAt } from './wave-preview.js';
 import { noteLists, tableAt } from './opl4-table.js';
@@ -260,8 +261,8 @@ function valueOf(lines, row, k, word, kind, L, say, timing) {
     const d = noteLists(lines).find((x) => x.kind === word.slice(1, 3) && x.n === n), all = d?.items.map((x) => x.text) || [];
     return d ? say('list', { n: all.length, x: all.slice(0, 12).join(' ') + (all.length > 12 ? ' …' : '') }) : say('undefinedMacro');
   }
-  if (/^\*\d/.test(word)) {
-    const map = macros(lines), at = map.calls.find((c) => c.row === row && c.at <= k.a && k.a < c.end), id = at?.id ?? n, d = map.def(id);
+  if (/^\*[ \t]*[\d$]/.test(word)) {
+    const map = macros(lines), n = macroNumber(word, 1, true)?.n, at = map.calls.find((c) => c.row === row && c.at <= k.a && k.a < c.end), id = at?.id ?? n, d = map.def(id);
     const body = d && d.body.replace(/\s+/g, ' ').trim();
     return (id !== n ? `*${id}: ` : '') + (d ? say('body', { x: body.length > 60 ? body.slice(0, 60) + '…' : body }) : say('undefinedMacro'));
   }

@@ -138,6 +138,7 @@ public static class Opl4Mml
     static readonly Regex LevelTag = new(@"^#opl4(psg|scc)(?![A-Za-z0-9_])[ \t]*([^;]*)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex Opl4WavTag = new(@"^#opl4wav(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex StoreBits = new(@"\?SB[ \t]*([0-9]*)", RegexOptions.CultureInvariant);
+    static readonly Regex HexMacro = new(@"^#[ \t]*\*[ \t]*\$", RegexOptions.CultureInvariant);
     static readonly Regex MacroTag = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.CultureInvariant);
 
     // Whether a song of this compiler may play tones of the OPL4's ROM (a RHTM row, ?GM, ?WT), read
@@ -879,16 +880,20 @@ public static class Opl4Mml
             foreach (var (_, from, to) in macroRows) for (int k = from; k <= to && k < lines.Length; k++) macro[k] = true;
             StringBuilder calls = new();
             for (int i = 0; i < lines.Length; i++) if (take[i] != null && !macro[i]) calls.Append(take[i]).Append('\n');
+            // (Of a number defined more than once the last is the song's, as in macros: the others stay out.)
+            Dictionary<int, int> last = new();
+            foreach (var (number, from, _) in macroRows) last[number] = from;
             HashSet<int> kept = new();
             for (bool more = true; more;)
             {
                 more = false;
                 foreach (var (number, from, to) in macroRows)
                 {
-                    if (kept.Contains(number)) continue;
+                    if (kept.Contains(number) || last[number] != from) continue;
                     // (After ** a call's number is not the macro's: every macro without a ? command is kept.)
                     bool shifted = calls.ToString().Contains("**") && !string.Join("\n", lines.Skip(from).Take(to - from + 1)).Contains('?');
-                    if (!shifted && !Regex.IsMatch(calls.ToString(), @"\*[ \t]*" + number + "(?![0-9])")) continue;
+                    // (*031 and *$1F call macro 31.)
+                    if (!shifted && !Regex.IsMatch(calls.ToString(), $@"\*[ \t]*(?:0*{number}(?![0-9])|\$0*{number:X}(?![0-9A-F]))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) continue;
                     kept.Add(number); more = true;
                     for (int k = from; k <= to && k < lines.Length; k++) { calls.Append(lines[k]).Append('\n'); keep[k] = true; }
                 }
@@ -955,8 +960,9 @@ public static class Opl4Mml
                 }
                 if (mine[i] || line.Length == 0) continue;
                 if (opnaVoice[i]) continue;             // (below the text: voicesBelow)
-                // (the rows play no ADPCM and no SSG: the tags of those stay out)
-                if (line[0] == '#') { if (!PcmTag.IsMatch(line) && !Regex.IsMatch(line, @"^#(SSGExtend|PCMInvert)(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) take[i] = line; continue; }
+                // (the rows play no ADPCM and no SSG: the tags of those stay out, and a macro with a number of $1F, which
+                // rows of OPL4 MML do not have)
+                if (line[0] == '#') { if (!HexMacro.IsMatch(line) && !PcmTag.IsMatch(line) && !Regex.IsMatch(line, @"^#(SSGExtend|PCMInvert)(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) take[i] = line; continue; }
                 string trimmed = line.TrimStart(' ', '\t');
                 if (trimmed.Length == 0 || trimmed[0] == ';' || line[0] == ' ' || line[0] == '\t') take[i] = line;
             }
@@ -1157,7 +1163,7 @@ public static class Opl4Mml
         (int row, int col) OtherAt(int row, int col) => Place(otherPlaces, row, col);
         sealed class EchoEvent { public char Kind; public int N, M, Row, Col; public string Part; public int Lot; }
         static readonly Regex EchoRow = new(@"^([A-Z][A-Z0-9]*)[ \t]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-        static readonly Regex EchoMacro = new(@"^#[ \t]*\*[ \t]*([0-9]+)[ \t]*\{", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        static readonly Regex EchoMacro = new(@"^#[ \t]*\*[ \t]*([0-9]+|\$[0-9A-Fa-f]+)[ \t]*\{", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         static List<(string part, int rank, List<EchoEvent> events)> EchoRead(string text, int lot)
         {
@@ -1178,7 +1184,8 @@ public static class Opl4Mml
                         body.Add((' ', k + 1, l.Length + 1));
                         if (closed) i = k;
                     }
-                    if (int.TryParse(mm.Groups[1].Value, out int number)) macros[number] = body;
+                    string id = mm.Groups[1].Value;
+                    if (id[0] == '$' ? int.TryParse(id.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out int number) : int.TryParse(id, out number)) macros[number] = body;
                     continue;
                 }
                 Match m = EchoRow.Match(line);
@@ -1216,7 +1223,10 @@ public static class Opl4Mml
                 if (c == '*')
                 {
                     int j = i + 1, n = 0; bool any = false;
-                    while (j < s.Count && char.IsAsciiDigit(s[j].c) && n < 100_000) { n = n * 10 + s[j++].c - '0'; any = true; }
+                    while (j < s.Count && s[j].c is ' ' or '\t') j++;
+                    bool hex = j < s.Count && s[j].c == '$';
+                    if (hex) j++;
+                    while (j < s.Count && (hex ? Uri.IsHexDigit(s[j].c) : char.IsAsciiDigit(s[j].c)) && n < 100_000) { n = n * (hex ? 16 : 10) + Convert.ToInt32(s[j++].c.ToString(), 16); any = true; }
                     if (any && depth < 8 && macros.TryGetValue(n, out var body)) EchoScan(body, macros, part, lot, events, depth + 1);
                     i = j - 1; continue;
                 }

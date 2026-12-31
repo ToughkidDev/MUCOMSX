@@ -254,8 +254,8 @@ export function wordAt(lines, row, col) {
   // Macro definitions (their body is MML), over several lines in a song of OPL4 MML.
   const head = /^#[ \t]*\*[ \t]*(\d+|\$[0-9a-f]+)[ \t]*\{?/i.exec(line);
   if (head) {
-    const id = head[1][0] === '$' ? parseInt(head[1].slice(1), 16) : +head[1], cx = macroContext(lines, id);
-    if (col <= head[0].length) return { a: 0, b: head[0].length, t: id > 255 ? EXT('*n') : M88('#*'), part: 'macro', id };
+    const n = head[1][0] === '$' ? parseInt(head[1].slice(1), 16) : +head[1], id = mapOf(lines).defs.find((d) => d.row === row)?.id ?? n, cx = macroContext(lines, id);
+    if (col <= head[0].length) return { a: 0, b: head[0].length, t: n > 255 ? EXT('*n') : M88('#*'), part: 'macro', id };
     return closing(mml(cx, head[0].length), line, row, lines);
   }
   if (line[0] !== '#' && longMacros(lines)) {

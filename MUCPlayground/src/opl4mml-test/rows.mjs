@@ -66,6 +66,24 @@ for (const [defs, wav, d] of [['#*1{g}\n#*$1{e}', '7', '4'], ['#*$1{e}\n#*1{g}',
   const m = await mub(text), n = await mub(text.replace(/(WAVA.*)\*1/, '$1g').replace(/(D .*)\*1/, d === '4' ? '$1e' : '$1g'));
   say(wav ? m && n && m.equals(n) : !m, 'both, compiled', defs);
 }
+// The same in a song with rows of OPL4 MML too: what the other rows' compiler gets of the macros (Opl4Mml.cs, TextFor),
+// and which definition the sheet counts for a row (macro-use.js). [definitions, call, what it plays, which row's macro]
+const { MacroMap } = await import(new URL('macro-use.js', PAGE));
+for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [defs, call, want, row] of [['#*1{o3c}\n#*01{o4d}', '*1', 'o4d', 2], ['#*31{o4d}', '*031', 'o4d', 1], ['#*031{o4d}', '*31', 'o4d', 1], ['#*31{o4d}', '*$1F', 'o4d', 1], ['#*31{o4d}', '* 31', 'o4d', 1], ['#*31{o4d}', '**1*030', 'o4d', 1],
+  ['#*1{*031}\n#*31{o4d}', '*1', 'o4d', 1], ['#*1{*$1F}\n#*$1F{o4d}', '*1', 'o4d', 1], ['#*31{o4g}\n#*$1F{o5e}', '*31', 'o5e', 2], ['#*$1F{o5e}\n#*31{o4g}', '*31', 'o4g', 2], ['#*1{o3c\n  e}\n#*1{o4d\n  f}', '*1', 'o4d f', 3], ['#*1{*2}\n#*01{*3}\n#*2{o3c}\n#*3{o4d}', '*1', 'o4d', 2]]) {
+  const ym = part === 'OP3A', plays = ym && defs === '#*31{o4g}\n#*$1F{o5e}' ? 'o4g' : want, at = plays === want ? row : 1;
+  if (ym && /[$]|\* /.test(call + (defs.startsWith('#*1{*$') ? '$' : ''))) continue;      // (an error there)
+  const rows = defs.split('\n').length, song = (x) => `${defs}\nWAVA ?GM0 C96l8o3r2\n${part} ${/D$/.test(part) ? '@0' : '@1'} C96l8o3v8${x}\n${part} e\n${VOICE}`, a = await mub(song(call)), b = await mub(song(plays));
+  say(a && b && a.equals(b) && midi(song(call), part) === midi(song(plays), part), part, 'with a WAV row', defs, call);
+  const c = await mub(lineSnippet(song(call), rows + 3, rows + 3)), d = await mub(lineSnippet(song(plays), rows + 3, rows + 3));
+  say(c && d && c.equals(d), part, 'with a WAV row, alone', defs, call);
+  const map = new MacroMap(song(call).split('\n')), x = map.calls[0], def = map.def(x.id), used = map.uses();
+  say(def?.row === at && used.get(x.id) === 1 && map.places(x.id).length === 1 && map.defs.filter((y) => map.inForce(y)).every((y) => used.get(y.id) || y !== def), part, 'its macro', defs, call, def?.row);
+}
+{
+  const map = new MacroMap(['#*31{g}', '#*$1F{e}', '#*1{*31}', 'WAVA ?GM0 o3*31 *1', 'D @0 o3*31 *1']);
+  say(JSON.stringify(map.calls.map((c) => map.def(c.id).row)) === '[1,3,2,3]' && map.uses().get(31) === 2 && map.uses().get('$1F') === 2 && map.uses().get(1) === 2, 'one number, two macros');
+}
 for (const id of ['01', '$1']) for (const [body, want] of [['o', 2], ['v', 2], ['c#', 2], ['c;', 2], ['c*1', 2], ['c*$1', 2], ['c!*1', null], ['o4c', null]]) say((endlessMacro(`#*${id}{${body}}\nD *1d`)?.endless ?? null) === want, 'never ends', id, body);
 for (const id of ['01', '$1']) say(lost(`#*${id}{c#d}\nD *1`) === '#d', 'lost', id);
 console.log(bad ? `${bad} of ${done} DIFFERENT` : `all ${done} the same`);
