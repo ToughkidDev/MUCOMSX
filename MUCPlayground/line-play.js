@@ -114,8 +114,9 @@ const listsOf = (name, lines) => (/^WAV/.test(name) ? ['?VL', '?PL'].filter((k) 
 // The settings of a piece of MML. ctx: { n, frames, mask, over, lists } of the part so far (over: after
 // a jump); add: the effect list the row is written from.
 function settle(body, song, ctx, add, own, drums, depth = 0) {
-  const put = (item) => { push(add, item); if (item.key !== 'o' && item.key !== 'l') for (const f of ctx.frames) push(f.body, item); };
-  const putAll = (list, times) => { pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
+  const drop = (key) => ctx.mute && key !== 'o' && key !== 'l';     // (after the / of a repeat of one round: never played, but read)
+  const put = (item) => { if (drop(item.key)) return; push(add, item); if (item.key !== 'o' && item.key !== 'l') for (const f of ctx.frames) push(f.body, item); };
+  const putAll = (list, times) => { if (ctx.mute) return; pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
   let i = 0;
   const length = () => { if (body[i] === '%') i++; while (/[0-9.]/.test(body[i] || '')) i++; };
   // (a note after & takes no item: it has the one of the note before it, which & gives back till then)
@@ -128,7 +129,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const close = body.indexOf('|]', i + 2);
       put({ text: `[|${body.slice(i + 2, close).split('|').map((x) => {
         const list = [];
-        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask, lists: ctx.lists, pairs: ctx.pairs, tie: ctx.tie }, list, own, drums, depth);
+        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask, lists: ctx.lists, pairs: ctx.pairs, tie: ctx.tie, once: ctx.once }, list, own, drums, depth);
         return ` ${written(list)} `;
       }).join('|')}|]` });
       i = close + 2; continue;
@@ -149,7 +150,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       if (text !== undefined && /^(?:[ \t]*(?:[wP]\d+|\?(?!F[CJB]|ID)[A-Z]{2}[-\d$a-fA-F,]*))*[ \t]*$/.test(text)) put({ key: `?FC${/w/.test(text) ? 'w' : m[2]}`, text: `?FC${m[2]}` });
       else if (depth < 8 && text !== undefined) {
         const list = [];
-        settle(text, song, { n: ctx.n, frames: [], mask: ctx.mask, vm: ctx.vm }, list, own, drums, depth + 1);
+        settle(text, song, { n: ctx.n, frames: [], mask: ctx.mask, vm: ctx.vm, once: ctx.once }, list, own, drums, depth + 1);
         putAll(list.filter((x) => x.key !== 'o' && x.key !== 'l'), 1);
       }
       continue;
@@ -168,10 +169,17 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       length(); continue;
     }
     if (c === '[') { ctx.frames.push({ body: [], exit: null }); i++; continue; }
-    if (c === '/') { const f = ctx.frames.at(-1); if (f) f.exit = f.body.slice(); i++; continue; }
+    if (c === '/') { const f = ctx.frames.at(-1); if (f) {
+        f.exit = f.body.slice(); f.slash = ctx.once.n++;
+        if (!ctx.mute && ctx.once.dead.has(f.slash)) ctx.mute = { f, mask: ctx.mask, vm: ctx.vm, tie: ctx.tie };
+      }
+      i++; continue;
+    }
     if (c === ']') {
       m = /^\][ \t]*(\d*)/.exec(rest); i += m[0].length;
       const f = ctx.frames.pop(), times = m[1] === '' ? 2 : +m[1];
+      if (f?.exit && times === 1) ctx.once.seen.add(f.slash);
+      if (f && ctx.mute?.f === f) { ctx.mask = ctx.mute.mask; ctx.vm = ctx.mute.vm; ctx.tie = ctx.mute.tie; ctx.mute = null; }
       if (f && times > 1) { putAll(f.body, times - 2); putAll(f.exit || f.body, 1); }
       continue;
     }
@@ -294,7 +302,35 @@ export function lineSnippet(text, from, to, at = null) {
     }
   }
   const pairs = new Set(noteLists(lines).filter((d) => d.items[0]?.text[0] === '(').map((d) => `?${d.kind}${d.n}`));
-  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', lists: listsOf(name, lines), pairs });
+  // once: the /s of each part's rows by number, and those in a repeat of one round ([a/b]1), whose rest is not
+  // played. Its ] comes later, so the rows are read twice where there is one.
+  const dead = new Map();
+  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', lists: listsOf(name, lines), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  const settleRow = (line, p, spans, ctx) => {
+    let body = line;
+    for (const s of [...spans].reverse()) {
+      body = body.slice(0, s.from) + (cut(s.def) ? line.slice(s.from, s.to).replace(/^\?[A-Z]{2}[^{]*=[ \t]*\{/, '') : '') + body.slice(s.to);
+    }
+    const add = [];
+    settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
+    return add;
+  };
+  const settleAt = (line, p, ctx) => {
+    const add = [];
+    for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
+    return add;
+  };
+  if (/\/[^]*\][ \t]*0*1(?!\d)/.test(text)) {
+    const read = new Map();
+    lines.slice(0, at ? from : from - 1).forEach((line, k) => {
+      const p = partLine(line), spans = defs.at.get(k + 1) || [];
+      if (!p) return;
+      const ctx = read.get(p.name) || newCtx(p.name);
+      read.set(p.name, ctx);
+      if (k + 1 < from) settleRow(line, p, spans, ctx); else if (!spans.length) settleAt(line, p, ctx);
+    });
+    for (const [name, ctx] of read) dead.set(name, ctx.once.seen);
+  }
   const out = lines.map((line, k) => {
     const row = k + 1;
     const p = partLine(line);
@@ -305,19 +341,13 @@ export function lineSnippet(text, from, to, at = null) {
     if (row < from) {
       const ctx = parts.get(p.name) || newCtx(p.name);
       parts.set(p.name, ctx);
-      let body = line;
-      for (const s of [...spans].reverse()) {
-        body = body.slice(0, s.from) + (cut(s.def) ? line.slice(s.from, s.to).replace(/^\?[A-Z]{2}[^{]*=[ \t]*\{/, '') : '') + body.slice(s.to);
-      }
-      const add = [];
-      settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
+      const add = settleRow(line, p, spans, ctx);
       before.set(p.name, [...(before.get(p.name) || []), { row, add, kept, head: p.head }]);
       return `${p.head} ${kept}${kept ? ' ' : ''}${written(add)}`;
     }
     let s = line;
     if (at && row === from && !spans.length) {
-      const ctx = parts.get(p.name) || newCtx(p.name), add = [];
-      for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
+      const add = settleAt(line, p, parts.get(p.name) || newCtx(p.name));
       // (what plays keeps its column where the settings have room before it)
       s = `${`${p.head} ${written(add)} `.padEnd(at.col)}${at.put}${at.end === null ? '' : line.slice(at.end)}`;
     }

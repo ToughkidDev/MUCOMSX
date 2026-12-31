@@ -1,5 +1,5 @@
 // ?VLn and ?PLn, and playing a row alone (line-play.js): each note of the rows has the item of the list
-// it has in the whole song. The same .mub as the row written out by hand.
+// it has in the whole song, and what follows the / of a repeat of one round is left out. The same .mub as the row written out by hand.
 //   node --experimental-default-type=module lists.mjs      (with the page's engine)
 import { compiled } from '../engine-node.mjs';
 import { lineSnippet } from '../../line-play.js';
@@ -23,6 +23,13 @@ const ROWS = [
   ['levels after pairs', [H + '?VL2 cd?VL1 e', 'WAVA c'], 2, H + 'q2?TL22c'],
   ['v before the end', [H + '?VL2 c v9?VL1?VL-', 'WAVA c'], 2, H + 'q1v9c'],
   ['chosen in a tie', [H + '?VL1 cc&?VL2d', 'WAVA c'], 2, H + 'q1?TL1c'],
+  ['[a/b]1', [H + '?VL1?PL1 [c/c]1', 'WAVA d'], 2, H + '?TL22?PA0d'],
+  ['[a/b]1, other settings', [H + 'v5p1 [c/v12p2q3?GM40 c]1', 'WAVA d'], 2, H + 'v5p1d'],
+  ['[a/b]1, a list chosen in b', [H + '?VL1 [c/c?VL2c?VL-]1c', 'WAVA d'], 2, H + '?TL33d'],
+  ['[a/b]1 in a repeat', [H + '?VL1 [c[d/v9e]1/f]3', 'WAVA d'], 2, H + '?TL44d'],
+  ['[a/b]1 in a macro', [H + 'v5*3c', 'WAVA d', '#*3{[c/v12 d]1 }'], 2, H + 'v5d'],
+  ['[a/b]1 over rows', [H + 'v5 [c', 'WAVA /v12 c', 'WAVA ]1 c', 'WAVA d'], 4, H + 'v5d'],
+  ['[a/b]1, the octave in b', [H + 'v5 [c/>v12 c]1', 'WAVA d'], 2, H + 'v5>d'],
   ['rows of two letters', ['WAVAB C96?GM0l8o4 ?VL1 cc', 'WAVB ccc', 'WAVAB d'], 3, H + '?TL33d\n' + B + '?TL11d'],
   ['a text for each letter', ['WAVAB C96?GM0l8o4 ?VL1 [|c|cdc|]', 'WAVAB d'], 2, H + '?TL22d\n' + B + '?TL44d'],
   ['?VL+n', [H + '?VL1 c?VL+2c', 'WAVA d'], 2, H + '?TL55d'],
