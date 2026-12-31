@@ -68,6 +68,11 @@ const ROWS = [
   ['a macro of ^', [H + 'v5c', 'WAVA *4*4d*4', '#*4{^8^8}'], 2, H + 'v5r8^8^8^8d^8^8'],
   ['a macro of settings, then ^', [H + 'v5c', 'WAVA *4^8d*5*5', '#*4{v7*3}', '#*5{&e}', '#*3{q2}'], 2, H + 'v7q2r8d&e&e'],
   ['a macro in a macro of ^', [H + 'v5c', 'WAVA *4d', '#*4{v7*5*5}', '#*5{^4}'], 2, H + 'v7r4^4d'],
+  ['a hexadecimal value, then ^', [H + 'v5c', 'WAVA u$a^8d'], 2, H + 'v5u10r8d'],
+  ['a hexadecimal value, then a macro of ^', [H + 'v5c', 'WAVA u$a*4d', '#*4{^8}'], 2, H + 'v5u10r8d'],
+  ['no free number of one digit', [H + 'v5c', 'WAVA *4 d*4e', ...[0, 3, 4, 5, 6, 7, 8, 9].map((n) => `#*${n}{^8}`)], 2, H + 'v5r8d^8e'],
+  ['s$A', [H + 'v5s$A c', 'WAVA de'], 2, H + 'v5d%2e%22'],
+  ['s-$a', [H + 'v5s-$a c', 'WAVA de'], 2, H + 'v5d%22e%2'],
   ['D and ?DT', [H + 'v5D5?DT10D$3+c', 'WAVA d'], 2, H + 'v5D13d'],
   ['rows of two letters', ['WAVAB C96?GM0l8o4 ?VL1 cc', 'WAVB ccc', 'WAVAB d'], 3, H + '?TL33d\n' + B + '?TL11d'],
   ['a text for each letter', ['WAVAB C96?GM0l8o4 ?VL1 [|c|cdc|]', 'WAVAB d'], 2, H + '?TL22d\n' + B + '?TL44d'],
@@ -82,6 +87,14 @@ for (const [name, rows, from, hand, more = ''] of ROWS) {
   if (!ok) { failed++; console.log('FAIL', name, x.error || '', y.error || ''); }
 }
 // The page's own reading of the repeats (the tracker, the play marks).
+// What the compilers read once ([c/>c]1c: the last c is an octave up) by the length of each note too.
+for (const [mml, hand] of [['[c/>c]1c', 'c>c'], ['[c>]3d', 'ccc>d'], ['[c/K2c]1c', 'cd'], ['[c/l4c]1c', 'cc4'], ['s3 c^8c', 'c%24c%15'], ['s3 [c]2c', 'c%15c%15c%9'], ['s3 [c/c]1c', 'c%15c%15'], ['o3>>oc', 'o3c'], ['[d/>e]2\\', 'd>e<d>e']]) {
+  for (const part of ['WAVA', 'OP3A', 'A']) {
+    if (part === 'A' && mml === 'o3>>oc') continue;     // (mucomDotNET's compiler loses the letter after an o without a number)
+    const [got, want] = [mml, hand].map((x) => timeline(`${part} C96l8o4 ${x}`)[0].events.map((e) => `${e.midi}:${e.tick}:${e.len}`).join(' '));
+    if (got !== want) { failed++; console.log('FAIL', part, mml, got, want); }
+  }
+}
 for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]2f', 'cdcf'], ['[c/d]$1 y3,$4a', 'c'], ['[c]$2 o$4 d', 'ccd']]) {
   const got = timeline(`WAVA ${mml}`)[0].events.map((e) => 'c d ef g a b'[e.midi % 12]).join('');
   if (got !== notes) { failed++; console.log('FAIL', mml, got); }

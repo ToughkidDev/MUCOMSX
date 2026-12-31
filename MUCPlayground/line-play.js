@@ -124,7 +124,7 @@ function written(list, from = {}, to = {}) {
     if (/^\?[VP]L/.test(key)) { if (rel > 0) out.push(`${key.slice(0, 3)}+${rel}`); return out.join(' '); }   // (so many of the list's items on)
     if (rel && key === 'o') out.push((rel > 0 ? '>' : '<').repeat(Math.abs(rel)));
     else if (ends) out.push(...steps(rel, ends, top));
-    else if (rel % 256 && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel % 256));     // (a byte: ADPB's goes round)
+    else if (key === 'v') { if (rel % 256) out.push((rel > 0 ? ')' : '(') + Math.abs(rel % 256)); }     // (a byte: ADPB's goes round)
     else if (rel) out.push(`${key}${rel}+`);          // D5+, ?DT5+
     return out.join(' ');
   }
@@ -159,7 +159,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
   // (s: the sign of what it adds to a length turns with every note and ^ the compiler reads)
   const turn = () => { if (ctx.swing) { ctx.swing = -ctx.swing; put({ key: 's', text: `s${ctx.swing}` }); } };
   // (o without a number: the last one written with one)
-  const octave = (text) => { if (/\d/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || text, rel: 0 }); };
+  const octave = (text) => { if (/[$\d]/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || text, rel: 0 }); };
   while (i < body.length) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
@@ -258,7 +258,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const text = rest.slice(0, j).trim();
       i += j + (plus ? 1 : 0);
       if (SCALES[name]) { if (ctx.each || ctx.read[name]?.text !== text) ctx.read[name] = { text }; put({ key: name, scale: ctx.read[name] }); }
-      else if (name === 's' && /\d/.test(text)) { ctx.swing = value(text); put({ key: 's', text: `s${ctx.swing}` }); }
+      else if (name === 's' && /[$\d]/.test(text)) { ctx.swing = value(text); put({ key: 's', text: `s${ctx.swing}` }); }
       else if (plus) put({ key: cents, rel: value(text) });
       else if (own && (name === '?VL' || name === '?PL')) put({ key: name, abs: text, rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });     // (?VL-)
       else if (name === 'o') octave(text);
@@ -422,12 +422,14 @@ export function lineSnippet(text, from, to, at = null) {
     });
     for (const [name, ctx] of read) dead.set(name, ctx.once.seen);
   }
-  const added = [];          // the macros made for the first notes (opening): a free number of as many digits calls each
+  const added = [];          // the macros made for the first notes (opening): a free number of as many digits calls each, or a longer one
   const copyOf = (digits, n, body) => {
-    for (let id = 10 ** digits.length - 1; id >= 0; id--) {
-      if (song.macros.has(id + n)) continue;
-      song.macros.set(id + n, body); added.push(`#*${id + n}{${body}}`);
-      return String(id).padStart(digits.length, '0');
+    for (let size = digits.length; size <= 5; size++) {
+      for (let id = 10 ** size - 1; id >= 0 && id + n >= 0; id--) {
+        if (id + n > 99999 || song.macros.has(id + n)) continue;
+        song.macros.set(id + n, body); added.push(`#*${id + n}{${body}}`);
+        return String(id).padStart(size, '0');
+      }
     }
     return null;
   };
@@ -465,12 +467,16 @@ export function lineSnippet(text, from, to, at = null) {
     for (let i = p.head.length; i < s.length && s[i] !== ';'; i++) {
       if (s[i] === '"' || (own && s[i] === "'")) { const close = s.indexOf(s[i], i + 1); if (close > 0) i = close; continue; }
       if (s[i] === '?') { i += 2; continue; }
+      if (s[i] === '$') { i += hexAt(s, i) - 1; continue; }
       if (own && s[i] === '*' && !begun.has(p.name)) {
         const m = /^\*(\d+)/.exec(s.slice(i)), n = parts.get(p.name)?.n || 0;
         const body = m && !s.slice(p.head.length, i).includes('**') && song.macros.get(+m[1] + n);
         const first = typeof body === 'string' ? opening(body, song.macros, n) : null;
         const id = first?.moved ? copyOf(m[1], n, first.text) : null;
-        if (id) s = s.slice(0, i + 1) + id + s.slice(i + 1 + id.length);
+        if (id) {                    // (a longer number takes the blanks after it, so that what follows keeps its column)
+          const room = /^ */.exec(s.slice(i + m[0].length))[0].length, more = id.length - m[1].length;
+          s = s.slice(0, i + 1) + id + s.slice(i + m[0].length + Math.min(room, more));
+        }
         if (first && !first.note) { i += m[0].length - 1; continue; }
       }
       if (!begun.has(p.name)) {

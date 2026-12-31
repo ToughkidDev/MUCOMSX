@@ -370,19 +370,56 @@ function ticksOf(len, st, kind = 'note') {
 // note's place in the octave: c = 0, c+ = 1 … a = 9) instead of sounding a pitch.
 const fxTrack = (st) => st.ext && st.base && st.type !== null && (st.type & 5) === 4;
 
+// What the compilers of the OPNA and OPL4 rows work out as they read, once and in the order of the text, whatever
+// the repeats do ([c/>c]1c: the last c is an octave up): each note's octave, transposition and length, with s.
+// c: the state so far. -> true where the row ends (! :).
+function read(nodes, c) {
+  // (s: added to the length of one note or ^, taken from the next)
+  const swung = (len) => { const n = Math.max(0, len + c.shuffle); c.shuffle = -c.shuffle; return n; };
+  const shift = () => (c.shiftK || 0) + (c.shiftk || 0);
+  for (const node of nodes) {
+    switch (node.t) {
+      case 'note': case 'rest': {
+        const own = (l) => (node.t === 'note' ? swung(ticksOf(l, c, 'note')) : ticksOf(l, c, 'rest'));
+        const len = node.ties.reduce((sum, l) => sum + own(l), own(node.len));
+        node.at = { len, oct: c.oct, clock: c.clock, shift: shift() };
+        if (node.t === 'note') { c.last = len; c.history.unshift(12 * (c.oct + 1) + node.semi + shift()); c.history.length = Math.min(c.history.length, 10); }
+        break;
+      }
+      case 'extend': node.at = { len: swung(ticksOf(node.len, c)) }; break;
+      case 'echo': node.at = { len: c.last, midi: c.history[c.echo], oct: c.oct, clock: c.clock }; break;
+      case 'echoSet': c.echo = Math.max(0, (node.v || 1) - 1); break;
+      case 'count': if (node.v) c.count = node.v; break;
+      case 'shiftK': c.shiftK = node.v; break;
+      case 'shiftk': c.shiftk = node.v; break;
+      case 'up': c.oct = Math.min(8, c.oct + 1); break;
+      case 'down': c.oct = Math.max(1, c.oct - 1); break;
+      case 'o': if (node.v !== null) c.octSet = node.v; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
+      case 'l': c.count = ticksOf(node.len, c, 'l'); break;
+      case 's': c.shuffle = node.v || 0; break;
+      case 'C': if (node.v) c.clock = node.v; break;
+      case 'end': return true;
+      case 'porta': if (read(node.inner, c)) return true; break;
+      case 'loop': if (read(node.body, c)) return true; break;
+    }
+  }
+  return false;
+}
+
+// (ext: the MSX rows of an extended song work their lengths out as they are played; the others were read above)
 function run(nodes, st, out, rep) {
   for (const node of nodes) {
     if (st.ended) return;
     switch (node.t) {
       case 'note': case 'rest': {
-        const tk = (l) => (st.ext ? extTicks(l, st) : ticksOf(l, st, node.t));
-        let len = tk(node.len) + node.ties.reduce((sum, l) => sum + tk(l), 0);
+        let len = st.ext ? extTicks(node.len, st) + node.ties.reduce((sum, l) => sum + extTicks(l, st), 0) : node.at.len;
         // s n: key-on revise, added to one note and taken from the next.
-        if (node.t === 'note' && st.shuffle) { len = Math.max(0, len + st.shuffle); st.shuffle = -st.shuffle; }
-        const ev = { tick: st.tick, len, kind: node.t, src: node.src, rep, oct: st.oct, clock: st.clock, unit: st.compact ? st.unit : 0 };
+        if (st.ext && node.t === 'note' && st.shuffle) { len = Math.max(0, len + st.shuffle); st.shuffle = -st.shuffle; }
+        const ev = { tick: st.tick, len, kind: node.t, src: node.src, rep, oct: node.at?.oct ?? st.oct, clock: node.at?.clock ?? st.clock, unit: st.compact ? st.unit : 0 };
         if (node.t === 'note') {
-          ev.midi = 12 * (st.oct + 1) + node.semi;
-          if (st.shiftK || st.shiftk) { ev.shift = (st.shiftK || 0) + (st.shiftk || 0); ev.midi += ev.shift; }
+          ev.midi = 12 * (ev.oct + 1) + node.semi;
+          const shift = node.at ? node.at.shift : (st.shiftK || 0) + (st.shiftk || 0);
+          if (shift) { ev.shift = shift; ev.midi += shift; }
           ev.inst = node.drum ?? st.inst;
           if (node.drum !== undefined) ev.drumHit = true;   // ?ID: its own mask order
           if (fxTrack(st)) ev.fx = ((node.semi % 12) + 12) % 12;
@@ -397,10 +434,10 @@ function run(nodes, st, out, rep) {
         break;
       }
       case 'echo': {
-        const midi = st.history[st.echo];
-        if (midi === undefined || !st.last) break;
-        out.push({ tick: st.tick, len: st.last, kind: 'note', midi, oct: st.oct, clock: st.clock, inst: st.inst, vol: st.vol, echo: true, src: node.src, rep });
-        st.tick += st.last;
+        const { midi, len, oct, clock } = node.at || { midi: st.history[st.echo], len: st.last, oct: st.oct, clock: st.clock };
+        if (midi === undefined || !len) break;
+        out.push({ tick: st.tick, len, kind: 'note', midi, oct, clock, inst: st.inst, vol: st.vol, echo: true, src: node.src, rep });
+        st.tick += len;
         break;
       }
       case 'echoSet': st.echo = Math.max(0, (node.v || 1) - 1); break;
@@ -408,7 +445,7 @@ function run(nodes, st, out, rep) {
       case 'extend': {
         // ^len after a gap: the last note (or rest) gets longer.
         const ev = out[out.length - 1];
-        const add = st.ext ? extTicks(node.len, st) : ticksOf(node.len, st);
+        const add = node.at ? node.at.len : extTicks(node.len, st);
         if (ev) ev.len += add;
         st.tick += add;
         break;
@@ -695,7 +732,10 @@ export function timeline(text) {
     // (the OPL4 MML compiler counts lengths as mucomDotNET's: a rest takes every dot)
     const st = { dotnet: dotnet || own, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
     const events = [];
+    const c = { ...st };
+    read(nodes, c);
     run(nodes, st, events, false);
+    Object.assign(st, { oct: c.oct, clock: c.clock, shiftK: c.shiftK, shiftk: c.shiftk });      // (what a note written after them gets)
     finish(events);
     // A part with no notes yet still gets a column, to start writing it from the tracker.
     tracks.push({ name, events, end: st.tick, loopTick: st.loopTick, clock: st.clock, unit: 0, tail: tailOf(segs, st, false) });
