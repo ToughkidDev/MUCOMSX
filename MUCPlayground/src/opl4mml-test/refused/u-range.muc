@@ -1,0 +1,2 @@
+; expect: u is 0 to 127, not 128
+WAVA ?GM0 u128 c

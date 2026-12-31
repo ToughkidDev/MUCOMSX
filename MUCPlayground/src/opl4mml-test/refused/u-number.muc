@@ -1,0 +1,2 @@
+; expect: u needs a number
+WAVA ?GM0 u c

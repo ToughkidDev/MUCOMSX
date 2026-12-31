@@ -33,9 +33,19 @@ const macros = (lines) => { if (memo.lines !== lines) memo = { lines, map: new M
 
 // Text that is no row, tag or definition: all of it.
 const strayAt = (line = '') => (line.trim() && line[0] !== '#' ? { a: line.search(/\S/), b: line.trimEnd().length, t: null, part: 'stray' } : null);
+// A place of a row with nothing explained there: a letter that is no command of the row's part, or (null) a blank.
+// Of a line where nothing at all is explained: not a row of the song.
+function unknownAt(lines, row, col) {
+  const line = lines[row - 1] || '';
+  let known = false;
+  for (let c = 1; c <= line.length && !known; c++) known = !!wordAt(lines, row, c);
+  if (!known) return strayAt(line);
+  for (const m of line.matchAll(/[A-Za-z?@][-+\d,$]*|\S/g)) if (m.index < col && col <= m.index + m[0].length) return { a: m.index, b: m.index + m[0].length, t: null, part: 'unknown' };
+  return null;
+}
 
 export function tipAt(lines, row, col, lang = 'en', timing = null) {
-  const k = wordAt(lines, row, col) || strayAt(lines[row - 1]);
+  const k = wordAt(lines, row, col) || unknownAt(lines, row, col);
   if (!k || k.a >= k.b) return null;
   const L = (o) => (o ? o[lang] ?? o.en : '');
   const line = lines[row - 1], word = line.slice(k.a, k.b), say = (key, o = {}) => fill(L(SAY[key]), o);
@@ -48,6 +58,7 @@ export function tipAt(lines, row, col, lang = 'en', timing = null) {
   const valueAt = (s, from, at) => { const p = at - k.a - 1; return p < from ? -1 : s.slice(from, p).split(',').length - 1; };
   if (word[0] === ';') return guide(k.t);
   if (k.part === 'stray') return tip({ title: say('stray'), text: say('strayText') });
+  if (k.part === 'unknown') return tip({ form: word, title: say('unknown'), text: say('unknownText') });
   if (k.part === 'name') return part(k, word, col - k.a, L, say, tip);
   if (k.part === 'macroEnd') return tip({ form: '#*n{ … }', title: say('macroEnd'), text: say('macroEndText') });
   if (k.part === 'phraseEnd') return tip({ form: '?FDn={ … }  ?XDn={ … }', title: say('phraseEnd'), text: say('phraseEndText') });

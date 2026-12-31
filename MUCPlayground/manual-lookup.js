@@ -135,6 +135,7 @@ function tokens(s, kind, own = null, chip = null) {
     // OPL4 MML: a ? command with its values (?VS4,96  ?ECA,16,21  ?HE-), and y with an operator's name
     // (yTL,1,20: its letters are not T and L).
     if (own && (m = /^\?([A-Z]{2})[A-X]?(?:[-+]?\d*(?:,[-+]?\d*)*)\+?/.exec(r))) { push(m[0].length, opl4Command(own, m[1])); continue; }
+    if (own === 'WAV' && (m = /^u[ \t]*\d*(?:,\d*)?/.exec(r))) { push(m[0].length, opl4Command(own, 'TL')); continue; }   // (?TL by its short name)
     if ((m = /^y(?:DM|TL|KA|DR|SR|SL|SE)(?:[-+\d,]|\$[0-9A-Fa-f]+)*/.exec(r))) { push(m[0].length, own ? OPL4('y') : M88('y')); continue; }
     // MucoMSX ?XX commands (?EP2,129,115  ?MV0,$64  ?FD1=  ?EP-)
     if ((m = /^\?[A-Z]{2}/.exec(r))) {

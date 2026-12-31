@@ -1,0 +1,3 @@
+; expect: ADPB: 'u' is not a command
+#pcm TEST.BIN
+ADPB @1 u13 c

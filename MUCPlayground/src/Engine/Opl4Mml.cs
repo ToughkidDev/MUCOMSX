@@ -4884,6 +4884,7 @@ public static class Opl4Mml
                     if (volMode != 3) Once(at, "vops", "v with several levels sets the operators' levels for vm3; they are not heard before vm3 is written.");
                     return true;
                 }
+                case 'u' when t.Plain: i++; Level(at, "u"); return true;       // (?TL by its short name)
                 case 'v': i++; Add(K.V, at, Math.Max(0, Math.Min(15, Need("v", 0, 15) + offset))); return true;
                 case 'V' when t.Rhythm || t.Adpcm: i++; offset = Need("V", -128, 127, true); return true;
                 case 'V': i++; offset = Need("V", -15, 15, true); return true;
@@ -5283,6 +5284,13 @@ public static class Opl4Mml
         // One ? command at the beginning of the text -> the characters it takes. Its event is the track's last.
         public int Asked() { Question(false); return i; }
 
+        // ?TLn, or u n: the level itself; with clocks, a slide to it.
+        void Level(int at, string name)
+        {
+            int n = Need(name, 0, 127);
+            if (Comma()) Add(K.TlSlide, at, n).A2 = Need(name + "'s clocks", 1, 65535); else Add(K.Tl, at, n);
+        }
+
         void Question(bool block)
         {
             int at = i;
@@ -5307,12 +5315,7 @@ public static class Opl4Mml
             if (t.EchoOf != 0) throw Bad(at, "An echo row (?EC) holds nothing else.");
             switch (name)
             {
-                case "TL":
-                {
-                    int n = Need("?TL", 0, 127);
-                    if (Comma()) Add(K.TlSlide, at, n).A2 = Need("?TL's clocks", 1, 65535); else Add(K.Tl, at, n);
-                    return;
-                }
+                case "TL": Level(at, "?TL"); return;
                 case "VS":
                 {
                     // v by its other name; with clocks, a slide to it.

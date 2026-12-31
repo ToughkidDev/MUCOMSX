@@ -1,0 +1,2 @@
+; expect: RHTM: 'u' is not a command
+RHTM @1 u13 c

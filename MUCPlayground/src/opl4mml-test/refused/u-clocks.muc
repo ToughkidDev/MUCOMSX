@@ -1,0 +1,2 @@
+; expect: u's clocks is 1 to 65535, not 0
+WAVA ?GM0 u13,0 c
