@@ -257,6 +257,8 @@ function takeOut(mub, file, fileName, version, kind) {
   return { mub: withBlock(mub, kind.block, list, version), pieces: pieces.length, bytes: taken };
 }
 
+// Of such a MUB: does it leave OPL4 waves to be made out of a bank's ADPCM? (Its 20h is then an "ADPW" list.)
+export const madeOfBank = (mub) => text(mub, view(mub).getUint32(0x20, true), 4) === KINDS['0104'].magic;
 // What a MUB needs from outside: { name (the other file's), pieces: [{ at, length, from, crc }], ... },
 // or null for one that holds its samples. Throws for a damaged one.
 export function samplesOutside(mub) {
