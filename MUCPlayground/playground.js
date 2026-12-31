@@ -3,7 +3,7 @@
 
 import { Highlighter, highlightLine, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
 import { explain, readableText } from './diagnostics.js';
-import { silentParts, shortMorphs } from './silence-check.js';
+import { silentParts, shortMorphs, numberless } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
 import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
@@ -234,6 +234,9 @@ const T = {
     opl4RomDropped: (n) => `The OPL4 sample ROM ${n} kept in this browser was damaged and has been removed: the built-in free GM wave set plays instead. Open your yrw801.rom again to use it`, opl4RomFree: 'OPL4 ROM tones from the built-in free GM wave set (FluidR3Mono), not Yamaha\'s: open your yrw801.rom (Open… or drop it) to hear the original', attachedFiles: (list) => `attached ${list}`, stillMissing: (list) => `still missing: ${list}`,
     missingFile_pcm: (f) => `${f} (#pcm) is not attached. Like MucoMSX, a song whose #pcm file is missing is not compiled.`, missingFile_voice: (f) => `${f} (#voice) is not attached, so voices the MUC does not define itself cannot be found.`,
     shortMorph: (n, k) => `?WM${n}: the morph reads about 31 waves from wave ${n} on; ${k} are defined, so it wraps to the first ones.`,
+    numberless: (c, n, lost) => `${c} without a number is ${c}${n}, and the compiler does not read the "${lost}" after it. Write the number: ${c}${n}.`,
+    numberlessKept: (c, n) => `${c} without a number is the last one written, ${c}${n}. On the A–K and MSX rows the character after it is lost, so write the number: ${c}${n}.`,
+    numberlessEnd: (c, n) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and goes on with the row below it. Write the number: ${c}${n}.`,
     missingFile_sccvoice: (f) => `${f} (#sccvoice) is not attached, so SCC waves the MUC does not define itself cannot be found.`, missingFile_atpcm: (f, n) => `${f} (#@pcm ${n}) is not attached, so PCM sample @${n} is silent.`,
     missingAttach: 'Attach file…', missingAttachTip: (f) => `Pick ${f} (and any other files the song needs) from your computer; several can be picked at once`,
     missingFolder: 'Find in folder', missingFolderTip: (f) => `Look for ${f} in the song's folder: the folder opened with Folder… (or the one remembered), else pick the folder the song is in; every file the song names is attached from there`,
@@ -487,6 +490,9 @@ const T = {
     opl4RomDropped: (n) => `이 브라우저에 저장된 OPL4 샘플 ROM ${n}이 손상되어 지웠습니다. 이제 내장 무료 GM 웨이브 세트로 연주합니다. 원래 소리로 들으려면 yrw801.rom을 다시 여세요`, opl4RomFree: 'OPL4 ROM 음색을 내장 무료 GM 웨이브 세트(FluidR3Mono)로 냅니다. 야마하 원본이 아닙니다. 가지고 있는 yrw801.rom을 열거나(열기…) 끌어다 놓으면 원래 소리로 들을 수 있습니다', attachedFiles: (list) => `첨부: ${list}`, stillMissing: (list) => `아직 없음: ${list}`,
     missingFile_pcm: (f) => `${f}(#pcm)가 첨부되지 않았습니다. MucoMSX와 같이 #pcm 파일이 없는 곡은 컴파일하지 않습니다.`, missingFile_voice: (f) => `${f}(#voice)가 첨부되지 않아 MUC에 정의되지 않은 음색을 찾을 수 없습니다.`,
     shortMorph: (n, k) => `?WM${n}: 모핑은 파형 ${n}부터 약 31개 파형을 읽는데 ${k}개만 정의되어 있어 처음 파형으로 돌아가 읽습니다.`,
+    numberless: (c, n, lost) => `번호 없는 ${c}(= ${c}${n}) 바로 뒤의 글자 "${lost}"를 컴파일러가 읽지 않습니다. ${c}${n}처럼 번호를 적으세요.`,
+    numberlessKept: (c, n) => `번호 없는 ${c}(= ${c}${n})는 마지막에 적은 번호를 씁니다. A~K와 MSX 파트에서는 바로 뒤의 글자를 잃으므로 ${c}${n}처럼 번호를 적으세요.`,
+    numberlessEnd: (c, n) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 않고 매크로 다음 줄부터 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
     missingFile_sccvoice: (f) => `${f}(#sccvoice)가 첨부되지 않아 MUC에 정의되지 않은 SCC 파형을 찾을 수 없습니다.`, missingFile_atpcm: (f, n) => `${f}(#@pcm ${n})가 첨부되지 않아 PCM 샘플 @${n}이 소리 나지 않습니다.`,
     missingAttach: '파일 첨부…', missingAttachTip: (f) => `내 컴퓨터에서 ${f}(와 곡에 필요한 다른 파일)를 고릅니다. 여러 개를 한 번에 고를 수 있습니다`,
     missingFolder: '폴더에서 찾기', missingFolderTip: (f) => `곡의 폴더에서 ${f}를 찾습니다. 폴더…로 연 폴더(또는 기억된 폴더)를 쓰고, 없으면 곡이 있는 폴더를 고르게 합니다. 곡이 쓰는 파일을 모두 거기서 첨부합니다`,
@@ -740,6 +746,9 @@ const T = {
     opl4RomDropped: (n) => `このブラウザに保存されていたOPL4サンプルROM ${n}は壊れていたため削除しました。内蔵の無料GMウェーブセットで演奏します。元の音で聴くにはyrw801.romをもう一度開いてください`, opl4RomFree: 'OPL4のROM音色を内蔵の無料GMウェーブセット（FluidR3Mono）で鳴らしています。ヤマハのオリジナルではありません。お持ちのyrw801.romを開くか（開く…）ドロップすると元の音で聴けます', attachedFiles: (list) => `添付: ${list}`, stillMissing: (list) => `まだない: ${list}`,
     missingFile_pcm: (f) => `${f}（#pcm）が添付されていません。MucoMSXと同じく#pcmファイルがない曲はコンパイルしません。`, missingFile_voice: (f) => `${f}（#voice）が添付されていないため、MUCで定義していない音色が見つかりません。`,
     shortMorph: (n, k) => `?WM${n}: モーフィングは波形${n}から約31個の波形を読みますが、${k}個しか定義されていないため最初の波形に戻って読みます。`,
+    numberless: (c, n, lost) => `番号のない${c}は${c}${n}になり、コンパイラはすぐ後の文字「${lost}」を読みません。${c}${n}のように番号を書いてください。`,
+    numberlessKept: (c, n) => `番号のない${c}は最後に書いた${c}${n}になります。A〜KとMSXのパートではすぐ後の文字が失われるので、${c}${n}のように番号を書いてください。`,
+    numberlessEnd: (c, n) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻らず、マクロの次の行から読みます。${c}${n}のように番号を書いてください。`,
     missingFile_sccvoice: (f) => `${f}（#sccvoice）が添付されていないため、MUCで定義していないSCC波形が見つかりません。`, missingFile_atpcm: (f, n) => `${f}（#@pcm ${n}）が添付されていないため、PCMサンプル@${n}が鳴りません。`,
     missingAttach: 'ファイルを添付…', missingAttachTip: (f) => `自分のパソコンから${f}（と曲に必要な他のファイル）を選びます。複数まとめて選べます`,
     missingFolder: 'フォルダから探す', missingFolderTip: (f) => `曲のフォルダで${f}を探します。フォルダ…で開いたフォルダ（または記憶したフォルダ）を使い、なければ曲のあるフォルダを選びます。曲が使うファイルをすべてそこから添付します`,
@@ -2016,6 +2025,7 @@ function withSilenceWarnings(result) {
   // Files the song names that are not attached.
   for (const m of missingFileRefs()) extra.push({ row: m.row, col: 0, code: 'PG03', text: t('missingFile_' + m.tag, m.file, m.n), missingFile: m.file });
   for (const m of shortMorphs(code.value)) extra.push({ row: m.row, col: m.col, code: 'PG04', text: t('shortMorph', m.wave, m.have) });
+  for (const m of numberless(code.value)) extra.push({ row: m.row, col: m.col, code: 'PG05', text: t(m.end ? 'numberlessEnd' : m.lost ? 'numberless' : 'numberlessKept', m.cmd, m.last, m.lost) });
   return extra.length ? { ...result, warnings: [...result.warnings, ...extra] } : result;
 }
 // Attached under its name, or under the 8.3 name MSX-DOS (and the engine) reads it as.

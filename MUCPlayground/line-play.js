@@ -159,8 +159,15 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
   // (s: the sign of what it adds to a length turns with every note and ^ the compiler reads)
   const turn = () => { if (ctx.swing) { ctx.swing = -ctx.swing; put({ key: 's', text: `s${ctx.swing}` }); } };
   // (o without a number: the last one written with one)
-  const octave = (text) => { if (/[$\d]/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || text, rel: 0 }); };
-  while (i < body.length) {
+  const octave = (text) => { if (/[$\d]/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || 'o1', rel: 0 }); };
+  // (after an o or v without a number the compiler of the A–K and MSX rows loses a character; at the end of a macro it goes
+  // on below the macro's row: mml-timeline.js, numberless)
+  const lose = () => {
+    if (own) return;
+    const m = /^[ \t]*(?:-.|.)?/.exec(body.slice(i))[0];
+    if (depth && !m.trim()) ctx.lost = true; else i += m.length;
+  };
+  while (i < body.length && !ctx.lost) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
     if (own && c === "'") { const close = body.indexOf("'", i + 1); i = close < 0 ? body.length : close + 1; continue; }
@@ -181,6 +188,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       i += m[0].length;
       const text = song.macros.get(+m[1] + ctx.n);
       if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
+      if (ctx.lost === true) ctx.lost = song.rows.get(+m[1] + ctx.n) || 0;
       continue;
     }
     if ((m = /^\?F([CJ])[ \t]*(\d+)/.exec(rest))) {   // MucoMSX's shared phrases: what they set
@@ -261,7 +269,8 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       else if (name === 's' && /[$\d]/.test(text)) { ctx.swing = value(text); put({ key: 's', text: `s${ctx.swing}` }); }
       else if (plus) put({ key: cents, rel: value(text) });
       else if (own && (name === '?VL' || name === '?PL')) put({ key: name, abs: text, rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });     // (?VL-)
-      else if (name === 'o') octave(text);
+      else if (name === 'o') { octave(text); if (!/[$\d]/.test(text)) lose(); }
+      else if (name === 'v' && !own && !/[$\d]/.test(text) && !/^[ \t]*m/.test(body.slice(i))) { if (!drums) put({ key: 'v', abs: ctx.volume || 'v0', rel: 0, V: ctx.read.V }); lose(); }
       else if (name === 'D' || name === '?DT') put({ key: cents, abs: text, rel: 0 });
       else if (name === '?VS') put({ key: 'v', abs: `?VS${value(text)}`, rel: 0, V: ctx.read.V, ...(text.includes(',') && { slide: text }) });
       else if (drums && name === '@') { ctx.mask = text; put({ key: '@', text }); }
@@ -269,7 +278,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
         // what the drums chosen by the last @ get
         if (text.includes(',') || !ctx.mask) put({ key: name + ',', text, ...(name === 'v' && { V: ctx.read.V }) });
         else { put({ key: `${ctx.mask} ${name}`, text: `${ctx.mask} ${text}`, ...(name === 'v' && { V: ctx.read.V }) }); put({ key: '@', text: ctx.mask }); }
-      } else if (name === 'v') put({ key: 'v', abs: text, rel: 0, V: ctx.read.V });
+      } else if (name === 'v') { ctx.volume = `v${value(text)}`; put({ key: 'v', abs: text, rel: 0, V: ctx.read.V }); }
       else if (name === 'vm') { if (ctx.vm !== text) { ctx.vm = text; put({ text }); } }   // (a volume is read by the mode in force)
       else if (name[0] === 'y') put({ key: text.slice(0, text.lastIndexOf(',')), text });
       else put({ key: name, text, ...((name === 'l' && !text.includes('%') || name === 'T') && { C: ctx.read.C }) });
@@ -366,7 +375,8 @@ function opening(text, macros, n, depth = 0) {
 // the texts of pre, count as the rows before), put (what plays in its place), end (the row goes on from here; null: it does not) }.
 export function lineSnippet(text, from, to, at = null) {
   const lines = text.split('\n');
-  const defs = definitions(lines), song = { macros: songMacros(lines), phrases: new Map(defs.phrases) };
+  const defs = definitions(lines), song = { macros: songMacros(lines), phrases: new Map(defs.phrases), rows: new Map() };
+  lines.forEach((line, k) => { const m = readMacro(line); if (m) song.rows.set(+m.id, k + 1); });
   const parts = new Map();   // part name -> what settle() keeps of it
   const isDrums = (name) => /^(?:MSX)?(?:[A-V]\d*)*G/.test(name) || /^RHTM/.test(name);
   // A definition the selected rows are part of is played as if it stood on the part itself.
@@ -374,6 +384,7 @@ export function lineSnippet(text, from, to, at = null) {
   // Repeat marks in the selected rows, per part, to find the ones without a partner.
   const marks = new Map();   // part name -> [{ row, i, kind }]
   const begun = new Set();   // the parts with a note in the selected rows so far
+  const volumes = new Set(); // the parts with a v there
   for (const spans of defs.at.values()) for (const { def } of spans) if (def.kind === 'FD' && cut(def)) song.phrases.delete(def.id);
   const before = new Map();  // part name -> [{ row, add }], what its rows before were turned into
   const stubs = new Map();   // such a definition's place, for what else calls it: row -> text
@@ -395,18 +406,20 @@ export function lineSnippet(text, from, to, at = null) {
     if (last) ctx.went = last.slide ? still(last) : null;
   };
   // (-> the settings of a row, as text)
-  const settleRow = (line, p, spans, ctx) => {
+  const settleRow = (line, p, spans, ctx, row) => {
     let body = line;
     for (const s of [...spans].reverse()) {
       body = body.slice(0, s.from) + (cut(s.def) ? line.slice(s.from, s.to).replace(/^\?[A-Z]{2}[^{]*=[ \t]*\{/, '') : '') + body.slice(s.to);
     }
     const add = [], was = { ...ctx.read };
+    if (ctx.lost < row) ctx.lost = undefined;      // (the rows down to the macro's: the compiler passes them)
     settle(body.slice(p.head.length), song, ctx, add, OWN.test(p.name), isDrums(p.name));
     slides(add, ctx);
     return { list: add, was, now: { ...ctx.read } };
   };
   const settleAt = (line, p, ctx) => {
     const add = [], was = { ...ctx.read };
+    ctx.lost = undefined;
     for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
     slides(add, ctx);
     return written(add, was, ctx.read);
@@ -418,7 +431,7 @@ export function lineSnippet(text, from, to, at = null) {
       if (!p) return;
       const ctx = read.get(p.name) || newCtx(p.name);
       read.set(p.name, ctx);
-      if (k + 1 < from) settleRow(line, p, spans, ctx); else if (!spans.length) settleAt(line, p, ctx);
+      if (k + 1 < from) settleRow(line, p, spans, ctx, k + 1); else if (!spans.length) settleAt(line, p, ctx);
     });
     for (const [name, ctx] of read) dead.set(name, ctx.once.seen);
   }
@@ -443,7 +456,7 @@ export function lineSnippet(text, from, to, at = null) {
     if (row < from) {
       const ctx = parts.get(p.name) || newCtx(p.name);
       parts.set(p.name, ctx);
-      const add = settleRow(line, p, spans, ctx);
+      const add = settleRow(line, p, spans, ctx, row);
       before.set(p.name, [...(before.get(p.name) || []), { row, add, kept, head: p.head }]);
       return `${p.head} ${kept}${kept ? ' ' : ''}${written(add.list, add.was, add.now)}`;
     }
@@ -468,6 +481,13 @@ export function lineSnippet(text, from, to, at = null) {
       if (s[i] === '"' || (own && s[i] === "'")) { const close = s.indexOf(s[i], i + 1); if (close > 0) i = close; continue; }
       if (s[i] === '?') { i += 2; continue; }
       if (s[i] === '$') { i += hexAt(s, i) - 1; continue; }
+      if (!own && s[i] === 'o') { i += /^o(?:[ \t]*[$\d]|[ \t]*(?:-.|.)?)/.exec(s.slice(i))[0].length - 1; if (hexAt(s, i)) i--; continue; }     // (without a number: what is lost)
+      // (a v without a number, on an A–K or MSX row: the last one written, which need not be the one the rows before end with)
+      if (!own && !volumes.has(p.name) && !isDrums(p.name)) {
+        const m = /^v([ \t]*[$\d])?[ \t]*(?!m)(?:-.|.)?/.exec(s.slice(i)), call = /^\*(\d+)/.exec(s.slice(i));
+        if (m || (call && /v[ \t]*[$\d]/.test(song.macros.get(+call[1]) || ''))) volumes.add(p.name);
+        if (m && !m[1] && parts.has(p.name)) s = s.slice(0, i) + (parts.get(p.name).volume || 'v0').padEnd(m[0].length) + s.slice(i + m[0].length);
+      }
       if (own && s[i] === '*' && !begun.has(p.name)) {
         const m = /^\*(\d+)/.exec(s.slice(i)), n = parts.get(p.name)?.n || 0;
         const body = m && !s.slice(p.head.length, i).includes('**') && song.macros.get(+m[1] + n);

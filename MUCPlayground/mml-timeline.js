@@ -159,6 +159,25 @@ function parse(s, msx = false, lex = null, own = false) {
     }
     return args;
   };
+  // An o or v without a number: the last one written. The compiler of the A–K rows (and of a plain song's MSX rows) has
+  // looked at the character after it and goes on behind that one, so it is lost (after a - the next too). At the end of
+  // a macro there is none, and it goes on below the row of the macro's definition: without end where that is above.
+  const numberless = (t, start) => {
+    const node = { t, v: null, bare: { cmd: t, at: s[start], own, end: false } };
+    if (numberlessFound) numberlessFound.push(node.bare);
+    if (own) return node;
+    const here = s[start], row = (x) => x.call?.row ?? x.row;
+    const there = (k) => !!s[k] && s[k].row === here.row && s[k].col === here.col + k - start && !s[k].macro === !here.macro;
+    let j = i;
+    while (there(j) && (s[j].ch === ' ' || s[j].ch === '\t')) j++;
+    if (there(j)) i = j + (s[j].ch === '-' && there(j + 1) ? 2 : 1);
+    else if (here.macro) {
+      node.bare.end = true;
+      const below = row(here) < here.row ? s.findIndex((x, k) => k >= i && row(x) > here.row) : -1;
+      i = below < 0 ? s.length : below;
+    }
+    return node;
+  };
   // MUCOM88 x repeats the last written pitch class in the current octave.
   // Resolve it while parsing, before the repeat blocks are played.
   let lastPitch = 0;
@@ -274,7 +293,7 @@ function parse(s, msx = false, lex = null, own = false) {
           const node = { t: 'note', semi, len, ties: [], porta: true, src: { at: s[st], letterLen, len: i - st, brace: s[start] } };
           if (!first) { first = node; inner.push(node); }
         } else if (k === '>' || k === '<') { inner.push({ t: k === '>' ? 'up' : 'down', inPorta: !!first }); i++; }
-        else if (k === 'o') { i++; inner.push({ t: 'o', v: num(), inPorta: !!first }); }
+        else if (k === 'o') { const at = i++, v = num(); inner.push({ ...(v === null && own ? numberless('o', at) : { t: 'o', v }), inPorta: !!first }); }
         else i++;
       }
       i++;
@@ -295,7 +314,7 @@ function parse(s, msx = false, lex = null, own = false) {
       const n = num();
       if (stack.length > 1) { const loop = stack.pop(); if (n !== null) loop.count = n; }
     } else if (c === '>' || c === '<') { i++; top().push({ t: c === '>' ? 'up' : 'down' }); }
-    else if (c === 'o') { i++; top().push({ t: 'o', v: num() }); }
+    else if (c === 'o') { i++; const v = num(); top().push(v === null && !msx ? numberless('o', start) : { t: 'o', v }); }
     else if (c === 'l') { i++; top().push({ t: 'l', len: length() }); }
     else if (c === 'C') { i++; top().push({ t: 'C', v: num() }); }
     else if (c === '@') {
@@ -311,7 +330,14 @@ function parse(s, msx = false, lex = null, own = false) {
         top().push({ t: '@', v: name });
       }
     }
-    else if (c === 'v') { i++; top().push({ t: 'v', v: num() }); skip(/[\d,]/); }
+    else if (c === 'v') {
+      i++;
+      const v = num();
+      let k = 0;
+      while (peek(k) === ' ' || peek(k) === '\t') k++;
+      top().push(v === null && !msx && !own && peek(k) !== 'm' ? numberless('v', start) : { t: 'v', v });      // (vm is a command of its own)
+      skip(/[\d,]/);
+    }
     else if (c === ')' || c === '(') { i++; const n = num(); top().push({ t: 'vrel', d: (c === ')' ? 1 : -1) * (n ?? 1) }); }
     else if (c === '&') { i++; top().push({ t: 'tie' }); }
     else if (c === 'L') { i++; top().push({ t: 'L' }); }
@@ -394,7 +420,8 @@ function read(nodes, c) {
       case 'shiftk': c.shiftk = node.v; break;
       case 'up': c.oct = Math.min(8, c.oct + 1); break;
       case 'down': c.oct = Math.max(1, c.oct - 1); break;
-      case 'o': if (node.v !== null) c.octSet = node.v; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
+      case 'v': if (node.v !== null) c.volSet = node.v; else if (node.bare) node.last = node.bare.last = c.volSet ?? 0; break;
+      case 'o': if (node.v !== null) c.octSet = node.v; else if (node.bare) node.bare.last = c.octSet ?? 1; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
       case 'l': c.count = ticksOf(node.len, c, 'l'); break;
       case 's': c.shuffle = node.v || 0; break;
       case 'C': if (node.v) c.clock = node.v; break;
@@ -484,7 +511,7 @@ function run(nodes, st, out, rep) {
         break;
       }
       case '@': st.inst = node.v; break;
-      case 'v': if (node.v !== null) st.vol = node.v; break;
+      case 'v': if ((node.v ?? node.last ?? null) !== null) st.vol = node.v ?? node.last; break;
       case 'vrel': st.vol = (st.vol ?? 0) + node.d; break;
       case 'tie': st.tie = true; break;
       case 'L': st.loopTick = st.tick; break;
@@ -666,6 +693,18 @@ function plain(line) {
   return out;
 }
 
+// The o and v without a number of a song: [{ cmd, at: { row, col }, own (a row of OPL4 MML), end (the end of a macro),
+// last (the number it takes), part }], in a macro once.
+let numberlessFound = null;
+export function numberlessIn(text) {
+  const all = new Map();
+  numberlessFound = [];
+  try {
+    for (const x of (timeline(text), numberlessFound)) { const key = `${x.at.row}:${x.at.col}`, old = all.get(key); if (!old || (old.own && !x.own)) all.set(key, x); }
+  } finally { numberlessFound = null; }
+  return [...all.values()].sort((a, b) => a.at.row - b.at.row || a.at.col - b.at.col);
+}
+
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
 // porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
 export function timeline(text) {
@@ -727,8 +766,9 @@ export function timeline(text) {
   const dotnet = /^#driver[ \t]+mucomDotNET/im.test(text) || [...segments.keys()].some((n) => /^(MSX|SCC)/.test(n)) || /^#SSGExtend[ \t]+On/im.test(text);
   const tracks = extended ? msxTracks(msxRows, macros) : [];
   for (const [name, segs] of segments) {
-    const own = OPL4_NAME.test(name);
+    const own = OPL4_NAME.test(name), found = numberlessFound?.length;
     const nodes = parse(streamOf(segs, macros), false, null, own);
+    if (numberlessFound) for (const x of numberlessFound.slice(found)) x.part = name;
     // (the OPL4 MML compiler counts lengths as mucomDotNET's: a rest takes every dot)
     const st = { dotnet: dotnet || own, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
     const events = [];

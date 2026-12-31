@@ -15,6 +15,7 @@
 // ?FDn={ ... }) are followed.
 
 import { definitions, songMacros } from './line-play.js';
+import { numberlessIn } from './mml-timeline.js';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 
@@ -109,6 +110,19 @@ export function silentParts(text) {
     }
   });
   return found;
+}
+
+// An o or v without a number: [{ row, col, cmd, last (the number it takes), lost, end }]. lost: what the compiler of the
+// A–K and MSX rows drops after it ('' at the end of a row and on the rows of OPL4 MML, where nothing is); end: it ends a
+// macro, from which the compiler then does not come back.
+const NUMBERLESS = /o(?![ \t]*[\d$])|(?<![A-Z?])v(?![ \t]*[\d$m])/;
+export function numberless(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  if (!lines.some((l) => (l[0] !== '#' || /^#[ \t]*\*/.test(l)) && NUMBERLESS.test(l.split(';')[0].replace(/"[^"]*"/g, '')))) return [];
+  return numberlessIn(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part))).map(({ cmd, at, own, end, last }) => {      // (K: an error)
+    const line = lines[at.row - 1], next = own || end ? '' : /^[ \t]*(-.|.)?/.exec(line.slice(at.col + 1))[1] || '';
+    return { row: at.row, col: byteColumn(line, at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost: next, end };
+  });
 }
 
 // ?WMn,rate morphs read 32 samples from wave n on with a step that grows to 31 bytes, so

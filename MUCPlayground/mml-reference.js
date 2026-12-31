@@ -54,7 +54,7 @@ export const PARTS = [
 export const COMMANDS = [
   // notes and lengths
   { label: 'r', sig: 'r[length]', en: 'Rest', ko: '쉼표', ja: '休符' },
-  { label: 'o', sig: 'o1–o8', on: ['fm', 'ssg', 'pcm'], en: 'Octave', ko: '옥타브', ja: 'オクターブ' },
+  { label: 'o', sig: 'o1–o8', on: ['fm', 'ssg', 'pcm'], en: 'Octave; always with its number', ko: '옥타브. 번호를 꼭 적습니다', ja: 'オクターブ。番号を必ず書きます' },
   { label: '>', sig: '>', on: ['fm', 'ssg', 'pcm'], en: 'Octave up', ko: '옥타브 올림', ja: 'オクターブを上げる' },
   { label: '<', sig: '<', on: ['fm', 'ssg', 'pcm'], en: 'Octave down', ko: '옥타브 내림', ja: 'オクターブを下げる' },
   { label: 'l', sig: 'l4, l8, l16 …', en: 'Default length for notes written without one (never l0)', ko: '길이를 안 적은 음표의 기본 길이 (l0은 안 됨)', ja: '音長を書かない音符の基本音長（l0は不可）' },

@@ -4,6 +4,7 @@
 import { compiled } from '../engine-node.mjs';
 import { lineSnippet } from '../../line-play.js';
 import { timeline } from '../../mml-timeline.js';
+import { numberless } from '../../silence-check.js';
 const H = 'WAVA C96?GM0l8o4 ', B = 'WAVB C96?GM0l8o4 ';
 const DEFS = '\n?VL1={11,22,33,44,55}\n?VL2={(1,1),(2,2),(3,3)}\n?PL1={-7,0,7}\n#*1{?VL2cd}\n#*2{e[f]3}';
 const OP3 = '\n@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }';
@@ -90,7 +91,7 @@ for (const [name, rows, from, hand, more = ''] of ROWS) {
 // What the compilers read once ([c/>c]1c: the last c is an octave up) by the length of each note too.
 for (const [mml, hand] of [['[c/>c]1c', 'c>c'], ['[c>]3d', 'ccc>d'], ['[c/K2c]1c', 'cd'], ['[c/l4c]1c', 'cc4'], ['s3 c^8c', 'c%24c%15'], ['s3 [c]2c', 'c%15c%15c%9'], ['s3 [c/c]1c', 'c%15c%15'], ['o3>>oc', 'o3c'], ['[d/>e]2\\', 'd>e<d>e']]) {
   for (const part of ['WAVA', 'OP3A', 'A']) {
-    if (part === 'A' && mml === 'o3>>oc') continue;     // (mucomDotNET's compiler loses the letter after an o without a number)
+    if (part === 'A' && mml === 'o3>>oc') continue;     // (below)
     const [got, want] = [mml, hand].map((x) => timeline(`${part} C96l8o4 ${x}`)[0].events.map((e) => `${e.midi}:${e.tick}:${e.len}`).join(' '));
     if (got !== want) { failed++; console.log('FAIL', part, mml, got, want); }
   }
@@ -99,5 +100,20 @@ for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]
   const got = timeline(`WAVA ${mml}`)[0].events.map((e) => 'c d ef g a b'[e.midi % 12]).join('');
   if (got !== notes) { failed++; console.log('FAIL', mml, got); }
 }
+// An o or v without a number loses the character after it on the A–K and MSX rows, and at the end of a macro the rows
+// down to the macro's; the page warns of each.
+for (const [song, hand, lost] of [
+  ['D @1l8o4v9 c>>oede', 'D @1l8o4v9 co4de', 'e'], ['D @1l8o4v9 c>>o ede', 'D @1l8o4v9 co4de', 'e'], ['D @1l8o4v9 cv5)v ede', 'D @1l8o4v9 cv5)v5de', 'e'],
+  ['D @1l8o4v9 c>>o-ede', 'D @1l8o4v9 co4de', '-e'], ['D @1l8o4v9 c>>o\nD de', 'D @1l8o4v9 co4de', ''], ['D @1l8o4v9 [c>>o/e]2d', 'D @1l8o4v9 [co4e]2d', '/'],
+  ['D @1l8o4v9 c>>*3de\nD fg\n#*3{o}\nD ab', 'D @1l8o4v9 co4ab', 'end'], ['WAVA ?GM0l8o4v9 c>>oede', 'WAVA ?GM0l8o4v9 co4ede', ''],
+]) {
+  const [a, b] = [await compiled(song, []), await compiled(hand, [])];
+  const notes = (x) => timeline(x)[0].events.map((e) => `${e.midi}:${e.tick}:${e.len}:${e.vol}`).join(' ');
+  const [w, more] = numberless(song), part = song.split(' ')[0];
+  const row = [song, hand].map((x) => lineSnippet(`${x}\n${part} e`, x.split('\n').length + 1, x.split('\n').length + 1).split('\n').filter((l) => l.startsWith(part)).join(' ').replaceAll(part, '').replace(/\s+/g, ' '));
+  const same = song.includes('\n') || (a.mub && b.mub && !Buffer.compare(Buffer.from(a.mub), Buffer.from(b.mub)));
+  if (!same || a.error || b.error || notes(song) !== notes(hand) || row[0] !== row[1] || more || (w.end ? 'end' : w.lost) !== lost) { failed++; console.log('FAIL', song, a.error || '', notes(song), '|', notes(hand), '|', row.join(' | '), JSON.stringify(w)); }
+}
+if (numberless('A o4v9vm2 v m2 @"vo"; o\n#title o v\nK @1o4vd').length) { failed++; console.log('FAIL a warning too many'); }
 console.log(failed ? `${failed} of ${ROWS.length} failed` : `all ${ROWS.length} the same`);
 process.exit(failed ? 1 : 0);
