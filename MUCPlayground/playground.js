@@ -55,7 +55,7 @@ import { Playlist } from './playlist.js';
 import { ChannelKeys } from './channel-keys.js';
 import { tickOf } from './chip-notes.js';
 import { albumSongs, packAlbum } from './opl4-album.js';
-import { albumFolder } from './mub-share.js';
+import { albumFolder, shareWaves } from './mub-share.js';
 
 // iPad / iPhone: a tap on a button presses it even while the page is busy redrawing.
 installTouchTaps();
@@ -273,7 +273,7 @@ const T = {
     o4wLeft: (file, n) => `${n} of its samples not in ${file}`,
     o4wListBad: (name) => `${name} cannot be played: its list of the samples outside it is damaged. Save it again from its MUC.`,
     saveScopeMubs: (n) => `Every song in the playlist (${n}) as .mub files`, saveScopeMubsD: 'One ZIP; every .mub holds its samples',
-    saveScopeMubsOut: (n) => `Every song (${n}) as .mub files, samples separate`, saveScopeMubsOutD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) and the PCM banks (#pcm) of #mucomsx and #opl4 songs go in once, beside the .mub files that use them; any other .mub holds its samples',
+    saveScopeMubsOut: (n) => `Every song (${n}) as .mub files, samples separate`, saveScopeMubsOutD: 'One ZIP. The wave packages of #opl4wavs songs (.o4w) and the PCM banks (#pcm) of #mucomsx songs go in once, beside the .mub files that use them. Bank samples made into OPL4 waves (#opl4 songs, ADPB) go into one new .o4w, without the bank. Any other .mub holds its samples',
     saveScopeMubsO4w: (n) => `Every song (${n}) as .mub files, OPL4 waves in one .o4w`, saveScopeMubsO4wD: 'One ZIP. The waves of the #opl4 and OPL4 MML songs, ready for the chip, once each in one .O4W beside the .MUB files. 8.3 names for MSX-DOS; a YM2608’s ADPCM stays in its .mub',
     o4wShared: (z, n, packs, kept, all, kb, was) => `Saved ${z}: ${n} .mub file${n === 1 ? '' : 's'} and ${packs}, ${kept.toLocaleString()} wave${kept === 1 ? '' : 's'} (${kb}) in place of ${all.toLocaleString()} (${was}). Every .mub was checked: with its waves put in again it is the same as one that holds them. Keep the files in one folder.`,
     o4wNone: (z, n) => `Saved ${z}: ${n} .mub file${n === 1 ? '' : 's'}. None of the songs has OPL4 waves (only #opl4 and OPL4 MML songs do), so there is no .o4w.`,
@@ -526,7 +526,7 @@ const T = {
     o4wLeft: (file, n) => `샘플 ${n}개가 ${file}에 없음`,
     o4wListBad: (name) => `${name}: 파일 밖의 어느 샘플을 쓰는지 적은 목록이 깨져 연주할 수 없습니다. MUC에서 다시 저장하세요.`,
     saveScopeMubs: (n) => `플레이리스트 전체 (${n}곡)를 .mub로`, saveScopeMubsD: 'ZIP 하나. .mub마다 샘플을 안에 담습니다',
-    saveScopeMubsOut: (n) => `전체 (${n}곡)를 .mub로, 샘플은 따로`, saveScopeMubsOutD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)와 #mucomsx, #opl4 곡의 PCM 뱅크(#pcm)는 .mub들 옆에 한 번만 넣고, 나머지 .mub는 샘플을 안에 담습니다',
+    saveScopeMubsOut: (n) => `전체 (${n}곡)를 .mub로, 샘플은 따로`, saveScopeMubsOutD: 'ZIP 하나. #opl4wavs 곡의 웨이브 패키지(.o4w)와 #mucomsx 곡의 PCM 뱅크(#pcm)는 .mub들 옆에 한 번만 넣습니다. 뱅크의 샘플을 OPL4 웨이브로 변환하는 곡(#opl4, ADPB)의 웨이브는 새 .o4w 하나에 모으고 뱅크는 넣지 않습니다. 나머지 .mub는 샘플을 안에 담습니다',
     saveScopeMubsO4w: (n) => `전체 (${n}곡)를 .mub로, OPL4 웨이브는 .o4w 하나로`, saveScopeMubsO4wD: 'ZIP 하나. #opl4, OPL4 MML 곡의 웨이브를 변환이 끝난 채로 .O4W 하나에 한 번씩만 담습니다. 파일 이름은 MSX-DOS의 8.3이고, YM2608의 ADPCM은 .mub 안에 남습니다',
     o4wShared: (z, n, packs, kept, all, kb, was) => `${z} 저장: .mub ${n}개와 ${packs}. 웨이브 ${all.toLocaleString()}개(${was})를 ${kept.toLocaleString()}개(${kb})로 함께 씁니다. .mub마다 웨이브를 도로 넣으면 안에 담은 .mub와 같은 것을 확인했습니다. 파일들을 한 폴더에 두세요.`,
     o4wNone: (z, n) => `${z} 저장: .mub ${n}개. OPL4 웨이브가 있는 곡이 없어(#opl4 곡과 OPL4 MML 곡에만 있음) .o4w는 만들지 않았습니다.`,
@@ -779,7 +779,7 @@ const T = {
     o4wLeft: (file, n) => `サンプル${n}個が${file}にない`,
     o4wListBad: (name) => `${name}: ファイルの外のどのサンプルを使うかのリストが壊れていて演奏できません。MUCから保存し直してください。`,
     saveScopeMubs: (n) => `プレイリスト全体（${n}曲）を.mubで`, saveScopeMubsD: 'ZIP1つ。どの.mubもサンプルを中に持ちます',
-    saveScopeMubsOut: (n) => `全曲（${n}曲）を.mubで、サンプルは別に`, saveScopeMubsOutD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）と#mucomsx、#opl4の曲のPCMバンク（#pcm）は.mubの隣に一度だけ入れ、ほかの.mubはサンプルを中に持ちます',
+    saveScopeMubsOut: (n) => `全曲（${n}曲）を.mubで、サンプルは別に`, saveScopeMubsOutD: 'ZIP1つ。#opl4wavsの曲のウェーブパッケージ（.o4w）と#mucomsxの曲のPCMバンク（#pcm）は.mubの隣に一度だけ入れます。バンクのサンプルをOPL4ウェーブに変換する曲（#opl4、ADPB）のウェーブは新しい.o4w1つにまとめ、バンクは入れません。ほかの.mubはサンプルを中に持ちます',
     saveScopeMubsO4w: (n) => `全曲（${n}曲）を.mubで、OPL4ウェーブは.o4w1つに`, saveScopeMubsO4wD: 'ZIP1つ。#opl4とOPL4 MMLの曲のウェーブを、変換が済んだ状態で.O4W1つに一度ずつ入れます。ファイル名はMSX-DOSの8.3、YM2608のADPCMは.mubの中に残ります',
     o4wShared: (z, n, packs, kept, all, kb, was) => `${z}を保存: .mub ${n}個と${packs}。ウェーブ${all.toLocaleString()}個（${was}）を${kept.toLocaleString()}個（${kb}）で共有します。どの.mubも、ウェーブを戻すと中に持つ.mubと同じになることを確認しました。ファイルは1つのフォルダに置いてください。`,
     o4wNone: (z, n) => `${z}を保存: .mub ${n}個。OPL4ウェーブのある曲がないので（#opl4の曲とOPL4 MMLの曲だけにあります）、.o4wは作りませんでした。`,
@@ -3155,19 +3155,21 @@ async function songOfItem(item) {
 }
 
 // The file a MUC's MUB can leave its samples in, among the song's files: { name, data } or null.
-// For a #mucomsx stream (msPs 0200) its #pcm bank, else its package (#opl4wavs).
+// For a #mucomsx stream (msPs 0200) its #pcm bank, else its package (#opl4wavs) or its bank.
+// (out: the MUB without them)
 const ownStream = (mub) => String.fromCharCode(...mub.subarray(0, 8)) === 'msPs0200';
 function samplesFileOf(song, mub) {
   const has = (n) => (song.files || []).find((f) => f.name.toLowerCase() === n?.toLowerCase());
   for (const name of ownStream(mub) ? [pcmNameIn(song.text)] : [packNameIn(song.text), pcmNameIn(song.text)]) {
     const f = name && (has(name) || has(shortName83(name)));
-    if (f && takeSamplesOut(mub, f.data, name)) return { name, data: f.data };
+    const out = f && name && takeSamplesOut(mub, f.data, name);
+    if (out) return { name, data: f.data, out };
   }
   return null;
 }
 
 // Every song of the playlist as a .vgm, an .mp3 or a .mub ('mubs'; 'mubsOut': with the packages and
-// banks of their samples beside them; 'mubsO4w': with the OPL4 waves of all of them in one .o4w made
+// banks of their samples beside them, and the waves made of a bank in one .o4w made for them; 'mubsO4w': with the OPL4 waves of all of them in one .o4w made
 // for them, mub-share.js), in one ZIP; 'mua': one album. A
 // song that fails is left out and named afterwards.
 async function saveAll(kind) {
@@ -3182,12 +3184,13 @@ async function saveAll(kind) {
   const ext = '.' + (asMubs ? 'mub' : kind), packs = new Map();     // file name -> { name, data }: the packages and banks of 'mubsOut'
   const job = audioJob = new SaveJob();
   const box = progressBox(t('batchTitle', ext, items.length), () => { job.cancel(); });
-  const out = [], skipped = [], names = new Set();
+  const out = [], skipped = [], names = new Set(), ofBank = [];     // ofBank: those of `out` whose waves are made of a bank
   const add = (name, data) => {
     let n = name, k = 2;
     while (names.has(n.toLowerCase())) n = name.replace(/(\.[^.]*)?$/, (ext) => ` (${k++})${ext || ''}`);
     names.add(n.toLowerCase());
     out.push({ name: n, data: data instanceof Uint8Array ? data : new Uint8Array(data) });
+    return out.at(-1);
   };
   if (items.some((x) => x.repoPath)) await readSampleTree(false);
   try {
@@ -3205,8 +3208,12 @@ async function saveAll(kind) {
         } else if (asMubs) {
           if (song.kind === 'vgm') throw new Error(t('notMubSong'));
           const mub = song.kind === 'muc' ? await exportText(job, song, 'mub') : new Uint8Array(song.data), pack = kind !== 'mubsOut' ? null : song.kind === 'muc' ? samplesFileOf(song, mub) : song.pack;
+          const key = pack?.name.toLowerCase();
+          let out = pack ? pack.out || takeSamplesOut(mub, pack.data, pack.name) : null;
+          // (OPL4 waves made of its bank: together with the other songs', below)
+          if (out && madeOfBank(out.mub)) { ofBank.push(add(`${base}.mub`, mub)); continue; }
           // (another file of the same name: what it does not share with the first stays in the .mub)
-          const key = pack?.name.toLowerCase(), out = pack ? takeSamplesOut(mub, (packs.get(key) || pack).data, pack.name) : null;
+          if (out && packs.has(key)) out = takeSamplesOut(mub, packs.get(key).data, pack.name);
           if (out && !packs.has(key)) packs.set(key, pack);
           add(`${base}.mub`, out ? out.mub : mub);
         } else if (kind === 'vgm') {
@@ -3239,16 +3246,20 @@ async function saveAll(kind) {
       return;
     }
     box.set(t('batchZipping', out.length));
+    const album = (folder?.split('/').filter(Boolean).pop() || 'ALBUM').replace(/\./g, '_');
     if (asO4w) {
-      const name = (folder?.split('/').filter(Boolean).pop() || 'ALBUM').replace(/\./g, '_'), made = albumFolder(out.map((f) => ({ name: f.name, mub: f.data })), name), dir = made.packs[0]?.name.replace(/\.O4W$/, '') || 'ALBUM';
+      const name = album, made = albumFolder(out.map((f) => ({ name: f.name, mub: f.data })), name), dir = made.packs[0]?.name.replace(/\.O4W$/, '') || 'ALBUM';
       download(zipName, zip(made.files.map((f) => ({ name: `${dir}/${f.name}`, data: f.data }))), 'application/zip');
       setStatus((made.packs.length ? t('o4wShared', zipName, out.length, made.packs.map((p) => p.name).join(', '), made.kept, made.waves, sizeText(made.after), sizeText(made.before)) : t('o4wNone', zipName, out.length))
         + (made.whole.length ? ' ' + t('o4wWhole', made.whole.join(', ')) : '') + (skipped.length ? ' ' + t('batchSkipped', skipped.length, why) : ''), skipped.length > 0 || made.whole.length > 0);
       return;
     }
+    const shared = shareWaves(ofBank.map((f) => ({ name: f.name, mub: f.data })), album, new Set([...packs.values()].map((p) => p.name.replace(/\.[^.]*$/, '').toUpperCase())));
+    shared.songs.forEach((x, i) => { ofBank[i].data = x.mub; });
+    for (const p of shared.packs) packs.set(p.name.toLowerCase(), p);
     const blob = zip([...out, ...[...packs.values()].map((p) => ({ name: p.name, data: new Uint8Array(p.data) }))]);
     download(zipName, blob, 'application/zip');
-    setStatus(t('batchSaved', zipName, out.length, (blob.length / 1048576).toFixed(1)) + (packs.size ? ' ' + t('batchPacks', [...packs.values()].map((p) => p.name).join(', ')) : '') + (skipped.length ? ' ' + t('batchSkipped', skipped.length, why) : ''), skipped.length > 0);
+    setStatus(t('batchSaved', zipName, out.length, (blob.length / 1048576).toFixed(1)) + (packs.size ? ' ' + t('batchPacks', [...packs.values()].map((p) => p.name).join(', ')) : '') + (shared.whole.length ? ' ' + t('o4wWhole', shared.whole.join(', ')) : '') + (skipped.length ? ' ' + t('batchSkipped', skipped.length, why) : ''), skipped.length > 0);
   } catch (e) {
     setStatus(job.cancelled ? t('audioCancelled', zipName) : t('audioFileFailed', zipName) + e.message, !job.cancelled);
   } finally {

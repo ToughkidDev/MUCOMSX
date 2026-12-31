@@ -52,8 +52,9 @@ const alike = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // -> { packs: [{ name, data, waves }], songs: [{ name, mub, shared: how many of its waves are in a package }],
 //      waves: of all songs together, kept: different ones, before, after: bytes of the sound data, whole: names of songs that did not come back the same, and hold their waves }
 // More than 1024 different waves go on in a second package (a song has at most 128).
-export function shareWaves(songs, name) {
-  const groups = [], taken = new Set(), made = [];
+// (taken: names, without their ending, that a package beside these has.)
+export function shareWaves(songs, name, taken = new Set()) {
+  const groups = [], made = [];
   let group = null, waves = 0, before = 0;
   for (const song of songs) {
     const mine = wavesOfMub(song.mub).map((w) => ({ ...w, key: `${w.bits}/${w.bytes.length}/${crc32(w.bytes)}` }));

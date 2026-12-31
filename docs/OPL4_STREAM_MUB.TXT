@@ -934,7 +934,8 @@ OPL4 MML의 곡이 #opl4wavs 패키지(.o4w, docs/OPL4_MML.TXT 3.5절)의 웨이
     연주에는 쓰지 않는 값입니다.
   - 만드는 곳: MUCPlayground의 저장(.mub)에서 플레이리스트의 "전체를 .mub로, OPL4 웨이브는 .o4w
     하나로"(폴더 하나가 든 ZIP), #pcm 뱅크를 쓰는 #opl4와 ADPB 곡 하나는 "OPL4 웨이브로 따로 두기"
-    (뱅크를 밖에 두는 0104는 2026-12-31부터 곡 하나의 저장에서 만들지 않음. 전처럼 열림). 코드는
+    또 플레이리스트의 "샘플은 따로"에서 그런 곡들 (뱅크를 밖에 두는 0104는 2026-12-31부터
+    MUCPlayground의 저장에서 만들지 않음. 전처럼 열림). 코드는
     MUCPlayground/mub-share.js. 명령줄은
       node MUCPlayground/src/o4w.mjs album 새폴더 곡.muc 곡.mub 폴더 ...
   - 여는 곳: 8.2절대로. 이미 0103을 여는 재생기는 고칠 것이 없습니다.
