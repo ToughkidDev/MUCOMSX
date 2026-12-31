@@ -100,6 +100,27 @@ for (const [mml, notes] of [['[c/d/e]2f', 'cdecf'], ['[c/d/e]1f', 'cf'], ['[c/d]
   const got = timeline(`WAVA ${mml}`)[0].events.map((e) => 'c d ef g a b'[e.midi % 12]).join('');
   if (got !== notes) { failed++; console.log('FAIL', mml, got); }
 }
+// The lengths of the tracker against the compiler's: long ones, dots after %n, ^ apart from its note, & and macros' ends.
+const YM = '\n  @1:{\n 7, 4\n 31,12, 2,15,14, 20, 0, 0, 0\n 31, 8, 2,15, 8, 14, 0, 1, 7\n 31,12, 0,15, 8, 20, 1, 0, 0\n 31, 8, 5,15, 8, 14, 1, 1, 4,"FM"}\n';
+for (const mml of ['c%300d', 'C300c1d', 'c%12.d', 'C200c1.d', 'r%300d', 'l%300cd', 'c8 ^8\\d', 'c8v9^8\\d', 'c4\\^8\\d', 'c8r8^8\\d', '[c]&^\\d', 'c%200^%100\\d', 'c %7 c', 'r..d', 's3 c8 ^8\\d', '*1%7d', 'c*2d', 'c8PC1d', 'cMC2ML5d', "c'abc'd", '{ef}16d', '{ef}%8d']) {
+  for (const [row, more] of [['WAVA ?GM0', ''], ['OP3A @1', OP3], ['RHTM', ''], ['OP3A @1', YM]]) {
+    const song = `${row} C128l8o4 ${row === 'RHTM' ? mml.replace(/[a-g](?=[^\w']|\d|$)/g, 'b') : mml}\n#*1{c}\n#*2{%7}\n#*3{c&}${more}`, x = await compiled(song, []);
+    if (!x.mub) continue;       // (a command the row does not have)
+    const total = Buffer.from(x.mub).readUInt32LE(12) - 1, end = timeline(song)[0].end;
+    if (total !== end) { failed++; console.log('FAIL length', song.split('\n')[0], total, end); }
+  }
+}
+// The same on the A–K and MSX rows, and [| a | b |]: the row is the one written by hand, in the compiler and in the tracker.
+for (const [song, hand] of [
+  ['D c%300d', 'D c%44d'], ['D r%300d', 'D r%150r%150d'], ['D c %7 c', 'D c l%7c'], ['D *1%4d', 'D c l%4d'], ['D c*2d', 'D c l%7d'], ['D *3d', 'D cd'], ['D *3c', 'D cc'],
+  ['MSXD c|%7c', 'MSXD c l%7c'], ['AB [|c|d4|]e', 'A c e\nB d4 e'], ['A01B c[|c|d|*1|]e', 'A0 cc e\nA1 cd e\nB cc e'], ['OP3AB [|c|d4|]e', 'OP3A c e\nOP3B d4 e'],
+  ['MSXD c%9.d', 'MSXD c%13d'], ['MSXD l8 c..^8. %7 r d', 'MSXD c%52r%7d%7'],
+]) {
+  const ext = /^MSXD (c%9|l8)/.test(song), text = (x) => `#driver mucomdotnet\n${x.replace(/^(\w+) /gm, (_, p) => (ext ? `${p} v13?MV0,83 C128l8o4` : `${p} @1C128l8o4v9 `))}\n#*1{c}\n#*2{%7}\n#*3{c&}\n${ext ? 'MSXE v10 c1' : YM}`;
+  const [a, b] = [await compiled(text(song), []), await compiled(text(hand), [])];
+  const notes = (x) => timeline(text(x)).map((p) => `${p.name} ${p.events.map((e) => `${e.midi}:${e.tick}:${e.len}`).join(' ')}`).join('|');
+  if (!a.mub || !b.mub || (notes(song) !== notes(hand) && !/r%150/.test(hand)) || Buffer.compare(Buffer.from(a.mub), Buffer.from(b.mub))) { failed++; console.log('FAIL', song, a.error || '', b.error || '', notes(song), '|', notes(hand)); }
+}
 // An o or v without a number loses the character after it on the A–K and MSX rows, and at the end of a macro the rows
 // down to the macro's; the page warns of each.
 for (const [song, hand, lost] of [

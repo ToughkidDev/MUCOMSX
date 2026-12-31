@@ -924,6 +924,7 @@ export class Tracker {
     }
     const ev = hit.ev;
     if (ev.tied || ev.porta || ev.echo) { this.showInfo(null, this.o.t('trkCannot')); return; }
+    if (ev.more && ev.tick < tick) { this.showInfo(null, this.o.t('trkCannot')); return; }     // (its length is written in two places)
     // (the note to write for the one asked for: K and k of an OPL4 MML row move what is written)
     const written = (e) => pitch(e.oct) - (fx === null ? e.shift || 0 : 0);
     const src = ev.src;
@@ -943,8 +944,10 @@ export class Tracker {
       // Inside a longer note or rest: cut it in two at this row.
       if (action !== 'note' && ev.kind === 'rest') return;
       const before = tick - ev.tick, after = ev.len - before;
-      const head = this.o.sourceText(src.row, src.col, src.letterLen) + lengthText(before, clock, unit);
-      const tail = action === 'note' ? noteText(written(ev), ev.oct, lengthText(after, clock, unit)) : 'r' + lengthText(after, clock, unit);
+      // (a length of more than a whole note in pieces: a length of the A–K rows is a byte)
+      const long = (letters, n) => (unit ? letters + lengthText(n, clock, unit) : tokenText(letters, n, clock));
+      const head = long(this.o.sourceText(src.row, src.col, src.letterLen), before);
+      const tail = action === 'note' ? noteText(written(ev), ev.oct, long('', after)) : long('r', after);
       edits.push({ row: src.row, col: src.col, len: src.len, text: `${head} ${tail}` });
     }
     this.apply(edits);
@@ -963,7 +966,7 @@ export class Tracker {
     let text = '';
     const last = tr.events[tr.events.length - 1];
     if (gap > 0) {
-      const plain = last && !last.shared && !last.tied && !last.porta && !last.echo && !last.src.macro && last.src.alone;
+      const plain = last && !last.shared && !last.tied && !last.porta && !last.echo && !last.more && !last.src.macro && last.src.alone;
       if (plain) {
         // longer last note / rest instead of a gap
         const letters = this.o.sourceText(last.src.row, last.src.col, last.src.letterLen);

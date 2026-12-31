@@ -47,16 +47,17 @@ const ORDER_OPL4 = 'ABCDEFGHIJKLMNOPQRSTUVWX';
 // The tracks one part name writes to: 'A', 'A1' (page 1), 'MSXD', 'SCCB' …
 export function partTracks(name) {
   const own = OPL4_NAME.exec(name);
+  // a letter with the digits after it: a track for each page (no digit: page 0)
+  const out = [];
+  const pages = (base, digits) => { for (const d of digits || '0') { const t = d === '0' ? base : base + d; if (!out.includes(t)) out.push(t); } };
   if (own) {
-    // a letter with the digits after it: a track for each page (no digit: page 0)
-    const out = [];
-    const pages = (base, digits) => { for (const d of digits || '0') { const t = d === '0' ? base : base + d; if (!out.includes(t)) out.push(t); } };
     if (own[1].length === 4) pages(own[1], own[2]);
     else for (const m of own[2].matchAll(/([A-X])([0-9]*)/g)) pages(own[1] + m[1], m[2]);
     return out;
   }
   const prefix = name.startsWith('SCC') ? 'SCC' : name.startsWith('MSX') ? 'MSX' : '';
-  return (name.slice(prefix.length).match(/[A-V][0-9]?/g) || []).map((p) => prefix + p);
+  for (const m of name.slice(prefix.length).matchAll(/([A-V])([0-9]*)/g)) pages(prefix + m[1], m[2]);
+  return out;
 }
 
 function trackOrder(name) {
@@ -77,21 +78,36 @@ function trackOrder(name) {
 // belongs to the repeat around the call.
 // A row of OPL4 MML (seg.own): **n is added to the numbers of the macros called after it, and a
 // macro may run over several lines (macros holds its lines).
+// No command runs on out of a macro (*1%7 with #*1{c}), and on a row of A–K none runs on into it (c*1 with #*1{%7}):
+// a blank stands there (shift.into: none before it).
 // from: the call on the part row whose macro this is (its { row, col, len, macros }), kept with every character of it.
 // macros: the numbers of the macros it is in, the one called on the row first.
+// shift.alt: the compiler of the A–K rows takes [| a | b |], in macros too: seg.pos is the row's place among its names.
 function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined) {
   const s = [];
   for (const seg of segments) {
     const text = seg.text;
+    if (shift.alt && !depth) shift.pos = seg.pos;
     for (let i = 0; i < text.length; i++) {
+      if (shift.alt && text[i] === '[' && text[i + 1] === '|') {
+        i += 2; shift.on = true;
+        for (let left = shift.pos; left > 0; left--) {
+          while (i < text.length && text[i] !== '|') i++;
+          if (++i >= text.length || text[i] === ']') { i++; shift.on = false; break; }
+        }
+        i--;
+        continue;
+      }
+      // (its own text is over: on to the first ])
+      if (shift.on && text[i] === '|') { while (i < text.length && text[i] !== ']') i++; shift.on = false; continue; }
       const set = seg.own && text[i] === '*' && /^\*\*(-?\d+)/.exec(text.slice(i));
       if (set) { shift.n = +set[1]; i += set[0].length - 1; continue; }
       const m = text[i] === '*' && /^\*(\d+)/.exec(text.slice(i));
       const id = m && (seg.own ? String(+m[1] + shift.n) : m[1]);
       if (m && macros.has(id)) {
-        const body = macros.get(id);
-        if (depth < 8) s.push(...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
-          from ? { ...from, macros: [...from.macros, +id] } : { row: seg.row, col: seg.col + i, len: m[0].length, macros: [+id] }).slice(0, -1));
+        const body = macros.get(id), gap = shift.glue ? [] : [{ ch: ' ', row: 0, col: 0 }];
+        if (depth < 8) s.push(...(shift.into ? [] : gap), ...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
+          from ? { ...from, macros: [...from.macros, +id] } : { row: seg.row, col: seg.col + i, len: m[0].length, macros: [+id] }).slice(0, -1), ...gap);
         i += m[0].length - 1;
         continue;
       }
@@ -128,12 +144,22 @@ function parse(s, msx = false, lex = null, own = false) {
     else { const n = num(); if (n !== null) len.div = n; }
     len.dots = 0;
     while (peek() === '.') { len.dots++; i++; }
-    return len;
+    // (an ordinary MucoMSX row of an extended song: worked out where it is written, a byte, with the dots of %n)
+    if (!lex || lex.compact) return len;
+    let t = len.clocks ?? (len.div ? Math.floor(lex.clock / len.div) : lex.def), half = t;
+    for (; len.dots; len.dots--) { half >>= 1; t = (t + half) & 255; }
+    return { clocks: t || lex.def, dots: 0 };
   };
   const extend = () => {
+    // (with blanks before it on the same row too, so an edit of the note takes it along)
     const ties = [];
-    while (peek() === '^') { i++; ties.push(length()); }
-    return ties;
+    for (;;) {
+      let k = 0;
+      while ((peek(k) === ' ' || peek(k) === '\t') && s[i + k].row === s[i - 1].row) k++;
+      if (peek(k) !== '^' || s[i + k].row !== s[i - 1].row) return ties;
+      i += k + 1;
+      ties.push(length());
+    }
   };
   // MucoMSX operands: numbers ($hex too) or - (off), separated by commas.
   const operands = () => {
@@ -218,17 +244,20 @@ function parse(s, msx = false, lex = null, own = false) {
       }
       continue;
     }
-    if (own && c === '?') {
+    if (!msx && c === '?') {
       // ?XX, the row's letter of ?EC, then numbers, signs and commas
       i++;
       for (let k = 0; k < 2 && /[A-Z]/.test(peek()); k++) i++;
+      top().push({ t: 'wrote' });
       if (/[A-X]/.test(peek()) && /[\d,]/.test(peek(1))) i++;
       skip();
       continue;
     }
-    // (two-letter commands of the rows whose second letter is a command here: ML MC, POL, EXON …)
-    if (own && ((c === 'M' && /[FWCLDT]/.test(peek(1))) || (c === 'R' && /[Fm]/.test(peek(1))) || (c === 'K' && peek(1) === 'D'))) {
+    // (two-letter commands whose second letter is a command here: ML MC, KD, PC …)
+    if (!msx && c === 'P' && peek(1) === 'C') { i += 2; top().push({ t: 'kept' }); skip(); continue; }
+    if (!msx && ((c === 'M' && /[FWCLDT]/.test(peek(1))) || (c === 'R' && /[Fm]/.test(peek(1))) || (c === 'K' && peek(1) === 'D'))) {
       i += 2;
+      if (c !== 'K') top().push({ t: 'wrote' });
       skip();
       continue;
     }
@@ -242,12 +271,23 @@ function parse(s, msx = false, lex = null, own = false) {
       if (v !== null) { top().push({ t: c === 'K' ? 'shiftK' : 'shiftk', v }); continue; }
       i--;
     }
-    if (own && c === 'P' && peek(1) === 'O') {
+    if (!msx && c === 'P' && peek(1) === 'O') {
+      // PO on,by,clocks; POS on; POR by; POL clocks
       i += 2;
-      if (/[SRL]/.test(peek())) i++;
-      skip();
+      const k = /[SRL]/.test(peek()) ? peek() : '', set = {};
+      if (k) i++;
+      const n = num();
+      if (k === 'L') set.time = n; else if (k === 'R') Object.assign(set, { by: n, from: null }); else set.on = n;
+      for (const key of k ? [] : ['by', 'time']) {
+        let j = 0;
+        while (peek(j) === ' ' || peek(j) === '\t') j++;
+        if (peek(j) !== ',') break;
+        i += j + 1; set[key] = num(); if (key === 'by') set.from = null;
+      }
+      top().push({ t: 'po', set });
       continue;
     }
+    if (!msx && c === '_') { i++; const twice = peek() === '_'; if (twice) i++; top().push({ t: 'po', set: { pin: twice ? 2 : 1 } }); continue; }
     if (own && c === 'E' && peek(1) === 'X') {
       i += 2;
       if (peek() === 'O' && /[NF]/.test(peek(1))) i += 2;
@@ -263,7 +303,8 @@ function parse(s, msx = false, lex = null, own = false) {
       top().push({ t: 'o', v: lex.oct });
       continue;
     }
-    if (lex && c === 'l') { i++; lex.def = length(); continue; }
+    if (lex && (c === 'l' || (c === '%' && !lex.compact))) { if (c === 'l') i++; lex.def = lex.compact ? length() : length().clocks; continue; }
+    if (lex && !lex.compact && c === 'C') { i++; const v = num(); if (v) lex.clock = v; top().push({ t: 'C', v }); continue; }
     if (c in SEMI || c === 'x' || c === 'r') {
       i++;
       let semi = c === 'r' ? null : c === 'x' ? lastPitch : SEMI[c];
@@ -271,14 +312,14 @@ function parse(s, msx = false, lex = null, own = false) {
       if (semi !== null) lastPitch = (semi + 12) % 12;
       const letterLen = i - start;
       const len = length();
-      if (lex && len.div === undefined && (len.clocks === undefined || len.clocks === null)) Object.assign(len, lex.def ? { ...lex.def, l: true } : { deflt: true });
+      if (lex && len.div === undefined && (len.clocks === undefined || len.clocks === null)) Object.assign(len, lex.def ? lex.def : { deflt: true });
       const ties = extend();
       top().push({ t: c === 'r' ? 'rest' : 'note', semi, len, ties, src: { at: s[start], letterLen, len: i - start } });
     } else if (c === '{') {
       // Portamento: the first note sounds (for its length), the rest only move the octave.
       i++;
       const inner = [];
-      let first = null;
+      let first = null, up = 0;
       while (i < s.length && peek() !== '}') {
         const k = peek();
         if (k in SEMI) {
@@ -291,16 +332,20 @@ function parse(s, msx = false, lex = null, own = false) {
           const len = length();
           // (brace: where the { is; the OPL4 MML compiler's play position of the slide is there)
           const node = { t: 'note', semi, len, ties: [], porta: true, src: { at: s[st], letterLen, len: i - st, brace: s[start] } };
-          if (!first) { first = node; inner.push(node); }
-        } else if (k === '>' || k === '<') { inner.push({ t: k === '>' ? 'up' : 'down', inPorta: !!first }); i++; }
+          if (!first) { first = node; inner.push(node); } else first.to ??= semi + 12 * up;
+        } else if (k === '>' || k === '<') {
+          up += k === '>' ? 1 : -1; inner.push({ t: k === '>' ? 'up' : 'down', inPorta: !!first }); i++; }
         else if (k === 'o') { const at = i++, v = num(); inner.push({ ...(v === null && own ? numberless('o', at) : { t: 'o', v }), inPorta: !!first }); }
         else i++;
       }
       i++;
-      // The compiler also accepts {c>c}4 and {c>c}%n, including in macros.
-      while (peek() === ' ' || peek() === '\t') i++;
-      const after = length();
-      if (first && (after.div !== undefined || after.clocks !== undefined)) first.len = after;
+      // The compiler also accepts {c>c}4 and {c>c}%n, including in macros. (With a length inside, and on a row of OPL4
+      // MML, a %n here is the new default length.)
+      if (first && !own && first.len.div === undefined && first.len.clocks === undefined) {
+        while (/[ \t]/.test(peek()) && s[i].row) i++;
+        const after = length();
+        if (after.div !== undefined || after.clocks !== undefined) first.len = after;
+      }
       top().push({ t: 'porta', inner });
     } else if (msx && (c === '[' || c === '/' || c === ']')) {
       // MSX rows are played by following the code (msxTracks), where a repeat may open on
@@ -339,29 +384,47 @@ function parse(s, msx = false, lex = null, own = false) {
       skip(/[\d,]/);
     }
     else if (c === ')' || c === '(') { i++; const n = num(); top().push({ t: 'vrel', d: (c === ')' ? 1 : -1) * (n ?? 1) }); }
-    else if (c === '&') { i++; top().push({ t: 'tie' }); }
+    else if (c === '&') { 
+      i++;
+      // (A–K: one right at the end of a macro is taken out)
+      let k = 0;
+      while (/[ \t%]/.test(peek(k))) while (/\d/.test(peek(++k)));
+      const from = s[start].call, to = s[i + k]?.call;
+      top().push({ t: 'tie', at: s[start], last: !own && !!from && to !== from && (to?.macros.length || 0) <= from.macros.length });
+    }
     else if (c === 'L') { i++; top().push({ t: 'L' }); }
     else if (c === ':' || c === '!') { i++; top().push({ t: 'end', at: s[start] }); }
     else if (c === '%') { i++; top().push({ t: 'count', v: num() }); }
     else if (c === 's') { i++; top().push({ t: 's', v: num() }); }
-    else if (c === '^') { i++; top().push({ t: 'extend', len: length() }); }
+    else if (c === '^') { i++; const len = length(); top().push({ t: 'extend', len, src: { at: s[start], letterLen: 1, len: i - start } }); }
     else if (c === '\\') {
       // \=n,v picks the echo (the n-th note back); \ alone plays it for the last note's length.
       const at = s[i];
       i++;
-      if (peek() === '=') { i++; top().push({ t: 'echoSet', v: num() }); skip(/[\d,]/); }
+      if (peek() === '=') {
+        i++;
+        const node = { t: 'echoSet', v: num(), by: null };
+        let k = 0;
+        while (peek(k) === ' ' || peek(k) === '\t') k++;
+        if (peek(k) === ',') { i += k + 1; node.by = num(); }
+        top().push(node);
+      }
       else top().push({ t: 'echo', src: { at, letterLen: 1, len: 1 } });
     }
-    else if (own && (c === ' ' || c === '\t')) i++;   // (a blank takes no numbers with it: c %7 c)
-    else if (own && c === "'") {
+    else if (c === '|' || c === 'J') { i++; top().push({ t: 'kept' }); }
+    else if (c === ' ' || c === '\t') i++;   // (a blank takes no numbers with it: c %7 c)
+    else if (!msx && c === "'") {
       // 'a memo': not MML
       i++;
+      if (!own) top().push({ t: 'wrote' });
       while (i < s.length && peek() !== "'" && s[i].row === s[start].row) i++;
       i++;
     }
     else {
       // A named OPNA register such as yTL,2,14 contains no loop marker.
       i++;
+      // (wrote: between a note and a ^; the commands the compilers only keep do not)
+      if (/[A-Za-z#]/.test(c)) top().push({ t: c === 'V' || (own && c === 'S') || (own === 'RHTM' && (c === 'D' || peek() === 'm')) ? 'kept' : 'wrote' });
       if (c === 'y' && /[A-Z]/.test(peek()) && /[A-Z]/.test(peek(1)) && peek(2) === ',') i += 2;
       if (c === '$') i--;
       skip(own ? /[-+\d,.]/ : /[-+\d,.%]/);     // (%n after a command of an OPL4 row is the length in clocks)
@@ -375,21 +438,22 @@ function parse(s, msx = false, lex = null, own = false) {
 //   note  %n, or C/n (or the default) with every dot adding half of the last part; a byte
 //   rest  the same, but only one dot unless the driver is mucomDotNET (#driver, MSX songs)
 //   l     every dot
+// On a row of OPL4 MML (st.own) no length is a byte, and the dots after %n count; mucomDotNET's rests are not bytes either.
 // In an extended MucoMSX song lengths are fixed where written (the default and l too); on
 // a compact channel a length is a number of units (%n, or 192/n) of ?XU ticks.
 function extTicks(len, st) {
   if (len.units !== undefined) return len.units * (st.compact ? st.unit : 1);
-  if (len.deflt) return st.compact ? st.unit : 24;
-  if (st.compact) return (len.clocks ?? (len.div ? Math.max(1, Math.round(192 / len.div)) : 1)) * st.unit;
-  return ticksOf(len, st, len.l ? 'l' : 'note');
+  if (len.deflt) return st.unit;
+  return st.compact ? (len.clocks ?? (len.div ? Math.max(1, Math.round(192 / len.div)) : 1)) * st.unit : len.clocks;
 }
 function ticksOf(len, st, kind = 'note') {
-  if (len.clocks !== undefined && len.clocks !== null) return len.clocks & 255;
-  let t = len.div ? Math.floor(st.clock / len.div) : st.count;
+  const whole = st.own || (kind === 'rest' && st.dotnet), given = len.clocks !== undefined && len.clocks !== null;
+  if (given && !st.own) return whole ? len.clocks : len.clocks & 255;
+  let t = given ? len.clocks : len.div ? Math.floor(st.clock / len.div) : st.count;
   if (kind === 'rest' && !st.dotnet) return len.dots ? ((t & 255) + ((t & 255) >> 1)) & 255 : t & 255;
   let cnt = t, add = 0;
   for (let d = 0; d < len.dots; d++) { cnt >>= 1; add += cnt; }
-  return kind === 'l' ? t + add : (t + add) & 255;
+  return kind === 'l' || whole ? t + add : (t + add) & 255;
 }
 
 // A PSG / SCC track of type 4 (?XT4): its notes start the shared effects ?XD0–?XD9 (the
@@ -399,38 +463,115 @@ const fxTrack = (st) => st.ext && st.base && st.type !== null && (st.type & 5) =
 // What the compilers of the OPNA and OPL4 rows work out as they read, once and in the order of the text, whatever
 // the repeats do ([c/>c]1c: the last c is an octave up): each note's octave, transposition and length, with s.
 // c: the state so far. -> true where the row ends (! :).
+// For \ it keeps c.last, the length, and c.history, the notes, the last first:
+//   OPL4 MML       the notes; the length of the last with the ^ that made it longer (a command between: the ^ alone)
+//   mucomDotNET's  what it wrote last: it cuts a note of 128 clocks and more into pieces of 127, and writes ^, and & with
+//                  the same note, as that note once more; one after the other they are one note; before the first: o0 c
+// (its & at the end of a macro is not there)
+// c.open: nothing was written since the note ('&': only that); c.now: its length so far; c.tied: the & before a note;
+// c.end: right after a repeat, c.open and c.now where its last round ends.
 function read(nodes, c) {
   // (s: added to the length of one note or ^, taken from the next)
-  const swung = (len) => { const n = Math.max(0, len + c.shuffle); c.shuffle = -c.shuffle; return n; };
+  const swung = (len) => { const n = c.own ? Math.max(0, len + c.shuffle) : (len + c.shuffle) & 255; c.shuffle = -c.shuffle; return n; };
   const shift = () => (c.shiftK || 0) + (c.shiftk || 0);
+  const remember = (midi) => { c.history.unshift(midi); c.history.length = Math.min(c.history.length, 9); };
+  const wrote = (midi, len) => { remember(midi); while (len > 127) len -= 127; c.last = len; };
+  const longer = (len, open = c.open === true) => {
+    if (c.own) { c.now = c.last = c.open ? c.now + len : len; c.open = true; return; }
+    const all = len + (open ? c.last : 0);
+    wrote(c.history[0], all > 255 ? all - 127 : all); c.open = true;
+  };
+  const sounds = (midi, len) => {
+    const por = c.por, glides = !por.on !== !por.pin && c.own !== 'RHTM' && por.from !== midi;      // (PO)
+    let time = 0;
+    if (glides) {
+      if (!por.on && por.pin === 2) por.from = null;
+      por.from ??= midi + por.by;
+      time = Math.min(por.time, len);
+    }
+    if (c.own) { remember(midi); c.last = len; c.now = len - time || len; c.open = true; }
+    else if (c.tied && !glides && midi === c.history[0]) longer(len, c.open === '&');
+    else {
+      if (time) { wrote(por.from, time); c.open = c.dotnet; }
+      if (len > time || !time) { wrote(midi, len - time); c.open = true; }
+    }
+    por.from = midi; por.pin = 0;
+  };
   for (const node of nodes) {
+    const tied = c.tied;
+    if (node.t !== 'count') c.tied = null;
+    const end = c.end;
+    if (/^(note|rest|porta|extend|echo|wrote|@|v|vrel|loop)$/.test(node.t)) c.end = null;
     switch (node.t) {
       case 'note': case 'rest': {
-        const own = (l) => (node.t === 'note' ? swung(ticksOf(l, c, 'note')) : ticksOf(l, c, 'rest'));
-        const len = node.ties.reduce((sum, l) => sum + own(l), own(node.len));
-        node.at = { len, oct: c.oct, clock: c.clock, shift: shift() };
-        if (node.t === 'note') { c.last = len; c.history.unshift(12 * (c.oct + 1) + node.semi + shift()); c.history.length = Math.min(c.history.length, 10); }
+        const midi = 12 * (c.oct + 1) + node.semi + shift();
+        let len = node.t === 'note' ? swung(ticksOf(node.len, c, 'note')) : ticksOf(node.len, c, 'rest');
+        if (node.t === 'rest') c.open = false;
+        else if (node.porta) slide(c, node, midi, len, remember, wrote);
+        else {
+          const from = tied?.at.call, to = node.src.at.call;
+          c.tied = tied && from === to;
+          sounds(midi, len); c.tied = null;
+        }
+        for (const l of node.ties) { const more = swung(ticksOf(l, c)); len += more; if (c.history.length) longer(more); }
+        node.at = { len, oct: c.oct, clock: c.clock, shift: shift(), wrote: c.history[0] };
         break;
       }
-      case 'extend': node.at = { len: swung(ticksOf(node.len, c)) }; break;
-      case 'echo': node.at = { len: c.last, midi: c.history[c.echo], oct: c.oct, clock: c.clock }; break;
-      case 'echoSet': c.echo = Math.max(0, (node.v || 1) - 1); break;
-      case 'count': if (node.v) c.count = node.v; break;
+      case 'extend': {
+        const len = swung(ticksOf(node.len, c));
+        node.at = { len, midi: c.own && c.open ? undefined : c.history[0] };       // (midi: a note of its own, tied on)
+        if (c.history.length) longer(len);
+        break;
+      }
+      case 'echo':
+        node.at = { len: c.last, midi: c.history[c.echo], oct: c.oct, clock: c.clock };
+        c.open = c.own && !c.quieter; c.now = c.last;
+        break;
+      case 'echoSet': c.echo = Math.max(0, (node.v || 1) - 1); if (node.by !== null) c.quieter = node.by; break;
+      case 'wrote': c.open = false; break;
+      case 'tie':
+        if (end) { c.open = end.open; c.now = end.now; c.end = null; }       // (its compiler writes the last round out)
+        if (node.last && c.open === true) node.off = true; else if (!c.own) c.open = c.open === true && '&';
+        c.tied = node.last ? null : node;
+        break;
+      case 'po': Object.assign(c.por, node.set); break;
+      case 'count': if (node.v) c.count = c.own ? node.v : node.v & 255; break;
       case 'shiftK': c.shiftK = node.v; break;
       case 'shiftk': c.shiftk = node.v; break;
       case 'up': c.oct = Math.min(8, c.oct + 1); break;
       case 'down': c.oct = Math.max(1, c.oct - 1); break;
-      case 'v': if (node.v !== null) c.volSet = node.v; else if (node.bare) node.last = node.bare.last = c.volSet ?? 0; break;
+      case '@': case 'vrel': c.open = false; break;
+      case 'v': c.open = false; if (node.v !== null) c.volSet = node.v; else if (node.bare) node.last = node.bare.last = c.volSet ?? 0; break;
       case 'o': if (node.v !== null) c.octSet = node.v; else if (node.bare) node.bare.last = c.octSet ?? 1; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
       case 'l': c.count = ticksOf(node.len, c, 'l'); break;
       case 's': c.shuffle = node.v || 0; break;
       case 'C': if (node.v) c.clock = node.v; break;
       case 'end': return true;
       case 'porta': if (read(node.inner, c)) return true; break;
-      case 'loop': if (read(node.body, c)) return true; break;
+      case 'loop': {
+        const exit = node.exit < 0 ? node.body.length : node.exit;
+        let last = null;
+        for (const part of [node.body.slice(0, exit), node.body.slice(exit)]) {
+          c.open = false; if (read(part, c)) return true;
+          last ??= { ...(c.end || { open: c.open, now: c.now }) };
+          c.open = false; c.tied = c.end = null;
+        }
+        if (c.own && node.count > 1) c.end = last;
+        break;
+      }
     }
   }
   return false;
+}
+// { }: the note it starts on is the one kept. MUCOM88's own driver has no slide: its compiler writes one of every two
+// semitones, a note each, and the last of those is kept.
+function slide(c, node, midi, len, remember, wrote) {
+  if (c.own) { remember(midi); c.last = c.now = len; c.open = true; return; }
+  c.open = c.dotnet;
+  if (c.dotnet) { wrote(midi, len); return; }
+  const by = (node.to ?? node.semi) - node.semi, parts = Math.max(1, Math.min(len, Math.floor(Math.abs(by) / 2) + 1));
+  const size = Math.floor(len / parts), left = len % parts;
+  for (let k = 0, at = midi; k < parts; k++, at += by / parts) wrote(Math.trunc(at), size + (k < left ? 1 : 0));
 }
 
 // (ext: the MSX rows of an extended song work their lengths out as they are played; the others were read above)
@@ -457,13 +598,15 @@ function run(nodes, st, out, rep) {
         st.tie = false;
         out.push(ev);
         st.tick += len;
+        st.wrote = node.at?.wrote;
         if (node.t === 'note') { st.last = len; st.history.unshift(ev.midi); st.history.length = Math.min(st.history.length, 10); }
         break;
       }
       case 'echo': {
         const { midi, len, oct, clock } = node.at || { midi: st.history[st.echo], len: st.last, oct: st.oct, clock: st.clock };
         if (midi === undefined || !len) break;
-        out.push({ tick: st.tick, len, kind: 'note', midi, oct, clock, inst: st.inst, vol: st.vol, echo: true, src: node.src, rep });
+        out.push({ tick: st.tick, len, kind: 'note', midi, oct, clock, inst: st.inst, vol: st.vol, tied: st.tie, echo: true, src: node.src, rep });
+        st.tie = false; st.wrote = undefined;
         st.tick += len;
         break;
       }
@@ -472,8 +615,11 @@ function run(nodes, st, out, rep) {
       case 'extend': {
         // ^len after a gap: the last note (or rest) gets longer.
         const ev = out[out.length - 1];
-        const add = node.at ? node.at.len : extTicks(node.len, st);
-        if (ev) ev.len += add;
+        const add = node.at ? node.at.len : extTicks(node.len, st), midi = node.at?.midi;
+        if (ev?.kind === 'note' && midi !== undefined && midi !== ev.midi && midi !== st.wrote) {      // (after an echo, or in a repeat: that note goes on)
+          out.push({ tick: st.tick, len: add, kind: 'note', midi, oct: ev.oct, clock: ev.clock, inst: st.inst, vol: st.vol, tied: true, echo: true, src: node.src, rep });
+        } else if (ev) { ev.len += add; ev.more = true; }       // more: it is longer than its own text says (after a rest it is not heard: a longer rest)
+        if (midi !== undefined) { st.wrote = midi; st.tie = false; }
         st.tick += add;
         break;
       }
@@ -513,7 +659,7 @@ function run(nodes, st, out, rep) {
       case '@': st.inst = node.v; break;
       case 'v': if ((node.v ?? node.last ?? null) !== null) st.vol = node.v ?? node.last; break;
       case 'vrel': st.vol = (st.vol ?? 0) + node.d; break;
-      case 'tie': st.tie = true; break;
+      case 'tie': st.tie = !node.off; break;
       case 'L': st.loopTick = st.tick; break;
       case 'end': st.ended = true; st.endAt = node.at; return;
       case 'loop':
@@ -567,7 +713,7 @@ function msxTracks(rows, macros) {
   // With ordinary (non-?XU) rows the compiler puts each channel's rows together, in channel
   // order, and ends each ordinary channel; otherwise the rows stay in the text's order.
   const grouped = [...compact.values()].some((c) => !c);
-  const lex = new Map([...compact].map(([ch, c]) => [ch, { oct: c ? 4 : 6, def: null }]));
+  const lex = new Map([...compact].map(([ch, c]) => [ch, { oct: c ? 4 : 6, def: c ? null : 24, clock: 128, compact: c }]));
   const started = new Set();
   // A channel starts at its first own row that is not a definition.
   const mark = (ch, seg) => {
@@ -586,7 +732,7 @@ function msxTracks(rows, macros) {
     }
   }
   const add = (ch, segs) => {
-    for (const node of parse(streamOf(segs, macros), true, lex.get(ch))) {
+    for (const node of parse(streamOf(segs, macros, 0, { n: 0, glue: true }), true, lex.get(ch))) {
       if (node.t === 'label' && !labels.has(node.id)) labels.set(node.id, code.length);
       if (node.t === 'route' && !routes.has(ch)) routes.set(ch, code.length);
       code.push(node);
@@ -705,6 +851,45 @@ export function numberlessIn(text) {
   return [...all.values()].sort((a, b) => a.at.row - b.at.row || a.at.col - b.at.col);
 }
 
+// The OP3 rows (A–F) that play voices of the YM2608: one of @"name", or of a number that is no OPL voice (26 or 50
+// values, in the song or a file of it; oplVoiceSource: who knows the files). The compiler of the A–K rows reads them.
+let oplVoice = null;
+export function oplVoiceSource(has) { oplVoice = has; }
+function ymRows(text, streams) {
+  const rows = new Set();
+  let made = null;
+  for (const [name, s] of streams) {
+    if (!/^OP3[A-F]/.test(name)) continue;
+    if (!made) {
+      made = new Map();
+      for (const m of text.matchAll(/^[ \t]*@[ \t]*(\d+)[ \t]*:[ \t]*\{([^}]*)/gm)) made.set(+m[1], (m[2].replace(/;.*|"[^"\n]*"/g, '').match(/\$[\dA-F]+|\d+/gi) || []).length !== 38);
+    }
+    const opl = (n) => made.get(n) ?? (oplVoice ? oplVoice(n) : /^#(opl3voice|opl4wavs)(?![A-Za-z0-9_])/im.test(text));
+    for (const m of s.map((x) => x.ch).join('').matchAll(/@(?:(")[^"]*"|[ \t]*(?:\$([\dA-Fa-f]+)|(\d+)))/g)) if (m[1] || !opl(m[2] ? parseInt(m[2], 16) : +m[3])) { rows.add(name); break; }
+  }
+  return rows;
+}
+
+// Is the song compiled as mucomDotNET's? (MUCOM88's own way counts a rest as a byte: r%300 is 44 clocks.) #driver says
+// it; without one it is not, unless the song has what only mucomDotNET takes.
+// (The OP3 rows with YM2608 voices are compiled apart from the rows of the other chips.)
+function countsAsDotnet(text, lines, streams, ym = null) {
+  const driver = [...text.matchAll(/^#driver[ \t]+(.*?)[ \t\r]*$/gim)].pop();
+  if (driver) return /^(mucomdotnet|mucom88em?)$/i.test(driver[1]);
+  if (/^#(CarrierCorrection|@?pcm_(2nd|[34](rd|th)_[ab]))(?![^ \t\r\n])/im.test(text) || (!ym && /^#SSGExtend(?![^ \t\r\n])/im.test(text))) return true;
+  if (lines.some((line) => {
+    const m = (ym ? OPL4_PART : PART).exec(line);
+    return m && (ym ? /^OP3.*\d/.test(m[2]) && partTracks(m[2]).some((n) => ym.has(n)) : !OPL4_NAME.test(m[2]) && /[^A-K]/.test(m[2]));
+  })) return true;
+  for (const [name, s] of streams) {
+    if (ym ? !ym.has(name) : OPL4_NAME.test(name)) continue;
+    if (s.some((x) => (x.ch === '{' && !x.macro) || x.call?.macros.length > 4)) return true;
+    const mml = s.map((x) => x.ch).join('').replace(/"[^"]*"/g, '').split(/[!:]/)[0];
+    if (/r[ \t]*%?[ \t]*(\$[\dA-Fa-f]+|\d*)\.\.|\](?![ \t]*[$\d])|\[\|.*\|\]|KD|MT|@[ \t]*\d+=|p[ \t]*(\$[\dA-Fa-f]+|\d+)[ \t]*,|\{[^}]*[<>][ \t]*[<>]/.test(mml)) return true;
+  }
+  return false;
+}
+
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
 // porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
 export function timeline(text) {
@@ -755,24 +940,29 @@ export function timeline(text) {
     for (const track of tracksHere) {
       if (!segments.has(track) && !(extended && /^(MSX|SCC)/.test(track))) segments.set(track, []);
       // alone: the line writes only to this track, so notes can be added at its end.
-      const own = OPL4_NAME.test(track);
+      const own = OPL4_NAME.test(track), pos = tracksHere.indexOf(track);
       // (a row of OPL4 MML with [| a | b |]: each of its tracks has its own of the texts)
-      const seg = { text: own && body.includes('[|') ? chosen(body, tracksHere.indexOf(track)) : body, row: k + 1, col: m[0].length, alone: tracksHere.length === 1, end: m[0].length + body.trimEnd().length, own };
+      const seg = { text: own && body.includes('[|') ? chosen(body, pos) : body, raw: body, pos, row: k + 1, col: m[0].length, alone: tracksHere.length === 1, end: m[0].length + body.trimEnd().length, own };
       if (extended && /^(MSX|SCC)/.test(track)) msxRows.push({ ch: track, seg });
       else segments.get(track).push(seg);
     }
   });
-  // Rests take every dot under the mucomDotNET driver, which MUCOMSX songs are compiled for.
-  const dotnet = /^#driver[ \t]+mucomDotNET/im.test(text) || [...segments.keys()].some((n) => /^(MSX|SCC)/.test(n)) || /^#SSGExtend[ \t]+On/im.test(text);
+  const streams = new Map([...segments].map(([name, segs]) => [name, streamOf(segs, macros, 0, { n: 0, into: OPL4_NAME.test(name) })]));
+  const ym = ymRows(text, streams);
+  for (const name of ym) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros));
+  const dotnet = countsAsDotnet(text, lines, streams), ymDotnet = ym.size > 0 && countsAsDotnet(text, lines, streams, ym);
   const tracks = extended ? msxTracks(msxRows, macros) : [];
+  for (const [name, s] of streams) {
+    if ((ym.has(name) ? ymDotnet : dotnet && !OPL4_NAME.test(name)) && s.some((x, i) => x.ch === '[' && s[i + 1]?.ch === '|')) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros, 0, { n: 0, alt: true }));
+  }
   for (const [name, segs] of segments) {
-    const own = OPL4_NAME.test(name), found = numberlessFound?.length;
-    const nodes = parse(streamOf(segs, macros), false, null, own);
+    const own = (!ym.has(name) && OPL4_NAME.exec(name)?.[1]) || false, found = numberlessFound?.length;
+    const nodes = parse(streams.get(name), false, null, own);
     if (numberlessFound) for (const x of numberlessFound.slice(found)) x.part = name;
     // (the OPL4 MML compiler counts lengths as mucomDotNET's: a rest takes every dot)
-    const st = { dotnet: dotnet || own, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
+    const st = { own, dotnet: ym.has(name) ? ymDotnet : dotnet || !!own, shuffle: 0, tick: 0, oct: 6, count: 24, clock: 128, inst: null, vol: null, tie: false, loopTick: null, ended: false, last: 0, history: [], echo: 0 };
     const events = [];
-    const c = { ...st };
+    const c = { ...st, history: own ? [] : Array(9).fill(24), open: false, tied: null, por: { on: 0, pin: 0, by: 0, time: 0, from: null } };
     read(nodes, c);
     run(nodes, st, events, false);
     Object.assign(st, { oct: c.oct, clock: c.clock, shiftK: c.shiftK, shiftk: c.shiftk });      // (what a note written after them gets)
