@@ -238,6 +238,7 @@ public static class Opl4Mml
              TlSlide, VSlide, PanSlide, Ve, Ke, Pe, Kt, Qf, Qd, Ld, Es, Ow, Ls, Lv, La, Rv,
              // MUCOM88's and mucomDotNET's own (stage 8): M, { }, R, vm, v a,b,c,d, p4-p6, H, y, @a,b, E
              Lfo, Porta, Reverb, VMode, VOps, AutoPan, HLfo, Y, Morph, SoftEnv,
+             Vl, Pl,                         // ?VL ?PL: a list of levels or pans, an item a note (Tie: ?VL+n, n items on)
              Dt,                             // ?DT: an OP3 row's detune in cents
              None }                          // nothing (Parser.LastSound)
 
@@ -251,6 +252,9 @@ public static class Opl4Mml
         public bool HasRelease;
         public int Speed = 100, Depth = 100;    // ?KEn,speed,depth={: what a row's ?KEn,speed,depth is measured by
     }
+
+    // ?VLn = { level, level } or { (level,q), (level,q) }, ?PLn = { pan, pan }: an item a note, round and round.
+    sealed class NoteList { public int Number, Row; public bool Pairs; public List<(int Value, int Q)> Items = new(); }
 
     sealed class Ev
     {
@@ -268,6 +272,7 @@ public static class Opl4Mml
         // The row's number for the page's position marks (MucPlayer.Trace): 7000 OP3, 8000 WAV, 9000 RHTM, 9010 ADPB; + letter * 10 + page.
         public int TraceKey => (Fm ? 7000 : Rhythm ? 9000 : Adpcm ? 9010 : 8000) + (Rhythm || Adpcm ? 0 : (Name[3] - 'A') * 10) + Page;
         public bool HasQd;                      // ?QD is written in the row
+        public bool HasList;                    // ?VL or ?PL is
         public bool Fm;                         // an OP3 row: Channel is 0-11 (OP3A-OP3L)
         public bool Rhythm, Adpcm;              // RHTM (wave channels 17-22), ADPB (wave channel 23)
         public bool Plain => !Fm && !Rhythm && !Adpcm;      // a WAV row
@@ -621,15 +626,15 @@ public static class Opl4Mml
                     // ?VEn={ ... } and the like: to the closing brace, on this row or a later one.
                     Match def = TableTag.Match(line);
                     if (!def.Success) def = BendTag.Match(line);
-                    if (!def.Success && Regex.IsMatch(line, @"^\?(VE|KE|PE)[ \t]*[0-9]", RegexOptions.CultureInvariant))
+                    if (!def.Success && Regex.IsMatch(line, @"^\?(VE|KE|PE|VL|PL)[ \t]*[0-9]", RegexOptions.CultureInvariant))
                         throw new Refused(row, 1, $"?{line.Substring(1, 2)} is defined as ?{line.Substring(1, 2)}n={{...}}, on a row of its own.");
-                    if (!def.Success || def.Groups[1].Value is not ("VE" or "KE" or "PE" or "KT"))
+                    if (!def.Success || def.Groups[1].Value is not ("VE" or "KE" or "PE" or "KT" or "VL" or "PL"))
                     {
                         // a definition of the MSX rows (?WD, ?PT ...): theirs, if the song has such rows
-                        stray ??= !def.Success ? new Refused(row, 1, "A row that starts with ? defines a table: ?VEn={...}, ?KEn={...}, ?PEn={...} or ?KTn={...}.")
+                        stray ??= !def.Success ? new Refused(row, 1, "A row that starts with ? defines a table: ?VEn={...}, ?KEn={...}, ?PEn={...}, ?KTn={...}, ?VLn={...} or ?PLn={...}.")
                             : new Refused(row, 1, def.Groups[1].Value is "WD" or "PT" or "ME" or "AE" or "NE"
                                 ? $"?{def.Groups[1].Value} tables are those of the MSX rows, and the song has no rows of other chips."
-                                : $"?{def.Groups[1].Value} is not a table of the WAV rows (they have ?VE, ?KE, ?PE and ?KT).");
+                                : $"?{def.Groups[1].Value} is not a table of the WAV rows (they have ?VE, ?KE, ?PE, ?KT, ?VL and ?PL).");
                         continue;
                     }
                     if (def.Groups[1].Value == "KT" && int.TryParse(def.Groups[2].Value, out int ktNumber))
@@ -657,7 +662,8 @@ public static class Opl4Mml
                     }
                     if (!closed) throw new Refused(row, 1, $"?{def.Groups[1].Value}{def.Groups[2].Value} has no closing brace.");
                     Trailing(row, i, lines[i], $"?{def.Groups[1].Value}{def.Groups[2].Value}", at);
-                    Define(row, def.Groups[1].Value, def.Groups[2].Value, body, def.Groups[3]);
+                    if (def.Groups[1].Value is "VL" or "PL") DefineList(row, def.Groups[1].Value, def.Groups[2].Value, body);
+                    else Define(row, def.Groups[1].Value, def.Groups[2].Value, body, def.Groups[3]);
                     continue;
                 }
                 // "  @n" and its values on the rows after it, without braces: MUCOM88's older way.
@@ -1552,6 +1558,59 @@ public static class Opl4Mml
             return (wav, msx);
         }
 
+        // ---- ?VL ?PL definitions (the song's alone: a package holds none) ----------------------------
+        readonly Dictionary<int, NoteList> levelLists = new(), panLists = new();
+        public NoteList ListOf(string kind, int number) => (kind == "VL" ? levelLists : panLists).TryGetValue(number, out NoteList l) ? l : null;
+        void DefineList(int row, string kind, string digits, List<Ch> body)
+        {
+            if (digits.Length == 0 || digits.Length > 4 || int.Parse(digits) > 1023) throw new Refused(row, 1, $"?{kind}: the number is 0 to 1023.");
+            int number = int.Parse(digits), i = 0;
+            if (ListOf(kind, number) is NoteList was) throw new Refused(row, 1, $"?{kind}{number} is defined twice (row {was.Row}).");
+            NoteList list = new() { Number = number, Row = row };
+            Refused Bad(int at, string text)
+            {
+                // (past the last character: the last one that is no blank)
+                if (at >= body.Count) { at = body.Count - 1; while (at > 0 && body[at].C is ' ' or '\t') at--; }
+                return new Refused(at < 0 ? row : body[at].Row, at < 0 ? 1 : body[at].Col, $"?{kind}{number}, item {list.Items.Count + 1}: {text}");
+            }
+            bool Is(char c)
+            {
+                while (i < body.Count && body[i].C is ' ' or '\t') i++;
+                if (i >= body.Count || (c != ' ' && body[i].C != c)) return false;
+                if (c != ' ') i++;
+                return true;
+            }
+            int Num(int low, int high, string what)
+            {
+                Is(' ');
+                int at = i, v = 0; bool minus = false;
+                if (i < body.Count && body[i].C is '-' or '+') minus = body[i++].C == '-';
+                if (i >= body.Count || !char.IsAsciiDigit(body[i].C)) throw Bad(at, $"{what} is a whole number, {low} to {high}.");
+                while (i < body.Count && char.IsAsciiDigit(body[i].C)) v = Math.Min(1_000_000, v * 10 + body[i++].C - '0');
+                if (minus) v = -v;
+                if (v < low || v > high) throw Bad(at, $"{what} is {low} to {high}, not {v}.");
+                return v;
+            }
+            if (!Is(' ')) throw new Refused(row, 1, $"?{kind}{number} has no values.");
+            do
+            {
+                int at = i; bool pair = kind == "VL" && Is('('); int q = 0;
+                if (list.Items.Count == 0) list.Pairs = pair;
+                else if (Is(' ') && pair != list.Pairs) throw Bad(at, "a list holds levels alone or (level,q) pairs alone, not both.");
+                int value = kind == "PL" ? Num(-7, 7, "a pan") : Num(0, 127, "a level");
+                if (pair)
+                {
+                    if (!Is(',')) throw Bad(i, "a pair is (level,q).");
+                    q = Num(0, 255, "q");
+                    if (!Is(')')) throw Bad(i, "a pair is (level,q), closed with ).");
+                }
+                if (Is(' ') && body[i].C != ',') throw Bad(i, "the values are set apart with commas, one after each.");
+                list.Items.Add((value, q));
+            }
+            while (Is(','));
+            (kind == "VL" ? levelLists : panLists)[number] = list;
+        }
+
         // ---- ?VE ?KE ?PE ?KT definitions -----------------------------------------------------------
         void Define(int row, string kind, string digits, List<Ch> body, Group bases)
         {
@@ -2322,6 +2381,7 @@ public static class Opl4Mml
             public int Pan, Detune, Q, Ld = Unset; public bool Es = true;       // the row's own (Ld unset: as the instrument has it)
             public int[] He;                                 // the row's, to the next @
             public int Ve = Unset, Ke = Unset, Pe = Unset, Kt = Unset, KtStart, Qf = Unset;
+            public NoteList Vl, Pl, VlL, PlL; public int VlAt, PlAt, VlAtL, PlAtL;       // ?VL ?PL: the list, its next item; and what they were at L
             public int Ls = Unset, Lv = Unset, La = Unset, Rv = Unset;      // ?LS ?LV ?LA ?RV: the row's, to the next @
             public int InsLs = Unset, InsLv = Unset, InsLa = Unset, InsRv = Unset;
             // The instrument's {commands}: until a row command of the kind or the next @.
@@ -2411,6 +2471,7 @@ public static class Opl4Mml
                         .Append(FmVe == null ? "" : ".v" + FmVe.Key()).Append(FmKe == null ? "" : ".k" + FmKe.Key())
                         .Append(FmSlide == null ? "" : ".s" + FmSlide.Key(tick)).Append(FmQf > 0 ? ".q" + FmQf + "." + (FmKey ? FmAge : 0) : "").Append(FmRel ? "r" : "");
                 if (T.Rhythm) b.Append('/').Append(RMask).Append('.').Append(RTotal).Append('.').Append(string.Join('.', RLevel)).Append('.').Append(string.Join('.', RPan));
+                if (T.HasList) b.Append('/').Append(Vl?.Number ?? -1).Append('.').Append(VlAt).Append('.').Append(Pl?.Number ?? -1).Append('.').Append(PlAt);
                 if (T.Adpcm) b.Append('/').Append(ASample).Append('.').Append(ADelta).Append('.').Append(ACode).Append(AKey ? 'k' : '-');
                 if (Tones != null)
                 {
@@ -2983,7 +3044,7 @@ public static class Opl4Mml
                     if (OnePass && loop >= 0 && tick == loop + period - 1)
                         foreach (Voice v in voices)
                             if (!v.Ended && v.Source == null && v.FirstLoop == loop - 1)
-                            { v.Pc = v.T.LoopAt; v.Counter = 1; v.Late = null; v.OnTime = v.TieOut = false; v.Left.Clear(); }
+                            { v.Pc = v.T.LoopAt; ListsBack(v); v.Counter = 1; v.Late = null; v.OnTime = v.TieOut = false; v.Left.Clear(); }
                     // The rows read their commands first: a tempo is that of the whole tick.
                     foreach (Voice v in voices) v.P.KeyOn = null;
                     foreach (Voice v in voices)
@@ -3287,8 +3348,27 @@ public static class Opl4Mml
                 if (!v.Cuts.TryGetValue((e.Row, e.Col), out double was) || under < was) v.Cuts[(e.Row, e.Col)] = under;
             }
 
+            // The rows' repeat goes back to its L with the lists as they were there the first time.
+            static void ListsBack(Voice v) { if (v.T.HasList) { v.Vl = v.VlL; v.VlAt = v.VlAtL; v.Pl = v.PlL; v.PlAt = v.PlAtL; } }
+
+            static Queue<Ev> Listed(Voice v, Ev e)
+            {
+                Queue<Ev> to = new();
+                void Put(K kind, int a) => to.Enqueue(new Ev { Kind = kind, A = a, Row = e.Row, Col = e.Col });
+                if (v.Vl != null)
+                {
+                    (int level, int q) = v.Vl.Items[v.VlAt];
+                    if (v.Vl.Pairs) Put(K.Q, q);
+                    Put(K.Tl, level); v.VlAt = (v.VlAt + 1) % v.Vl.Items.Count;
+                }
+                if (v.Pl != null) { Put(K.Pan, v.Pl.Items[v.PlAt].Value); v.PlAt = (v.PlAt + 1) % v.Pl.Items.Count; }
+                to.Enqueue(e);
+                return to;
+            }
+
             void Fetch(Voice v, int tick)
             {
+                Queue<Ev> todo = null;
                 bool wrapped = false;
                 // (q255, mucomDotNET: the note that ends here was not keyed off if q was 255 when it
                 // ended, whatever q the commands before the next note set. A rest goes by the q before it.)
@@ -3296,7 +3376,8 @@ public static class Opl4Mml
                 while (true)
                 {
                     Ev late = v.Late; v.Late = null;
-                    if (late == null && v.Pc >= v.T.Events.Count)
+                    bool put = todo != null && todo.Count > 0;       // (what the lists put before a note, and the note)
+                    if (!put && late == null && v.Pc >= v.T.Events.Count)
                     {
                         if (v.T.LoopAt < 0 || wrapped || v.T.LoopAt >= v.T.Events.Count || song.ownEnds)
                         {
@@ -3319,10 +3400,17 @@ public static class Opl4Mml
                             v.Ended = true; v.EndTick = tick; return;
                         }
                         if (v.Wraps++ == 0) v.LoopLength = tick - v.FirstLoop;
-                        v.Pc = v.T.LoopAt; wrapped = true;
+                        v.Pc = v.T.LoopAt; ListsBack(v); wrapped = true;
                     }
-                    if (late == null && v.Pc == v.T.LoopAt && v.FirstLoop < 0) v.FirstLoop = tick;
-                    Ev e = late ?? v.T.Events[v.Pc++];
+                    if (!put && late == null && v.Pc == v.T.LoopAt && v.FirstLoop < 0)
+                    {
+                        v.FirstLoop = tick;
+                        v.VlL = v.Vl; v.VlAtL = v.VlAt; v.PlL = v.Pl; v.PlAtL = v.PlAt;
+                    }
+                    Ev e = put ? todo.Dequeue() : late ?? v.T.Events[v.Pc++];
+                    // ?VL ?PL: a note as it is written (not one that goes on with & or ^, nor what ?QD kept
+                    // of one) takes an item of each, as if q, ?TL and ?PA were written before it.
+                    if (e.Kind == K.Note && !put && late == null && !v.TieIn && !v.OnTime && (v.Vl != null || v.Pl != null)) { todo = Listed(v, e); continue; }
                     // ?QDn: a rest of n clocks, then the note for what is left of its length (a note of n
                     // clocks or fewer is not struck). Not a note that goes on with & from the one before,
                     // nor one a slide comes before.
@@ -3597,6 +3685,26 @@ public static class Opl4Mml
                             v.Detune = !e.Tie ? e.A : v.T.Adpcm ? (short)(v.Detune + e.A) : Math.Max(-most, Math.Min(most, Or(v.InsDetune, v.Detune) + e.A));
                             v.InsDetune = Unset; break;
                         }
+                        case K.Vl:
+                            if (e.Tie)
+                            {
+                                // (as after n notes: the last item passed is what they left)
+                                if (v.Vl == null) break;
+                                int last = (v.VlAt + e.A - 1) % v.Vl.Items.Count; v.VlAt = (last + 1) % v.Vl.Items.Count;
+                                v.Tl = v.Vl.Items[last].Value; v.VolSlide = null;
+                                if (v.Vl.Pairs) { v.Q = v.Vl.Items[last].Q; v.InsQ = Unset; }
+                            }
+                            else { v.Vl = e.A == Unset ? null : song.ListOf("VL", e.A); v.VlAt = 0; }
+                            break;
+                        case K.Pl:
+                            if (e.Tie)
+                            {
+                                if (v.Pl == null) break;
+                                int last = (v.PlAt + e.A - 1) % v.Pl.Items.Count; v.PlAt = (last + 1) % v.Pl.Items.Count;
+                                v.Pan = v.Pl.Items[last].Value; v.InsPan = Unset; v.PanSlide = null; v.AutoPan = 0;
+                            }
+                            else { v.Pl = e.A == Unset ? null : song.ListOf("PL", e.A); v.PlAt = 0; }
+                            break;
                         case K.He: v.He = e.He; break;       // null: ?HE-
                         case K.Ve: v.Ve = e.A; v.Env = null; break;        // Unset: ?VE-, the instrument's
                         case K.Ke: v.Ke = e.A; v.KeHow = e.He; break;
@@ -5300,7 +5408,7 @@ public static class Opl4Mml
             if (t.Fm && name is not ("VE" or "KE" or "VS" or "QF" or "QR" or "QD" or "DT"))
             {
                 if (name != "OW")
-                    throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" or "LS" or "LV" or "LA" or "RV" or "WT" or "GM"
+                    throw Bad(at, name is "TL" or "VS" or "PA" or "HE" or "VE" or "KE" or "PE" or "KT" or "QF" or "QR" or "LD" or "ES" or "PY" or "EC" or "LS" or "LV" or "LA" or "RV" or "WT" or "GM" or "VL" or "PL"
                         ? $"?{name} is a command of the WAV rows." : $"?{name} is not a command of the OP3 rows (they have ?OW, ?DT, ?VE, ?KE, ?VS, ?QF and ?QD).");
                 // ?OWw1,w2[,w3,w4]: the operators' waveforms, until the next @.
                 List<int> w = new() { Need("?OW", 0, 7) };
@@ -5316,6 +5424,18 @@ public static class Opl4Mml
             switch (name)
             {
                 case "TL": Level(at, "?TL"); return;
+                case "VL": case "PL":
+                {
+                    // ?VLn: a level (and q) of the list for each note from here on; ?VL-: no more; ?VL+n: as after n notes (the page's playing of one row).
+                    K kind = name == "VL" ? K.Vl : K.Pl; t.HasList = true;
+                    if (i < s.Count && s[i].C == '-') { i++; Add(kind, at, Unset); return; }
+                    if (i < s.Count && s[i].C == '+') { i++; Add(kind, at, Need("?" + name + "+", 1, 1_000_000)).Tie = true; return; }
+                    int n = Need("?" + name, 0, 1023);
+                    if (i < s.Count && s[i].C == '=') throw Bad(at, $"?{name}{n}={{...}} is written on a row of its own, from the row's first column.");
+                    if (song.ListOf(name, n) == null) throw Bad(at, $"?{name}{n}: there is no ?{name}{n}={{...}} in the song.");
+                    Add(kind, at, n);
+                    return;
+                }
                 case "VS":
                 {
                     // v by its other name; with clocks, a slide to it.

@@ -8,7 +8,7 @@ import { waveAt, globalWave, drawWave } from './wave-preview.js';
 import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
 import { WaveEditor } from './wave-editor.js';
 import { FmEditor, formatVoice, INIT as INIT_VOICE } from './fm-editor.js';
-import { tableAt, writeTable, drawTable, drawSteps, ktStarts, clockMs, layout as tableLayout, valueRange as tableRange } from './opl4-table.js';
+import { noteLists, tableAt, writeTable, drawTable, drawSteps, ktStarts, clockMs, layout as tableLayout, valueRange as tableRange } from './opl4-table.js';
 import { TableEditor, tableTitle, tableProblem, tableLength } from './opl4-table-editor.js';
 import { StepsEditor, stepsInfo } from './opl4-steps-editor.js';
 import { MacroMap, macroTrial } from './macro-use.js';
@@ -4509,6 +4509,12 @@ function ownSuggestions(code) {
   const list = (prefix, digits, items) => { const got = items.filter((x) => String(x.n).startsWith(digits)); return got.length ? { prefix, items: got.map((x) => ({ label: x.label, insert: x.label, sig: x.name || from(x.song), desc: [x.name, from(x.song)].filter(Boolean).join(' · ') })) } : null; };
   const m = /\?(VE|KE|PE|KT)(\d*)$/.exec(before);
   if (m) return list(m[0], m[2], tableList(m[1]).map((x) => ({ ...x, label: `?${m[1]}${x.n}` })));
+  // ?VL ?PL: the song's lists, by number, with what they hold.
+  const l = !/^#opl4wav/i.test(before) && head?.[1] !== 'OP3' && /\?(VL|PL)(\d*)$/.exec(before);
+  if (l) {
+    const got = noteLists(code.value.split('\n')).filter((x) => x.kind === l[1] && String(x.n).startsWith(l[2])).sort((a, b) => a.n - b.n);
+    if (got.length) return { prefix: l[0], items: got.map((x) => { const name = `?${x.kind}${x.n}`, all = x.items.map((y) => y.text).join(' '); return { label: name, insert: name, sig: all.length > 40 ? all.slice(0, 40) + ' …' : all, desc: all }; }) };
+  }
   const v = head && /@(\d*)$/.exec(before.slice(head[0].length));
   if (!v) return null;
   if (head[1] === 'OP3') { const own = new Set(songVoices().map((x) => x.n)); return list(v[0], v[1], [...oplVoices()].map(([n, x]) => ({ n, name: x.name, song: own.has(n), label: `@${n}` }))); }

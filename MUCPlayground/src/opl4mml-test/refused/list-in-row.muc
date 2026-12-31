@@ -1,0 +1,4 @@
+; expect: is written on a row of its own
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?VL1={1} c
+?VL1={1}

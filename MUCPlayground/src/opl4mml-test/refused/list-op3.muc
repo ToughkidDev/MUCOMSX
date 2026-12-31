@@ -1,0 +1,6 @@
+; expect: ?VL is a command of the WAV rows
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c
+OP3A @1 ?VL1 c
+?VL1={1}
+@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }

@@ -32,6 +32,7 @@ songs/with-tempo-slide   a tempo slide that a tempo of another chip's row ends o
 songs/spreadback   the moving of writes at the tick a repeat goes back to: nothing is put into it.
 songs/page-delay   ?QD on a row with pages: the same stream as page-delay-hand.
 songs/ke-scale, dt   ?KEn,speed,depth,start and ?DT: the same streams as the songs named -plain, which have every clock written out.
+songs/note-lists   ?VLn and ?PLn: the same stream as with ?TL, q and ?PA before each note (note-lists-plain).
 songs/voice-forms, mucom-forms, delay-run   the ways MUCOM88 takes a voice, its commands, and ?QD through repeats: the
                same streams as the songs named -plain.
 songs/voice-wave   an SCC waveform @W1 above YM2608 voice @0 of an OP3 row: the same stream as with the voice numbered 9.
@@ -119,7 +120,7 @@ LESS = ('with-opna', 'with-opna-pick', 'adpick', 'kpick-mda', 'kpick-over')     
 # (stage 19) a repeat of the song's own rows with no sound in it: (the song repeats, its ticks)
 OWNSIL = {'ownsil-end': (False, 257), 'ownsil-note': (True, 257), 'with-ownsil-loop': (True, 257), 'with-ownsil-end': (False, 257)}
 LEVEL = {'level-tags': ('level-plain', 2, 12), 'level-far': ('level-far-plain', 3, 30)}      # songs with #opl4psg, #opl4scc: the song without them, the PSG's steps, the SCC's dB
-EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'voice-wave': 'voice-wave-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'pack-thousand': 'pack-thousand-plain', 'pack-texts': 'pack-texts-plain', 'pack-voices': 'pack-voices-plain', 'pack-bend': 'pack-bend-plain', 'pack-high': 'pack-high-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
+EQUAL = {'tempo-slide': 'tempo-steps', 'page-delay': 'page-delay-hand', 'voice-forms': 'voice-forms-plain', 'voice-wave': 'voice-wave-plain', 'mucom-forms': 'mucom-forms-plain', 'delay-run': 'delay-run-plain', 'pack-adpb': 'pack-adpb-plain', 'pack-thousand': 'pack-thousand-plain', 'pack-texts': 'pack-texts-plain', 'pack-voices': 'pack-voices-plain', 'pack-bend': 'pack-bend-plain', 'pack-high': 'pack-high-plain', 'ke-scale': 'ke-scale-plain', 'dt': 'dt-plain', 'note-lists': 'note-lists-plain'}      # songs whose streams must be the same, write for write and tempo for tempo
 
 
 def compile_song(folder, name, seconds=1, mub=None, **more):

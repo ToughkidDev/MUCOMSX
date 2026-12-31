@@ -9,6 +9,7 @@
 // the editor's own text. Other lines (tags, voices, macros, waves) are kept.
 
 import { readMacro } from './mml-macro.js';
+import { noteLists } from './opl4-table.js';
 
 // (The OPL4 MML rows, WAVA–WAVX, OP3A–OP3L, RHTM and ADPB with their pages, are part lines too.)
 // (OPLS, PSGS and SCCS rows hold MucoMSX's shared definitions, ?FD… over several lines, not a part.)
@@ -44,6 +45,7 @@ const hexAt = (body, i) => (body[i] === '$' ? /^\$[0-9a-fA-F]*/.exec(body.slice(
 // compilers take 1,023 bytes). An effect is a list of { key, abs, rel } or { key, text }, in the
 // order the settings were made; one without a key is kept where it is, and what is before it too.
 function push(list, item) {
+  if (/^\?[VP]L/.test(item.key || '')) { pushList(list, item); return; }
   if (item.key) {
     for (let i = list.length - 1; i >= 0 && list[i].key; i--) {
       const old = list[i];
@@ -56,6 +58,35 @@ function push(list, item) {
   } else if (list.length && !list.at(-1).key && list.at(-1).text === item.text) return;
   list.push(item);
 }
+// ?VL and ?PL: { key, abs: ?VLn or ?VL-, pair: its items have a q, rel: the notes since }. When another
+// is chosen, or none, what the last note left (its level, and its q of a pair) stays in its place, under
+// a key of its own: ?VL=true, ?VL=false (?VL= where the list is not known: chosen before a repeat's start).
+function pushList(list, item) {
+  const name = item.key.slice(0, 3), start = list.findLastIndex((x) => !x.key) + 1;
+  const find = (key) => list.findIndex((x, i) => i >= start && x.key === key);
+  const at = find(name), old = list[at];
+  if (item.key !== name && item.key !== name + '=') {
+    const was = find(item.key);
+    if (was >= 0) list.splice(was, 1);
+    list.push(item);
+    return;
+  }
+  if (item.abs === undefined) {          // so many notes
+    if (old?.abs?.endsWith('-')) return;
+    if (old) list.splice(at, 1);
+    list.push({ key: name, abs: old?.abs, pair: old?.pair, rel: (old?.rel || 0) + item.rel });
+    if (item.key !== name) leave(list.length - 1, 0);
+    return;
+  }
+  if (old) leave(at, item.tied || 0);
+  list.push({ key: name, abs: item.abs, pair: item.pair, rel: item.rel });
+  function leave(i, more) {
+    const { abs, pair, rel } = list[i], key = name + '=' + (abs === undefined ? '' : !!pair), other = find(key);
+    if (abs?.endsWith('-') || rel + more <= 0 || other > i) { list.splice(i, 1); return; }
+    list[i] = { key, abs, pair, rel: rel + more };
+    if (other >= 0) list.splice(other, 1);
+  }
+}
 function pushAll(list, more, times = 1) {
   if (more.some((x) => !x.key)) times = Math.min(times, 1);
   for (let k = 0; k < times; k++) for (const x of more) push(list, x);
@@ -64,6 +95,7 @@ function written(list) {
   return list.map(({ key, abs, rel, text }) => {
     if (text !== undefined) return text;
     const out = abs === undefined ? [] : [abs];
+    if (/^\?[VP]L/.test(key)) { if (rel > 0) out.push(`${key.slice(0, 3)}+${rel}`); return out.join(' '); }   // (so many of the list's items on)
     if (rel && key === 'o') out.push((rel > 0 ? '>' : '<').repeat(Math.abs(rel)));
     else if (rel && key === 'v') out.push((rel > 0 ? ')' : '(') + Math.abs(rel));
     else if (rel) out.push(`${key}${rel}+`);          // D5+, ?DT5+
@@ -76,13 +108,18 @@ const ARGS = new RegExp(String.raw`^(?:[ \t]*${NUM}(?:[ \t]*,[ \t]*(?:${NUM})?)*
 // The commands' names: a ? command, one of two or more letters, or a letter.
 const NAME = /^(?:\?[A-Z]{2}|yTL|y[A-Z]{2,3}|EXON|EXOF|EX|KD|PO|RF|Rm|MF|MW|MC|ML|MD|MT|vm|pm|[a-zA-Z@])/;
 
-// The settings of a piece of MML. ctx: { n, frames, mask, over } of the part so far (over: after
+// The lists a WAV row of the song takes an item a note of (?VL, ?PL): the notes that are lost are counted for them.
+const listsOf = (name, lines) => (/^WAV/.test(name) ? ['?VL', '?PL'].filter((k) => lines.some((l) => l[0] !== '?' && new RegExp(`\\${k}[ \\t]*\\d`).test(l.split(';')[0]))) : []);
+
+// The settings of a piece of MML. ctx: { n, frames, mask, over, lists } of the part so far (over: after
 // a jump); add: the effect list the row is written from.
 function settle(body, song, ctx, add, own, drums, depth = 0) {
   const put = (item) => { push(add, item); if (item.key !== 'o' && item.key !== 'l') for (const f of ctx.frames) push(f.body, item); };
   const putAll = (list, times) => { pushAll(add, list, times); for (const f of ctx.frames) pushAll(f.body, list, times); };
   let i = 0;
   const length = () => { if (body[i] === '%') i++; while (/[0-9.]/.test(body[i] || '')) i++; };
+  // (a note after & takes no item: it has the one of the note before it, which & gives back till then)
+  const step = (by) => { ctx.tie = by < 0; for (const key of ctx.lists || []) put({ key, rel: by }); };
   while (i < body.length) {
     const c = body[i], rest = body.slice(i);
     if (c === ';') break;
@@ -91,7 +128,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const close = body.indexOf('|]', i + 2);
       put({ text: `[|${body.slice(i + 2, close).split('|').map((x) => {
         const list = [];
-        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask }, list, own, drums, depth);
+        settle(x, song, { n: ctx.n, frames: [], mask: ctx.mask, lists: ctx.lists, pairs: ctx.pairs, tie: ctx.tie }, list, own, drums, depth);
         return ` ${written(list)} `;
       }).join('|')}|]` });
       i = close + 2; continue;
@@ -119,9 +156,11 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     }
     // a drum hit, a label, phrases' ends and repeats, the end of the part, "start here"
     if ((m = /^(?:\?ID[-\d$a-fA-F, \t]*|\?FB[\d, \t]*|\?FR|:\d+|!|J)/.exec(rest))) { i += m[0].length; continue; }
-    if (/[a-grx]/.test(c)) { i++; while (/[+\-#]/.test(body[i] || '')) i++; length(); continue; }
+    if (/[a-grx]/.test(c)) { if (c !== 'r') step(1); ctx.tie = false; i++; while (/[+\-#]/.test(body[i] || '')) i++; length(); continue; }
     if (c === '^') { i++; length(); continue; }
+    if (c === '&' || c === '\\') { step(c === '&' ? -1 : 1); i++; continue; }
     if (c === '{') {
+      step(1);
       const close = body.indexOf('}', i), end = close < 0 ? body.length : close + 1;
       for (const x of body.slice(i, end).match(/o\d+|[<>]/g) || []) put(x[0] === 'o' ? { key: 'o', abs: x, rel: 0 } : { key: 'o', rel: x === '>' ? 1 : -1 });
       i = end;
@@ -158,6 +197,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       const text = rest.slice(0, j).trim();
       i += j + (plus ? 1 : 0);
       if (plus) put({ key: name, rel: parseInt(text.slice(name.length), 10) || 0 });
+      else if (own && (name === '?VL' || name === '?PL')) put(text[3] === '+' ? { key: name, rel: +text.slice(4) || 0 } : { key: name, abs: text, pair: ctx.pairs?.has(text), rel: ctx.tie ? -1 : 0, tied: ctx.tie ? 1 : 0 });
       else if (name === 'o' || name === 'D' || name === '?DT') put({ key: name, abs: text, rel: 0 });
       else if (drums && name === '@') { ctx.mask = text; put({ key: '@', text }); }
       else if (drums && ['v', 'vm', 'p', 'pm'].includes(name)) {
@@ -253,6 +293,8 @@ export function lineSnippet(text, from, to, at = null) {
       stubs.set(at, `${stubs.get(at) || ''} ?FD${def.id}={ r%1 ?FR }`);
     }
   }
+  const pairs = new Set(noteLists(lines).filter((d) => d.items[0]?.text[0] === '(').map((d) => `?${d.kind}${d.n}`));
+  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', lists: listsOf(name, lines), pairs });
   const out = lines.map((line, k) => {
     const row = k + 1;
     const p = partLine(line);
@@ -261,7 +303,7 @@ export function lineSnippet(text, from, to, at = null) {
     const kept = spans.filter((s) => !cut(s.def)).map((s) => line.slice(s.from, s.to)).join(' ') + (stubs.get(row) || '');
     if (row > to) return `${p.head} ${kept}`;   // a part name needs a space after it
     if (row < from) {
-      const ctx = parts.get(p.name) || { n: 0, frames: [], mask: '', vm: '' };
+      const ctx = parts.get(p.name) || newCtx(p.name);
       parts.set(p.name, ctx);
       let body = line;
       for (const s of [...spans].reverse()) {
@@ -274,7 +316,7 @@ export function lineSnippet(text, from, to, at = null) {
     }
     let s = line;
     if (at && row === from && !spans.length) {
-      const ctx = parts.get(p.name) || { n: 0, frames: [], mask: '', vm: '' }, add = [];
+      const ctx = parts.get(p.name) || newCtx(p.name), add = [];
       for (const x of [line.slice(p.head.length, at.col), ...at.pre]) settle(x, song, ctx, add, OWN.test(p.name), isDrums(p.name));
       // (what plays keeps its column where the settings have room before it)
       s = `${`${p.head} ${written(add)} `.padEnd(at.col)}${at.put}${at.end === null ? '' : line.slice(at.end)}`;

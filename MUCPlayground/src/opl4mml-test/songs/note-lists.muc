@@ -1,0 +1,15 @@
+#title note-lists
+; ?VLn and ?PLn: a level (with q) and a pan of a list for each note. The same stream as note-lists-plain.
+#opl4wav 1, Tone, tone16.wav, 100, o4c {q6 ?PA-6}
+#opl4wav 2, Two, tone16.wav, 90, o4c {q5 ?PA6}
+?VL1={13, 24, 16}        ; levels
+?VL2={(13,1), (16,2),
+      (12,4) }           ; a level and a q, over two lines
+?PL1={-7, 0, 7, 0}
+#*1{?VL2 c d}
+#*2{e f}
+WAVA t200 @1 v12 o4 l%12 ?VL1 ?PL1 c d r e f ^ g & g a {c%24>c}< [c d / e]2 @2 f ?VL- g v9 a L ?VL1 c *2 *1 *1 & d ?PL- e
+WAVD1 t200 @2 v12 o3 l%12 r ?PL1 ?VL1 c d r e
+WAVD t200 @1 v12 o4 l%12 ?VL2 c r r r f
+WAVB t200 @1 v12 o4 l%12 ?QD4 ?VL2 c d%3 e & f g ?VL+2 a b ?VL1 r c L *1 *2 *2 c
+WAVC ?ECA,6,16

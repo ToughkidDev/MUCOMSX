@@ -1,0 +1,39 @@
+// ?VLn and ?PLn, and playing a row alone (line-play.js): each note of the rows has the item of the list
+// it has in the whole song. The same .mub as the row written out by hand.
+//   node --experimental-default-type=module lists.mjs      (with the page's engine)
+import { compiled } from '../engine-node.mjs';
+import { lineSnippet } from '../../line-play.js';
+const H = 'WAVA C96?GM0l8o4 ', B = 'WAVB C96?GM0l8o4 ';
+const DEFS = '\n?VL1={11,22,33,44,55}\n?VL2={(1,1),(2,2),(3,3)}\n?PL1={-7,0,7}\n#*1{?VL2cd}\n#*2{e[f]3}';
+const OP3 = '\n@1:{ 5,0, 15,4,6,3,30,0,1,0,0,1,0,0, 15,2,6,2,0,0,1,0,0,1,0,0,"Bass" }';
+// [name, the song's rows, the first row played, the same by hand, more definitions]
+const ROWS = [
+  ['a row before', [H + '?VL1 ccc', 'WAVA dde'], 2, H + '?TL44d?TL55d?TL11e'],
+  ['two rows before', [H + '?VL1?PL1 cc', 'WAVA c', 'WAVA dde'], 3, H + '?TL44?PA-7d?TL55?PA0d?TL11?PA7e'],
+  ['a repeat', [H + '?VL1 [cd/e]3', 'WAVA d'], 2, H + '?TL44d'],
+  ['macros', [H + '?VL1 *2*1c', 'WAVA d'], 2, H + 'q3?TL3q1?TL1d'],
+  ['a macro', [H + '?VL1 *2', 'WAVA d'], 2, H + '?TL55d'],
+  ['ties, a slide', [H + '?VL1 c&c^8c&d{e>c}r8', 'WAVA < d'], 2, H + '?TL44d'],
+  ['tied into it', [H + '?VL1 cc&', 'WAVA c d'], 2, H + '?TL22c?TL33d'],
+  ['ended', [H + '?VL1 cc?VL-c', 'WAVA c d'], 2, H + '?TL22c d'],
+  ['ended, then v', [H + '?VL2?PL1 cc?VL-c?PL-v9c', 'WAVA c d'], 2, H + 'q2v9?PA7c d'],
+  ['ended in a row after', [H + '?VL2 cc', 'WAVA ?VL-c', 'WAVA c d'], 3, H + 'q2?TL2c d'],
+  ['ended, another begun', [H + '?VL1 c?VL-c?VL2c', 'WAVA c'], 2, H + 'q2?TL2c'],
+  ['ended in a repeat', [H + '[?VL1 c?VL-c]3', 'WAVA c'], 2, H + '?TL11c'],
+  ['levels after pairs', [H + '?VL2 cd?VL1 e', 'WAVA c'], 2, H + 'q2?TL22c'],
+  ['v before the end', [H + '?VL2 c v9?VL1?VL-', 'WAVA c'], 2, H + 'q1v9c'],
+  ['chosen in a tie', [H + '?VL1 cc&?VL2d', 'WAVA c'], 2, H + 'q1?TL1c'],
+  ['rows of two letters', ['WAVAB C96?GM0l8o4 ?VL1 cc', 'WAVB ccc', 'WAVAB d'], 3, H + '?TL33d\n' + B + '?TL11d'],
+  ['a text for each letter', ['WAVAB C96?GM0l8o4 ?VL1 [|c|cdc|]', 'WAVAB d'], 2, H + '?TL22d\n' + B + '?TL44d'],
+  ['?VL+n', [H + '?VL1 c?VL+2c', 'WAVA d'], 2, H + '?TL55d'],
+  ['the note again', [H + '?VL1 c\\c', 'WAVA d'], 2, H + '?TL44d'],
+  ['an OP3 row beside', ['OP3A C96 @1 l8 cc', H + '?VL1 cc', 'OP3A r8', 'WAVA d'], 4, 'OP3A C96 @1 l8\n' + H + '?TL33d', OP3],
+];
+let failed = 0;
+for (const [name, rows, from, hand, more = ''] of ROWS) {
+  const x = await compiled(lineSnippet(rows.join('\n') + DEFS + more, from, rows.length), []), y = await compiled(hand + more, []);
+  const ok = x.mub && y.mub && Buffer.compare(Buffer.from(x.mub), Buffer.from(y.mub)) === 0;
+  if (!ok) { failed++; console.log('FAIL', name, x.error || '', y.error || ''); }
+}
+console.log(failed ? `${failed} of ${ROWS.length} failed` : `all ${ROWS.length} the same`);
+process.exit(failed ? 1 : 0);

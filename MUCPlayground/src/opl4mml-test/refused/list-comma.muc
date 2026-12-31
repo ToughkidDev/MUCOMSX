@@ -1,0 +1,4 @@
+; expect: ?PL1, item 3: a pan is a whole number
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?PL1 c
+?PL1={-7,7,}

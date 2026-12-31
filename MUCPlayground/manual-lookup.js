@@ -6,7 +6,7 @@
 //     the line and what it is on, for the box that explains it (mml-tips.js); t is null for one the guide has no entry of
 // row is 1-based, col is the caret's index in the line (0 = before the first character).
 import { voiceAt } from './fm-preview.js';
-import { tableAt } from './opl4-table.js';
+import { noteListAt, tableAt } from './opl4-table.js';
 import { BOOKS } from './manual-data.js';
 import { MacroMap, longMacros } from './macro-use.js';
 import { waveAt } from './wave-preview.js';
@@ -21,7 +21,7 @@ const OPL4 = (c, on) => T('opl4', c, on);
 // FM, rhythm or ADPCM part (the rows take those commands).
 // (its compiler takes a row with blanks before the name too)
 const OPL4_ROW = /^[ \t]*(WAV(?:[A-X][0-9]*)+|OP3(?:[A-L][0-9]*)+|RHTM[0-9]*|ADPB[0-9]*)([ \t])/;
-const OPL4_CMD = { '?GM': '?GM', '?WT': '?GM', '?TL': 'v', '?VS': 'v', '?PA': 'p', '?HE': '?HE', '?VE': '?VE', '?KE': '?KE', '?PE': '?PE', '?DT': '?DT',
+const OPL4_CMD = { '?GM': '?GM', '?WT': '?GM', '?TL': 'v', '?VS': 'v', '?PA': 'p', '?HE': '?HE', '?VE': '?VE', '?KE': '?KE', '?PE': '?PE', '?DT': '?DT', '?VL': '?VL', '?PL': '?PL',
   '?KT': '?KT', '?QF': '?QF', '?QR': '?QF', '?QD': '?QD', '?PY': '?PY', '?EC': '?EC', '?ES': '?EC', '?LS': '?LS', '?LV': '?LS', '?LA': '?LS', '?RV': '?LS', '?OW': '?OW' };
 const OPL4_PART = { WAV: 'WAVA', OP3: 'OP3A', RHTM: 'RHTM', ADPB: 'ADPB' };
 const ownKind = (name) => (/^(WAV|OP3)/.test(name) ? name.slice(0, 3) : name.slice(0, 4));
@@ -282,6 +282,8 @@ export function wordAt(lines, row, col) {
   }
   const table = /^\?(VE|KE|PE)[ \t]*\d*[ \t]*(?:,[ \t\d,]*)?=/.exec(line);
   if (table) return whole(OPL4('?' + table[1]), 'table', { two: table[1], head: table[0].length });
+  const list = noteListAt(lines, row);
+  if (list) return whole(OPL4('?' + list.kind), 'table', { two: list.kind, list, head: list.row === row ? list.head : 0 });
   // (a table's later lines, and ?KT where it is one of cents)
   const within = tableAt(lines, row);
   if (within) return whole(OPL4('?' + within.kind), 'table', { two: within.kind, head: within.row === row ? line.indexOf('=') + 1 : 0 });

@@ -46,6 +46,39 @@ export const noteName = (count, i, start) => {
   return (count === 12 ? '' : `o${Math.floor(k / 12) + 1}`) + NOTES[k % 12];
 };
 
+// The lists of ?VLn={…} (levels, or (level,q) pairs) and ?PLn={…} (pans), an item a note, which only
+// a song holds: [{ kind, n, row, endRow, head, items: [{ row, a, b, text }] }] (columns 0-based).
+const LIST = /^\?(VL|PL)[ \t]*(\d+)[ \t]*=[ \t]*\{/;
+export function noteLists(lines, from = 1, one = false) {
+  const out = [];
+  for (let r = from; r <= lines.length; r++) {
+    const m = LIST.exec(lines[r - 1]);
+    if (!m) { if (one) break; continue; }
+    const d = { kind: m[1], n: +m[2], row: r, endRow: r, head: m[0].length, items: [] };
+    for (let at = d.head, k = r; k <= lines.length && k < r + 400; k++, at = 0) {
+      const l = bare(lines[k - 1]), close = l.indexOf('}', at), body = close < 0 ? l : l.slice(0, close);
+      if (k > r && /^[#?A-Z]/.test(l)) break;
+      const item = /\([^()]*\)?|[^\s,()]+/g;
+      item.lastIndex = at;
+      for (let x; (x = item.exec(body));) d.items.push({ row: k, a: x.index, b: x.index + x[0].length, text: x[0].replace(/\s+/g, '') });
+      d.endRow = k;
+      if (close >= 0) break;
+    }
+    out.push(d); r = d.endRow;
+    if (one) break;
+  }
+  return out;
+}
+// The one the row is in, or null.
+export function noteListAt(lines, row) {
+  for (let r = row; r >= 1 && r > row - 400; r--) {
+    const l = lines[r - 1] ?? '';
+    if (LIST.test(l)) { const d = noteLists(lines, r, true)[0]; return d.endRow >= row ? d : null; }
+    if (/[^\s\d,()+\-};]/.test(bare(l)) || (r < row && l.includes('}'))) return null;
+  }
+  return null;
+}
+
 // A song with a package (#opl4wavs) numbers its tables and OPL voices 0 to 1023.
 export const PACK_ROW = /^#opl4wavs(?![A-Za-z0-9_])/i;
 export const hasPack = (lines) => lines.some((l) => PACK_ROW.test(l));

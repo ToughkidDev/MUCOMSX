@@ -1,0 +1,5 @@
+; expect: An echo row (?EC) holds nothing else
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 c
+WAVB ?ECA,6,16 ?VL1
+?VL1={1}

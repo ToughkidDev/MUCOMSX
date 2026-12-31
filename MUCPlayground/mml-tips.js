@@ -16,7 +16,7 @@ import { FIELD_TEXT as OPL_TEXT } from './opl-editor.js';
 import { lengthText } from './mml-timeline.js';
 import { MacroMap } from './macro-use.js';
 import { waveAt } from './wave-preview.js';
-import { tableAt } from './opl4-table.js';
+import { noteLists, tableAt } from './opl4-table.js';
 
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
 const LONG = 230;
@@ -189,6 +189,11 @@ function numbers(lines, row, col, k, L, say, tip, guide) {
   const line = lines[row - 1], semi = line.indexOf(';');
   if (semi >= 0 && col > semi) return { ...guide({ book: 'mucom88', c: ';' }), a: semi };
   const out = guide(k.t) || tip({ form: line.slice(k.a, k.b) });
+  if (k.list) {
+    // ?VL ?PL: the item at the place, as the commands it stands for.
+    const i = k.list.items.findIndex((x) => x.row === row && x.a < col && col <= x.b), x = k.list.items[i];
+    return x ? { ...out, a: x.a, b: x.b, value: `${say('note', { k: i + 1, n: k.list.items.length })} · ${listItem(k.two, x.text)}` } : out;
+  }
   const m = [...line.slice(0, semi < 0 ? undefined : semi).matchAll(/\$[0-9A-Fa-f]+|[+-]?\d+|[L/]/g)].filter((x) => x.index >= (k.head || 0)).find((x) => x.index < col && col <= x.index + x[0].length);
   if (!m) return out;
   const at = { a: m.index, b: m.index + m[0].length };
@@ -208,6 +213,12 @@ function numbers(lines, row, col, k, L, say, tip, guide) {
     }
   }
   return out;
+}
+
+// An item of ?VL or ?PL as the commands it stands for: (13,1) is ?TL13 q1.
+function listItem(kind, text) {
+  const m = /^\(?([-+]?\d+)(?:,(\d+)\))?$/.exec(text);
+  return !m ? text : kind === 'PL' ? '?PA' + +m[1] : `?TL${m[1]}${m[2] === undefined ? '' : ' q' + m[2]}`;
 }
 
 // ---------- what a word comes to ----------
@@ -245,6 +256,10 @@ function valueOf(lines, row, k, word, kind, L, say, timing) {
   if (/^P\d$/.test(word) && kind === 'ssg') return L(SAY.mix[n]);
   if (/^@\d+$/.test(word) && drums) return SAY.drums.filter((_, i) => n & (1 << i)).map(L).join(' + ');
   if (/^(MF|RF|POS|vm|MT|\?RV)[01]$/.test(word) && !(word.startsWith('vm') && !drums && !/^(pcm|ADPB)$/.test(kind))) return L(SAY.onOff[n]);
+  if (/^\?[VP]L\d/.test(word) && kind === 'WAV') {
+    const d = noteLists(lines).find((x) => x.kind === word.slice(1, 3) && x.n === n), all = d?.items.map((x) => x.text) || [];
+    return d ? say('list', { n: all.length, x: all.slice(0, 12).join(' ') + (all.length > 12 ? ' …' : '') }) : say('undefinedMacro');
+  }
   if (/^\*\d/.test(word)) {
     const map = macros(lines), at = map.calls.find((c) => c.row === row && c.at <= k.a && k.a < c.end), id = at?.id ?? n, d = map.def(id);
     const body = d && d.body.replace(/\s+/g, ' ').trim();

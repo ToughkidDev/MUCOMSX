@@ -1,0 +1,8 @@
+#title note-lists-plain
+#opl4wav 1, Tone, tone16.wav, 100, o4c {q6 ?PA-6}
+#opl4wav 2, Two, tone16.wav, 90, o4c {q5 ?PA6}
+WAVA t200 @1 v12 o4 l%12 ?TL13?PA-7c ?TL24?PA0d r ?TL16?PA7e ?TL13?PA0f ^ ?TL24?PA-7g & g ?TL16?PA0a ?TL13?PA7{c%24>c}< ?TL24?PA0c ?TL16?PA-7d ?TL13?PA0e ?TL24?PA7c ?TL16?PA0d @2 ?TL13?PA-7f ?PA0g v9 ?PA7a L ?TL13?PA0c ?TL24?PA-7e ?TL16?PA0f q1?TL13?PA7c q2?TL16?PA0d q1?TL13?PA-7c q2?TL16?PA0d & d q4?TL12e
+WAVD1 t200 @2 v12 o3 l%12 r ?TL13?PA-7c ?TL24?PA0d r ?TL16?PA7e
+WAVD t200 @1 v12 o4 l%12 q1?TL13c r r r q2?TL16f
+WAVB t200 @1 v12 o4 l%12 ?QD4 q1?TL13c q2?TL16d%3 q4?TL12e & f q1?TL13g q1?TL13a q2?TL16b r ?TL13c L q1?TL13c q2?TL16d q4?TL12e q1?TL13f q2?TL16e q4?TL12f q1?TL13c
+WAVC ?ECA,6,16

@@ -29,8 +29,8 @@ const VOICE_HEAD = /^@(\d+)(?=[ \t]*:[ \t]*\{)/;
 const VOICE_ROW = /^[ \t]*(?=[\d$}"\-])(?:\$[\dA-Fa-f]+(?![\dA-Fa-f])|[\d,\s\-])*(?:"[^"]*"?\s*)?(?:\}\s*)?(;.*)?$/;
 // MucoMSX global resources, at the start of a line: ?WD0={…} SCC wave, ?WS1,2,1 bank wave,
 // ?IU0={…} OPLL voice, ?IT0={…} drum kit, ?KT0={…} pitch table, ?IM0={…} instrument program.
-// OPL4 MML: ?VE1={…} volume, ?KE1={…} pitch and ?PE1={…} pan table.
-const RESOURCE_DEF = /^\?(WD|WS|IU|IT|KT|IM|VE|KE|PE)\s*\d+/;
+// OPL4 MML: ?VE1={…} volume, ?KE1={…} pitch and ?PE1={…} pan table, ?VL1={…} and ?PL1={…} a level and a pan a note.
+const RESOURCE_DEF = /^\?(WD|WS|IU|IT|KT|IM|VE|KE|PE|VL|PL)\s*\d+/;
 // SCC5 inline wave: @W0:{ … }, read as MUCOMSX's compiler reads it: spaces and : or = are
 // optional (@W1 : { … }, @W1={ … }, @W1 { … }), and @W1 alone heads a 64-sample wave.
 const WAVE_DEF = /^[ \t]+@W(\d+)(?=[ \t]*(?:[:={;]|$))/;
@@ -218,7 +218,7 @@ function resourceItems(prefix, language) {
 // entries; one that explains several commands is offered for each of them).
 const OPL4_ENTRIES = BOOKS.opl4.sections.flatMap((s) => s.e);
 function tableItems(prefix, language) {
-  return OPL4_ENTRIES.filter((e) => /^\?(VE|KE|PE)$/.test(e.c) && e.s.includes('={') && e.c.startsWith(prefix))
+  return OPL4_ENTRIES.filter((e) => /^\?(VE|KE|PE|VL|PL)$/.test(e.c) && e.s.includes('={') && e.c.startsWith(prefix))
     .map((e) => ({ label: e.c, insert: e.x.split('\n').find((l) => l.startsWith(e.c)), sig: e.s, desc: msxDesc(e, language) }));
 }
 function rowItems(prefix, kind, language) {

@@ -1,0 +1,4 @@
+; expect: ?VL2: there is no ?VL2={...} in the song
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?VL2 c
+?VL1={1}

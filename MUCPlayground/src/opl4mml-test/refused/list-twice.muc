@@ -1,0 +1,5 @@
+; expect: ?PL1 is defined twice (row 4)
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?PL1 c
+?PL1={1}
+?PL1={2}

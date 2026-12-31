@@ -1,0 +1,4 @@
+; expect: ?VL1, item 2: a list holds levels alone or (level,q) pairs alone
+#opl4wav 1, Tone, tone16.wav, 100
+WAVA @1 ?VL1 c
+?VL1={1, (2,3)}
