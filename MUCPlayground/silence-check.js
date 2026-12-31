@@ -16,7 +16,7 @@
 
 import { definitions, songMacros } from './line-play.js';
 import { numberlessIn } from './mml-timeline.js';
-import { readMacro, readRow } from './mml-macro.js';
+import { macroHead, macroNumber, readMacro, readRow } from './mml-macro.js';
 
 const PART = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/;
 
@@ -119,9 +119,9 @@ export function silentParts(text) {
 // which the compiler then does not come back; endless: the row that calls the macro, where that is below it. The compiler
 // comes to that row again and again then, and never ends: endlessMacro is for the page to look before it is asked.
 // (*: a macro that calls itself, over **n too; also only in what endlessMacro finds)
-const NUMBERLESS = /o(?![ \t]*[\d$])|v(?![ \t]*[\d$m])|.#/, MACRO = /^#[ \t]*\*[ \t]*\d+[ \t]*\{/;
+const NUMBERLESS = /o(?![ \t]*[\d$])|v(?![ \t]*[\d$m])|.#/;
 const looseMacro = (line) => {
-  const m = MACRO.test(line) ? readMacro(line) : { text: '' }, last = m && readRow(m.text).memos.at(-1);
+  const m = macroHead(line) ? readMacro(line) : { text: '' }, last = m && readRow(m.text).memos.at(-1);
   return !m || /[ov#][ \t]*-?[ \t]*$/.test(m.text) || (!!last && !/^'[^]*'$/.test(m.text.slice(...last)));
 };
 // (a song whose macros write more than can be read has the compiler's own error)
@@ -130,17 +130,17 @@ const found = (lines) => looked(lines.join('\n')).filter((x) => !(x.cmd === 'v' 
   .map(({ cmd, at, lost, end, endless, last }) => ({ row: at.row, col: byteColumn(lines[at.row - 1], at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost, end, ...(endless && { endless }) }));
 export function numberless(text) {
   const lines = text.split(/\r\n|\r|\n/);
-  if (!lines.some((l) => (l[0] !== '#' && NUMBERLESS.test(l.slice(0, readRow(l).end).replace(/"[^"]*"/g, ''))) || (MACRO.test(l) && (looseMacro(l) || NUMBERLESS.test(l.slice(1)))))) return [];
+  if (!lines.some((l) => (l[0] !== '#' && NUMBERLESS.test(l.slice(0, readRow(l).end).replace(/"[^"]*"/g, ''))) || (macroHead(l) && (looseMacro(l) || NUMBERLESS.test(l.slice(1)))))) return [];
   return found(lines);
 }
 // Can a macro come to itself, by the numbers in the macros? (With **n among them: perhaps.)
 function callsItself(lines) {
   const calls = new Map();
   for (const l of lines) {
-    const m = l[0] === '#' && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{(.*\*.*)/.exec(l);
-    if (!m) continue;
-    if (/\*\*|\*[ \t]*[$-]/.test(m[2])) return true;
-    calls.set(+m[1], [...m[2].matchAll(/\*[ \t]*(\d+)/g)].map((x) => +x[1]));
+    const m = l[0] === '#' && macroHead(l), body = m && l.slice(m.col);
+    if (!m || !body.includes('*')) continue;
+    if (body.includes('**')) return true;
+    calls.set(m.id, [...body.matchAll(/\*/g)].flatMap((x) => macroNumber(body, x.index + 1, true)?.n ?? []));
   }
   if (!calls.size) return false;
   if (lines.some((l) => l.includes('**'))) return true;

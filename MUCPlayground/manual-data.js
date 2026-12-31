@@ -82,9 +82,9 @@ const MUCOM88 = {
       id: 'notes', t: L('Notes and lengths', '음표와 길이', '音符と音長'),
       e: [
         { c: 'c–b', s: 'c d e f g a b [+ -] [length] [.]', t: L('Notes', '음표', '音符'),
-          d: L('c d e f g a b play a note in the current octave. + (or #) raises it a semitone, - lowers it. A number after it is its length (4 = quarter, 8 = eighth, …); a dot adds half.',
-               'c d e f g a b는 현재 옥타브의 음을 연주합니다. +(또는 #)는 반음 올리고 -는 반음 내립니다. 뒤의 숫자는 길이(4 = 4분음표, 8 = 8분음표 …), 점은 그 절반을 더합니다.',
-               'c d e f g a bは現在のオクターブの音を鳴らします。+(または#)で半音上げ、-で半音下げます。後ろの数は音長(4 = 4分、8 = 8分…)、付点はその半分を足します。'),
+          d: L('c d e f g a b play a note in the current octave. Use + to raise the note by a semitone and - to lower it. Avoid # on A–K, plain MSX and YM2608-voice OP3 rows. It can consume the next character (PG07). A number after it is its length (4 = quarter, 8 = eighth, …); a dot adds half.',
+               'c d e f g a b는 현재 옥타브의 음을 연주합니다. +는 반음 올리고 -는 반음 내립니다. A~K, 일반 MSX, YM2608 음색을 쓰는 OP3 줄에서는 #을 쓰면 다음 글자가 빠질 수 있습니다(PG07). 뒤의 숫자는 길이(4 = 4분음표, 8 = 8분음표 …), 점은 그 절반을 더합니다.',
+               'c d e f g a bは現在のオクターブの音を鳴らします。+で半音上げ、-で半音下げます。A〜K、通常のMSX、YM2608音色を使うOP3の行では、#を使うと次の文字が読み飛ばされることがあります（PG07）。後ろの数は音長(4 = 4分、8 = 8分…)、付点はその半分を足します。'),
           x: 'A o4 c4 d8 e8 f+4. g8' },
         { c: 'r', s: 'r[length]', t: L('Rest', '쉼표', '休符'),
           d: L('Silence for the given length.', '주어진 길이만큼 쉽니다.', '指定の長さだけ休みます。'), x: 'A o4 l8 c r e r g4 r4' },

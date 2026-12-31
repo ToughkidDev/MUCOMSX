@@ -48,5 +48,25 @@ for (const [text, want] of [['#*1{>>o}\nD l8 c*1d', 2], ['#*1{v5v}\nA @1 *1', 2]
   const got = endlessMacro(text)?.endless ?? null;
   say(got === want, 'never ends', text, got);
 }
+// The number of a macro's definition: 01 is 1, and $1F is a number too, but for the A–K and plain MSX rows alone.
+// [definitions, call, what the call plays (null: an error there)]
+const midi = (text, name) => timeline(text).find((t) => t.name === name).events.map((e) => e.midi % 12).join();
+for (const part of ['A', 'D', 'MSXD', 'WAVA']) for (const [defs, call, want] of [['#*01{e}', '*1', 'e'], ['#*01{e}', '*01', 'e'], ['#*1{e}', '*001', 'e'], ['#* 0010{e}', '*10', 'e'], ['#*00{e}', '*0', 'e'], ['#*01{e}', '**-1*2', 'e'],
+  ['#*0255{e}', '**0254*01', 'e'], ['#*1{g}\n#*01{e}', '*1', 'e'], ['#*01{e}\n#*1{g}', '*01', 'g'], ['#*$1{e}', '*1', 'e', 1], ['#*$0a{e}', '*10', 'e', 1], ['#*$100{e}', '*256', 'e', 1], ['#* $1{e}', '*$1', 'e', 1], ['#*1{g}\n#*$1{e}', '*1', 'e', 1]]) {
+  const wav = part === 'WAVA';
+  if (wav && defs.includes('$')) continue;
+  const song = (x) => `${defs}\n${part} C96l8o3${wav ? '?GM0' : 'v8'}${x}\n${part} d\n${part} ${call === '**-1*2' || call.startsWith('**0') ? 'c' : call}`, a = await mub(song(call)), b = await mub(song(want));
+  say(a && b && a.equals(b) && midi(song(call), part) === midi(song(want), part), part, defs, call);
+  const c = await mub(lineSnippet(song(call), 2, 2 + defs.split('\n').length - 1)), d = await mub(lineSnippet(song(want), 2, 2 + defs.split('\n').length - 1));
+  say(c && d && c.equals(d), part, 'alone', defs, call);
+}
+for (const [defs, wav, d] of [['#*1{g}\n#*$1{e}', '7', '4'], ['#*$1{e}\n#*1{g}', '7', '7'], ['#*$1{e}', '', '4']]) {
+  const text = `${defs}\nWAVA ?GM0 C96l8o3*1\nD C96l8o3v8*1\n`;
+  say(midi(text, 'WAVA') === wav && midi(text, 'D') === d, 'both', defs);
+  const m = await mub(text), n = await mub(text.replace(/(WAVA.*)\*1/, '$1g').replace(/(D .*)\*1/, d === '4' ? '$1e' : '$1g'));
+  say(wav ? m && n && m.equals(n) : !m, 'both, compiled', defs);
+}
+for (const id of ['01', '$1']) for (const [body, want] of [['o', 2], ['v', 2], ['c#', 2], ['c;', 2], ['c*1', 2], ['c*$1', 2], ['c!*1', null], ['o4c', null]]) say((endlessMacro(`#*${id}{${body}}\nD *1d`)?.endless ?? null) === want, 'never ends', id, body);
+for (const id of ['01', '$1']) say(lost(`#*${id}{c#d}\nD *1`) === '#d', 'lost', id);
 console.log(bad ? `${bad} of ${done} DIFFERENT` : `all ${done} the same`);
 process.exit(bad ? 1 : 0);

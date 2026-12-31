@@ -252,10 +252,10 @@ export function wordAt(lines, row, col) {
   const whole = (t, part, more) => { const a = line.search(/\S/); return { a: Math.max(0, a), b: line.length, t, part, ...more }; };
   if (line[0] === ';') return { a: 0, b: line.length, t: M88(';') };
   // Macro definitions (their body is MML), over several lines in a song of OPL4 MML.
-  const head = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{?/.exec(line);
+  const head = /^#[ \t]*\*[ \t]*(\d+|\$[0-9a-f]+)[ \t]*\{?/i.exec(line);
   if (head) {
-    const cx = macroContext(lines, +head[1]);
-    if (col <= head[0].length) return { a: 0, b: head[0].length, t: Number(head[1]) > 255 ? EXT('*n') : M88('#*'), part: 'macro', id: +head[1] };
+    const id = head[1][0] === '$' ? parseInt(head[1].slice(1), 16) : +head[1], cx = macroContext(lines, id);
+    if (col <= head[0].length) return { a: 0, b: head[0].length, t: id > 255 ? EXT('*n') : M88('#*'), part: 'macro', id };
     return closing(mml(cx, head[0].length), line, row, lines);
   }
   if (line[0] !== '#' && longMacros(lines)) {

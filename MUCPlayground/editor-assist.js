@@ -21,7 +21,7 @@ export function opl4Color(name) {
   const i = m[3] ? (m[3] === 'ADPB' ? 10 : 9) : m[2].charCodeAt(0) - 65 + (m[1] === 'OP3' ? 7 : 8);
   return PART_COLORS[i % PART_COLORS.length];
 }
-const MACRO_DEF = /^#\s*\*(\d+)\s*\{/;
+const MACRO_DEF = /^#\s*\*\s*(\d+|\$[0-9a-fA-F]+)\s*\{/;
 const VOICE_DEF = /^[ \t]+@(%?\d+)/;
 // A voice in the @n:{ … } form may start its line (OPL voices of OPL4 MML).
 const VOICE_HEAD = /^@(\d+)(?=[ \t]*:[ \t]*\{)/;

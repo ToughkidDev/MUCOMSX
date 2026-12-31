@@ -8,7 +8,7 @@
 // Every row stays where it is (and its columns too), so the playing position is shown on
 // the editor's own text. Other lines (tags, voices, macros, waves) are kept.
 
-import { plain, readMacro, readRow, taken, macroNumber } from './mml-macro.js';
+import { plain, macroHead, readMacro, readRow, taken, macroNumber } from './mml-macro.js';
 import { extendedSong, ymNames } from './mml-timeline.js';
 import { noteLists } from './opl4-table.js';
 
@@ -190,7 +190,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '*' && body[i + 1] === '*' && (m = macroNumber(body, i + 2, !own))) { ctx.n = m.n; put({ key: '**', text: body.slice(i, m.end) }); i = m.end; continue; }
     if (c === '*' && (m = macroNumber(body, i + 1, !own))) {
       i = m.end;
-      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? song.macros.get(id);
+      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? (own ? song.decimal : song.macros).get(id);
       if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
       if (ctx.lost === true || (open !== undefined && ctx.lost === undefined)) ctx.lost = song.rows.get(id) || 0;
       continue;
@@ -326,22 +326,23 @@ export function definitions(lines) {
 
 // The song's macros by number. In a song with rows of OPL4 MML a macro runs to its closing
 // brace, over several lines (Opl4Mml.cs); below, if given, gets the indices of the lines below its first.
-export function songMacros(lines, below = null) {
+// decimal: only those that rows of OPL4 MML can call (macroHead).
+export function songMacros(lines, below = null, decimal = false) {
   const macros = new Map(), over = lines.some((l) => OWN.test(partLine(l)?.name || ''));
   lines.forEach((line, k) => {
     if (below?.has(k)) return;
     const m = readMacro(line);
-    if (m) { macros.set(+m.id, m.text); return; }
-    const head = over && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
-    if (!head) return;
+    if (m) { if (!decimal || !m.hex) macros.set(m.id, m.text); return; }
+    const head = over && macroHead(line);
+    if (!head || head.hex) return;
     let text = '', depth = 1;
-    for (let at = head[0].length, first = k; k < lines.length; k++, at = 0) {
+    for (let at = head.col, first = k; k < lines.length; k++, at = 0) {
       if (k > first) below?.add(k);
       const l = plain(lines[k]);
       for (let i = at; i < l.length; i++) {
         if (l[i] === '"' && l.indexOf('"', i + 1) > 0) { i = l.indexOf('"', i + 1); continue; }   // (a brace in a voice's name)
         if (l[i] === '{') depth++;
-        if (l[i] === '}' && --depth === 0) { macros.set(+head[1], text + l.slice(at, i)); return; }
+        if (l[i] === '}' && --depth === 0) { macros.set(head.id, text + l.slice(at, i)); return; }
       }
       text += l.slice(at) + ' ';
     }
@@ -382,13 +383,13 @@ export function lineSnippet(text, from, to, at = null) {
   // memos and comments are off them.
   const ym = ymNames(text), ownRow = (name) => OWN.test(name) && !ym(name), ext = extendedSong(text);
   const lines = text.split('\n').map((line) => { const p = partLine(line); return p && ym(p.name) ? p.head + plain(p.body) : line; });
-  const below = new Set(), defs = definitions(lines), song = { macros: songMacros(lines, below), phrases: new Map(defs.phrases), rows: new Map(), open: new Map() };
+  const below = new Set(), defs = definitions(lines), song = { macros: songMacros(lines, below), decimal: songMacros(lines, null, true), phrases: new Map(defs.phrases), rows: new Map(), open: new Map() };
   // open: a macro whose } the compiler of the A–K rows does not find on its line (a memo or a comment hides it).
   lines.forEach((line, k) => {
-    const head = !below.has(k) && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
+    const head = !below.has(k) && macroHead(line);
     if (!head) return;
-    song.rows.set(+head[1], k + 1);
-    if (!readMacro(line) && !below.has(k + 1)) { const body = line.slice(head[0].length); song.open.set(+head[1], body.slice(0, readRow(body).end)); }
+    song.rows.set(head.id, k + 1);
+    if (!readMacro(line) && !below.has(k + 1)) { const body = line.slice(head.col); song.open.set(head.id, body.slice(0, readRow(body).end)); }
   });
   const parts = new Map();   // part name -> what settle() keeps of it
   const isDrums = (name) => /^(?:MSX)?(?:[A-V]\d*)*G/.test(name) || /^RHTM/.test(name);
@@ -454,7 +455,7 @@ export function lineSnippet(text, from, to, at = null) {
     for (let size = digits.length; size <= 5; size++) {
       for (let id = 10 ** size - 1; id >= 0 && id + n >= 0; id--) {
         if (id + n > 99999 || song.macros.has(id + n)) continue;
-        song.macros.set(id + n, body); added.push(`#*${id + n}{${body}}`);
+        song.macros.set(id + n, body); song.decimal.set(id + n, body); added.push(`#*${id + n}{${body}}`);
         return String(id).padStart(size, '0');
       }
     }
@@ -507,8 +508,8 @@ export function lineSnippet(text, from, to, at = null) {
       if (!own && !msx && taken(s, i)) { i += taken(s, i) - 1; continue; }
       if (own && s[i] === '*' && !begun.has(p.name)) {
         const m = /^\*(\d+)/.exec(s.slice(i)), n = parts.get(p.name)?.n || 0;
-        const body = m && !s.slice(p.head.length, i).includes('**') && song.macros.get(+m[1] + n);
-        const first = typeof body === 'string' ? opening(body, song.macros, n) : null;
+        const body = m && !s.slice(p.head.length, i).includes('**') && song.decimal.get(+m[1] + n);
+        const first = typeof body === 'string' ? opening(body, song.decimal, n) : null;
         const id = first?.moved ? copyOf(m[1], n, first.text) : null;
         if (id) {                    // (a longer number takes the blanks after it, so that what follows keeps its column)
           const room = /^ */.exec(s.slice(i + m[0].length))[0].length, more = id.length - m[1].length;

@@ -1117,7 +1117,7 @@ function updateWave(row) {
   updateLinePlay(row);
   const active = document.activeElement === code && !suggest.open && viewMode !== 'channels';
   const col = code.selectionStart - code.value.lastIndexOf('\n', code.selectionStart - 1) - 1;
-  const macro = active && /\*[ \t]*\d/.test(lines[row - 1] || '') || macroRow(row) ? active && macroMap().at(row, col) : null;
+  const macro = active && /\*[ \t]*[\d$]/.test(lines[row - 1] || '') || macroRow(row) ? active && macroMap().at(row, col) : null;
   box.classList.remove('mac');
   if (macro?.call) { showMacroPreview(box, macro, row, col); return; }
   const def = active ? waveDef(row) || voiceAt(lines, row) : null;

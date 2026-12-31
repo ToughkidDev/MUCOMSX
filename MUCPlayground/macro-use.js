@@ -2,10 +2,9 @@
 // the caret, and a song that plays a macro alone where it is called. For the macro editor
 // (macro-editor.js) and the box at the caret.
 
-import { readMacro } from './mml-macro.js';
+import { macroHead, macroNumber, readMacro } from './mml-macro.js';
 import { isOwnRow, lineSnippet, partLine } from './line-play.js';
 
-const HEAD = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/;
 // A song with rows of OPL4 MML: its compiler reads a macro to its closing brace, over several lines, and has 'memos'.
 export const longMacros = (lines) => lines.some((l) => isOwnRow(l));
 
@@ -27,21 +26,21 @@ export function macroDefs(lines, own = longMacros(lines)) {
   const out = [];
   for (let k = 0; k < lines.length; k++) {
     if (lines[k][0] !== '#') continue;
-    if (!own) {
+    const head = macroHead(lines[k]);
+    if (!own || head?.hex) {
       const m = readMacro(lines[k]);
-      if (m) out.push({ id: +m.id, row: k + 1, col: m.col, endRow: k + 1, end: m.col + m.text.length, body: m.text });
+      if (m) out.push({ id: m.id, row: k + 1, col: m.col, endRow: k + 1, end: m.col + m.text.length, body: m.text });
       continue;
     }
-    const head = HEAD.exec(lines[k]);
     if (!head) continue;
     let depth = 1;
-    for (let r = k, at = head[0].length; r < lines.length && depth; r++, at = 0) {
+    for (let r = k, at = head.col; r < lines.length && depth; r++, at = 0) {
       const l = bare(lines[r]);
       for (let i = at; i < l.length; i++) {
         if (l[i] === '{') depth++;
         if (l[i] !== '}' || --depth) continue;
-        const body = r === k ? lines[r].slice(at, i) : [lines[k].slice(head[0].length), ...lines.slice(k + 1, r), lines[r].slice(0, i)].join('\n');
-        out.push({ id: +head[1], row: k + 1, col: head[0].length, endRow: r + 1, end: i, body });
+        const body = r === k ? lines[r].slice(at, i) : [lines[k].slice(head.col), ...lines.slice(k + 1, r), lines[r].slice(0, i)].join('\n');
+        out.push({ id: head.id, row: k + 1, col: head.col, endRow: r + 1, end: i, body });
         k = r;
         break;
       }
@@ -52,12 +51,14 @@ export function macroDefs(lines, own = longMacros(lines)) {
 export const macroOf = (defs, id) => defs.findLast((d) => d.id === id) || null;
 
 // The macro calls of a piece of text: { raw (the number written), set (the number of a **n: added to
-// those after it), at, end }.
-function callsIn(text) {
+// those after it), at, end }. own: text of a song with rows of OPL4 MML, which take no blanks and no $ there.
+function callsIn(text, own) {
   const out = [], s = bare(text);
-  for (const m of s.matchAll(/\*(\*)?(-?)(\d+)/g)) {
-    if (m[1]) out.push({ set: +(m[2] + m[3]), at: m.index, end: m.index + m[0].length });
-    else if (!m[2]) out.push({ raw: +m[3], at: m.index, end: m.index + m[0].length });
+  for (let i = s.indexOf('*'); i >= 0; i = s.indexOf('*', i)) {
+    const set = s[i + 1] === '*', m = macroNumber(s, i + (set ? 2 : 1), !own);
+    if (!m) { i++; continue; }
+    if (set) out.push({ set: m.n, at: i, end: m.end }); else if (m.n >= 0) out.push({ raw: m.n, at: i, end: m.end });
+    i = m.end;
   }
   return out;
 }
@@ -73,7 +74,7 @@ export class MacroMap {
   // The numbers a macro's text calls, each once.
   inside(body) {
     const out = new Set(), shift = { n: 0 };
-    for (const c of body.split('\n').flatMap((l) => callsIn(l))) if (c.set !== undefined) shift.n = c.set; else out.add(c.raw + shift.n);
+    for (const c of body.split('\n').flatMap((l) => callsIn(l, this.own))) if (c.set !== undefined) shift.n = c.set; else out.add(c.raw + shift.n);
     return [...out];
   }
   // How macro `from`, called with `shift` added to its calls, comes to macro `to`: { pre, raw, post } (the texts
@@ -86,7 +87,7 @@ export class MacroMap {
     if (!d || depth > 8) return found;
     const body = d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '), raw = d.body.split('\n').map((l) => l.slice(0, bare(l).trimEnd().length || 0)).join(' ');
     let n = shift;
-    for (const c of callsIn(body)) {
+    for (const c of callsIn(body, this.own)) {
       if (c.set !== undefined) { n = c.set; continue; }
       const id = c.raw + n;
       if (id === to) found.way ||= { pre: [raw.slice(0, c.at)], raw: c.raw, post: [raw.slice(c.end)] };
@@ -107,7 +108,7 @@ export class MacroMap {
       if (!p || !line.includes('*')) return;
       const own = isOwnRow(line);
       let n = shifts.get(p.name) || 0;
-      for (const c of callsIn(line.slice(p.head.length))) {
+      for (const c of callsIn(line.slice(p.head.length), own)) {
         if (c.set !== undefined) { n = c.set; continue; }
         const id = c.raw + n;
         this.list.push({ row: k + 1, at: p.head.length + c.at, end: p.head.length + c.end, raw: c.raw, id, part: p.name, own, shift: n });
@@ -135,7 +136,7 @@ export class MacroMap {
       memo.set(key, found);
       if (!d || depth > 8) return found;
       let n = shift;
-      for (const c of callsIn(d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '))) {
+      for (const c of callsIn(d.body.split('\n').map((l) => bare(l).trimEnd()).join(' '), this.own)) {
         if (c.set !== undefined) { n = c.set; continue; }
         const x = reach(c.raw + n, n, depth + 1);
         for (const i of x.ids) found.ids.add(i);
@@ -173,7 +174,7 @@ export class MacroMap {
     const d = this.defs.find((x) => x.row <= row && row <= x.endRow);
     if (!d) return null;
     const from = row === d.row ? d.col : 0, to = row === d.endRow ? d.end : line.length;
-    const c = callsIn(line.slice(0, to)).find((x) => x.raw !== undefined && x.at >= from && x.at <= col && col <= x.end);
+    const c = callsIn(line.slice(0, to), this.own).find((x) => x.raw !== undefined && x.at >= from && x.at <= col && col <= x.end);
     if (c) return { id: c.raw, def: this.def(c.raw), call: { row, at: c.at, end: c.end } };
     return { id: d.id, def: d, call: null };
   }
@@ -182,7 +183,7 @@ export class MacroMap {
 // A macro's text with the macros it calls in place of their calls.
 function whole(map, body, depth = 0) {
   return body.split('\n').map((l) => bare(l).trimEnd()).join(' ')
-    .replace(/(?<!\*)\*(\d+)/g, (x, n) => { const d = depth < 8 && map.def(+n); return d ? whole(map, d.body, depth + 1) : ' '; });
+    .replace(map.own ? /(?<!\*)\*(\d+)/g : /(?<!\*)\*[ \t]*(\d+|\$[0-9a-f]+)/gi, (x, n) => { const d = depth < 8 && map.def(n[0] === '$' ? parseInt(n.slice(1), 16) : +n); return d ? whole(map, d.body, depth + 1) : ' '; });
 }
 // What a macro's text is by itself: sounds (it has a note), part (of a command or a repeat, and only
 // means something in its row: "@*1", a [ without its ]).

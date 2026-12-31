@@ -23,7 +23,7 @@
 // Other commands are skipped with their numbers. This is a reading for display and
 // editing, not a compiler: what it cannot follow it leaves out.
 
-import { plain, readMacro, readRow, macroNumber, taken } from './mml-macro.js';
+import { plain, macroHead, readMacro, readRow, macroNumber, taken } from './mml-macro.js';
 
 // The rows of OPL4 MML (OP3A–OP3L, RHTM, ADPB with their pages; WAVA–WAVX never matches) are not
 // parts O, P, A …: the engine reads them with its own compiler (Opl4Mml.cs). They are tracks of
@@ -116,18 +116,18 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
       // **n is added to the numbers of the calls after it (extended MSX rows have none).
       const set = !loses && !shift.glue && text[i] === '*' && text[i + 1] === '*' && macroNumber(text, i + 2, !shift.into);
       if (set) { shift.n = set.n; i = set.end - 1; continue; }
-      const call = !loses && text[i] === '*' && macroNumber(text, i + 1, !shift.into && !shift.glue), id = call && String(call.n + shift.n);
+      const call = !loses && text[i] === '*' && macroNumber(text, i + 1, !shift.into && !shift.glue), id = call && call.n + shift.n;
       if (call && macros.has(id)) {
         const body = macros.get(id);
         if (s.length > MOST) throw new RangeError('The macros write too much.');
         const a = seg.row * 0x100000 + seg.col + i;
-        let up = from?.macros.includes(+id) ? from : null;
+        let up = from?.macros.includes(id) ? from : null;
         while (up && (up.spot !== a || up.id !== id)) up = up.up;
         if (up) s.push({ ch: SELF, row: seg.row, col: seg.col + i, macro: true, call: from });
         else if (depth < 8) {
           if (!shift.into && !shift.glue) s.push(BLANK);
           streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
-            from ? { ...from, macros: [...from.macros, +id], up: from, spot: a, id } : { row: seg.row, col: seg.col + i, len: call.end - i, macros: [+id], spot: a, id }, s);
+            from ? { ...from, macros: [...from.macros, id], up: from, spot: a, id } : { row: seg.row, col: seg.col + i, len: call.end - i, macros: [id], spot: a, id }, s);
           if (shift.glue) s.pop();      // (the blank after its last line stands behind the call, or not at all)
         }
         i = call.end - 1;
@@ -924,19 +924,24 @@ function countsAsDotnet(text, lines, streams, ym = null) {
 // The song's rows, macros and the characters of each track (streamOf).
 function readSong(text) {
   const lines = text.split('\n');
-  const macros = new Map(), ownSong = lines.some((line) => OPL4_PART.test(line));
+  // (decimal: the macros that rows of OPL4 MML and extended MSX rows can call, macroHead)
+  const macros = new Map(), decimal = new Map(), ownSong = lines.some((line) => OPL4_PART.test(line));
   lines.forEach((line, k) => {
     let m = readMacro(line);
-    if (m) macros.set(m.id, { text: m.text, row: k + 1, col: m.col, macro: true });
-    else if (!ownSong && (m = MACRO_HEAD.exec(line))) macros.set(m[1], { text: line.slice(m[0].length, m[0].length + readRow(line.slice(m[0].length)).end), row: k + 1, col: m[0].length, macro: true, open: true });
+    const body = m ? { text: m.text, row: k + 1, col: m.col, macro: true }
+      : !ownSong && (m = macroHead(line)) ? { text: line.slice(m.col, m.col + readRow(line.slice(m.col)).end), row: k + 1, col: m.col, macro: true, open: true } : null;
+    if (!body) return;
+    macros.set(m.id, body);
+    if (!m.hex) decimal.set(m.id, body);
   });
   // A song with rows of OPL4 MML: its compiler reads a macro to its closing brace, over lines.
   if (ownSong) {
     for (let k = 0; k < lines.length; k++) {
-      const head = MACRO_HEAD.exec(lines[k]);
+      const head = macroHead(lines[k]);
       if (!head) continue;
+      if (head.hex) { const m = readMacro(lines[k]); if (m) macros.set(m.id, { text: m.text, row: k + 1, col: m.col, macro: true }); continue; }
       const segs = [];
-      let depth = 1, at = head[0].length, closed = false;
+      let depth = 1, at = head.col, closed = false;
       for (; k < lines.length && !closed; k++, at = 0) {
         const l = plain(lines[k]);
         let end = at;
@@ -949,7 +954,7 @@ function readSong(text) {
         segs.push({ text: l.slice(at, end), written: (at ? readMacro(lines[k])?.text : undefined) ?? lines[k].slice(at, end), row: k + 1, col: at, macro: true, own: true });
         if (closed) break;
       }
-      if (closed) macros.set(String(+head[1]), segs);
+      if (closed) { macros.set(head.id, segs); decimal.set(head.id, segs); }
     }
   }
   const extended = EXTENDED.test(text);
@@ -979,11 +984,10 @@ function readSong(text) {
       else segments.get(track).push(seg);
     }
   });
-  const streams = new Map([...segments].map(([name, segs]) => [name, streamOf(segs, macros, 0, { n: 0, into: OPL4_NAME.test(name) })]));
+  const streams = new Map([...segments].map(([name, segs]) => [name, streamOf(segs, OPL4_NAME.test(name) ? decimal : macros, 0, { n: 0, into: OPL4_NAME.test(name) })]));
   const ym = ymRows(text, streams);
-  return { lines, macros, extended, segments, msxRows, streams, ym };
+  return { lines, macros, decimal, extended, segments, msxRows, streams, ym };
 }
-const MACRO_HEAD = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/;
 
 // Which rows, by the name they start with, are read by the compiler of the A–K rows though they are named as OPL4 MML's
 // (ymRows): all of the tracks of the row are.
@@ -996,12 +1000,12 @@ export const extendedSong = (text) => EXTENDED.test(text);
 // The song's tracks: [{ name, events: [{ tick, len, kind, midi, oct, inst, vol, tied,
 // porta, rep, shared, src: { row, col, len, letterLen, macro, call } }], end, loopTick, clock }]
 export function timeline(text) {
-  const { lines, macros, extended, segments, msxRows, streams, ym } = readSong(text);
-  for (const name of ym) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros));
+  const { lines, macros, decimal, extended, segments, msxRows, streams, ym } = readSong(text);
+  for (const name of ym) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), decimal));
   const dotnet = countsAsDotnet(text, lines, streams), ymDotnet = ym.size > 0 && countsAsDotnet(text, lines, streams, ym);
-  const tracks = extended ? msxTracks(msxRows, new Map([...macros].filter(([, m]) => !m.open))) : [];
+  const tracks = extended ? msxTracks(msxRows, new Map([...decimal].filter(([, m]) => !m.open))) : [];
   for (const [name, s] of streams) {
-    if ((ym.has(name) ? ymDotnet : dotnet && !OPL4_NAME.test(name)) && s.some((x, i) => x.ch === '[' && s[i + 1]?.ch === '|')) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), macros, 0, { n: 0, alt: true }));
+    if ((ym.has(name) ? ymDotnet : dotnet && !OPL4_NAME.test(name)) && s.some((x, i) => x.ch === '[' && s[i + 1]?.ch === '|')) streams.set(name, streamOf(segments.get(name).map((seg) => ({ ...seg, text: seg.raw })), ym.has(name) ? decimal : macros, 0, { n: 0, alt: true }));
   }
   for (const [name, segs] of segments) {
     const own = (!ym.has(name) && OPL4_NAME.exec(name)?.[1]) || false, found = numberlessFound?.length;

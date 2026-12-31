@@ -31,7 +31,7 @@ D c4&c4 e4^8 r8 g2`,
 
   sharps: `#title Sharps, flats and octaves
 D T120 @0 v12 l8
-; + or # raises a semitone, - lowers it
+; + raises a semitone, - lowers it (write no #: it is no sharp on this row)
 D o4 c c+ d d+ e f f+ g g+ a a+ b >c4 r4
 D o5 c <b b- a a- g g- f e e- d d- c4 r4`,
 

@@ -32,12 +32,18 @@ export function plain(line) {
   return out;
 }
 
+// The head of a macro's definition: { id (its number: 01 is 1), hex, col (where its text begins) }, or null. A number
+// may be written $1F, but only for the A–K and plain MSX rows: OPL4 MML and extended MSX rows have no such macro.
+export function macroHead(line) {
+  const m = /^#[ \t]*\*[ \t]*(?:(\d+)|\$([0-9a-f]+))[ \t]*\{/i.exec(line);
+  return m && { id: m[2] ? parseInt(m[2], 16) : +m[1], hex: !!m[2], col: m[0].length };
+}
 // A macro can itself contain braced slides (or other nested definitions).
 // Keep the original body and its column for the tracker and line preview.
 export function readMacro(line) {
-  const head = /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
+  const head = macroHead(line);
   if (!head) return null;
-  const col = head[0].length;
+  const { col } = head;
   let depth = 1, quoted = false;
   for (let i = col; i < line.length; i++) {
     const c = line[i];
@@ -48,7 +54,7 @@ export function readMacro(line) {
     const n = taken(line, i);
     if (n > 1 && /[;'"{]/.test(line[i + n - 1])) { i += n - 1; continue; }     // (lost: it is none of these)
     if (c === '{') depth++;
-    if (c === '}' && --depth === 0) return { id: head[1], text: line.slice(col, i), col };
+    if (c === '}' && --depth === 0) return { ...head, text: line.slice(col, i) };
   }
   return null;
 }
