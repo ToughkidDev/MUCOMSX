@@ -262,7 +262,7 @@ function valueOf(lines, row, k, word, kind, L, say, timing) {
     return d ? say('list', { n: all.length, x: all.slice(0, 12).join(' ') + (all.length > 12 ? ' …' : '') }) : say('undefinedMacro');
   }
   if (/^\*[ \t]*[\d$]/.test(word)) {
-    const map = macros(lines), n = macroNumber(word, 1, true)?.n, at = map.calls.find((c) => c.row === row && c.at <= k.a && k.a < c.end), id = at?.id ?? n, d = map.def(id);
+    const map = macros(lines), n = macroNumber(word, 1, true)?.n, at = map.at(row, k.a + 1), id = at?.call ? at.id : n, d = map.def(id);
     const body = d && d.body.replace(/\s+/g, ' ').trim();
     return (id !== n ? `*${id}: ` : '') + (d ? say('body', { x: body.length > 60 ? body.slice(0, 60) + '…' : body }) : say('undefinedMacro'));
   }

@@ -2,7 +2,7 @@
 // The engine itself runs in engine-worker.js; audio is played by pcm-worklet.js.
 
 import { Highlighter, highlightLine, suggestionsAt, PART_LETTERS, PART_COLORS, opl4Color } from './editor-assist.js';
-import { explain, readableText } from './diagnostics.js';
+import { explain, readableText, tooDeep } from './diagnostics.js';
 import { silentParts, shortMorphs, numberless, endlessMacro } from './silence-check.js';
 import { waveAt, globalWave, drawWave } from './wave-preview.js';
 import { voiceAt, writeBraceVoice, drawVoice, OP_COLORS, ALGS, FIELDS as FM_FIELDS } from './fm-preview.js';
@@ -216,7 +216,7 @@ const T = {
     keysFm: (n) => `FM voice @${n}`, keysScc: (n) => `SCC wave @W${n}`, keysDefault: 'default FM voice',
     linePlay: 'Hear only this line (the parts before it are set up as the song has them, the rest is quiet); with several lines selected, those lines. Key: Ctrl+Shift+Enter', lineStop: 'Stop hearing the line (Esc)',
     macroSheetTitle: 'Macro sheet', macroSheetTip: 'Macro sheet: every macro of the song by its number, right of the text, to edit and hear in place',
-    macroUsed: (n) => (n ? `called at ${n} place${n === 1 ? '' : 's'}` : 'not called'), macroNone: 'not defined', macroPlay: '▶ Listen', macroStop: '■ Stop', macroPlayTip: 'Plays this macro alone, with the voice, volume and octave the song has at this call (one without a note: with what follows it on the line)', macroEditTip: 'Edit this macro and hear it before it is written into the song', macroMake: '+ Make', macroMakeTip: 'Write this macro, which the song does not define yet', playingMacro: (n) => `Playing macro *${n}`,
+    macroUsed: (n) => (n ? `called at ${n} place${n === 1 ? '' : 's'}` : 'not called'), macroNone: 'not defined', macroAlso: (x) => `elsewhere ${x}`, macroPlay: '▶ Listen', macroStop: '■ Stop', macroPlayTip: 'Plays this macro alone, with the voice, volume and octave the song has at this call (one without a note: with what follows it on the line)', macroEditTip: 'Edit this macro and hear it before it is written into the song', macroMake: '+ Make', macroMakeTip: 'Write this macro, which the song does not define yet', playingMacro: (n) => `Playing macro *${n}`,
     playingLines: (a, b) => (a === b ? `Playing line ${a}` : `Playing lines ${a}–${b}`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · carriers ${car}`, fmLegend: 'solid: carrier (heard) · dashed: modulator · envelopes include TL',
     op3File: (file, k, count) => ` ${file} · voice ${k} of ${count}`, op3Prev: 'The voice before this one in the file', op3Next: 'The next voice in the file', op3EditTip: 'Edit this voice of the attached file in the OPL voice editor: Apply writes it back into the file',
@@ -479,7 +479,7 @@ const T = {
     keysFm: (n) => `FM 음색 @${n}`, keysScc: (n) => `SCC 파형 @W${n}`, keysDefault: '기본 FM 음색',
     linePlay: '이 행만 들어 봅니다 (앞부분의 설정은 곡 그대로 적용하고 나머지는 조용히). 여러 행을 선택하면 그 행들을 듣습니다. 단축키: Ctrl+Shift+Enter', lineStop: '행 듣기 멈춤 (Esc)',
     macroSheetTitle: '매크로시트', macroSheetTip: '매크로시트: 곡의 매크로를 텍스트 오른쪽에 번호순으로 늘어놓고 그 자리에서 고치고 듣습니다',
-    macroUsed: (n) => (n ? `${n}곳에서 부름` : '부르는 곳 없음'), macroNone: '정의가 없습니다', macroPlay: '▶ 듣기', macroStop: '■ 정지', macroPlayTip: '이 매크로만, 부르는 자리에서 곡이 가진 음색, 음량, 옥타브로 들어 봅니다 (음이 없는 매크로는 행에서 뒤따르는 것까지)', macroEditTip: '이 매크로를 고치고, 곡에 적기 전에 들어 봅니다', macroMake: '+ 만들기', macroMakeTip: '곡에 아직 없는 이 매크로를 만듭니다', playingMacro: (n) => `매크로 *${n} 재생 중`,
+    macroUsed: (n) => (n ? `${n}곳에서 부름` : '부르는 곳 없음'), macroNone: '정의가 없습니다', macroAlso: (x) => `다른 자리에서는 ${x}`, macroPlay: '▶ 듣기', macroStop: '■ 정지', macroPlayTip: '이 매크로만, 부르는 자리에서 곡이 가진 음색, 음량, 옥타브로 들어 봅니다 (음이 없는 매크로는 행에서 뒤따르는 것까지)', macroEditTip: '이 매크로를 고치고, 곡에 적기 전에 들어 봅니다', macroMake: '+ 만들기', macroMakeTip: '곡에 아직 없는 이 매크로를 만듭니다', playingMacro: (n) => `매크로 *${n} 재생 중`,
     playingLines: (a, b) => (a === b ? `${a}행 재생 중` : `${a}–${b}행 재생 중`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · 캐리어 ${car}`, fmLegend: '실선: 캐리어(들리는 음) · 점선: 모듈레이터 · 엔벨로프는 TL 포함',
     op3File: (file, k, count) => ` ${file} · 음색 ${k}/${count}`, op3Prev: '파일의 앞 음색', op3Next: '파일의 다음 음색', op3EditTip: '첨부 파일의 이 음색을 OPL 음색 편집기에서 편집: 적용하면 파일에 다시 씀',
@@ -742,7 +742,7 @@ const T = {
     keysFm: (n) => `FM音色 @${n}`, keysScc: (n) => `SCC波形 @W${n}`, keysDefault: '既定のFM音色',
     linePlay: 'この行だけを試聴します（前の部分の設定は曲どおり、他は鳴らさない）。複数行を選ぶとその行を試聴します。キー: Ctrl+Shift+Enter', lineStop: '行の試聴を停止（Esc）',
     macroSheetTitle: 'マクロシート', macroSheetTip: 'マクロシート: 曲のマクロをテキストの右に番号順に並べ、その場で編集して試聴します',
-    macroUsed: (n) => (n ? `${n}か所で呼び出し` : '呼び出しなし'), macroNone: '定義がありません', macroPlay: '▶ 試聴', macroStop: '■ 停止', macroPlayTip: 'このマクロだけを、呼び出す場所で曲が持つ音色、音量、オクターブで試聴します（音符のないマクロは行で後に続くものまで）', macroEditTip: 'このマクロを編集し、曲に書く前に試聴します', macroMake: '+ 作る', macroMakeTip: '曲にまだないこのマクロを作ります', playingMacro: (n) => `マクロ*${n}を再生中`,
+    macroUsed: (n) => (n ? `${n}か所で呼び出し` : '呼び出しなし'), macroNone: '定義がありません', macroAlso: (x) => `他の場所では${x}`, macroPlay: '▶ 試聴', macroStop: '■ 停止', macroPlayTip: 'このマクロだけを、呼び出す場所で曲が持つ音色、音量、オクターブで試聴します（音符のないマクロは行で後に続くものまで）', macroEditTip: 'このマクロを編集し、曲に書く前に試聴します', macroMake: '+ 作る', macroMakeTip: '曲にまだないこのマクロを作ります', playingMacro: (n) => `マクロ*${n}を再生中`,
     playingLines: (a, b) => (a === b ? `${a}行目を再生中` : `${a}–${b}行目を再生中`),
     fmInfo: (alg, fb, car) => `ALG ${alg} · FB ${fb} · キャリア ${car}`, fmLegend: '実線: キャリア（聞こえる音）・点線: モジュレータ・エンベロープはTL込み',
     op3File: (file, k, count) => ` ${file} · 音色 ${k}/${count}`, op3Prev: 'ファイルの前の音色', op3Next: 'ファイルの次の音色', op3EditTip: '添付ファイルのこの音色をOPL音色エディタで編集：適用するとファイルに書き戻す',
@@ -1197,7 +1197,7 @@ const macroMap = () => (macroMemo?.lines === lines ? macroMemo : (macroMemo = ne
 // Whether a row may be one of a macro over several lines.
 const macroRow = (row) => !partLine(lines[row - 1]) && (macroMemo?.lines === lines || lines.some((l) => /^#[ \t]*\*/.test(l))) && macroMap().defs.some((d) => d.row <= row && row <= d.endRow);
 // The macro of a call under the caret, or the definition the caret is in: its text, Edit and Listen.
-function showMacroPreview(box, { id, def, call }, row, col) {
+function showMacroPreview(box, { id, def, call, also }, row, col) {
   if (box.parentElement !== pane.area) pane.area.appendChild(box);
   box.classList.remove('fm', 'tbl', 'note');
   box.classList.add('mac');
@@ -1206,6 +1206,7 @@ function showMacroPreview(box, { id, def, call }, row, col) {
   head.innerHTML = '<b></b><span></span>';
   head.querySelector('b').textContent = `*${id}`;
   head.querySelector('span').textContent = def ? t('macroUsed', places.length) + (!call && place ? ` · ${placeName(lang, place)}` : '') : t('macroNone');
+  if (also?.length) head.querySelector('span').textContent += ` · ${t('macroAlso', also.map((x) => `*${x}`).join(' '))}`;
   const button = (text, tip, go) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn small wave-edit'; b.textContent = text; b.title = tip;
@@ -2054,11 +2055,13 @@ function withSilenceWarnings(result) {
     : { row: m.row, col: m.col, code: 'PG05', text: t(m.end ? 'numberlessEnd' : m.lost ? 'numberless' : 'numberlessKept', m.cmd, m.last, m.lost) });
   return extra.length ? { ...result, warnings: [...result.warnings, ...extra] } : result;
 }
+// The macros a song's rows go round in: ' (*1 → *2 → *1)', or ''.
+const circleText = (text) => { const ids = new MacroMap(text.split('\n')).circle(); return ids ? ` (${ids.map((x) => `*${x}`).join(' → ')})` : ''; };
 // A song whose macro the compiler never comes back from: it reads the row of the call again and again, for half a minute,
 // until its runtime ends. Such a song is not given to an engine: its error (as the compiler's are), or null.
 function endlessError(text) {
   const m = endlessMacro(text.split('\x1a')[0]);
-  return m && { row: m.row, col: m.col, code: 'PG06', text: m.cmd === '*' ? t('endlessSelf', m.endless) : m.cmd === '{' ? t('endlessOpen', m.endless) : m.cmd === '#' ? t('endlessSharp', m.endless) : t('endlessO', m.cmd, m.last, m.endless) };
+  return m && { row: m.row, col: m.col, code: 'PG06', text: m.cmd === '*' ? t('endlessSelf', m.endless) + circleText(text) : m.cmd === '{' ? t('endlessOpen', m.endless) : m.cmd === '#' ? t('endlessSharp', m.endless) : t('endlessO', m.cmd, m.last, m.endless) };
 }
 const endlessFault = (text) => { const m = endlessError(text); return m && `[row:${m.row} column:${m.col}] ${m.text}`; };
 // What the engine is asked about a text (check, compile, export): answered here when it is such a song.
@@ -2144,7 +2147,7 @@ function renderMessages(result) {
     li.appendChild(head);
     const original = document.createElement('p');
     original.className = 'm-text';
-    original.textContent = readableText(text);
+    original.textContent = readableText(text) + (tooDeep({ ...m, text }) ? circleText(code.value) : '');
     li.appendChild(original);
     if (pos) {
       const line = lines[pos.row - 1] ?? '';
@@ -5366,7 +5369,7 @@ const macroEditor = new MacroEditor($('macroEditor'), {
   listen: (trial) => play([trial.row, trial.row], trial),
   stopListen: () => { if (playingTrial) stopByUser(); },
   length: (text) => Math.max(...timeline(text).map((x) => x.end)) || null,
-  openOther: (id) => { const { row, col } = waveEdit; startEdit({ row }, false); Object.assign(waveEdit, { macro: { id }, col }); macroEditor.open(id); },
+  openOther: (id) => { const { row, col } = waveEdit; startEdit({ row }, false); Object.assign(waveEdit, { macro: { id }, col }); macroEditor.open(id); macroEditor.root.querySelector('.me-text').focus(); },
 });
 
 // The sheet of all macros, right of the text (macro-sheet.js).

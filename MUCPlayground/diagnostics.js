@@ -107,6 +107,11 @@ const GENERIC = { what: H('The compiler rejected the command at this position.',
 const ABSENT = { what: H('The song names this file, but it is not attached and was not found in the song\'s folder.', '곡이 이 파일을 지정하지만, 첨부되어 있지 않고 곡의 폴더에서도 찾지 못했습니다.', '曲がこのファイルを指定していますが、添付されておらず、曲のフォルダにも見つかりませんでした。'),
   fix: H('Check the spelling of the name, or bring the file with the buttons below.', '이름의 철자를 확인하거나, 아래 버튼으로 파일을 가져오세요.', '名前のつづりを確認するか、下のボタンでファイルを取り込んでください。') };
 
+// The compiler of OPL4 MML: a macro in a macro in a macro …; the page adds which come round to themselves.
+const NESTED = { what: H('Macros call each other more than eight deep. Mostly a macro comes back to itself: the macros in brackets after the message are the ones it goes round in.', '매크로가 매크로를 부르는 것이 8단계를 넘었습니다. 대개 매크로가 자기 자신을 다시 부르기 때문이며, 그럴 때는 메시지 뒤의 괄호에 부르는 순서가 나옵니다.', 'マクロの呼び出しが8段を超えました。多くはマクロが自分自身をまた呼ぶためで、その場合はメッセージの後の括弧に呼ぶ順が出ます。'),
+  fix: H('Take the call that comes back out of the macro. With no such call, write the innermost macros out where they are called, or use [ ] repeats.', '다시 돌아오는 호출을 매크로에서 빼세요. 그런 호출이 없다면 가장 안쪽 매크로를 부르는 자리에 풀어 쓰거나 [ ] 반복을 쓰세요.', '戻ってくる呼び出しをマクロから外してください。そのような呼び出しがなければ、最も内側のマクロを呼び出す場所に書き出すか、[ ]の繰り返しを使ってください。') };
+export const tooDeep = (message) => message.code === 'MSX16' || /^Macros are nested more than /.test(message.text || '');
+
 // (a warning) docs/OPL4_MML.TXT 3.6: with #opl4wavs the OPL voices come from the song and the package.
 const VOICE_FILE_UNUSED = { what: H('The song has #opl4wavs, so its OP3 rows take OPL voices from the song and from that package. The #opl3voice file is not read.', '곡에 #opl4wavs가 있어서 OP3 줄은 곡에 적은 OPL 음색과 그 패키지의 OPL 음색을 씁니다. #opl3voice 파일은 읽지 않습니다.', '曲に#opl4wavsがあるので、OP3行は曲に書いたOPL音色とそのパッケージのOPL音色を使います。#opl3voiceのファイルは読みません。'),
   fix: H('Remove the #opl3voice line. If the song needs voices of that file, write them in the song (@n:{…}) or put them in the package.', '#opl3voice 줄을 지우세요. 그 파일의 음색이 필요하면 곡에 적거나(@n:{…}) 패키지에 넣으세요.', '#opl3voiceの行を消してください。そのファイルの音色が必要なら、曲に書く（@n:{…}）か、パッケージに入れてください。') };
@@ -168,6 +173,7 @@ export function explain(message, language, warning = false) {
   if (!hint && !message.code && CRASH_TEXT.test(text)) hint = CRASH;
   if (!hint && /can only be used|can't be used|can't use|使用できません|使えません/i.test(text)) hint = WRONG_PART;
   if (!hint && /^#\S+: the file '.*' is not there\.$/.test(text)) hint = ABSENT;
+  if (!hint && tooDeep(message)) hint = NESTED;
   if (!hint && /^#opl3voice is not used /.test(text)) hint = VOICE_FILE_UNUSED;
   const quoted = /'([^']{1,4})'/.exec(text);
   const command = quoted ? COMMANDS.find((c) => c.label === quoted[1]) : null;

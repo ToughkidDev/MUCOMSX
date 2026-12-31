@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bodyLines } from '../editor-assist.js';
 import { timeline } from '../mml-timeline.js';
 import { lineSnippet } from '../line-play.js';
-import { MacroMap, macroKind, macroSong } from '../macro-use.js';
+import { MacroMap, macroKind, macroSong, macroTrial } from '../macro-use.js';
 import { macroFault, macroText, trialError } from '../macro-editor.js';
 import { sheetRows } from '../macro-sheet.js';
 import { silentParts } from '../silence-check.js';
@@ -307,6 +307,17 @@ assert.deepEqual(['440', '69', '', 'H4', 'A44', 'o9b'].map(typedNote), [null, nu
   const sheet = sheetRows(new MacroMap(['#*9{c}', '#*2{*9} ; two', '#*2{*9 *4}', 'WAVA *2 *2 **7 *2']));
   assert.deepEqual(sheet.map((r) => [r.key, r.body, r.note, r.uses, !!r.over, !!r.missing]), [['2 0', '*9', 'two', 0, true, false], ['2', '*9 *4', '', 2, false, false], ['4', '', '', 2, false, true], ['9', 'c', '', 3, false, false]]);
   for (const id of [38, 5, 3, 7, 105, 95]) assert.equal(map.uses().get(id) || 0, map.places(id).length);
+  // Numbers moved by **n: what a call in a macro calls there, what is heard, and the sheet's search.
+  {
+    const song = ['#*2{*3}', '#*3{o3c}', '#*4{o4d}', '#*5{^4}', '#*6{o5e}'], play = (row, id) => { const m = new MacroMap([...song, row]); return timeline(macroTrial(m, id, m.places(id)[0] || m.trials(id)[0]).text).flatMap((x) => x.events.filter((e) => e.kind === 'note').map((e) => [e.midi, e.len])); };
+    const at = (row) => { const m = new MacroMap([...song, row]), x = m.at(1, 5); return [x.id, x.also, m.inside('*3', m.places(2)[0]?.own, m.places(2)[0]?.shift)]; };
+    assert.deepEqual([at('D @0 l8 **1*1'), at('D @0 l8 *2'), at('D @0 l8 *2 **1*1'), at('D @0 l8 c')], [[4, [], [4]], [3, [], [3]], [3, [4], [3]], [3, [], [3]]]);
+    for (const row of ['D C96 @0 l8 **1*1', 'WAVA C96 ?GM0 l8 **1*1', 'MSXD C96 @0 l8 **1*1']) assert.deepEqual(play(row, 2), [[62, 12]]);
+    for (const row of ['D C96 @0 l8 **1 c', 'D C96 @0 l8 **1*1 c', 'WAVA C96 ?GM0 l8 **1 c']) assert.deepEqual(play(row, 6), [[76, 12]]);      // (nothing calls it)
+    assert.deepEqual([play('D C96 @0 l8 o4 c**1*4', 5), play('D C96 @0 l8 *$4*5', 5), play('D C96 @0 l8 * 4*5', 5)], [60, 62, 62].map((n) => [[n, 36], [60, 48]]));      // (goes on from the note before it; a c after it)
+    const round = (...rows) => new MacroMap(rows).circle();
+    assert.deepEqual([round('#*1{c*2}', '#*2{*1}', 'WAVA *1'), round('#*1{c*1}', 'D c'), round('#*2{c*1}', 'D **1*1'), round('#*1{c}', '#*2{*1*1}', 'D *2')], [[1, 2, 1], null, [2, 2], null]);
+  }
   assert.deepEqual(trialError([{ row: 12, col: 3, text: 'x' }], 11, 38, 'c4\nd e'), { row: 2, col: 3, text: 'x', inside: true, caret: 5 });
   assert.deepEqual([macroText('c ; d', true), macroText('c\n d', false)], ['c ; d\n', 'c d']);
 }

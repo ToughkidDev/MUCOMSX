@@ -78,15 +78,57 @@ export class MacroMap {
   // Whether some row can call this definition.
   inForce(d) { return this.def(d.id) === d && (!d.hex || this.resolve(d.n, false) === d.id); }
   // How a macro's text is read: as the first row that plays it is.
-  readAs(id) { return this.places(id)[0]?.own ?? (this.def(id)?.hex ? false : this.own); }
-  // The macros a macro's text calls, each once.
-  inside(body, own = this.own) {
-    const out = new Set(), shift = { n: 0 };
-    for (const c of body.split('\n').flatMap((l) => callsIn(l, own))) if (c.set !== undefined) shift.n = c.set; else out.add(this.resolve(c.raw + shift.n, own));
-    return [...out];
+  readAs(id) { return this.ways(id)[0]?.[0] ?? (this.def(id)?.hex ? false : this.own); }
+  // The calls in a macro's text, itself called with `shift` added to its calls: { line (of the text, from 0), at, end, shift, id }.
+  within(body, own = this.own, shift = 0) {
+    const out = [];
+    let n = shift;
+    body.split('\n').forEach((l, line) => {
+      for (const c of callsIn(l, own)) {
+        if (c.set !== undefined) { n = c.set; continue; }
+        const id = this.resolve(c.raw + n, own);
+        out.push({ line, at: c.at, end: c.end, shift: n, id });
+        n = this.way(id, -1, n, own).after;
+      }
+    });
+    return out;
   }
-  // How macro `from`, called with `shift` added to its calls, comes to macro `to`: { pre, raw, post } (the texts
-  // before and after the call, that call's number), or null. after: what is added when it ends. own: on a row of OPL4 MML.
+  // The macros it calls, each once.
+  inside(body, own = this.own, shift = 0) { return [...new Set(this.within(body, own, shift).map((c) => c.id))]; }
+  // How the rows come to macro id: [[own, shift]], each once, the first played first.
+  ways(id) {
+    if (!this.known) {
+      this.known = new Map();
+      const seen = new Set(), from = (i, shift, own) => {
+        const key = `${i} ${shift} ${own}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (!this.known.has(i)) this.known.set(i, []);
+        this.known.get(i).push([own, shift]);
+        for (const c of this.within(this.def(i)?.body || '', own, shift)) from(c.id, c.shift, own);
+      };
+      for (const c of this.calls) from(c.id, c.shift, c.own);
+    }
+    return this.known.get(id) || [];
+  }
+  // A macro the rows play that comes to itself: the ids from it to it ([1, 2, 1]), or null.
+  circle() {
+    const done = new Set(), open = [];
+    const from = (id, shift, own) => {
+      const key = `${id} ${shift} ${own}`, was = open.findIndex((x) => x.key === key);
+      if (was >= 0) return [...open.slice(was).map((x) => x.id), id];
+      if (done.has(key)) return null;
+      done.add(key); open.push({ key, id });
+      let found = null;
+      for (const c of this.within(this.def(id)?.body || '', own, shift)) if ((found = from(c.id, c.shift, own))) break;
+      open.pop();
+      return found;
+    };
+    for (const c of this.calls) { const found = from(c.id, c.shift, c.own); if (found) return found; }
+    return null;
+  }
+  // How macro `from`, called with `shift` added to its calls, comes to macro `to`: { pre, raw, post, shift } (the texts
+  // before and after the call, that call's number, what is added to it), or null. after: what is added when it ends. own: on a row of OPL4 MML.
   way(from, to, shift, own, depth = 0) {
     const key = `${from} ${to} ${shift} ${own}`;
     if (this.memo.has(key)) return this.memo.get(key);
@@ -98,15 +140,15 @@ export class MacroMap {
     for (const c of callsIn(body, own)) {
       if (c.set !== undefined) { n = c.set; continue; }
       const id = this.resolve(c.raw + n, own);
-      if (id === to) found.way ||= { pre: [raw.slice(0, c.at)], raw: c.raw, post: [raw.slice(c.end)] };
+      if (id === to) found.way ||= { pre: [raw.slice(0, c.at)], raw: c.raw, post: [raw.slice(c.end)], shift: n };
       const deeper = this.way(id, to, n, own, depth + 1);
-      if (deeper.way) found.way ||= { pre: [raw.slice(0, c.at), ...deeper.way.pre], raw: deeper.way.raw, post: [...deeper.way.post, raw.slice(c.end)] };
+      if (deeper.way) found.way ||= { ...deeper.way, pre: [raw.slice(0, c.at), ...deeper.way.pre], post: [...deeper.way.post, raw.slice(c.end)] };
       n = deeper.after;
     }
     found.after = n;
     return found;
   }
-  // Every call on the part rows: { row, at, end, raw, id, part, own }.
+  // Every call on the part rows: { row, at, end, raw, id, part, own, shift (what a **n before it adds to it) }.
   get calls() {
     if (this.list) return this.list;
     const shifts = new Map();
@@ -126,7 +168,8 @@ export class MacroMap {
     });
     return this.list;
   }
-  // Where macro id is heard: each call on a part row that is of it, or that comes to it through others.
+  // Where macro id is heard: each call on a part row that is of it, or that comes to it through others (raw and shift are
+  // then those of the call of it).
   places(id) {
     return this.calls.flatMap((c) => {
       if (c.id === id) return [{ ...c, pre: [], post: [] }];
@@ -165,16 +208,17 @@ export class MacroMap {
       if (!p || seen.has(p.name)) return;
       const own = isOwnRow(line);
       if (this.resolve(n, own) !== id) return;     // (such a row does not have it)
-      const note = /(?<![A-Z?])[a-gr]|\*\d/.exec(bare(line).slice(p.head.length));
-      if (!note) return;
+      const body = line.slice(p.head.length), first = Math.min(notesIn(body, own)[0] ?? Infinity, callsIn(body, own).find((c) => c.raw !== undefined)?.at ?? Infinity);
+      if (first === Infinity) return;
       seen.add(p.name);
-      const at = p.head.length + note.index;
-      out.push({ row: k + 1, at, end: at, raw: n, id, part: p.name, own, pre: [], post: [], trial: true });
+      const at = p.head.length + first;
+      out.push({ row: k + 1, at, end: at, raw: n, id, part: p.name, own, shift: 0, pre: [], post: [], trial: true });
     });
     return out;
   }
   // The macro at a place of the text: its call there, or the definition the caret is in.
-  // -> { id, def (null: not defined), call: { row, at, end } | null }
+  // -> { id, def (null: not defined), call: { row, at, end } | null, also: a call in a macro played with several **n: what
+  // it calls the other times }
   at(row, col) {
     const line = this.lines[row - 1] || '', p = partLine(line);
     if (p) {
@@ -184,22 +228,43 @@ export class MacroMap {
     const d = this.defs.find((x) => x.row <= row && row <= x.endRow);
     if (!d) return null;
     const from = row === d.row ? d.col : 0, to = row === d.endRow ? d.end : line.length;
-    const here = (own) => { const c = callsIn(line.slice(0, to), own).find((x) => x.raw !== undefined && x.at >= from && x.at <= col && col <= x.end); return c && { ...c, id: this.resolve(c.raw, own) }; };
-    const c = here(this.readAs(d.id)) || here(false);
-    if (c) return { id: c.id, def: this.def(c.id), call: { row, at: c.at, end: c.end } };
+    if (from <= col && col <= to && line.slice(from, to).includes('*')) {
+      const ways = this.ways(d.id), found = [];
+      for (const [own, shift] of ways.length ? ways : [[this.readAs(d.id), 0], [false, 0]]) {
+        const c = this.within(d.body, own, shift).find((x) => x.line === row - d.row && x.at + from <= col && col <= x.end + from);
+        if (c && !found.some((x) => x.id === c.id)) found.push(c);
+      }
+      const [c, ...also] = found;
+      if (c) return { id: c.id, def: this.def(c.id), call: { row, at: c.at + from, end: c.end + from }, also: ways.length ? also.map((x) => x.id) : [] };
+    }
     return { id: d.id, def: d, call: null };
   }
 }
 
+// The places of a row's own notes and rests, those of the macros it calls apart.
+function notesIn(text, own) {
+  let s = bare(text);
+  for (const c of callsIn(s, own)) s = s.slice(0, c.at) + ' '.repeat(c.end - c.at) + s.slice(c.end);
+  return [...s.matchAll(/\?[A-Z]{2}|\$[0-9a-fA-F]+|(?<![A-Z?])[a-gr]/g)].filter((m) => /[a-gr]/.test(m[0][0])).map((m) => m.index);
+}
+
 // A macro's text with the macros it calls in place of their calls, as a row of OPL4 MML (own) or another reads it.
-function whole(map, body, own, depth = 0) {
-  return body.split('\n').map((l) => bare(l).trimEnd()).join(' ')
-    .replace(own ? /(?<!\*)\*(\d+)/g : /(?<!\*)\*[ \t]*(\d+|\$[0-9a-f]+)/gi, (x, n) => { const d = depth < 8 && map.def(map.resolve(n[0] === '$' ? parseInt(n.slice(1), 16) : +n, own)); return d ? whole(map, d.body, own, depth + 1) : ' '; });
+// add: { n }, what the **n so far add to its calls.
+function whole(map, body, own, add = { n: 0 }, depth = 0) {
+  const text = body.split('\n').map((l) => bare(l).trimEnd()).join(' ');
+  let out = '', from = 0;
+  for (const c of callsIn(text, own)) {
+    out += text.slice(from, c.at); from = c.end;
+    if (c.set !== undefined) { add.n = c.set; continue; }
+    const d = depth < 8 && map.def(map.resolve(c.raw + add.n, own));
+    out += d ? whole(map, d.body, own, add, depth + 1) : ' ';
+  }
+  return out + text.slice(from);
 }
 // What a macro's text is by itself: sounds (it has a note), part (of a command or a repeat, and only
 // means something in its row: "@*1", a [ without its ]).
 export function macroKind(map, body, place = null) {
-  const s = whole(map, body, place?.own ?? map.own).replace(/\$[0-9a-fA-F]+/g, ' ').replace(/\[\|.*?\|\]/g, ' ');
+  const s = whole(map, body, place?.own ?? map.own, { n: place?.shift ?? 0 }).replace(/\$[0-9a-fA-F]+/g, ' ').replace(/\[\|.*?\|\]/g, ' ');
   let depth = 0, open = false;
   for (const c of s.replace(/\?[A-Z]{2}/g, ' ')) { if (c === '[') depth++; if (c === ']' && --depth < 0) open = true; if (c === '/' && !depth) open = true; }
   const before = place && !place.trial ? place.pre.length ? place.pre.at(-1).trimEnd().slice(-1) : (map.lines[place.row - 1] || '').slice(0, place.at).trimEnd().slice(-1) : '';
@@ -209,14 +274,12 @@ export function macroKind(map, body, place = null) {
 // A macro that goes on from the note before it (its first is x, & or ^): where on the row that note is, or null.
 function leadIn(map, body, place) {
   if (place.trial || place.alone || place.pre.length) return null;
-  const s = whole(map, body, place.own).replace(/\?[A-Z]{2}[-+\d$A-F, ]*/g, (x) => ' '.repeat(x.length)), first = /[a-gx&^{]/.exec(s.replace(/yTL|y[A-Z]{2,3}/g, ' '))?.[0];
+  const s = whole(map, body, place.own, { n: place.shift }).replace(/\?[A-Z]{2}[-+\d$A-F, ]*/g, (x) => ' '.repeat(x.length)), first = /[a-gx&^{]/.exec(s.replace(/yTL|y[A-Z]{2,3}/g, ' '))?.[0];
   if (!first || !'x&^'.includes(first)) return null;
-  let at = null;
-  const head = partLine(map.lines[place.row - 1]).head.length;
-  for (const m of bare(map.lines[place.row - 1]).slice(head, place.at).matchAll(/\?[A-Z]{2}|\$[0-9a-fA-F]+|\*(\d+)|[a-g]/g)) {
-    if (m[1] !== undefined ? /[a-g]/.test(whole(map, map.def(map.resolve(+m[1] + place.shift, place.own))?.body || '', place.own).replace(/\$[0-9a-fA-F]+/g, '')) : /^[a-g]/.test(m[0])) at = head + m.index;
-  }
-  return at;
+  const head = partLine(map.lines[place.row - 1]).head.length, before = map.lines[place.row - 1].slice(head, place.at);
+  const sounds = (c) => /[a-g]/.test(whole(map, map.def(c.id)?.body || '', place.own, { n: c.shift }).replace(/\$[0-9a-fA-F]+/g, ''));
+  const at = Math.max(notesIn(before, place.own).findLast((k) => before[k] !== 'r') ?? -1, (map.calls.findLast((c) => c.row === place.row && c.end <= place.at && sounds(c))?.at ?? -1) - head);
+  return at < 0 ? null : head + at;
 }
 
 // The song that plays macro id at one of its places. mode: 'macro' (it alone; one without a note
@@ -237,7 +300,7 @@ export function macroSong(map, id, place, mode, body = null) {
   if (mode === 'row' || (kind.part && !place.trial)) return { text: lineSnippet(text, place.row, place.row), at };
   const rest = mode === 'rest' && !place.trial;
   const lead = leadIn(now, body ?? map.def(id)?.body ?? '', place), col = lead ?? place.at;
-  const put = `${lines[place.row - 1].slice(col, place.at)}*${place.raw}${rest ? place.post.map((x) => ` ${x}`).join('') : ''}${!rest && !kind.sounds ? ' c2' : ''}${rest || place.alone ? '' : ' r4'}`;
+  const put = `${lines[place.row - 1].slice(col, place.at)}${place.trial && text.includes('**') ? '**0' : ''}*${place.raw}${rest ? place.post.map((x) => ` ${x}`).join('') : ''}${!rest && !kind.sounds ? ' c2' : ''}${rest || place.alone ? '' : ' r4'}`;
   return { text: lineSnippet(text, place.row, place.row, { col, end: rest ? place.end : null, pre: place.pre, put }), at };
 }
 

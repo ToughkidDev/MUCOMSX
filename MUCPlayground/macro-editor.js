@@ -224,7 +224,7 @@ export class MacroEditor {
     q('.me-place').innerHTML = list.map((p, i) => `<option value="${i}"${p === place ? ' selected' : ''}>${esc(placeName(this.lang(), p))}</option>`).join('');
     q('.me-place').disabled = list.length < 2;
     this.showRow(map, place);
-    const inner = map.inside(this.body, place?.own).filter((n) => n !== this.id && map.def(n));
+    const inner = map.inside(this.body, place?.own, place?.shift).filter((n) => n !== this.id && map.def(n));
     q('.me-inner').hidden = !inner.length;
     q('.me-inner').innerHTML = `<span class="we-hint">${this.t('inner')}</span>` + inner.map((n) => `<button type="button" class="btn small" data-macro="${n}" title="${esc(this.t('innerTip', n))}">*${n}</button>`).join('');
     q('.me-hint').textContent = [kind.part ? this.t('part') : '', this.t(map.own ? 'hintLong' : 'hintShort')].filter(Boolean).join(' ');
