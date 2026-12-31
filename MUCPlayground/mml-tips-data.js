@@ -6,8 +6,8 @@ const L = (en, ko, ja) => ({ en, ko, ja });
 // [the word, where (kinds of row; '' any), form, title, text]. The first that fits is taken.
 // Kinds: fm fm3 ssg rhythm pcm scc, OP3 WAV RHTM ADPB; msx: a row of an MSX chip.
 export const WORDS = [
-  [/^>/, '', '>', L('Octave up', '옥타브 올림', 'オクターブを上げる'), L('The notes after it are one octave higher, until the next o, > or <.', '뒤의 음표를 한 옥타브 높입니다. 다음 o, >, <까지 이어집니다.', '後ろの音符を1オクターブ上げます。次の o・>・< まで続きます。')],
-  [/^</, '', '<', L('Octave down', '옥타브 내림', 'オクターブを下げる'), L('The notes after it are one octave lower, until the next o, > or <.', '뒤의 음표를 한 옥타브 낮춥니다. 다음 o, >, <까지 이어집니다.', '後ろの音符を1オクターブ下げます。次の o・>・< まで続きます。')],
+  [/^>/, '', '>', L('Octave up', '옥타브 올림', 'オクターブを上げる'), L('The notes after it are one octave higher, until the next o, > or <. At o8 it changes nothing.', '뒤의 음표를 한 옥타브 높입니다. 다음 o, >, <까지 이어집니다. o8에서는 바뀌지 않습니다.', '後ろの音符を1オクターブ上げます。次の o・>・< まで続きます。o8では変わりません。')],
+  [/^</, '', '<', L('Octave down', '옥타브 내림', 'オクターブを下げる'), L('The notes after it are one octave lower, until the next o, > or <. At o1 it changes nothing.', '뒤의 음표를 한 옥타브 낮춥니다. 다음 o, >, <까지 이어집니다. o1에서는 바뀌지 않습니다.', '後ろの音符を1オクターブ下げます。次の o・>・< まで続きます。o1では変わりません。')],
   [/^\)/, '', ')n', L('Volume up', '음량 올림', '音量を上げる'), L('Raises the volume v by n (1 when left out).', '음량 v를 n만큼 올립니다 (생략하면 1).', '音量vをnだけ上げます（省略すると1）。')],
   [/^\(/, '', '(n', L('Volume down', '음량 내림', '音量を下げる'), L('Lowers the volume v by n (1 when left out).', '음량 v를 n만큼 내립니다 (생략하면 1).', '音量vをnだけ下げます（省略すると1）。')],
   [/^\[$/, '', '[ … ]n', L('Start of a repeat', '반복의 시작', '繰り返しの始まり'), L('What is between [ and ]n is played n times. Repeats can be put inside each other.', '[ 와 ]n 사이를 n번 연주합니다. 겹쳐 쓸 수 있습니다.', '[ と ]n の間をn回演奏します。重ねて書けます。')],

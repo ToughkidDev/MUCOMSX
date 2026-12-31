@@ -163,7 +163,14 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
   // (s: the sign of what it adds to a length turns with every note and ^ the compiler reads)
   const turn = () => { if (ctx.swing) { ctx.swing = -ctx.swing; put({ key: 's', text: `s${ctx.swing}` }); } };
   // (o without a number: the last one written with one)
-  const octave = (text) => { if (/[$\d]/.test(text)) ctx.octave = `o${value(text)}`; put({ key: 'o', abs: ctx.octave || 'o1', rel: 0 }); };
+  const octave = (text) => { if (/[$\d]/.test(text)) ctx.octave = `o${value(text)}`; ctx.oct = +(ctx.octave || 'o1').slice(1); put({ key: 'o', abs: ctx.octave || 'o1', rel: 0 }); };
+  // (> at o8 and < at o1 change nothing for the compiler of the A–K rows; in a slide it goes on, to the other end's notes)
+  const shift = (c, slide) => {
+    const by = (c === '>') !== ctx.turned ? 1 : -1;
+    if (ctx.sharp && !slide && ctx.oct === (by > 0 ? 8 : 1)) return;
+    ctx.oct += by;
+    put(ctx.sharp && (ctx.oct < 1 || ctx.oct > 8 || ctx.oct === (by > 0 ? 1 : 8)) ? { key: 'o', abs: `o${((ctx.oct + 7) & 7) + 1}`, rel: 0 } : { key: 'o', rel: ctx.turned ? -by : by });
+  };
   // (after an o or v without a number, or a #, the compiler of the A–K and MSX rows loses a character; at the end of a
   // macro it goes on below the macro's row: mml-timeline.js, numberless)
   const lose = () => {
@@ -185,6 +192,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
         settle(x, song, now, list, own, drums, depth);
         return ` ${written(list, ctx.read, now.read)} `;
       }).join('|')}|]` });
+      ctx.oct = NaN;                   // (each letter's own from here to the next o)
       i = close + 2; continue;
     }
     let m = /^\\=/.exec(rest);
@@ -217,7 +225,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     if (c === '{') {
       step(1); turn();
       const close = body.indexOf('}', i), end = close < 0 ? body.length : close + 1;
-      for (const x of body.slice(i, end).match(/o[ \t]*(?:\$[0-9a-fA-F]+|\d*)|[<>]/g) || []) if (x[0] === 'o') octave(x); else put({ key: 'o', rel: x === '>' ? 1 : -1 });
+      for (const x of body.slice(i, end).match(/o[ \t]*(?:\$[0-9a-fA-F]+|\d*)|[<>]/g) || []) if (x[0] === 'o') octave(x); else shift(x, true);
       i = end;
       while (body[i] === ' ' || body[i] === '\t') i++;
       length(); continue;
@@ -239,7 +247,7 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
       if (f && times > 1) { putAll(f.body, times - 2); putAll(f.exit || f.body, 1); }
       continue;
     }
-    if (c === '>' || c === '<') { put({ key: 'o', rel: c === '>' ? 1 : -1 }); i++; continue; }
+    if (c === '>' || c === '<') { shift(c); i++; continue; }
     if (c === ')' || c === '(') {
       m = COUNT.exec(rest); i += m[0].length;
       if (drums) put({ text: m[0].trim() });
@@ -417,7 +425,8 @@ export function lineSnippet(text, from, to, at = null) {
   // once: the /s of each part's rows by number, and those in a repeat of one round ([a/b]1), whose rest is not
   // played. Its ] comes later, so the rows are read twice where there is one.
   const dead = new Map();
-  const newCtx = (name) => ({ n: 0, frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), wav: /^WAV/.test(name), op3: /^OP3/.test(name) && !ym(name), decimal: OWN.test(name) || (ext && /^(?:MSX|SCC)/.test(name)), sharp: !ownRow(name) && !(ext && /^(?:MSX|SCC)/.test(name)), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
+  const turned = (name) => lines.some((l) => /^#invert[ \t]+on[ \t\r]*$/i.test(l)) || (name === 'K' && lines.some((l) => /^#pcminvert[ \t]+on[ \t\r]*$/i.test(l)));     // (> and < the other way round)
+  const newCtx = (name) => ({ n: 0, oct: 6, turned: !ownRow(name) && turned(name), frames: [], mask: '', vm: '', read: {}, lists: listsOf(name, lines), wav: /^WAV/.test(name), op3: /^OP3/.test(name) && !ym(name), decimal: OWN.test(name) || (ext && /^(?:MSX|SCC)/.test(name)), sharp: !ownRow(name) && !(ext && /^(?:MSX|SCC)/.test(name)), pairs, once: { n: 0, seen: new Set(), dead: dead.get(name) || new Set() } });
   // (a slide of the volume starts where one of a row above went: the rows before all pass at once)
   const slides = (add, ctx) => {
     const at = add.findIndex((x) => !x.key || x.key === 'v'), first = add[at], last = add.findLast((x) => x.key === 'v');

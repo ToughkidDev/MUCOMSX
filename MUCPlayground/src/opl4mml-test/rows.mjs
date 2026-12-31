@@ -114,6 +114,30 @@ for (const [row, end] of [['D @0 l8 c!e\nD g', 16], ['WAVA ?GM0 l8 c:e\nWAVA g',
   say(t.col === 10 && t.before && !t.ended, 'added before', t);
 }
 say(lost('D @0 c:o;e') === '' && lost('#*1{c:o}\nD *1') === '' && endlessMacro('#*1{c:o}\nD *1') === null && endlessMacro('#*1{c:;}\nD *1') === null && endlessMacro('#*1{c;:}\nD *1')?.endless === 2, 'skipped, no warning');
+// At the ends of the octaves (as MUC2MUB): < at o1 and > at o8 change nothing, and in a slide the octave goes on beyond
+// them, to the notes of the other end. [the row, the notes' octaves (a slide: of its two notes), the same row written out]
+for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [row, octaves, same] of [['o1<c<c>c', '112', 'o1cc>c'], ['o8>>c<c', '87', 'o8c<c'], ['>>>>c', '8', 'o8c'], ['o1{c<c}4 c', '188', 'o1{c<c}4 o8c'], ['o1{c<c}4 >c', '181', 'o1{c<c}4 o1c'],
+  ['o1{c<c}4 <c', '187', 'o1{c<c}4 o7c'], ['o8{c>c}4 <c', '818', 'o8{c>c}4 o8c'], ['o8{c>c}4 >>c', '813', 'o8{c>c}4 o3c'], ['o8{c>c}4 o8>c', '818', 'o8{c>c}4 o8c'], ['o1{c<c}4 >>>c', '183', 'o1{c<c}4 o3c'], ['*1c', '1', 'o1c'], ['o7[c>]3 c', '7778', 'o7[c>]3 o8c']]) {
+  const text = (x, more = '') => `#*1{o1<<}\n${part} ${/D$/.test(part) ? '@0' : '@1'} l8v8 ${x}\n${part} ${more}d\n${VOICE}`;
+  const a = await mub(text(row)), b = await mub(text(same)), notes = timeline(text(row)).find((t) => t.name === part).events.filter((e) => e.kind === 'note');
+  if (!row.startsWith('o7[')) say(a && b && a.length === b.length, part, 'octave ends', row);
+  const heard = notes.slice(0, -1).map((e) => Math.floor(e.midi / 12) - 1).join('');
+  say(/\{/.test(row) ? heard.at(-1) === octaves.at(-1) : heard === octaves, part, 'octave ends, tracker', row, heard);
+  const alone = lineSnippet(text(row), 3, 3), c = await mub(alone), last = timeline(alone).find((t) => t.name === part).events.at(-1);
+  say(c && Math.floor(last.midi / 12) - 1 === +octaves.at(-1), part, 'octave ends, alone', row);
+  if (part !== 'OP3A') say(c.includes(Buffer.from([16, octaves.at(-1) * 16 - 14])), part, 'octave ends, alone', row);
+}
+// The & right before a macro's } leaves no tie, whatever is before it (as MUC2MUB).
+for (const part of ['A', 'D', 'MSXD', 'OP3A']) for (const [body, same] of [['r&', 'r'], ['c&', 'c'], ['c v9& ', 'c v9'], ['c&&', 'c&|&'], ['[c]2&', '[c]2'], ['&', '']]) {
+  const text = (n) => `#*1{${body}}\n#*2{${same}}\n${part} ${/D$/.test(part) ? '@0' : '@1'} l8v8 r*${n} d\n${VOICE}`, a = await mub(text(1)), b = await mub(text(2));
+  say(a && b && a.equals(b), part, 'tie at a macro\'s end', body);
+}
+// A ! leaves the part's L (as MUC2MUB); on a row of OPL4 MML it takes the L away, and a : does not.
+for (const [row, tick] of [['D @0 l8 c L d !', 16], ['A @1 l8 c L d ! e', 16], ['D @0 l8 c ! L d', null], ['WAVA ?GM0 l8 c L d !', null], ['WAVA ?GM0 l8 c L d :', 16]]) say(timeline(`${row}\n${VOICE}`)[0].loopTick === tick, 'L and !', row);
+for (const part of ['A', 'D', 'MSXD', 'OP3A']) {
+  const text = (x) => `${part} ${/D$/.test(part) ? '@0' : '@1'} l8v8 c L d${x}\n${VOICE}`, [a, b] = [await mub(text(' !')), await mub(text(''))];
+  say(a && b && a.equals(b), part, 'L and !');
+}
 // A number defined twice with different texts: the earlier ones, and the row of the one in force.
 const { replacedMacros } = await import(new URL('macro-use.js', PAGE));
 for (const [rows, want] of [[['#*1{c}', '#*1{d}', 'D *1'], '1>2'], [['#*1{c}', '#*1{c} ; again', 'D *1'], ''], [['#*1{c}', '#*2{c}', 'D *1'], ''], [['#*1{c}', '#*01{d}', '#*$1{e}', 'D *1'], '1>3,1>3'], [['#*1{c}', '#*1{d}', '#*1{c}'], '1>3'],

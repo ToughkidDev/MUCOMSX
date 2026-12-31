@@ -236,7 +236,7 @@ const MUCOM88 = {
           d: L('Playback starts at J instead of the top: handy while working on a late part of the song.', '재생이 맨 앞이 아니라 J부터 시작합니다. 곡의 뒷부분을 작업할 때 편합니다.', '再生が先頭ではなくJから始まります。曲の後半を作業するときに便利です。'),
           x: 'A o4 l4 cdef J gab>c' },
         { c: '!', s: '!', t: L('End of part', '파트 끝', 'パートの終わり'),
-          d: L('Nothing after ! in this part is compiled, and the part does not loop.', '이 파트에서 ! 뒤는 컴파일되지 않고, 파트가 루프하지 않습니다.', 'このパートの!以降はコンパイルされず、パートはループしません。'),
+          d: L('Nothing after ! in this part is compiled. With an L before it the part repeats from L; without one it stops. (On rows of OPL4 MML the part always stops.)', '이 파트에서 ! 뒤는 컴파일되지 않습니다. 앞에 L이 있으면 L부터 반복하고, 없으면 멈춥니다. (OPL4 MML 줄에서는 항상 멈춥니다.)', 'このパートの!以降はコンパイルされません。前にLがあればLから繰り返し、なければ止まります。（OPL4 MMLの行では常に止まります。）'),
           x: 'A o4 l4 cdef ! gab>c' },
       ],
     },

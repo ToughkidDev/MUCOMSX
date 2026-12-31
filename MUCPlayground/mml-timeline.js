@@ -149,6 +149,13 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
 // msx: read MucoMSX commands; lex (extended songs): the channel's octave and default
 // length as the compiler fixes them where they are written.
 // own: a row of OPL4 MML (its ? commands are skipped with their values).
+// A > or <: the octave stays from o1 to o8. In a slide of the A–K rows it goes on beyond them (turns), where the
+// notes are those of the other end, till an o.
+function shifted(st, node, own) {
+  const by = node.t === 'up' ? 1 : -1;
+  if (st.oct !== (by > 0 ? 8 : 1)) st.oct += by;
+  else if (!own && (node.inPorta || st.turns)) { st.oct = 9 - st.oct; st.turns = (st.turns || 0) + by; }
+}
 function parse(s, msx = false, lex = null, own = false) {
   let i = 0;
   const peek = (k = 0) => (s[i + k] ? s[i + k].ch : '');
@@ -585,11 +592,10 @@ function read(nodes, c) {
       case 'count': if (node.v) c.count = c.own ? node.v : node.v & 255; break;
       case 'shiftK': c.shiftK = node.v; break;
       case 'shiftk': c.shiftk = node.v; break;
-      case 'up': c.oct = Math.min(8, c.oct + 1); break;
-      case 'down': c.oct = Math.max(1, c.oct - 1); break;
+      case 'up': case 'down': shifted(c, node, c.own); break;
       case '@': case 'vrel': c.open = false; break;
       case 'v': c.open = false; if (node.v !== null) c.volSet = node.v; else if (node.bare) node.last = node.bare.last = c.volSet ?? 0; break;
-      case 'o': if (node.v !== null) c.octSet = node.v; else if (node.bare) node.bare.last = c.octSet ?? 1; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
+      case 'o': if (node.v !== null) c.octSet = node.v; else if (node.bare) node.bare.last = c.octSet ?? 1; c.turns = 0; c.oct = Math.max(1, Math.min(8, c.octSet ?? 1)); break;     // (without a number: the last one)
       case 'l': c.count = ticksOf(node.len, c, 'l'); break;
       case 's': c.shuffle = node.v || 0; break;
       case 'C': if (node.v) c.clock = node.v; break;
@@ -673,9 +679,8 @@ function run(nodes, st, out, rep) {
       case 'porta': run(node.inner, st, out, rep); break;
       case 'shiftK': st.shiftK = node.v; break;
       case 'shiftk': st.shiftk = node.v; break;
-      case 'up': st.oct = Math.min(8, st.oct + 1); break;
-      case 'down': st.oct = Math.max(1, st.oct - 1); break;
-      case 'o': st.oct = Math.max(1, Math.min(8, node.v ?? st.octSet ?? (st.ext ? st.oct : 1))); if (node.v !== null) st.octSet = node.v; break;     // (without a number: the last one)
+      case 'up': case 'down': shifted(st, node, st.own); break;
+      case 'o': st.turns = 0; st.oct = Math.max(1, Math.min(8, node.v ?? st.octSet ?? (st.ext ? st.oct : 1))); if (node.v !== null) st.octSet = node.v; break;     // (without a number: the last one)
       case 'l': st.count = ticksOf(node.len, st, 'l'); break;
       case 's': st.shuffle = node.v || 0; break;
       case 'C': if (node.v && !st.compact) st.clock = node.v; break;
@@ -708,7 +713,7 @@ function run(nodes, st, out, rep) {
       case 'vrel': st.vol = (st.vol ?? 0) + node.d; break;
       case 'tie': st.tie = !node.off; break;
       case 'L': st.loopTick = st.tick; break;
-      case 'end': st.ended = true; st.endAt = node.at; return;
+      case 'end': st.ended = true; st.endAt = node.at; if (st.own && node.at.ch === '!') st.loopTick = null; return;     // (it takes the L away there alone)
       case 'loop':
         for (let k = 0; k < Math.max(1, node.count); k++) {
           const last = k === node.count - 1;
