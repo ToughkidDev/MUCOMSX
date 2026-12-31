@@ -8,7 +8,7 @@
 // Every row stays where it is (and its columns too), so the playing position is shown on
 // the editor's own text. Other lines (tags, voices, macros, waves) are kept.
 
-import { plain, readMacro, readRow, taken } from './mml-macro.js';
+import { plain, readMacro, readRow, taken, macroNumber } from './mml-macro.js';
 import { extendedSong, ymNames } from './mml-timeline.js';
 import { noteLists } from './opl4-table.js';
 
@@ -187,12 +187,12 @@ function settle(body, song, ctx, add, own, drums, depth = 0) {
     }
     let m = /^\\=/.exec(rest);
     if (m) { const text = m[0] + ARGS.exec(rest.slice(2))[0]; put({ key: '\\=', text }); i += text.length; continue; }   // (an echo note is a note: \ alone goes)
-    if ((m = /^\*\*(-?\d+)/.exec(rest))) { ctx.n = +m[1]; put({ key: '**', text: m[0] }); i += m[0].length; continue; }
-    if ((m = /^\*(\d+)/.exec(rest))) {
-      i += m[0].length;
-      const text = song.macros.get(+m[1] + ctx.n);
+    if (c === '*' && body[i + 1] === '*' && (m = macroNumber(body, i + 2, !own))) { ctx.n = m.n; put({ key: '**', text: body.slice(i, m.end) }); i = m.end; continue; }
+    if (c === '*' && (m = macroNumber(body, i + 1, !own))) {
+      i = m.end;
+      const id = m.n + ctx.n, open = own ? undefined : song.open.get(id), text = open ?? song.macros.get(id);
       if (depth < 8 && text !== undefined) settle(text, song, ctx, add, own, drums, depth + 1);
-      if (ctx.lost === true) ctx.lost = song.rows.get(+m[1] + ctx.n) || 0;
+      if (ctx.lost === true || (open !== undefined && ctx.lost === undefined)) ctx.lost = song.rows.get(id) || 0;
       continue;
     }
     if ((m = /^\?F([CJ])[ \t]*(\d+)/.exec(rest))) {   // MucoMSX's shared phrases: what they set
@@ -382,8 +382,14 @@ export function lineSnippet(text, from, to, at = null) {
   // memos and comments are off them.
   const ym = ymNames(text), ownRow = (name) => OWN.test(name) && !ym(name), ext = extendedSong(text);
   const lines = text.split('\n').map((line) => { const p = partLine(line); return p && ym(p.name) ? p.head + plain(p.body) : line; });
-  const defs = definitions(lines), song = { macros: songMacros(lines), phrases: new Map(defs.phrases), rows: new Map() };
-  lines.forEach((line, k) => { const m = readMacro(line); if (m) song.rows.set(+m.id, k + 1); });
+  const below = new Set(), defs = definitions(lines), song = { macros: songMacros(lines, below), phrases: new Map(defs.phrases), rows: new Map(), open: new Map() };
+  // open: a macro whose } the compiler of the A–K rows does not find on its line (a memo or a comment hides it).
+  lines.forEach((line, k) => {
+    const head = !below.has(k) && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{/.exec(line);
+    if (!head) return;
+    song.rows.set(+head[1], k + 1);
+    if (!readMacro(line) && !below.has(k + 1)) { const body = line.slice(head[0].length); song.open.set(+head[1], body.slice(0, readRow(body).end)); }
+  });
   const parts = new Map();   // part name -> what settle() keeps of it
   const isDrums = (name) => /^(?:MSX)?(?:[A-V]\d*)*G/.test(name) || /^RHTM/.test(name);
   // A definition the selected rows are part of is played as if it stood on the part itself.
@@ -391,6 +397,7 @@ export function lineSnippet(text, from, to, at = null) {
   // Repeat marks in the selected rows, per part, to find the ones without a partner.
   const marks = new Map();   // part name -> [{ row, i, kind }]
   const begun = new Set();   // the parts with a note in the selected rows so far
+  const shifts = new Map(); // the **n of the parts there
   const volumes = new Set(); // the parts with a v there
   for (const spans of defs.at.values()) for (const { def } of spans) if (def.kind === 'FD' && cut(def)) song.phrases.delete(def.id);
   const before = new Map();  // part name -> [{ row, add }], what its rows before were turned into
@@ -491,8 +498,10 @@ export function lineSnippet(text, from, to, at = null) {
       if (!own && !msx && s[i] !== 'v' && taken(s, i)) { i += taken(s, i) - 1; continue; }     // (o without a number, #: what is lost)
       // (a v without a number, on an A–K or MSX row: the last one written, which need not be the one the rows before end with)
       if (!own && !volumes.has(p.name) && !isDrums(p.name)) {
-        const m = /^v([ \t]*[$\d])?[ \t]*(?!m)(?:-.|.)?/.exec(s.slice(i)), call = /^\*(\d+)/.exec(s.slice(i));
-        if (m || (call && /v[ \t]*[$\d]/.test(song.macros.get(+call[1]) || ''))) volumes.add(p.name);
+        const m = /^v([ \t]*[$\d])?[ \t]*(?!m)(?:-.|.)?/.exec(s.slice(i)), set = s[i] === '*' && s[i + 1] === '*' && macroNumber(s, i + 2, !msx);
+        if (set) { shifts.set(p.name, set.n); i = set.end - 1; continue; }
+        const call = s[i] === '*' && macroNumber(s, i + 1, !msx);
+        if (m || (call && /v[ \t]*[$\d]/.test(song.macros.get(call.n + (shifts.get(p.name) ?? parts.get(p.name)?.n ?? 0)) || ''))) volumes.add(p.name);
         if (m && !m[1] && parts.has(p.name)) s = s.slice(0, i) + (parts.get(p.name).volume || 'v0').padEnd(m[0].length) + s.slice(i + m[0].length);
       }
       if (!own && !msx && taken(s, i)) { i += taken(s, i) - 1; continue; }

@@ -52,3 +52,12 @@ export function readMacro(line) {
   }
   return null;
 }
+// The number of a macro after its * (or after **, where it may be below 0): { n, end }, or null. blank: the compiler of
+// the A–K rows, which passes over blanks before it and takes $ and a hexadecimal one.
+const MACRO_N = /((?<=\*\*)-?\d+|\d+)/y, MACRO_N_BLANK = /[ \t]*(-?(?:\d+|\$[0-9a-f]+))/iy;
+export function macroNumber(text, i, blank) {
+  const re = blank ? MACRO_N_BLANK : MACRO_N;
+  re.lastIndex = i;
+  const m = re.exec(text);
+  return m && { n: m[1].includes('$') ? parseInt(m[1].replace('$', ''), 16) : +m[1], end: re.lastIndex };
+}

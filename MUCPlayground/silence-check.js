@@ -118,21 +118,46 @@ export function silentParts(text) {
 // rows drops after it ('' at the end of a row and on the rows of OPL4 MML, where nothing is); end: it ends a macro, from
 // which the compiler then does not come back; endless: the row that calls the macro, where that is below it. The compiler
 // comes to that row again and again then, and never ends: endlessMacro is for the page to look before it is asked.
+// (*: a macro that calls itself, over **n too; also only in what endlessMacro finds)
 const NUMBERLESS = /o(?![ \t]*[\d$])|v(?![ \t]*[\d$m])|.#/, MACRO = /^#[ \t]*\*[ \t]*\d+[ \t]*\{/;
 const looseMacro = (line) => {
   const m = MACRO.test(line) ? readMacro(line) : { text: '' }, last = m && readRow(m.text).memos.at(-1);
   return !m || /[ov#][ \t]*-?[ \t]*$/.test(m.text) || (!!last && !/^'[^]*'$/.test(m.text.slice(...last)));
 };
-const found = (lines) => numberlessIn(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part)))      // (K: an error)
+// (a song whose macros write more than can be read has the compiler's own error)
+const looked = (text) => { try { return numberlessIn(text); } catch { return []; } };
+const found = (lines) => looked(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part)))      // (K: an error)
   .map(({ cmd, at, lost, end, endless, last }) => ({ row: at.row, col: byteColumn(lines[at.row - 1], at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost, end, ...(endless && { endless }) }));
 export function numberless(text) {
   const lines = text.split(/\r\n|\r|\n/);
   if (!lines.some((l) => (l[0] !== '#' && NUMBERLESS.test(l.slice(0, readRow(l).end).replace(/"[^"]*"/g, ''))) || (MACRO.test(l) && (looseMacro(l) || NUMBERLESS.test(l.slice(1)))))) return [];
   return found(lines);
 }
+// Can a macro come to itself, by the numbers in the macros? (With **n among them: perhaps.)
+function callsItself(lines) {
+  const calls = new Map();
+  for (const l of lines) {
+    const m = l[0] === '#' && /^#[ \t]*\*[ \t]*(\d+)[ \t]*\{(.*\*.*)/.exec(l);
+    if (!m) continue;
+    if (/\*\*|\*[ \t]*[$-]/.test(m[2])) return true;
+    calls.set(+m[1], [...m[2].matchAll(/\*[ \t]*(\d+)/g)].map((x) => +x[1]));
+  }
+  if (!calls.size) return false;
+  if (lines.some((l) => l.includes('**'))) return true;
+  const done = new Set(), open = new Set();
+  const comes = (id) => {
+    if (open.has(id)) return true;
+    if (done.has(id) || !calls.has(id)) return false;
+    open.add(id);
+    const yes = calls.get(id).some(comes);
+    open.delete(id); done.add(id);
+    return yes;
+  };
+  return [...calls.keys()].some(comes);
+}
 export function endlessMacro(text) {
   const lines = text.split(/\r\n|\r|\n/);
-  return (lines.some((l) => l[0] === '#' && looseMacro(l)) && found(lines).find((x) => x.endless)) || null;
+  return ((lines.some((l) => l[0] === '#' && looseMacro(l)) || callsItself(lines)) && found(lines).find((x) => x.endless)) || null;
 }
 
 // ?WMn,rate morphs read 32 samples from wave n on with a step that grows to 31 bytes, so

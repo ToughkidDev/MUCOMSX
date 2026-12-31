@@ -23,7 +23,7 @@
 // Other commands are skipped with their numbers. This is a reading for display and
 // editing, not a compiler: what it cannot follow it leaves out.
 
-import { plain, readMacro, readRow } from './mml-macro.js';
+import { plain, readMacro, readRow, macroNumber, taken } from './mml-macro.js';
 
 // The rows of OPL4 MML (OP3A–OP3L, RHTM, ADPB with their pages; WAVA–WAVX never matches) are not
 // parts O, P, A …: the engine reads them with its own compiler (Opl4Mml.cs). They are tracks of
@@ -40,6 +40,7 @@ const MSX_ORDER = ['MSXD', 'MSXE', 'MSXF', 'SCCA', 'SCCB', 'SCCC', 'SCCD', 'SCCE
 // MucoMSX one-letter forms of the commands that change timing.
 const MSX_ALIAS = { u: 'XU', p: 'FC', r: 'FR', j: 'FJ', b: 'FB', D: 'ID', P: 'FD', R: 'XD', k: 'XT', x: 'XM', z: 'XS', f: 'XP' };
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const SELF = '\u0003';    // a call that is met inside itself (streamOf)
 const OPEN = '\u0002';    // the end of a macro without a closing brace (streamOf)
 const ROUTE = '\u0001';   // where a channel's own code starts (msxTracks)
 const ORDER = 'ABCDEFGHIJKLMNOPQRSTUV';
@@ -86,8 +87,9 @@ function trackOrder(name) {
 // A 'memo' of a row that the compiler of the A–K rows reads calls no macro. A macro without its closing brace (open: a
 // comment on its line hides it) ends in OPEN: there the compiler goes on below its line.
 // shift.alt: the compiler of the A–K rows takes [| a | b |], in macros too: seg.pos is the row's place among its names.
-function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined) {
-  const s = [];
+const BLANK = Object.freeze({ ch: ' ', row: 0, col: 0 });
+const MOST = 1 << 21;     // characters of a track: macros that call macros can write more than there is memory for
+function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, from = undefined, s = []) {
   for (const seg of segments) {
     const text = shift.into || shift.glue ? seg.text : seg.written ?? seg.text, memos = !shift.into && !shift.glue && text.includes("'") ? readRow(text).memos : [];
     if (shift.alt && !depth) shift.pos = seg.pos;
@@ -97,7 +99,10 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
         i--;
         continue;
       }
-      if (shift.alt && text[i] === '[' && text[i + 1] === '|') {
+      // (what an o or v without a number, or a #, takes away is none of these)
+      const c = text[i], loses = (c === 'o' || c === 'v' || c === '#') && !shift.into && !shift.glue ? taken(text, i) : 0;
+      if (loses > 1) for (const to = i + loses - 1; i < to; i++) s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
+      if (!loses && shift.alt && text[i] === '[' && text[i + 1] === '|') {
         i += 2; shift.on = true;
         for (let left = shift.pos; left > 0; left--) {
           while (i < text.length && text[i] !== '|') i++;
@@ -107,22 +112,31 @@ function streamOf(segments, macros = new Map(), depth = 0, shift = { n: 0 }, fro
         continue;
       }
       // (its own text is over: on to the first ])
-      if (shift.on && text[i] === '|') { while (i < text.length && text[i] !== ']') i++; shift.on = false; continue; }
-      const set = seg.own && text[i] === '*' && /^\*\*(-?\d+)/.exec(text.slice(i));
-      if (set) { shift.n = +set[1]; i += set[0].length - 1; continue; }
-      const m = text[i] === '*' && /^\*(\d+)/.exec(text.slice(i));
-      const id = m && (seg.own ? String(+m[1] + shift.n) : m[1]);
-      if (m && macros.has(id)) {
-        const body = macros.get(id), gap = shift.glue ? [] : [{ ch: ' ', row: 0, col: 0 }];
-        if (depth < 8) s.push(...(shift.into ? [] : gap), ...streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
-          from ? { ...from, macros: [...from.macros, +id] } : { row: seg.row, col: seg.col + i, len: m[0].length, macros: [+id] }).slice(0, -1), ...gap);
-        i += m[0].length - 1;
+      if (!loses && shift.on && text[i] === '|') { while (i < text.length && text[i] !== ']') i++; shift.on = false; continue; }
+      // **n is added to the numbers of the calls after it (extended MSX rows have none).
+      const set = !loses && !shift.glue && text[i] === '*' && text[i + 1] === '*' && macroNumber(text, i + 2, !shift.into);
+      if (set) { shift.n = set.n; i = set.end - 1; continue; }
+      const call = !loses && text[i] === '*' && macroNumber(text, i + 1, !shift.into && !shift.glue), id = call && String(call.n + shift.n);
+      if (call && macros.has(id)) {
+        const body = macros.get(id);
+        if (s.length > MOST) throw new RangeError('The macros write too much.');
+        const a = seg.row * 0x100000 + seg.col + i;
+        let up = from?.macros.includes(+id) ? from : null;
+        while (up && (up.spot !== a || up.id !== id)) up = up.up;
+        if (up) s.push({ ch: SELF, row: seg.row, col: seg.col + i, macro: true, call: from });
+        else if (depth < 8) {
+          if (!shift.into && !shift.glue) s.push(BLANK);
+          streamOf(Array.isArray(body) ? body : [body], macros, depth + 1, shift,
+            from ? { ...from, macros: [...from.macros, +id], up: from, spot: a, id } : { row: seg.row, col: seg.col + i, len: call.end - i, macros: [+id], spot: a, id }, s);
+          if (shift.glue) s.pop();      // (the blank after its last line stands behind the call, or not at all)
+        }
+        i = call.end - 1;
         continue;
       }
       s.push({ ch: text[i], row: seg.row, col: seg.col + i, macro: seg.macro, alone: seg.alone !== false, call: from });
     }
     if (seg.open) s.push({ ch: OPEN, row: seg.row, col: seg.col - 1, macro: true, call: from });
-    s.push({ ch: ' ', row: 0, col: 0 });   // lines do not run into each other
+    s.push(BLANK);   // lines do not run into each other
   }
   return s;
 }
@@ -379,6 +393,7 @@ function parse(s, msx = false, lex = null, own = false) {
     else if (c === 'o') { i++; const v = num(); top().push(v === null && !msx ? numberless('o', start) : { t: 'o', v }); }
     else if (c === '#' && !msx && !own) { i++; top().push({ ...numberless('#', start), t: 'wrote' }); }
     else if (c === OPEN) { i++; loose(start); }
+    else if (c === SELF) { i++; if (!over && !own && !msx) numberlessFound?.push({ cmd: '*', at: s[start], own, end: true, lost: '', endless: s[start].call.row }); }
     else if (c === 'l') { i++; top().push({ t: 'l', len: length() }); }
     else if (c === 'C') { i++; top().push({ t: 'C', v: num() }); }
     else if (c === '@') {
@@ -490,11 +505,18 @@ const fxTrack = (st) => st.ext && st.base && st.type !== null && (st.type & 5) =
 // (its & at the end of a macro is not there)
 // c.open: nothing was written since the note ('&': only that); c.now: its length so far; c.tied: the & before a note;
 // c.end: right after a repeat, c.open and c.now where its last round ends.
+// The newest first, the last `most` of them.
+function keep(list, midi, most) {
+  if (list.length < most) list.push(midi);
+  for (let k = list.length - 1; k > 0; k--) list[k] = list[k - 1];
+  list[0] = midi;
+}
+const WRITES = new Set(['note', 'rest', 'porta', 'extend', 'echo', 'wrote', '@', 'v', 'vrel', 'loop']);
 function read(nodes, c) {
   // (s: added to the length of one note or ^, taken from the next)
   const swung = (len) => { const n = c.own ? Math.max(0, len + c.shuffle) : (len + c.shuffle) & 255; c.shuffle = -c.shuffle; return n; };
   const shift = () => (c.shiftK || 0) + (c.shiftk || 0);
-  const remember = (midi) => { c.history.unshift(midi); c.history.length = Math.min(c.history.length, 9); };
+  const remember = (midi) => keep(c.history, midi, 9);
   const wrote = (midi, len) => { remember(midi); while (len > 127) len -= 127; c.last = len; };
   const longer = (len, open = c.open === true) => {
     if (c.own) { c.now = c.last = c.open ? c.now + len : len; c.open = true; return; }
@@ -521,7 +543,7 @@ function read(nodes, c) {
     const tied = c.tied;
     if (node.t !== 'count') c.tied = null;
     const end = c.end;
-    if (/^(note|rest|porta|extend|echo|wrote|@|v|vrel|loop)$/.test(node.t)) c.end = null;
+    if (end && WRITES.has(node.t)) c.end = null;
     switch (node.t) {
       case 'note': case 'rest': {
         const midi = 12 * (c.oct + 1) + node.semi + shift();
@@ -619,7 +641,7 @@ function run(nodes, st, out, rep) {
         out.push(ev);
         st.tick += len;
         st.wrote = node.at?.wrote;
-        if (node.t === 'note') { st.last = len; st.history.unshift(ev.midi); st.history.length = Math.min(st.history.length, 10); }
+        if (node.t === 'note') { st.last = len; keep(st.history, ev.midi, 10); }
         break;
       }
       case 'echo': {
@@ -703,10 +725,10 @@ function finish(events) {
     const brace = ev.src.brace;
     ev.src = { row: at.row, col: at.col, len: ev.src.len, letterLen: ev.src.letterLen, macro: !!at.macro, alone: at.alone !== false, call: at.call };
     if (brace && brace.row === at.row) ev.src.brace = brace.col;
-    const key = `${at.row}:${at.col}`;
-    seen.set(key, (seen.get(key) || 0) + 1);
+    const key = at.row * 0x100000 + at.col, first = seen.get(key);
+    ev.shared = first !== undefined;
+    if (first) first.shared = true; else seen.set(key, ev);
   }
-  for (const ev of events) ev.shared = seen.get(`${ev.src.row}:${ev.src.col}`) > 1;
 }
 
 // Where more notes for a track can be written: after its last line's MML (or on a new line
@@ -923,8 +945,8 @@ function readSong(text) {
           if (l[end] === '{') depth++;
           if (l[end] === '}' && --depth === 0) { closed = true; break; }
         }
-        // (written: as the compiler of the A–K rows gets it, an o without a number may take a memo's first ')
-        segs.push({ text: l.slice(at, end), written: lines[k].slice(at, end), row: k + 1, col: at, macro: true, own: true });
+        // (written: as the compiler of the A–K rows gets it, an o without a number may take a memo's first ', or a {)
+        segs.push({ text: l.slice(at, end), written: (at ? readMacro(lines[k])?.text : undefined) ?? lines[k].slice(at, end), row: k + 1, col: at, macro: true, own: true });
         if (closed) break;
       }
       if (closed) macros.set(String(+head[1]), segs);

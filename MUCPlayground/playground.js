@@ -241,6 +241,7 @@ const T = {
     sharpLost: (lost) => `# is no sharp on the A–K and MSX rows: write + for it.${lost ? ` The compiler also does not read the "${lost}" after it.` : ''}`,
     endlessO: (c, n, row) => `${c} without a number at the end of a macro: the compiler does not come back from the macro and reads row ${row}, which calls it, without end. Write the number: ${c}${n}.`,
     endlessOpen: (row) => `The compiler finds no end of this macro, so it reads row ${row}, which calls it, without end. Close the macro with } on its row, before any comment.`,
+    endlessSelf: (row) => `This call is met inside the macro that it calls (row ${row} starts it), so the compiler would read it without end. A macro cannot call itself.`,
     endlessSharp: (row) => `# at the end of a macro: the compiler does not come back from the macro and reads row ${row}, which calls it, without end. Write + for a sharp.`,
     engineRestarted: 'The engine stopped on this song and was started again. Change the song before you play it again.',
     missingFile_sccvoice: (f) => `${f} (#sccvoice) is not attached, so SCC waves the MUC does not define itself cannot be found.`, missingFile_atpcm: (f, n) => `${f} (#@pcm ${n}) is not attached, so PCM sample @${n} is silent.`,
@@ -503,6 +504,7 @@ const T = {
     sharpLost: (lost) => `A~K와 MSX 파트에서 #은 샤프가 아닙니다. +로 적으세요.${lost ? ` 컴파일러는 바로 뒤의 글자 "${lost}"도 읽지 않습니다.` : ''}`,
     endlessO: (c, n, row) => `매크로 끝에 번호 없는 ${c}(= ${c}${n})가 있습니다. 컴파일러가 매크로에서 돌아오지 못하고, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. ${c}${n}처럼 번호를 적으세요.`,
     endlessOpen: (row) => `컴파일러가 이 매크로의 끝을 찾지 못해, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. 같은 줄에서, 주석보다 앞에 }를 적어 닫으세요.`,
+    endlessSelf: (row) => `이 호출이 부른 매크로 안에서 같은 호출을 다시 만나 컴파일러가 끝없이 읽게 됩니다 (${row}줄에서 시작). 매크로는 자기 자신을 부를 수 없습니다.`,
     endlessSharp: (row) => `매크로 끝에 #이 있습니다. 컴파일러가 매크로에서 돌아오지 못하고, 매크로를 부르는 ${row}줄을 끝없이 다시 읽습니다. 샤프는 +로 적으세요.`,
     engineRestarted: '엔진이 이 곡에서 멈춰서 다시 시작했습니다. 곡을 고친 뒤 재생하세요.',
     missingFile_sccvoice: (f) => `${f}(#sccvoice)가 첨부되지 않아 MUC에 정의되지 않은 SCC 파형을 찾을 수 없습니다.`, missingFile_atpcm: (f, n) => `${f}(#@pcm ${n})가 첨부되지 않아 PCM 샘플 @${n}이 소리 나지 않습니다.`,
@@ -765,6 +767,7 @@ const T = {
     sharpLost: (lost) => `A〜KとMSXのパートで#はシャープではありません。+と書いてください。${lost ? `コンパイラはすぐ後の文字「${lost}」も読みません。` : ''}`,
     endlessO: (c, n, row) => `マクロの最後に番号のない${c}があります。コンパイラはマクロから戻れず、マクロを呼ぶ${row}行目を終わりなく読み直します。${c}${n}のように番号を書いてください。`,
     endlessOpen: (row) => `コンパイラはこのマクロの終わりを見つけられず、マクロを呼ぶ${row}行目を終わりなく読み直します。同じ行の、コメントより前に}を書いて閉じてください。`,
+    endlessSelf: (row) => `この呼び出しは、呼んだマクロの中でまた同じ呼び出しに出会い、コンパイラが終わりなく読むことになります（${row}行目から）。マクロは自分自身を呼べません。`,
     endlessSharp: (row) => `マクロの最後に#があります。コンパイラはマクロから戻れず、マクロを呼ぶ${row}行目を終わりなく読み直します。シャープは+と書いてください。`,
     engineRestarted: 'エンジンがこの曲で止まったため、もう一度起動しました。曲を直してから再生してください。',
     missingFile_sccvoice: (f) => `${f}（#sccvoice）が添付されていないため、MUCで定義していないSCC波形が見つかりません。`, missingFile_atpcm: (f, n) => `${f}（#@pcm ${n}）が添付されていないため、PCMサンプル@${n}が鳴りません。`,
@@ -2055,7 +2058,7 @@ function withSilenceWarnings(result) {
 // until its runtime ends. Such a song is not given to an engine: its error (as the compiler's are), or null.
 function endlessError(text) {
   const m = endlessMacro(text.split('\x1a')[0]);
-  return m && { row: m.row, col: m.col, code: 'PG06', text: m.cmd === '{' ? t('endlessOpen', m.endless) : m.cmd === '#' ? t('endlessSharp', m.endless) : t('endlessO', m.cmd, m.last, m.endless) };
+  return m && { row: m.row, col: m.col, code: 'PG06', text: m.cmd === '*' ? t('endlessSelf', m.endless) : m.cmd === '{' ? t('endlessOpen', m.endless) : m.cmd === '#' ? t('endlessSharp', m.endless) : t('endlessO', m.cmd, m.last, m.endless) };
 }
 const endlessFault = (text) => { const m = endlessError(text); return m && `[row:${m.row} column:${m.col}] ${m.text}`; };
 // What the engine is asked about a text (check, compile, export): answered here when it is such a song.
