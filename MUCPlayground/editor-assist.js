@@ -10,11 +10,11 @@ export const PART_COLORS = ['#e4572e', '#e09f1f', '#7fa83a', '#1f9e89', '#3d7cc9
 
 // Part names: A–K, MUCOMSX native MSXA…, the msPb0102 dedicated SCC parts SCCA–SCCE, and
 // the shared-definition rows of the MucoMSX chip extensions (PSGS, SCCS, OPLS).
-const PART_LINE = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+|PSGS|SCCS|OPLS)(?=[ \t])/;
+export const PART_LINE = /^((?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+|PSGS|SCCS|OPLS)(?=[ \t])/;
 export const SCC_COLOR = '#0fa3b8';
 // The rows of OPL4 MML (OP3A–OP3L, WAVA–WAVX, RHTM, ADPB, with their pages), and their colours: those of their
 // play positions, the tracker and the oscilloscope. null: the name is not one of theirs.
-const OPL4_LINE = /^([ \t]*)((?:OP3(?:[A-L][0-9]*)+|WAV(?:[A-X][0-9]*)+|(?:RHTM|ADPB)[0-9]*))(?=[ \t;]|$)/;
+export const OPL4_LINE = /^([ \t]*)((?:OP3(?:[A-L][0-9]*)+|WAV(?:[A-X][0-9]*)+|(?:RHTM|ADPB)[0-9]*))(?=[ \t;]|$)/;
 export function opl4Color(name) {
   const m = /^(?:(OP3|WAV)([A-X])|(RHTM|ADPB))/.exec(name);
   if (!m) return null;

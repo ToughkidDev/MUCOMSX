@@ -33,16 +33,6 @@ function needs(part, ssgExtend) {
   return null;
 }
 
-// Shift-JIS byte column, the way compiler messages count it.
-function byteColumn(line, index) {
-  let b = 0;
-  for (let i = 0; i < index; i++) {
-    const c = line.charCodeAt(i);
-    b += c < 0x80 || (c >= 0xff61 && c <= 0xff9f) ? 1 : 2;
-  }
-  return b + 1;
-}
-
 // Returns [{ part, row, col, missing: ['env' | 'vol', …] }].
 export function silentParts(text) {
   const lines = text.split(/\r\n|\r|\n/);
@@ -107,7 +97,7 @@ export function silentParts(text) {
       const missing = [];
       if (st.need.env && !st.env) missing.push('env');
       if (st.need.vol && !st.vol) missing.push('vol');
-      if (missing.length) found.push({ part, row: row + 1, col: byteColumn(line, m[0].length + at), missing });
+      if (missing.length) found.push({ part, row: row + 1, col: m[0].length + at + 1, missing });
     }
   });
   return found;
@@ -127,7 +117,7 @@ const looseMacro = (line) => {
 // (a song whose macros write more than can be read has the compiler's own error)
 const looked = (text) => { try { return numberlessIn(text); } catch { return []; } };
 const found = (lines) => looked(lines.join('\n')).filter((x) => !(x.cmd === 'v' && /^K\d*$/.test(x.part)))      // (K: an error)
-  .map(({ cmd, at, lost, end, endless, last }) => ({ row: at.row, col: byteColumn(lines[at.row - 1], at.col), cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost, end, ...(endless && { endless }) }));
+  .map(({ cmd, at, lost, end, endless, last }) => ({ row: at.row, col: at.col + 1, cmd, last: last ?? (cmd === 'o' ? 1 : 0), lost, end, ...(endless && { endless }) }));
 export function numberless(text) {
   const lines = text.split(/\r\n|\r|\n/);
   if (!lines.some((l) => (l[0] !== '#' && NUMBERLESS.test(l.slice(0, readRow(l).end).replace(/"[^"]*"/g, ''))) || (macroHead(l) && (looseMacro(l) || NUMBERLESS.test(l.slice(1)))))) return [];

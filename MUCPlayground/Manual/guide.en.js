@@ -13,7 +13,7 @@ export default [
 <ul>
   <li><b>Write and play MML</b>: Write songs for the YM2608 (OPNA) with its 6 FM channels, 3 SSG channels, rhythm and ADPCM, and for the MSX chips of MUCOMSX (MSX-MUSIC, MSX PSG, SCC/SCC+). Press <kbd>Ctrl+Enter</kbd> to hear them at once.</li>
   <li><b>An editor that helps</b>: Syntax colouring, command suggestions as you type, checks while you type, and a "what it means / how to fix" explanation for every error.</li>
-  <li><b>Tools to look at the music</b>: A tracker (pattern and piano roll), an oscilloscope for each channel, a keyboard for each channel, and a channel view like MDPlayer4Mac's.</li>
+  <li><b>Tools to look at the music</b>: A tracker (pattern, piano roll and the MML that plays), an oscilloscope for each channel, a keyboard for each channel, and a channel view like MDPlayer4Mac's.</li>
   <li><b>Voice, wave and PCM editing</b>: An FM voice editor, an SCC wave editor and a PCM sample editor (all in Furnace style), and voice banks.</li>
   <li><b>Files</b>: Open and save <code>.muc</code>, open MGSDRV <code>.mgs</code> and MXDRV <code>.mdx</code> files as a MUC, export <code>.mub</code> and <code>.vgm</code>, and play <code>.mub</code>, <code>.vgm</code> and <code>.vgz</code>. There are also playlists and the repository's samples.</li>
   <li><b>Sharing</b>: Send a song (and its small attached files) in a single link, with no server.</li>
@@ -247,6 +247,9 @@ export default [
 
 <h3>Tracker: Roll</h3>
 <p><b>View: Roll</b> shows the same notes as a piano roll. Time flows to the left past a fixed red playing line; notes are bars in the part's colour, and the notes sounding now are white. Rhythm, drum and effect parts appear as grey marks on the top row. <b>Row</b> sets the zoom; while the song is stopped, look around with the wheel or <kbd>←</kbd> <kbd>→</kbd>. Click a note to see where it is in the text. The roll is for viewing only; edit in the pattern.</p>
+
+<h3>Tracker: MML</h3>
+<p><b>View: MML</b> lists only the lines of MML that play now, one a part: the row number, the part and the MML as written, with the playing note on yellow and a rest on blue. When a part goes on to its next row, its line changes. Parts without notes, and parts that have ended, are not listed. A note inside a macro is shown at the <code>*n</code> on the part's row. Above are the title, the bar and beat, and a progress bar. A line longer than the pane moves sideways to keep the playing note in sight. While the song is stopped, <kbd>←</kbd> <kbd>→</kbd> move by a beat (with <kbd>Shift</kbd> by a bar), and a click on a note shows where it is in the text.</p>
 
 <h3>Oscilloscope</h3>
 <p>Draws one oscilloscope for each channel of the song that is playing. Each panel shows the part name and chip and the note or command playing now, and the wave is lined up on a rising edge so it holds still.</p>

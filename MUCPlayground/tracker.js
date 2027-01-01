@@ -29,9 +29,11 @@
 //             sounding now lit white; rhythm, drum and effect parts as grey marks on a lane
 //             at the top. The Row setting is the zoom; the wheel or ← → look around, a click
 //             on a note shows it in the text. Editing stays in View: Pattern
+//   mml       View: MML lists the rows of the text that the parts play now (tracker-mml.js)
 
 import { timeline, lengthText, noteText, tokenText } from './mml-timeline.js';
 import { KEY_MAP } from './keyboard.js';
+import { MmlView } from './tracker-mml.js';
 
 const NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 const RESOLUTIONS = [4, 8, 12, 16, 24, 32, 48, 64];   // rows per whole note
@@ -75,6 +77,7 @@ export class Tracker {
     this.root = root;
     this.o = opts;
     this.tracks = [];
+    this.text = '';           // the song's, as the tracker has it
     this.perWhole = 16;
     this.cursor = { track: 0, row: 0, col: 0 };   // col: 0 note, 1 voice (@), 2 volume (v)
     this.input = 'display';   // 'display' (typed as shown: C#4, OFF, 0F) or 'tracker' (Z S X … / Q 2 W …)
@@ -87,8 +90,8 @@ export class Tracker {
     this.redoStack = [];
     this.octave = 4;
     this.playTick = null;
-    this.view = 'pattern';    // 'pattern' (rows and cells) or 'roll' (a piano roll, view only)
-    try { if (localStorage.getItem('mucplayground.trackerView') === 'roll') this.view = 'roll'; } catch { /* default */ }
+    this.view = 'pattern';    // 'pattern' (rows and cells), 'roll' (a piano roll) or 'mml' (the rows that play); the last two view only
+    try { this.view = localStorage.getItem('mucplayground.trackerView'); } catch { /* default */ }
     this.rollTick = 0;        // where the roll looks when it does not follow the playing line
     this.rollHits = [];       // the notes drawn on the roll: { x, y, w, h, ev }
     this.follow = true;
@@ -108,8 +111,8 @@ export class Tracker {
     this.root.innerHTML = `
       <div class="trk-bar">
         <b>🎼 ${T('trkTitle')}</b>
-        <span class="tool-group" role="group" aria-label="${T('trkView')}"><button type="button" class="btn small" data-view="pattern" title="${T('trkViewPatternTip')}">${T('trkViewPattern')}</button><button type="button" class="btn small" data-view="roll" title="${T('trkViewRollTip')}">${T('trkViewRoll')}</button></span>
-        <label>${T('trkRow')} <select class="trk-res">${RESOLUTIONS.map((r) => `<option value="${r}"${r === this.perWhole ? ' selected' : ''}>1/${r}</option>`).join('')}</select></label>
+        <span class="tool-group" role="group" aria-label="${T('trkView')}"><button type="button" class="btn small" data-view="pattern" title="${T('trkViewPatternTip')}">${T('trkViewPattern')}</button><button type="button" class="btn small" data-view="roll" title="${T('trkViewRollTip')}">${T('trkViewRoll')}</button><button type="button" class="btn small" data-view="mml" title="${T('trkViewMmlTip')}">MML</button></span>
+        <label class="trk-rows">${T('trkRow')} <select class="trk-res">${RESOLUTIONS.map((r) => `<option value="${r}"${r === this.perWhole ? ' selected' : ''}>1/${r}</option>`).join('')}</select></label>
         <span class="tool-group trk-edit" role="group" aria-label="${T('keysOctave')}"><button type="button" class="btn small" data-oct="-1" title="${T('keysOctDown')}" aria-label="${T('keysOctDown')}">−</button><output class="trk-oct" aria-live="polite"></output><button type="button" class="btn small" data-oct="1" title="${T('keysOctUp')}" aria-label="${T('keysOctUp')}">+</button></span>
         <label class="trk-edit" title="${T('trkStepTip')}">${T('trkStep')} <select class="trk-step">${STEPS.map((n) => `<option value="${n}"${n === this.step ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="trk-edit">${T('trkInput')} <select class="trk-input"><option value="display">${T('trkInputDisplay')}</option><option value="tracker">${T('trkInputTracker')}</option></select></label>
@@ -120,11 +123,15 @@ export class Tracker {
       <div class="trk-help" tabindex="-1" hidden></div>
       <p class="trk-sr" id="trkKeysHelp">${T('trkSrHelp')}</p>
       <div class="trk-sr trk-live" aria-live="polite"></div>
-      <div class="trk-scroll" tabindex="0" role="application" aria-roledescription="${T('trkTitle')}" aria-label="${T('trkTitle')}" aria-describedby="trkKeysHelp"><canvas class="trk-canvas" aria-hidden="true"></canvas><div class="trk-spacer"></div></div>`;
+      <div class="trk-scroll" tabindex="0" role="application" aria-roledescription="${T('trkTitle')}" aria-label="${T('trkTitle')}" aria-describedby="trkKeysHelp"><canvas class="trk-canvas" aria-hidden="true"></canvas><div class="trk-spacer"></div></div>
+      <div class="trk-mml" tabindex="0" role="group" aria-label="${T('trkViewMmlTip')}" hidden></div>`;
     const q = (s) => this.root.querySelector(s);
     this.scroller = q('.trk-scroll');
     this.canvas = q('.trk-canvas');
     this.spacer = q('.trk-spacer');
+    this.mml = new MmlView(q('.trk-mml'), { t: T, colors: (name) => this.o.colors(name), chip: chipOf, reveal: (src) => this.o.reveal(src) });
+    this.mml.fontSize = this.fontSize;
+    this.mml.setSong(this.tracks, this.external ? null : this.text);
     q('.trk-res').onchange = (e) => { const tick = this.cursor.row * this.rowTicks; this.perWhole = +e.target.value; this.cursor.row = Math.floor(tick / this.rowTicks); this.layout(); this.scrollToCursor(); };
     this.root.querySelectorAll('[data-oct], [data-act], [data-view]').forEach((b) => b.addEventListener('pointerdown', (e) => e.preventDefault()));
     this.root.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => this.setView(b.dataset.view); });
@@ -168,11 +175,22 @@ export class Tracker {
     this.setView(this.view);
   }
 
-  // View: 'pattern' (rows and cells, edited here) or 'roll' (the notes as coloured lines).
+  // View: 'pattern' (rows and cells, edited here), 'roll' (the notes as coloured lines) or 'mml' (the rows that play).
   setView(view) {
-    this.view = view === 'roll' ? 'roll' : 'pattern';
+    const was = this.view;
+    this.view = ['roll', 'mml'].includes(view) ? view : 'pattern';
     try { localStorage.setItem('mucplayground.trackerView', this.view); } catch { /* ignore */ }
     this.root.classList.toggle('trk-roll', this.view === 'roll');
+    this.root.classList.toggle('trk-mmlview', this.view === 'mml');
+    this.scroller.hidden = this.view === 'mml';
+    this.mml.root.hidden = this.view !== 'mml';
+    if (this.view === 'mml') {
+      this.armed = false;
+      if (!this.root.querySelector('.trk-help').hidden) this.toggleHelp(false);
+      this.mml.layout();
+      if (this.playTick === null) this.mml.stopped(was === 'roll' ? this.rollTick : was === 'mml' ? this.mml.tick : this.cursor.row * this.rowTicks);
+    }
+    if (this.isOpen) this.showInfo(null);
     this.root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === this.view)));
     if (this.view === 'roll' && this.playTick === null) this.rollTick = this.cursor.row * this.rowTicks;
     this.layout();
@@ -195,6 +213,7 @@ export class Tracker {
     this.tracks = tracks;
     this.instW = 2;           // digits the @ column has room for
     this.bySource = new Map();
+    this.mml.setSong(tracks, null);
     this.cursor.track = Math.min(this.cursor.track, Math.max(0, this.tracks.length - 1));
     this.closeEditor?.();
     this.layout();
@@ -203,9 +222,11 @@ export class Tracker {
 
   setText(text) {
     this.external = false;
+    this.text = text;
     this.root.classList.remove('trk-ro');
     try { this.tracks = timeline(text); } catch { this.tracks = []; }
     for (const tr of this.tracks) tr.instDigits = instDigits(tr);
+    this.mml.setSong(this.tracks, text);
     this.instW = this.tracks.some((tr) => tr.instDigits === 3) ? 3 : 2;
     // Where each event is written (row:col, 1-based column like the trace) -> [track, index].
     this.bySource = new Map();
@@ -224,6 +245,7 @@ export class Tracker {
   // The editor's text size (10–24 px): the tracker's text, rows and columns follow it.
   setFontSize(px) {
     this.fontSize = Math.max(10, Math.min(24, Number(px) || 13));
+    this.mml.setFontSize(this.fontSize);
     this.layout();
   }
 
@@ -245,6 +267,7 @@ export class Tracker {
 
   layout() {
     if (!this.isOpen) return;
+    this.mml.layout();
     const m = this.metrics();
     this.m = m;
     const w = this.scroller.clientWidth, h = this.scroller.clientHeight;
@@ -296,7 +319,7 @@ export class Tracker {
 
   // ---------- drawing ----------
   draw() {
-    if (!this.isOpen || !this.m) return;
+    if (!this.isOpen || !this.m || this.view === 'mml') return;
     const m = this.m;
     const g = this.canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
@@ -482,6 +505,7 @@ export class Tracker {
       if (ev) {
         this.cursor = { track: k, row: Math.floor(ev.tick / this.rowTicks) };
         if (this.playTick === null) this.scrollToCursor();
+        if (this.playTick === null && this.view === 'mml') this.mml.stopped(ev.tick);
         this.showInfo(ev);
         this.draw();
         return;
@@ -498,6 +522,7 @@ export class Tracker {
       info.textContent = !ev ? this.o.t('trkFile') : `${time(ev.tick)} +${(ev.len / 60).toFixed(2)}s · ${ev.label ?? (ev.midi !== undefined ? NAMES[ev.midi % 12].replace('-', '') + (Math.floor(ev.midi / 12) - 1) : this.o.t('trkSayRest', ev.len))}`;
       return;
     }
+    if (!ev && this.view === 'mml') { info.textContent = this.o.t('trkMmlHint'); return; }
     if (!ev) { info.textContent = this.o.t(this.input === 'display' ? 'trkHintDisplay' : 'trkHint'); return; }
     const where = this.o.t('trkWhere', ev.src.row, ev.tick, ev.len);
     info.textContent = where + (ev.shared ? ' · ' + this.o.t('trkShared') : '') + (ev.src.macro ? ' · ' + this.o.t('trkMacro') : '') + (ev.src.alone ? '' : ' · ' + this.o.t('trkMulti'));
@@ -893,7 +918,7 @@ export class Tracker {
     }
     box.hidden = !open;
     this.root.querySelector('[data-act="help"]').setAttribute('aria-expanded', String(open));
-    this.scroller.focus({ preventScroll: true });
+    (this.view === 'mml' ? this.mml.root : this.scroller).focus({ preventScroll: true });
   }
 
   // ---------- editing ----------
@@ -1099,6 +1124,7 @@ export class Tracker {
   // ---------- playing ----------
   setPlayhead(tick) {
     this.playTick = tick;
+    if (this.view === 'mml') { if (tick === null) { this.lastPlayRow = -1; this.mml.stopped(); } return; }
     if (tick !== null && this.view === 'roll') { this.draw(); return; }
     if (tick !== null && this.follow && performance.now() > this.holdUntil) {
       const row = Math.floor(tick / this.rowTicks);

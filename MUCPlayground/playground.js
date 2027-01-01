@@ -182,6 +182,7 @@ const T = {
     ckTitle: 'Keys', ckParts: (n) => `${n} parts, as they play`, ckIdle: 'Each part\'s keyboard shows here while a song plays',
     trkFile: 'Notes read from the chip registers of the file playing (1 row = Row × 1/60 s). Read-only.',
     trkView: 'View', trkViewPattern: 'Pattern', trkViewPatternTip: 'Rows and cells, as Furnace shows a pattern (edited here)', trkViewRoll: 'Roll', trkViewRollTip: 'The notes as coloured lines on a piano roll, time flowing past a fixed playing line; the wheel or ← → look around, a click on a note shows it in the text (view only)',
+    trkViewMmlTip: 'The rows of the text that play now, one line a part, the note that plays marked (view only)', trkMmlColumns: 'Row / MML as written', trkMmlNote: 'note', trkMmlRest: 'rest', trkMmlWhere: (bar, all, beat) => `Bar ${bar} / ${all}   Beat ${beat}`, trkMmlEmpty: 'No part has notes yet.', trkMmlFile: 'A playing file has no MML: see it under Pattern or Roll.', trkMmlHint: 'A click on a note shows it in the text; while stopped, ← → move a beat',
     trkTitle: 'Tracker', trkTip: 'Tracker mode: the song as a tracker pattern next to the text, edited from either side', trkRow: 'Row',
     trkHint: 'Click a cell and type: Z S X … / Q 2 W … notes, Delete a rest, 1 a note off; hex digits in @ and v; ↑↓←→ PgUp PgDn move, numpad / * octave; Ctrl+Z undo, ? all keys',
     trkInput: 'Input', trkInputDisplay: 'As shown (C#4, OFF, 0F)', trkInputTracker: 'Quick keys (Z S X / Q 2 W)',
@@ -446,6 +447,7 @@ const T = {
     ckTitle: '건반', ckParts: (n) => `${n}개 파트, 연주하는 대로`, ckIdle: '곡을 연주하면 파트마다 건반이 여기에 나옵니다',
     trkFile: '재생 중인 파일의 칩 레지스터에서 읽은 음표입니다(행 = Row × 1/60초). 읽기 전용.',
     trkView: '보기', trkViewPattern: '패턴', trkViewPatternTip: 'Furnace 패턴처럼 행과 칸으로 보기 (여기서 편집)', trkViewRoll: '롤', trkViewRollTip: '음을 피아노 롤 위의 색깔 선으로 보기. 고정된 재생선 옆으로 시간이 흐릅니다. 휠이나 ← →로 둘러보고, 음을 누르면 텍스트에서 그 위치를 보여 줍니다 (보기 전용)',
+    trkViewMmlTip: '지금 연주되는 MML 줄만 파트마다 한 줄씩 보기. 연주 중인 음을 표시합니다 (보기 전용)', trkMmlColumns: '행 번호 / 원본 MML', trkMmlNote: '노란색은 음표', trkMmlRest: '파란색은 쉼표', trkMmlWhere: (bar, all, beat) => `${bar} / ${all} 마디   ${beat} 박`, trkMmlEmpty: '아직 음표가 있는 파트가 없습니다.', trkMmlFile: '연주 중인 파일에는 MML이 없습니다. 패턴이나 롤로 보세요.', trkMmlHint: '음을 누르면 텍스트에서 그 위치를 보여 줍니다. 정지 중에는 ← →로 한 박자씩 옮깁니다',
     trkTitle: '트래커', trkTip: '트래커 모드: 곡을 텍스트 옆에 트래커 패턴으로 보여 주고 양쪽 어디서든 편집', trkRow: '행',
     trkHint: '셀을 클릭하고 입력: Z S X … / Q 2 W …는 음, Delete는 쉼표, 1은 노트 오프, @·v 칸은 16진 숫자. ↑↓←→ PgUp PgDn 이동, 숫자패드 / * 옥타브. Ctrl+Z 되돌리기, ? 전체 키',
     trkInput: '입력', trkInputDisplay: '표시 형식대로 (C#4, OFF, 0F)', trkInputTracker: '빠른 키 (Z S X / Q 2 W)',
@@ -710,6 +712,7 @@ const T = {
     ckTitle: '鍵盤', ckParts: (n) => `${n}パート、演奏のとおりに`, ckIdle: '曲を演奏するとパートごとの鍵盤がここに出ます',
     trkFile: '再生中のファイルのチップレジスタから読んだ音符です（行 = Row × 1/60秒）。読み取り専用。',
     trkView: '表示', trkViewPattern: 'パターン', trkViewPatternTip: 'Furnaceのパターンのように行とセルで表示（ここで編集）', trkViewRoll: 'ロール', trkViewRollTip: '音をピアノロール上の色の線で表示。固定された再生線の横を時間が流れます。ホイールや← →で見回し、音をクリックするとテキストのその位置を表示（表示のみ）',
+    trkViewMmlTip: '今演奏しているMMLの行だけを、パートごとに1行で表示。演奏中の音に印がつきます（表示のみ）', trkMmlColumns: '行番号 / 元のMML', trkMmlNote: '黄色は音符', trkMmlRest: '青は休符', trkMmlWhere: (bar, all, beat) => `${bar} / ${all} 小節   ${beat} 拍`, trkMmlEmpty: '音符のあるパートはまだありません。', trkMmlFile: '演奏中のファイルにはMMLがありません。パターンかロールで表示してください。', trkMmlHint: '音をクリックするとテキストのその位置を表示。停止中は← →で1拍ずつ移動',
     trkTitle: 'トラッカー', trkTip: 'トラッカーモード: 曲をテキストの横にトラッカーのパターンとして表示し、どちらからでも編集', trkRow: '行',
     trkHint: 'セルをクリックして入力: Z S X … / Q 2 W … で音、Deleteで休符、1でノートオフ、@・v欄は16進数字。↑↓←→ PgUp PgDnで移動、テンキー / * でオクターブ。Ctrl+Zで元に戻す、?で全キー',
     trkInput: '入力', trkInputDisplay: '表示どおり (C#4, OFF, 0F)', trkInputTracker: 'クイックキー (Z S X / Q 2 W)',
@@ -1059,11 +1062,11 @@ function renderMarks() {
     if (pickedMark) {
       html += `<div class="picked ${pickedMark.kind}" style="top:${pad + (pickedMark.row - 1) * lh - p.code.scrollTop}px"></div>`;
     }
-    // A wavy underline under the word the compiler points at (its column counts Shift-JIS bytes).
+    // A wavy underline under the word the compiler points at (its column counts characters).
     for (const m of markSpots) {
       const line = lines[m.row - 1];
       if (line === undefined) continue;
-      const start = charIndex(line, Math.max(0, m.col - 1));
+      const start = Math.min(line.length, Math.max(0, m.col - 1));
       const word = /^\S*/.exec(line.slice(start))[0] || ' ';
       const pt = textPoint(m.row, start, p);
       const w = Math.max(measure.measureText(word).width, 8);
@@ -2158,7 +2161,7 @@ function renderMessages(result) {
       const src = document.createElement('pre');
       src.className = 'm-src';
       const shown = expandTabs(line);
-      const caret = pos.col > 0 ? expandTabs(line.slice(0, charIndex(line, pos.col - 1))).length : -1;
+      const caret = pos.col > 0 ? expandTabs(line.slice(0, pos.col - 1)).length : -1;
       // Long lines: keep the part around the caret in view.
       const from = caret > 48 ? caret - 40 : 0;
       const gutterText = `${pos.row} │ `;
@@ -2228,10 +2231,9 @@ function voiceRow(n) {
   if (i < 0) i = lines.findIndex((l) => /^(?:(?:MSX)?[A-K][A-K0-9]*|SCC(?:[A-E][0-9]?)+)[ \t]/.test(l) && at.test(code(l)));
   if (i < 0) return null;
   const col = code(lines[i]).search(at);
-  return { row: i + 1, col: sjisBytes(lines[i].slice(0, col)) + 1 };
+  return { row: i + 1, col: col + 1 };
 }
 
-const sjisBytes = (text) => { let b = 0; for (const ch of text) { const c = ch.charCodeAt(0); b += c < 0x80 || (c >= 0xff61 && c <= 0xff9f) ? 1 : 2; } return b; };
 
 // ---------- attached files ----------
 const files = new Map();   // lower-case name -> { name, data:ArrayBuffer }
@@ -4783,6 +4785,12 @@ function partInfo(key) {
   };
 }
 
+// The name a part has in the text (L–V: the second YM2608's).
+function partName(key) {
+  const name = partInfo(key).label;
+  return /^2[A-K]/.test(name) ? String.fromCharCode(name.charCodeAt(1) + 11) + name.slice(2) : name;
+}
+
 function holdFollow(p = pane) { p.holdUntil = performance.now() + 4000; }
 
 function clearTrace() {
@@ -4790,17 +4798,6 @@ function clearTrace() {
   songParts = [];
   for (const p of panes) p.trace.innerHTML = '';
   renderParts();
-}
-
-// Compiler columns count Shift-JIS bytes; convert to a character index in the line.
-function charIndex(line, bytes) {
-  let b = 0, i = 0;
-  while (i < line.length && b < bytes) {
-    const c = line.charCodeAt(i);
-    b += c < 0x80 || (c >= 0xff61 && c <= 0xff9f) ? 1 : 2;
-    i++;
-  }
-  return i;
 }
 
 function expandTabs(text) {
@@ -4811,8 +4808,7 @@ function expandTabs(text) {
 
 function tokenAt(p) {
   const line = lines[p.row - 1] || '';
-  const start = charIndex(line, p.col - 1);
-  const end = Math.max(start + 1, charIndex(line, p.col - 1 + Math.max(1, p.len)));
+  const start = Math.min(line.length, p.col - 1), end = start + Math.max(1, p.len);
   return { line, start, end, text: line.slice(start, end) };
 }
 
@@ -4852,11 +4848,10 @@ function shownAt(key, p) {
   if (playingTrial) return p;    // (a macro played alone: in the macro)
   let t = playAt.get(key);
   if (!t) {
-    let name = partInfo(key).label;
-    if (/^2[A-K]/.test(name)) name = String.fromCharCode(name.charCodeAt(1) + 11) + name.slice(2);   // (L–V: the second YM2608)
+    const name = partName(key);
     const track = (playTracks || []).find((x) => x.name === name), places = new Map();
     track?.events.forEach((e, i) => {
-      const k = `${e.src.row}:${byteCount(lines[e.src.row - 1] || '', e.src.col) + 1}`;
+      const k = `${e.src.row}:${e.src.col + 1}`;
       if (places.has(k)) places.get(k).push(i); else places.set(k, [i]);
     });
     playAt.set(key, t = { track, places, index: -1 });
@@ -4868,10 +4863,7 @@ function shownAt(key, p) {
   if (!call) return list || !macroRow(p.row) ? p : positions.get(key)?.at ?? null;     // (a command in a macro: still at its call)
   return callPlace(call);
 }
-const callPlace = (call) => {
-  const line = lines[call.row - 1] || '';
-  return { row: call.row, col: byteCount(line, call.col) + 1, len: byteCount(line.slice(call.col), call.len), macros: call.macros };
-};
+const callPlace = (call) => ({ row: call.row, col: call.col + 1, len: call.len, macros: call.macros });
 
 // A packed MucoMSX score (?XU, ?FD …) reports its tick instead of source positions: the
 // note or rest each part plays at that tick is found in the played text's timeline
@@ -4885,15 +4877,6 @@ function packedKey(name) {
   const m = /^(MSX|SCC)?([A-K])(\d?)$/.exec(name);
   if (!m) return null;
   return (m[1] === 'MSX' ? 1000 : m[1] === 'SCC' ? 2000 : 0) + PART_LETTERS.indexOf(m[2]) * 10 + (+m[3] || 0);
-}
-// Shift-JIS bytes of the first `chars` characters, as the trace counts columns.
-function byteCount(text, chars = text.length) {
-  let b = 0;
-  for (let i = 0; i < Math.min(chars, text.length); i++) {
-    const c = text.charCodeAt(i);
-    b += c < 0x80 || (c >= 0xff61 && c <= 0xff9f) ? 1 : 2;
-  }
-  return b;
 }
 function packedTick(tick, at, changed) {
   if (!packedTracks) {
@@ -4910,11 +4893,11 @@ function packedTick(tick, at, changed) {
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (tr.events[mid].tick <= t) { k = mid; lo = mid + 1; } else hi = mid - 1; }
     if (k < 0 || packedAt.get(tr.key) === k) continue;
     packedAt.set(tr.key, k);
-    const src = tr.events[k].src, line = lines[src.row - 1] || '';
+    const src = tr.events[k].src;
     if (playingRows && (src.row < playingRows[0] || src.row > playingRows[1])) continue;
-    const place = { row: src.row, col: byteCount(line, src.col) + 1, len: byteCount(line.slice(src.col), src.len) };
+    const place = { row: src.row, col: src.col + 1, len: src.len };
     positions.set(tr.key, { ...place, at: src.call && !playingTrial ? callPlace(src.call) : place });
-    if (splitMode === 'tracker') trackerTrace(tr.key, src.row, src.col + 1, at);
+    if (splitMode === 'tracker') trackerTrace(tr.key, src.row, place.col, at);
     changed.push(tr.key);
   }
 }
@@ -6087,7 +6070,8 @@ function trackerTrace(key, row, col, at) {
   const prev = trkPlay.get(key);
   let pick = null;
   if (prev) pick = list.find(([k, i]) => k === prev.track && i > prev.index) || list.find(([k]) => k === prev.track);
-  if (!pick) pick = list[0];
+  // (a row of several parts is written once for all of them: the part's own notes)
+  if (!pick) { const name = partName(key); pick = list.find(([k]) => tracker.tracks[k].name === name) || list[0]; }
   const ev = tracker.tracks[pick[0]].events[pick[1]];
   if (prev && pick[0] === prev.track && ev.tick > prev.tick && at > prev.at) {
     const rate = (ev.tick - prev.tick) / (at - prev.at);
@@ -6112,6 +6096,7 @@ function updateTrackerPlayhead() {
   }
   if (!playing && trkPlay.size) { trkPlay.clear(); trkRate = 0; }
   if (tick !== trkShown) { trkShown = tick; tracker.setPlayhead(tick); }
+  if (tick !== null && tracker.view === 'mml') tracker.mml.play([...trkPlay.values()], playedFrame() / SAMPLE_RATE, trkRate, !playingRows && !playingTrial);
 }
 $('trackerToggle').addEventListener('click', () => setSplit(splitMode === 'tracker' ? 'off' : 'tracker'));
 
