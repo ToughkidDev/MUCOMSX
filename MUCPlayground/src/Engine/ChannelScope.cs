@@ -228,7 +228,7 @@ sealed class ChannelScope
     {
         if (Get(instrument, "YMF278BData") is not MDSound.ymf278b.YMF278BChip[] chips || id >= chips.Length || chips[id] is not { } chip) return;
         if (Get(instrument, "pan_left") is not int[] panL || Get(instrument, "pan_right") is not int[] panR
-            || Get(instrument, "mix_level") is not int[] mix || Get(instrument, "am_depth") is not int[] am) return;
+            || Get(instrument, "mix_level") is not int[] mix) return;
         MDSound.ymf262.OPL3 opl = chip.fmchip;
         long fmLevel = 0;               // the FM part's mix level, once per sample (16.16)
         prepare.Add(() => fmLevel = (long)(chip.volume[mix[Math.Min(chip.fm_l, chip.fm_r)] - 8] * 0xB5 >> 7) << 3);
@@ -241,8 +241,7 @@ sealed class ChannelScope
         {
             var s = chip.slots[n];
             if (s.active == 0 || s.Muted != 0) return 0;
-            int att = s.TL + (s.env_vol >> 2) + Math.Min(panL[s.pan] + mix[chip.pcm_l], panR[s.pan] + mix[chip.pcm_r]);
-            if (s.lfo_active != 0 && s.AM != 0) att += ((s.lfo_step << 8) / s.lfo_max) * am[s.AM] >> 12;
+            int att = s.TL + ((s.env_vol + MDSound.ymf278b.ymf278b_slot_compute_am(s)) >> 2) + Math.Min(panL[s.pan] + mix[chip.pcm_l], panR[s.pan] + mix[chip.pcm_r]);
             int sample = (short)((s.sample1 * (0x10000 - s.stepptr) + s.sample2 * s.stepptr) >> 16);
             return (int)((long)sample * chip.volume[att & 0x3FF] >> 15);
         }

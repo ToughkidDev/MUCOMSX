@@ -79,6 +79,169 @@ index 2d810dd..d3f30b9 100644
 +            chn.clockRemainder = 0;
          }
 
+diff --git a/macos/MDSound/ymf278b.cs b/macos/MDSound/ymf278b.cs
+index 1ea1d07..2dca936 100644
+--- a/macos/MDSound/ymf278b.cs
++++ b/macos/MDSound/ymf278b.cs
+@@ -180,9 +180,7 @@ namespace MDSound
+ 
+             public Int32 env_vol;
+ 
+-            public Int32 lfo_cnt;
+-            public Int32 lfo_step;
+-            public Int32 lfo_max;
++            public Int32 lfo_cnt;	// 18 bits: one period of the LFO
+             public Int16 wave;     /* wavetable number */
+             public Int16 FN;       /* f-number */
+             public sbyte OCT;       /* octave */
+@@ -384,28 +382,18 @@ namespace MDSound
+         };
+         //#undef O
+ 
+-        // number of steps to take in quarter of lfo frequency
+-        // TODO check if frequency matches real chip
+-        private static Int32 O3(double a) { return (Int32)((EG_TIMER_OVERFLOW / a) / 6); }
+-        private Int32[] lfo_period = new Int32[8]{
+-            O3(0.168), O3(2.019), O3(3.196), O3(4.206),
+-            O3(5.215), O3(5.888), O3(6.224), O3(7.066)
+-        };
+-        //#undef O
+-
+-        private static Int32 O4(double a) { return (Int32)(a * 65536); }
+-        private Int32[] vib_depth = new Int32[8]{
+-            O4(0),      O4(3.378),  O4(5.065),  O4(6.750),
+-            O4(10.114), O4(20.170), O4(40.106), O4(79.307)
+-        };
+-        //#undef O
++        // The LFO is a counter of 18 bits; what it goes on a sample for each of the eight speeds
++        // (0.168, 2.019, 3.196, 4.206, 5.215, 5.888, 6.224, 7.066 Hz at 44.1 kHz).
++        private static readonly Int32[] lfo_add = { 1, 12, 19, 25, 31, 35, 37, 42 };
+ 
++        // Vibrato: what the LFO adds to the F-number, 64 steps a period. The scale and shift of each
++        // depth, and the half as much again with bit 9 of the F-number, are ymfm's, measured on a YMF278B.
++        private static readonly Int32[] vib_scale = { 0, 3, 2, 3, 2, 4, 4, 4 };
++        private static readonly Int32[] vib_shift = { 0, 4, 3, 3, 2, 2, 1, 0 };
+ 
+-        private static Int32 SC2(double db) { return (Int32)(db * (2.0 / ENV_STEP)); }
+-        private Int32[] am_depth = new Int32[8]{
+-            SC2(0),     SC2(1.781), SC2(2.906), SC2(3.656),
+-            SC2(4.406), SC2(5.906), SC2(7.406), SC2(11.91)
+-        };
++        // Tremolo: the most it takes off for each depth, in envelope steps (0.09375 dB) of 128ths
++        // (0, 1.781, 2.906, 3.656, 4.406, 5.906, 7.406, 11.910 dB).
++        private static readonly Int32[] am_depth = { 0x00, 0x14, 0x20, 0x28, 0x30, 0x40, 0x50, 0x80 };
+ 
+         public override string Name { get { return "YMF278B"; } set { } }
+         public override string ShortName { get { return "OPL4"; } set { } }
+@@ -422,8 +410,7 @@ namespace MDSound
+             slot.env_vol = MAX_ATT_INDEX;
+ 
+             slot.lfo_active = 0;
+-            slot.lfo_cnt = slot.lfo_step = 0;
+-            slot.lfo_max = lfo_period[0];
++            slot.lfo_cnt = 0;
+ 
+             slot.state = EG_OFF;
+             slot.active = 0;
+@@ -467,25 +454,22 @@ namespace MDSound
+ 
+         private Int32 ymf278b_slot_compute_vib(YMF278BSlot slot)
+         {
+-            return (((slot.lfo_step << 8) / slot.lfo_max) * vib_depth[slot.vib]) >> 24;
++            Int32 step = slot.lfo_cnt >> 12, x = step & 15;
++            if ((step & 16) != 0) x ^= 15;
++            x = (x * vib_scale[slot.vib]) >> 2;
++            if ((slot.FN & 0x200) != 0) x += x >> 1;
++            x = (x << 2) >> vib_shift[slot.vib];
++            return (step & 32) != 0 ? -x : x;
+         }
+ 
+-
+-        private Int32 ymf278b_slot_compute_am(YMF278BSlot slot)
++        // In envelope steps (0.09375 dB); it only takes off, up to the depth and back in a period.
++        public static Int32 ymf278b_slot_compute_am(YMF278BSlot slot)
+         {
+-            if (slot.lfo_active != 0 && slot.AM != 0)
+-                return (((slot.lfo_step << 8) / slot.lfo_max) * am_depth[slot.AM]) >> 12;
+-            else
++            if (slot.lfo_active == 0 || slot.AM == 0)
+                 return 0;
+-        }
+-
+-        private void ymf278b_slot_set_lfo(YMF278BSlot slot, Int32 newlfo)
+-        {
+-            slot.lfo_step = (((slot.lfo_step << 8) / slot.lfo_max) * newlfo) >> 8;
+-            slot.lfo_cnt = (((slot.lfo_cnt << 8) / slot.lfo_max) * newlfo) >> 8;
+-
+-            slot.lfo = (sbyte)newlfo;
+-            slot.lfo_max = lfo_period[slot.lfo];
++            Int32 x = (slot.lfo_cnt >> 10) & 0x7F;
++            if ((slot.lfo_cnt & 0x20000) != 0) x ^= 0x7F;
++            return (x * am_depth[slot.AM]) >> 7;
+         }
+ 
+         private void ymf278b_advance(YMF278BChip chip)
+@@ -502,23 +486,7 @@ namespace MDSound
+                 op = chip.slots[i];
+ 
+                 if (op.lfo_active != 0)
+-                {
+-                    op.lfo_cnt++;
+-                    if (op.lfo_cnt < op.lfo_max)
+-                    {
+-                        op.lfo_step++;
+-                    }
+-                    else if (op.lfo_cnt < (op.lfo_max * 3))
+-                    {
+-                        op.lfo_step--;
+-                    }
+-                    else
+-                    {
+-                        op.lfo_step++;
+-                        if (op.lfo_cnt == (op.lfo_max * 4))
+-                            op.lfo_cnt = 0;
+-                    }
+-                }
++                    op.lfo_cnt = (op.lfo_cnt + lfo_add[op.lfo]) & 0x3FFFF;
+ 
+                 // Envelope Generator
+                 switch (op.state)
+@@ -808,7 +776,7 @@ namespace MDSound
+                     }
+ 
+                     sample = (Int16)((sl.sample1 * (0x10000 - sl.stepptr) + sl.sample2 * sl.stepptr) >> 16);
+-                    vol = sl.TL + (sl.env_vol >> 2) + ymf278b_slot_compute_am(sl);
++                    vol = sl.TL + ((sl.env_vol + ymf278b_slot_compute_am(sl)) >> 2);
+ 
+                     volLeft = vol + pan_left[sl.pan] + vl;
+                     volRight = vol + pan_right[sl.pan] + vr;
+@@ -968,7 +936,7 @@ namespace MDSound
+                         buf = ymf278b_readMemAddr(chip, _base);
+ 
+                         slot.bits = (sbyte)((buf.Item1[buf.Item2 + 0] & 0xC0) >> 6);
+-                        ymf278b_slot_set_lfo(slot, (buf.Item1[buf.Item2 + 7] >> 3) & 7);
++                        slot.lfo = (sbyte)((buf.Item1[buf.Item2 + 7] >> 3) & 7);
+                         slot.vib = (sbyte)(buf.Item1[buf.Item2 + 7] & 7);
+                         slot.AR = (sbyte)(buf.Item1[buf.Item2 + 8] >> 4);
+                         slot.D1R = (sbyte)(buf.Item1[buf.Item2 + 8] & 0xF);
+@@ -1049,8 +1017,6 @@ namespace MDSound
+                             // LFO reset
+                             slot.lfo_active = 0;
+                             slot.lfo_cnt = 0;
+-                            slot.lfo_max = lfo_period[slot.vib];
+-                            slot.lfo_step = 0;
+                         }
+                         else
+                         {
+@@ -1076,7 +1042,7 @@ namespace MDSound
+                         break;
+                     case 5:
+                         slot.vib = (sbyte)(data & 0x7);
+-                        ymf278b_slot_set_lfo(slot, (data >> 3) & 0x7);
++                        slot.lfo = (sbyte)((data >> 3) & 0x7);
+                         break;
+                     case 6:
+                         slot.AR = (sbyte)(data >> 4);
 diff --git a/macos/MucoNative/MucoMsxSourceRules.cs b/macos/MucoNative/MucoMsxSourceRules.cs
 index f283e2b..ab47d31 100644
 --- a/macos/MucoNative/MucoMsxSourceRules.cs

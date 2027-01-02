@@ -26,6 +26,7 @@ import { QuickRef } from './quick-ref.js';
 import { encodeSong, decodeSong, encodeFile, decodeFile, sharedRequest, pageBase, EMBED_LIMIT, FILE_LIMIT } from './share.js';
 import { mubPcm, mubPcmName, mubWithPcm } from './mub-pcm.js';
 import { takeSamplesOut, putSamplesIn, samplesOutside, madeOfBank } from './mub-outside.js';
+import { leanMub } from './mub-lean.js';
 import { isMgs } from './mgs-file.js';
 import { mgsToMuc } from './mgs-to-muc.js';
 import { parseMdx } from './mdx-file.js';
@@ -290,6 +291,10 @@ const T = {
     o4wShared: (z, n, packs, kept, all, kb, was) => `Saved ${z}: ${n} .mub file${n === 1 ? '' : 's'} and ${packs}, ${kept.toLocaleString()} wave${kept === 1 ? '' : 's'} (${kb}) in place of ${all.toLocaleString()} (${was}). Every .mub was checked: with its waves put in again it is the same as one that holds them. Keep the files in one folder.`,
     o4wNone: (z, n) => `Saved ${z}: ${n} .mub file${n === 1 ? '' : 's'}. None of the songs has OPL4 waves (only #opl4 and OPL4 MML songs do), so there is no .o4w.`,
     o4wWhole: (names) => `These hold their waves themselves: ${names}.`,
+    mubLean: 'MUB optimized for an MSX', mubLeanD: 'The volume and pitch curves of the WAV rows are drawn by the chip itself (its envelope and LFO), and steps too small to hear are left out. The file is smaller and lighter to play; the sound is very close to the other MUB, not identical.',
+    mubLeanBusy: (n) => `Optimizing… ${n}%`, mubLeanDone: (a, b) => `The song's data: ${a} KB → ${b} KB. Saved with _MSX after its name.`, mubLeanNone: 'Nothing becomes smaller in this song, so it is saved as it is.',
+    mubLeanFile: (name, n) => `Saved ${name} (${n.toLocaleString()} bytes). Open it here to hear it as it plays; Play plays the other MUB.`,
+    mubLeanSaved: (a, b) => ` Optimized for an MSX: the song's data ${a} KB → ${b} KB.`,
     mubO4wShare: (file) => `As OPL4 waves (ZIP with ${file})`, mubO4wShareD: (kb, file, had) => `The .mub (${kb} KB) and ${file} (${had} KB) with the waves; keep the two in the same folder. Names are 8.3, for MSX-DOS`,
     batchPacks: (names) => `With the files of their samples, once each: ${names}.`, notMubSong: 'a VGM file, no .mub',
     mubPcmTitle: 'Save the PCM bank with the .mub',
@@ -555,6 +560,10 @@ const T = {
     o4wShared: (z, n, packs, kept, all, kb, was) => `${z} 저장: .mub ${n}개와 ${packs}. 웨이브 ${all.toLocaleString()}개(${was})를 ${kept.toLocaleString()}개(${kb})로 함께 씁니다. .mub마다 웨이브를 도로 넣으면 안에 담은 .mub와 같은 것을 확인했습니다. 파일들을 한 폴더에 두세요.`,
     o4wNone: (z, n) => `${z} 저장: .mub ${n}개. OPL4 웨이브가 있는 곡이 없어(#opl4 곡과 OPL4 MML 곡에만 있음) .o4w는 만들지 않았습니다.`,
     o4wWhole: (names) => `웨이브를 안에 담은 곡: ${names}.`,
+    mubLean: 'MSX에 최적화 MUB', mubLeanD: 'WAV 줄의 음량과 음높이 곡선을 칩의 기능(엔벨로프와 LFO)이 그리게 하고, 들리지 않을 만큼 작은 변화는 뺍니다. 파일이 작아지고 연주 부하가 줄어듭니다. 소리는 보통의 MUB와 아주 비슷하지만 똑같지는 않습니다.',
+    mubLeanBusy: (n) => `최적화하는 중… ${n}%`, mubLeanDone: (a, b) => `연주 데이터: ${a} KB → ${b} KB. 이름 뒤에 _MSX를 붙여 저장합니다.`, mubLeanNone: '이 곡에는 줄어드는 것이 없어 보통의 MUB로 저장합니다.',
+    mubLeanFile: (name, n) => `${name} 저장 (${n.toLocaleString()} 바이트). 이 MUB의 소리는 여기서 파일을 열면 들립니다 (재생 버튼은 보통의 MUB 소리).`,
+    mubLeanSaved: (a, b) => ` MSX에 최적화: 연주 데이터 ${a} KB → ${b} KB.`,
     mubO4wShare: (file) => `OPL4 웨이브로 따로 두기 (${josa(file, '와', '과')} 함께 ZIP)`, mubO4wShareD: (kb, file, had) => `.mub(${kb} KB)와 ${file}(${had} KB). 두 파일을 같은 폴더에 두세요. 파일 이름은 MSX-DOS의 8.3입니다`,
     batchPacks: (names) => `샘플이 든 파일도 한 번씩 넣었습니다: ${names}.`, notMubSong: 'VGM 파일이라 .mub가 아님',
     mubPcmTitle: '.mub와 PCM 뱅크 저장',
@@ -820,6 +829,10 @@ const T = {
     o4wShared: (z, n, packs, kept, all, kb, was) => `${z}を保存: .mub ${n}個と${packs}。ウェーブ${all.toLocaleString()}個（${was}）を${kept.toLocaleString()}個（${kb}）で共有します。どの.mubも、ウェーブを戻すと中に持つ.mubと同じになることを確認しました。ファイルは1つのフォルダに置いてください。`,
     o4wNone: (z, n) => `${z}を保存: .mub ${n}個。OPL4ウェーブのある曲がないので（#opl4の曲とOPL4 MMLの曲だけにあります）、.o4wは作りませんでした。`,
     o4wWhole: (names) => `ウェーブを中に持つ曲: ${names}。`,
+    mubLean: 'MSXに最適化したMUB', mubLeanD: 'WAV行の音量と音程のカーブをチップの機能（エンベロープとLFO）に描かせ、聞こえないほど小さい変化は省きます。ファイルが小さくなり、演奏の負荷も減ります。音は普通のMUBにとても近いですが、同じではありません。',
+    mubLeanBusy: (n) => `最適化しています… ${n}%`, mubLeanDone: (a, b) => `演奏データ: ${a} KB → ${b} KB。名前の後に_MSXを付けて保存します。`, mubLeanNone: 'この曲では小さくなるものがないので、普通のMUBで保存します。',
+    mubLeanFile: (name, n) => `${name}を保存しました（${n.toLocaleString()}バイト）。このMUBの音は、ここでファイルを開くと聞けます（再生ボタンは普通のMUBの音）。`,
+    mubLeanSaved: (a, b) => ` MSXに最適化: 演奏データ ${a} KB → ${b} KB。`,
     mubO4wShare: (file) => `OPL4ウェーブとして別にする（${file}と一緒にZIP）`, mubO4wShareD: (kb, file, had) => `.mub（${kb} KB）と${file}（${had} KB）。2つのファイルを同じフォルダに置いてください。ファイル名はMSX-DOSの8.3です`,
     batchPacks: (names) => `サンプルの入ったファイルも一度ずつ入れました: ${names}。`, notMubSong: 'VGMファイルで.mubではありません',
     mubPcmTitle: '.mubとPCMバンクの保存',
@@ -3437,24 +3450,45 @@ async function saveMub(name, bytes) {
 // (a .mub that leaves them in its bank, saved so before, still opens). The last choice is the default. -> false: nothing of that file in it, or inside: save it as compiled.
 const STORE_MUB_WAVES = 'mucplayground.mubWaves';
 async function saveSamplesOut(name, bytes, own, text, note = '', warn = false) {
-  const file = own ? attachedFor(own) : null, out = file ? takeSamplesOut(bytes, file.data, own) : null;
+  const file = own ? attachedFor(own) : null;
+  let out = file ? takeSamplesOut(bytes, file.data, own) : null;
   if (!out) return false;
   const had = store.get(STORE_MUB_WAVES), size = (n) => Math.max(1, Math.round(n / 1024));
   // The waves an OPL4 song has of its #pcm bank can also go beside it as they are made, in a package.
-  const alone = readPcmBank(new Uint8Array(file.data)) ? albumFolder([{ name, mub: bytes }], name) : null, share = alone?.packs[0];
+  let alone = readPcmBank(new Uint8Array(file.data)) ? albumFolder([{ name, mub: bytes }], name) : null;
+  const share = alone?.packs[0];
   const made = share && madeOfBank(out.mub);
   const last = (['zip', 'mub'].includes(had) && !made) || (had === 'o4w' && share) ? had : 'embed';
+  // An OPL4 song with a package: one more choice, the MUB for an MSX (mub-lean.js), for any of the places.
+  const lean = text === 'mubO4wText' ? leanBox(bytes, size, (less) => {
+    for (const b of $('askButtons').querySelectorAll('[data-id]')) if (detail[b.dataset.id]) b.querySelector('small').textContent = detail[b.dataset.id](less);
+  }) : null;
+  const detail = {       // what each choice says; n: the bytes saved by it
+    embed: (n) => t('mubO4wEmbedD', size(bytes.length - n)),
+    zip: (n) => t('mubO4wZipD', size(out.mub.length - n), own, size(file.data.byteLength)),
+    mub: (n) => t('mubO4wAloneD', size(out.mub.length - n), own),
+    o4w: (n) => t('mubO4wShareD', size(alone.songs[0].mub.length - n), share.name, size(share.data.length)),
+  };
   const choice = await ask(t('mubO4wTitle'), made ? t('mubBankWaveText', own, size(out.bytes)) : t(text, own, out.pieces, size(out.bytes)), [
-    ['embed', t('mubO4wEmbed'), last === 'embed', t('mubO4wEmbedD', size(bytes.length))],
-    ...made ? [] : [['zip', t('mubO4wZip', own), last === 'zip', t('mubO4wZipD', size(out.mub.length), own, size(file.data.byteLength))],
-      ['mub', t('mubO4wAlone'), last === 'mub', t('mubO4wAloneD', size(out.mub.length), own)]],
-    ...share ? [['o4w', t('mubO4wShare', share.name), last === 'o4w', t('mubO4wShareD', size(alone.songs[0].mub.length), share.name, size(share.data.length))]] : [],
+    ['embed', t('mubO4wEmbed'), last === 'embed', detail.embed(0)],
+    ...made ? [] : [['zip', t('mubO4wZip', own), last === 'zip', detail.zip(0)],
+      ['mub', t('mubO4wAlone'), last === 'mub', detail.mub(0)]],
+    ...share ? [['o4w', t('mubO4wShare', share.name), last === 'o4w', detail.o4w(0)]] : [],
     ['cancel', t('guardCancel')],
-  ], { choices: true });
-  if (choice === 'cancel') { setStatus(t('mubPcmCancelled')); return true; }
+  ], { choices: true, extra: lean?.box });
+  if (choice === 'cancel') { lean?.stop(); setStatus(t('mubPcmCancelled')); return true; }
   store.set(STORE_MUB_WAVES, choice);
-  if (choice === 'embed') return false;
+  const less = await lean?.result();
+  if (less) { name = name.replace(/(\.mub)?$/i, '_MSX.mub'); note += t('mubLeanSaved', size(less.before), size(less.after)); }
+  if (choice === 'embed') {
+    if (!less) return false;
+    download(name, less.mub, 'application/octet-stream');
+    setStatus(t('mubLeanFile', name, less.mub.length) + note, warn);
+    return true;
+  }
+  if (less) { bytes = less.mub; out = takeSamplesOut(bytes, file.data, own); if (choice === 'o4w') alone = albumFolder([{ name, mub: bytes }], name); }
   if (choice === 'o4w') {
+    const share = alone.packs[0];
     const zipped = `${name.replace(/\.mub$/i, '')}.zip`;
     download(zipped, zip(alone.files), 'application/zip');
     setStatus(t('exportedO4wOut', zipped, alone.names[0], alone.songs[0].mub.length, share.name, alone.songs[0].shared) + note, warn);
@@ -3465,6 +3499,32 @@ async function saveSamplesOut(name, bytes, own, text, note = '', warn = false) {
   else download(name, out.mub, 'application/octet-stream');
   setStatus(t('exportedO4wOut', zipName, name, out.mub.length, own, out.pieces) + note, warn);
   return true;
+}
+// The choice "MUB for an MSX" of that window: made as soon as it is ticked, its size shown. result(): what
+// leanMub gives, or null (not ticked, or nothing smaller).
+function leanBox(bytes, size, saves) {
+  const box = document.createElement('label'), tick = document.createElement('input'), words = document.createElement('span'), name = document.createElement('b'), small = document.createElement('small'), says = document.createElement('small');
+  box.className = 'ask-check';
+  tick.type = 'checkbox';
+  name.textContent = t('mubLean'); small.textContent = t('mubLeanD');
+  says.className = 'says'; says.setAttribute('aria-live', 'polite');
+  words.append(name, small, says);
+  box.append(tick, words);
+  let job = null, gone = false;
+  const make = () => job ||= leanMub(bytes, { pause: async (done) => {
+    if (tick.checked) says.textContent = t('mubLeanBusy', Math.round(done * 100));
+    await new Promise((next) => { setTimeout(next); });
+    if (gone) throw new Error('stopped');
+  } }).catch(() => null);
+  const show = async () => {
+    if (!tick.checked) { says.textContent = ''; saves(0); return; }
+    const r = await make();
+    if (!tick.checked) return;
+    saves(r ? r.before - r.after : 0);
+    says.textContent = r ? t('mubLeanDone', size(r.before), size(r.after)) : t('mubLeanNone');
+  };
+  tick.addEventListener('change', show);
+  return { box, stop: () => { gone = true; }, result: () => (tick.checked ? make() : null) };
 }
 // The .mub of an OPL4 song.
 async function saveStreamMub(name, bytes) {
@@ -3528,7 +3588,8 @@ window.addEventListener('drop', async (e) => {
 // the dialog is closed (Esc).
 // choices: the buttons one under another, each [id, label, primary, detail] with the label
 // in bold and the detail beside it (the Save dialog); the one with id 'cancel' stays a plain button.
-function ask(title, text, buttons, { choices = false } = {}) {
+// extra: an element between the text and the buttons.
+function ask(title, text, buttons, { choices = false, extra = null } = {}) {
   return new Promise((resolve) => {
     const dlg = $('askDlg'), box = $('askButtons');
     $('askTitle').textContent = title;
@@ -3540,13 +3601,15 @@ function ask(title, text, buttons, { choices = false } = {}) {
     for (const [id, label, primary, detail] of buttons) {
       const b = document.createElement('button');
       b.type = 'button';
+      b.dataset.id = id;
       b.className = 'btn' + (primary ? ' primary' : '') + (id === 'cancel' ? ' cancel' : '');
       if (detail) { b.innerHTML = '<b></b><small></small>'; b.querySelector('b').textContent = label; b.querySelector('small').textContent = detail; }
       else b.textContent = label;
       b.addEventListener('click', () => { answer = id; dlg.close(); });
       box.appendChild(b);
     }
-    dlg.addEventListener('close', () => resolve(answer), { once: true });
+    if (extra) box.before(extra);
+    dlg.addEventListener('close', () => { extra?.remove(); resolve(answer); }, { once: true });
     dlg.showModal();
     box.querySelector('.primary')?.focus();
   });

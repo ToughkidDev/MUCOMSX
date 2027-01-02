@@ -54,7 +54,10 @@ test "$(git -C "$mdp/macos/ThirdParty/mucomDotNET" rev-parse HEAD)" = \
 ln -s "$(cd "$mdp/macos/ThirdParty/mucomDotNET" && pwd)" "$muc_core/macos/ThirdParty/mucomDotNET"
 (cd "$muc_core" && git apply "$here/mucomsx-v16.patch")
 publish Web/MucPlaygroundWeb.csproj engine "$muc_core"
+# The OPL4's LFO as in the patch for the VGM engine too (the checkout is put back afterwards).
+git -C "$mdp" apply --include=macos/MDSound/ymf278b.cs "$here/mucomsx-v16.patch"
 publish VgmWeb/VgmPlaygroundWeb.csproj engine-vgm   # VGM/VGZ playback, loaded on first use
+git -C "$mdp" checkout --quiet -- macos/MDSound/ymf278b.cs
 
 python3 "$here/make_samples.py" "$playground/../Samples/Muc" "$playground/samples.json"
 echo "engine: $(du -sh "$playground/engine" | cut -f1), engine-vgm: $(du -sh "$playground/engine-vgm" | cut -f1)"
