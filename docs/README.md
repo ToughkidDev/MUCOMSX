@@ -21,6 +21,7 @@
 | Format | References |
 |---|---|
 | `#opl4` · msPs 0100 / 0101 | [MML](OPL4_MML.TXT) · [Stream](OPL4_STREAM_MUB.TXT) · [Player proposal](OPL4_MUBPLAY_MUBSCOPE_SPEC.TXT) |
+| Small MUB · msPs 0400 (proposal) | [Specification](OPL4_SMALL_MUB.TXT) |
 | `#mucomsx` · msPs 0200 | [Tag](MUCOMSX_TAG_SPEC.TXT) · [Stream](MUCOMSX_STREAM_MUB.TXT) · [Measurements](MUCOMSX_STREAM_PERF.TXT) |
 | Game BGM · msPs 0300 | [Design and measurements](MUCOMSX_GAME_BGM_DESIGN.TXT) |
 
