@@ -48,6 +48,22 @@ MUCPlayground's compiler, driver and chip emulation are MDPlayer4Mac's, built fo
 6. Copy the MUC and its files into one working folder on the MSX.
 7. On the MSX, check the song with `MUCPLAY SONG.MUC` (or F1→2 compile and F1→3 play in MUCEDIT), make the MUB with `MUC2MUB SONG.MUC`, and listen with `MUBPLAY SONG.MUB`. For a MUB without embedded PCM, MUBPLAY reads the `#pcm` file from the MUB's folder, so keep the BIN file there too.
 
+### Saving a stream MUB in MUCPlayground
+
+To save a stream MUB for the original chips, add `#mucomsx` on its own line in the MUC.
+
+**▶ Video tutorial** [How to use the #mucomsx tag](https://www.youtube.com/watch?v=PYAtXS7C0qo)
+
+To convert an existing MUC for OPL4, use only `#opl4` on a line by itself. To write MoonSound FM and PCM parts directly, omit both tags and use channels such as `OP3A` and `WAVA`.
+
+**▶ Video tutorial** [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
+
+### Create an OPL4 wave package (.o4w)
+
+Choose **OPL4 waves → New** and name the package. MUCPlayground adds a `#opl4wavs` line to the song. Use **Import** to add instruments or **→O4W** to move them from the song. Select **Save** and put the downloaded `.o4w` file in the same folder as the MUC.
+
+**▶ Video tutorial** [Create an OPL4 wave package (.o4w)](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 ## 4. FM voices
 
 **▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)

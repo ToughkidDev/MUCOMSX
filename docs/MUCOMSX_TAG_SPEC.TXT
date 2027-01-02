@@ -1,5 +1,8 @@
 #mucomsx 태그 사양서 — 원래 칩용 스트림 MUB
 
+  튜토리얼 영상 · #mucomsx 태그의 용도와 사용법
+  https://www.youtube.com/watch?v=PYAtXS7C0qo
+
 `#mucomsx` 태그가 있는 MUC는 MUB로 저장할 때, `#opl4`처럼 연주에 맞춘 스트림 MUB를
 만듭니다. 다만 OPL4로 옮기지 않고, 곡이 원래 쓰는 칩(Makoto의 YM2608, MSX 내장 PSG,
 SCC/SCC+, MSX-MUSIC)에 드라이버가 쓰는 값을 그대로 담습니다. 이 문서는 그 태그를

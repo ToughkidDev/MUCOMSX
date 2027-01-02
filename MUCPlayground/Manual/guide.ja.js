@@ -328,6 +328,8 @@ export default [
   <tr><td>.mp3</td><td>ここで聞こえるとおりの音です。チップ音量の補正と、チャンネルビューのミキサーで下げたり切ったりしたチャンネルが反映され、速度スライダーにかかわらず100%の速度で作ります。ループ（<code>L</code>）のある曲は最後まで1回＋ループをもう1回（1+1）演奏して3秒でフェードアウトし、ループのない曲は最後まで1回演奏します。最大60分です。音質は固定192・320・128 kbps、または可変VBR V0（平均約245 kbps）・V2（約190 kbps）から選びます。タイトルと作曲者（<code>#title</code>・<code>#composer</code>）はファイルのタグに入ります。再生中の曲を止めずに別に、実時間よりずっと速く作ります（1分半の曲で約6秒）。進行ウィンドウでキャンセル（<kbd>Esc</kbd>）できます。エンコーダーはLAME 3.100で、MP3を作るときだけ読み込みます。</td></tr>
   <tr><td>.wav</td><td>同じ音を圧縮せずに保存します。44.1 kHz 16ビットステレオ、1分で約10 MBで、エンジンの出す音とサンプル単位で同じです。</td></tr>
 </table>
+<p>元の音源用のストリーム MUB を保存するには、MUC に <code>#mucomsx</code> を単独の行で追加します。</p>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://www.youtube.com/watch?v=PYAtXS7C0qo" target="_blank" rel="noopener noreferrer">#mucomsx タグの用途と使い方</a></p>
 <div class="warn">コメントにハングルなどShift-JISにない文字を書くと、エディタでは見えますが<code>.muc</code>で保存するときに<code>?</code>に置き換わります。長く残したいメモは英語か日本語で書くか、共有リンクで保管してください。</div>
 
 <h3>.mgs（MGSDRV）を開く</h3>
@@ -424,6 +426,8 @@ export default [
 <p><b>🥁 PCMバンク</b>は、ADPCMパート（<code>K</code>）のサンプル<code>@1</code>–<code>@32</code>を表示します。PCMファイル（<code>#pcm</code>、名前がなければ<code>MUCOMPCM.BIN</code>）やMUCの<code>#@pcm</code>行から読み込み、波形、長さ、サイズ、使われている回数と、チップ容量（256 KB）のうちの使用量が表示されます。押すとチップと同じ音で聴けます。<code>.wav</code>、mp3・ogg・flacなどブラウザが読める音声、PCMバンク、<code>.mub</code>、<code>.vgm</code>/<code>.vgz</code>からインポートできます。</p>
 
 <h3>OPL4バンク（ウェーブパッケージ）</h3>
+<p>既存の MUC を OPL4 用に変換するには、<code>#opl4</code> だけを単独の行で指定します。 MoonSound の FM・PCM パートを直接書くときは両方のタグを省き、<code>OP3A</code> や <code>WAVA</code> などの専用チャンネルを使います。</p>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://www.youtube.com/watch?v=r5zDSzlPO6M" target="_blank" rel="noopener noreferrer">MSX MoonSound MML（OPL4）</a></p>
 <p><b>🌊 OPL4ウェーブ</b>は、OPL4 MMLの曲（<code>WAVA</code>、<code>OP3A</code>などの行がある曲）が使うものを表示します。曲に書いたものと、<code>#opl4wavs</code>で指定したパッケージ（<code>.o4w</code>）のものが一緒に出て、同じ番号が両方にあれば曲のものが優先です。タブは3つです。</p>
 <table>
   <tr><th>タブ</th><th>入っているもの</th><th>インポートできるもの</th></tr>
@@ -431,6 +435,7 @@ export default [
   <tr><td>OPL音色</td><td><code>OP3</code>行の音色<code>@0</code>–<code>@255</code></td><td>Furnace OPLの<code>.fui</code>、テキストの音色ファイル、<code>.muc</code>、<code>.o4w</code></td></tr>
   <tr><td>表</td><td><code>?VE</code> 音量、<code>?KE</code> ピッチ、<code>?PE</code> パン、<code>?KT</code> 音高</td><td><code>.muc</code>、<code>.o4w</code></td></tr>
 </table>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://www.youtube.com/watch?v=9sxNIpm2FIk" target="_blank" rel="noopener noreferrer">OPL4ウェーブパッケージ（.o4w）を作る</a></p>
 <ol>
   <li><b>新規</b>を押して名前を決めると、空のパッケージができ、<code>#opl4wavs</code>の行が曲に入ります。手持ちのパッケージは<b>ロード</b>で開きます。</li>
   <li><b>インポート</b>や<b>フォルダ</b>で楽器を入れるか、曲にすでに書いたものを選んで<b>→O4W</b>で移します。楽器を移すと、そのコマンドが選ぶ表も一緒に移ります。</li>

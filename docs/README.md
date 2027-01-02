@@ -20,9 +20,10 @@
 
 | Format | References |
 |---|---|
-| `#opl4` · msPs 0100 / 0101 | [MML](OPL4_MML.TXT) · [Stream](OPL4_STREAM_MUB.TXT) · [Player proposal](OPL4_MUBPLAY_MUBSCOPE_SPEC.TXT) |
+| `#opl4` · msPs 0100 / 0101 | [MML](OPL4_MML.TXT) · [MoonSound MML tutorial](https://www.youtube.com/watch?v=r5zDSzlPO6M) · [Stream](OPL4_STREAM_MUB.TXT) · [Player proposal](OPL4_MUBPLAY_MUBSCOPE_SPEC.TXT) |
+| `#opl4wavs` · .o4w | [Wave packages](OPL4_MML.TXT#L509) · [Create an OPL4 wave package (.o4w)](https://www.youtube.com/watch?v=9sxNIpm2FIk) |
 | Small MUB · msPs 0400 (proposal) | [Specification](OPL4_SMALL_MUB.TXT) |
-| `#mucomsx` · msPs 0200 | [Tag](MUCOMSX_TAG_SPEC.TXT) · [Stream](MUCOMSX_STREAM_MUB.TXT) · [Measurements](MUCOMSX_STREAM_PERF.TXT) |
+| `#mucomsx` · msPs 0200 | [Tag](MUCOMSX_TAG_SPEC.TXT) · [How to use #mucomsx](https://www.youtube.com/watch?v=PYAtXS7C0qo) · [Stream](MUCOMSX_STREAM_MUB.TXT) · [Measurements](MUCOMSX_STREAM_PERF.TXT) |
 | Game BGM · msPs 0300 | [Design and measurements](MUCOMSX_GAME_BGM_DESIGN.TXT) |
 
 [MUCPlayground](../MUCPlayground/readme.md) · [Z80 test player](../OPL4TestPlayer/README.md)

@@ -1,5 +1,8 @@
 #mucomsx 스트림 MUB (msPs 0200) — 형식 명세 초안
 
+  튜토리얼 영상 · #mucomsx 태그의 용도와 사용법
+  https://www.youtube.com/watch?v=PYAtXS7C0qo
+
 `#mucomsx` 태그가 있는 MUC를 MUB로 저장하면 나올 형식입니다. `#opl4`의 스트림 MUB
 (msPs 0101, docs/OPL4_STREAM_MUB.TXT)처럼 드라이버가 한 틱마다 칩에 쓰는 값을 그대로
 늘어놓은 스트림이지만, OPL4로 옮기지 않고 곡의 원래 칩(Makoto의 YM2608, MSX 내장 PSG,

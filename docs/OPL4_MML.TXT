@@ -1,5 +1,8 @@
 OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 초안
 
+  튜토리얼 영상 · MSX MoonSound MML(OPL4) 지원
+  https://www.youtube.com/watch?v=r5zDSzlPO6M
+
   - 작성: 2026-12-12. 상태: 초안. 2026-12-24부터 WAV 줄이, 2026-12-25부터 OP3 줄(OPL
     음색)과 RHTM·ADPB 줄, 이 줄들을 다른 칩의 줄(OPNA의 A~K, MSX의 PSG, SCC,
     MSX-MUSIC)과 한 곡에 쓰는 것, OPNA 음색을 쓰는 OP3 줄(5.4절의 호환 줄), WAV 줄의
@@ -504,6 +507,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
 
 
 3.5 #opl4wavs 파일 [결정: 태그, .o4w, 1024개. 구현 2026-12-27: 24단계, 27단계]
+
+  튜토리얼 영상 · OPL4 웨이브 패키지(.o4w) 만들기
+  https://www.youtube.com/watch?v=9sxNIpm2FIk
 
   wav 여러 개를 파일 하나(.o4w)에 담아 두고 @번호로 골라 쓰는 태그입니다. #pcm이 ADPCM
   샘플의 뱅크 파일을 가리키는 것과 같습니다.

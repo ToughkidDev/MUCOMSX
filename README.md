@@ -163,6 +163,8 @@ MUC(MML)를 입력하고 바로 들어볼 수 있는 웹 에디터입니다. 설
 **▶ 튜토리얼 영상**<br>
 [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)<br>[SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek)<br>[PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
 
+▶ [OPL4 웨이브 패키지(.o4w) 만들기](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 </td>
 <td width="33%" valign="top">
 
@@ -173,6 +175,8 @@ MUC（MML）を書いてすぐに試聴できるWebエディタです。イン�
 **▶ 日本語字幕付き動画**<br>
 [FM音色を作る](https://youtu.be/shzcwZWtg9w)<br>[SCC波形を作る](https://youtu.be/_j-AyaMZ8ek)<br>[PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg)
 
+▶ [OPL4ウェーブパッケージ（.o4w）を作る](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 </td>
 <td width="33%" valign="top">
 
@@ -182,6 +186,8 @@ Errors are listed with their line numbers, and the repository's sample songs loa
 
 **▶ Videos with English subtitles**<br>
 [Create FM voices](https://youtu.be/shzcwZWtg9w)<br>[Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)<br>[Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
+
+▶ [Create an OPL4 wave package (.o4w)](https://www.youtube.com/watch?v=9sxNIpm2FIk)
 
 </td>
 </tr>
@@ -456,6 +462,8 @@ Case matters: `c` is a note but `C` sets the base clock; `t225` is a raw Timer-B
 A 40 KiB source is within the editor's size limit. A source within 64 KiB can still exceed a page or total DATA limit after macro expansion. The compiler selects the format from the score. It can use MUB8, muPb0100 for OPNA extensions, or msPb for native MSX parts and SCC extensions. Packed scores include msPb0109 (MSX) and msPb010A (mixed). Compact MSX scores cannot combine with OPNA multipage or extended FM3 directories. See the [MSX MML reference](docs/MSX_MML_EN.TXT). A–K each support pages 0–9, sharing one physical YM2608. A 512 KiB mapper is the minimum configuration, not a promise that every large song fits while other sessions remain resident.
 
 **Stream MUBs** use separate formats. Open [`#opl4` streams](docs/OPL4_STREAM_MUB.TXT) in MUCPlayground. The [`#mucomsx` stream specification](docs/MUCOMSX_STREAM_MUB.TXT) describes a draft. The v1.6.1 MSX players do not play these streams.
+
+**▶ Video tutorials** [How to use #mucomsx](https://www.youtube.com/watch?v=PYAtXS7C0qo) · [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 
 ---
 
