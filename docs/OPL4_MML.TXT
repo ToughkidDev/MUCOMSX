@@ -1,5 +1,8 @@
 OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 초안
 
+  튜토리얼 영상 · MSX MoonSound MML(OPL4) 지원
+  https://www.youtube.com/watch?v=r5zDSzlPO6M
+
   - 작성: 2026-12-12. 상태: 초안. 2026-12-24부터 WAV 줄이, 2026-12-25부터 OP3 줄(OPL
     음색)과 RHTM·ADPB 줄, 이 줄들을 다른 칩의 줄(OPNA의 A~K, MSX의 PSG, SCC,
     MSX-MUSIC)과 한 곡에 쓰는 것, OPNA 음색을 쓰는 OP3 줄(5.4절의 호환 줄), WAV 줄의
@@ -114,6 +117,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
   - 참고: #opl4 변환기는 음색에 따라 한 채널에 FM 슬롯을 2~3개 쓰고 (docs/
     OPL4_STREAM_MUB.TXT 5절) G와 K를 웨이브 채널 17~23에 놓으므로, 섞어 쓰게 하면 빈
     자리가 곡마다 달라집니다. 이 결정으로 그 문제도 없어집니다.
+
+  관련 영상 · 원래 음원을 유지하는 #mucomsx 태그의 용도와 사용법
+  https://www.youtube.com/watch?v=PYAtXS7C0qo
 
 2.5 RHTM: OPL4의 리듬 줄 [결정, 2026-12-22]
 

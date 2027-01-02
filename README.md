@@ -457,6 +457,8 @@ A 40 KiB source is within the editor's size limit. A source within 64 KiB can st
 
 **Stream MUBs** use separate formats. Open [`#opl4` streams](docs/OPL4_STREAM_MUB.TXT) in MUCPlayground. The [`#mucomsx` stream specification](docs/MUCOMSX_STREAM_MUB.TXT) describes a draft. The v1.6.1 MSX players do not play these streams.
 
+**▶ Video tutorials** [How to use #mucomsx](https://www.youtube.com/watch?v=PYAtXS7C0qo) · [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
+
 ---
 
 ## 📚 Documentation / 문서 / ドキュメント

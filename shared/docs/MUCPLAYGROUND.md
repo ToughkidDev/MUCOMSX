@@ -48,6 +48,16 @@ MUCPlayground의 컴파일러·드라이버·칩 에뮬레이션은 MDPlayer4Mac
 6. MUC와 파일들을 MSX의 같은 작업 폴더에 복사합니다.
 7. MSX에서 `MUCPLAY SONG.MUC`(또는 MUCEDIT의 F1→2 컴파일, F1→3 연주)로 확인하고 `MUC2MUB SONG.MUC`로 MUB를 만든 뒤 `MUBPLAY SONG.MUB`로 듣습니다. PCM이 내장되지 않은 MUB는 MUBPLAY가 `#pcm` 파일을 MUB와 같은 폴더에서 읽으므로 BIN 파일도 함께 두세요.
 
+### MUCPlayground에서 스트림MUB 저장
+
+기존 MUC를 스트림MUB로 저장할 때 원래 음원을 유지하려면 `#mucomsx`, OPL4용으로 변환하려면 `#opl4`를 한 줄에 단독으로 적으세요. 두 태그 중 하나만 선택합니다.
+
+**▶ 영상으로 배우기** [#mucomsx 태그의 용도와 사용법](https://www.youtube.com/watch?v=PYAtXS7C0qo)
+
+MoonSound용 FM·PCM 파트를 직접 쓸 때는 두 태그를 생략하고 `OP3A`·`WAVA` 같은 전용 채널을 사용하세요.
+
+**▶ 영상으로 배우기** [MSX MoonSound MML(OPL4) 지원](https://www.youtube.com/watch?v=r5zDSzlPO6M)
+
 ## 4. FM 음색 편집
 
 **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)

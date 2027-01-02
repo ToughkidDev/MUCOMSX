@@ -48,6 +48,16 @@ MUCPlayground's compiler, driver and chip emulation are MDPlayer4Mac's, built fo
 6. Copy the MUC and its files into one working folder on the MSX.
 7. On the MSX, check the song with `MUCPLAY SONG.MUC` (or F1→2 compile and F1→3 play in MUCEDIT), make the MUB with `MUC2MUB SONG.MUC`, and listen with `MUBPLAY SONG.MUB`. For a MUB without embedded PCM, MUBPLAY reads the `#pcm` file from the MUB's folder, so keep the BIN file there too.
 
+### Saving a stream MUB in MUCPlayground
+
+To save an existing MUC as a stream MUB, put one tag on a line by itself. Use `#mucomsx` to keep the original chips or `#opl4` to convert the score for OPL4.
+
+**▶ Video tutorial** [How to use the #mucomsx tag](https://www.youtube.com/watch?v=PYAtXS7C0qo)
+
+To write MoonSound FM and PCM parts directly, omit both tags and use channels such as `OP3A` and `WAVA`.
+
+**▶ Video tutorial** [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
+
 ## 4. FM voices
 
 **▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)

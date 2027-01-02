@@ -48,6 +48,16 @@ MUCPlaygroundのコンパイラ・ドライバ・チップエミュレーショ�
 6. MUCとファイルをMSXの同じ作業フォルダにコピーします。
 7. MSXで`MUCPLAY SONG.MUC`（またはMUCEDITのF1→2コンパイル、F1→3演奏）で確認し、`MUC2MUB SONG.MUC`でMUBを作って`MUBPLAY SONG.MUB`で聴きます。PCMを内蔵しないMUBは、MUBPLAYが`#pcm`のファイルをMUBと同じフォルダから読むため、BINファイルも一緒に置いてください。
 
+### MUCPlayground でストリーム MUB を保存する
+
+既存の MUC をストリーム MUB として保存するときは、元の音源を使う場合は `#mucomsx`、OPL4 用に変換する場合は `#opl4` を単独の行に記入します。指定するタグはどちらか一つです。
+
+**▶ 動画で学ぶ** [#mucomsx タグの用途と使い方](https://www.youtube.com/watch?v=PYAtXS7C0qo)
+
+MoonSound の FM・PCM パートを直接書くときは両方のタグを省き、`OP3A` や `WAVA` などの専用チャンネルを使います。
+
+**▶ 動画で学ぶ** [MSX MoonSound MML（OPL4）](https://www.youtube.com/watch?v=r5zDSzlPO6M)
+
 ## 4. FM音色の編集
 
 **▶ 動画で学ぶ** [FM音色を作る](https://youtu.be/shzcwZWtg9w)
