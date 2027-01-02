@@ -508,6 +508,9 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
 
 3.5 #opl4wavs 파일 [결정: 태그, .o4w, 1024개. 구현 2026-12-27: 24단계, 27단계]
 
+  튜토리얼 영상 · OPL4 웨이브 패키지(.o4w) 만들기
+  https://www.youtube.com/watch?v=9sxNIpm2FIk
+
   wav 여러 개를 파일 하나(.o4w)에 담아 두고 @번호로 골라 쓰는 태그입니다. #pcm이 ADPCM
   샘플의 뱅크 파일을 가리키는 것과 같습니다.
 

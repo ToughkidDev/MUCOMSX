@@ -163,6 +163,8 @@ MUC(MML)를 입력하고 바로 들어볼 수 있는 웹 에디터입니다. 설
 **▶ 튜토리얼 영상**<br>
 [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)<br>[SCC 파형 만들기](https://youtu.be/_j-AyaMZ8ek)<br>[PCM 뱅크 만들기](https://youtu.be/jhM0_JX8Ucg)
 
+▶ [OPL4 웨이브 패키지(.o4w) 만들기](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 </td>
 <td width="33%" valign="top">
 
@@ -173,6 +175,8 @@ MUC（MML）を書いてすぐに試聴できるWebエディタです。イン�
 **▶ 日本語字幕付き動画**<br>
 [FM音色を作る](https://youtu.be/shzcwZWtg9w)<br>[SCC波形を作る](https://youtu.be/_j-AyaMZ8ek)<br>[PCMバンクを作る](https://youtu.be/jhM0_JX8Ucg)
 
+▶ [OPL4ウェーブパッケージ（.o4w）を作る](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 </td>
 <td width="33%" valign="top">
 
@@ -182,6 +186,8 @@ Errors are listed with their line numbers, and the repository's sample songs loa
 
 **▶ Videos with English subtitles**<br>
 [Create FM voices](https://youtu.be/shzcwZWtg9w)<br>[Draw SCC waveforms](https://youtu.be/_j-AyaMZ8ek)<br>[Build a PCM bank](https://youtu.be/jhM0_JX8Ucg)
+
+▶ [Create an OPL4 wave package (.o4w)](https://www.youtube.com/watch?v=9sxNIpm2FIk)
 
 </td>
 </tr>

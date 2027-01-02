@@ -435,6 +435,7 @@ export default [
   <tr><td>OPL音色</td><td><code>OP3</code>行の音色<code>@0</code>–<code>@255</code></td><td>Furnace OPLの<code>.fui</code>、テキストの音色ファイル、<code>.muc</code>、<code>.o4w</code></td></tr>
   <tr><td>表</td><td><code>?VE</code> 音量、<code>?KE</code> ピッチ、<code>?PE</code> パン、<code>?KT</code> 音高</td><td><code>.muc</code>、<code>.o4w</code></td></tr>
 </table>
+<p><strong>▶ 動画で学ぶ</strong> <a href="https://www.youtube.com/watch?v=9sxNIpm2FIk" target="_blank" rel="noopener noreferrer">OPL4ウェーブパッケージ（.o4w）を作る</a></p>
 <ol>
   <li><b>新規</b>を押して名前を決めると、空のパッケージができ、<code>#opl4wavs</code>の行が曲に入ります。手持ちのパッケージは<b>ロード</b>で開きます。</li>
   <li><b>インポート</b>や<b>フォルダ</b>で楽器を入れるか、曲にすでに書いたものを選んで<b>→O4W</b>で移します。楽器を移すと、そのコマンドが選ぶ表も一緒に移ります。</li>

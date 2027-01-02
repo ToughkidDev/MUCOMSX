@@ -435,6 +435,7 @@ export default [
   <tr><td>OPL 음색</td><td><code>OP3</code> 줄의 음색 <code>@0</code>–<code>@255</code></td><td>Furnace OPL <code>.fui</code>, 텍스트 음색 파일, <code>.muc</code>, <code>.o4w</code></td></tr>
   <tr><td>표</td><td><code>?VE</code> 음량, <code>?KE</code> 피치, <code>?PE</code> 팬, <code>?KT</code> 음높이</td><td><code>.muc</code>, <code>.o4w</code></td></tr>
 </table>
+<p><strong>▶ 영상으로 배우기</strong> <a href="https://www.youtube.com/watch?v=9sxNIpm2FIk" target="_blank" rel="noopener noreferrer">OPL4 웨이브 패키지(.o4w) 만들기</a></p>
 <ol>
   <li><b>새로</b>를 누르고 이름을 정하면 빈 패키지가 생기고 <code>#opl4wavs</code> 줄이 곡에 들어갑니다. 있는 패키지는 <b>로드</b>로 엽니다.</li>
   <li><b>가져오기</b>나 <b>폴더</b>로 악기를 넣거나, 곡에 이미 적은 것을 골라 <b>→O4W</b>로 옮깁니다. 악기를 옮기면 그 명령이 고른 표도 함께 갑니다.</li>

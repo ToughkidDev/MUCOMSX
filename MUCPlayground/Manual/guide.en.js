@@ -435,6 +435,7 @@ export default [
   <tr><td>OPL voices</td><td>The voices <code>@0</code>–<code>@255</code> of the <code>OP3</code> rows</td><td>Furnace OPL <code>.fui</code>, voice text files, <code>.muc</code>, <code>.o4w</code></td></tr>
   <tr><td>Tables</td><td><code>?VE</code> volume, <code>?KE</code> pitch, <code>?PE</code> pan, <code>?KT</code> tuning</td><td><code>.muc</code>, <code>.o4w</code></td></tr>
 </table>
+<p><strong>▶ Video tutorial</strong> <a href="https://www.youtube.com/watch?v=9sxNIpm2FIk" target="_blank" rel="noopener noreferrer">Create an OPL4 wave package (.o4w)</a></p>
 <ol>
   <li><b>New</b> asks for a name, makes an empty package and puts the <code>#opl4wavs</code> line into the song. <b>Load</b> opens one you have.</li>
   <li>Fill it with <b>Import</b> or <b>Folder</b>, or pick what the song already has and press <b>→O4W</b>. The tables an instrument's commands take go along with it.</li>

@@ -58,6 +58,12 @@ MUCPlayground의 컴파일러·드라이버·칩 에뮬레이션은 MDPlayer4Mac
 
 **▶ 영상으로 배우기** [MSX MoonSound MML(OPL4) 지원](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 
+### OPL4 웨이브 패키지(.o4w) 만들기
+
+**OPL4 웨이브 → 새로**에서 이름을 정하면 곡에 `#opl4wavs` 줄이 추가됩니다. **가져오기**로 악기를 넣거나 곡에 있는 악기를 **→O4W**로 옮기세요. **저장**을 누른 뒤 내려받은 `.o4w` 파일을 MUC와 같은 폴더에 두세요.
+
+**▶ 영상으로 배우기** [OPL4 웨이브 패키지(.o4w) 만들기](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 ## 4. FM 음색 편집
 
 **▶ 영상으로 배우기** [FM 음색 만들기](https://youtu.be/shzcwZWtg9w)

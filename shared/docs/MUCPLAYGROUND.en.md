@@ -58,6 +58,12 @@ To convert an existing MUC for OPL4, use only `#opl4` on a line by itself. To wr
 
 **▶ Video tutorial** [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 
+### Create an OPL4 wave package (.o4w)
+
+Choose **OPL4 waves → New** and name the package. MUCPlayground adds a `#opl4wavs` line to the song. Use **Import** to add instruments or **→O4W** to move them from the song. Select **Save** and put the downloaded `.o4w` file in the same folder as the MUC.
+
+**▶ Video tutorial** [Create an OPL4 wave package (.o4w)](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 ## 4. FM voices
 
 **▶ Video tutorial** [Create FM voices](https://youtu.be/shzcwZWtg9w)

@@ -58,6 +58,12 @@ MUCPlaygroundのコンパイラ・ドライバ・チップエミュレーショ�
 
 **▶ 動画で学ぶ** [MSX MoonSound MML（OPL4）](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 
+### OPL4ウェーブパッケージ（.o4w）を作る
+
+**OPL4ウェーブ → 新規** で名前を付けると、曲に `#opl4wavs` の行が追加されます。**インポート** で楽器を入れるか、曲にある楽器を **→O4W** で移します。**保存** でダウンロードした `.o4w` ファイルを MUC と同じフォルダに置いてください。
+
+**▶ 動画で学ぶ** [OPL4ウェーブパッケージ（.o4w）を作る](https://www.youtube.com/watch?v=9sxNIpm2FIk)
+
 ## 4. FM音色の編集
 
 **▶ 動画で学ぶ** [FM音色を作る](https://youtu.be/shzcwZWtg9w)
