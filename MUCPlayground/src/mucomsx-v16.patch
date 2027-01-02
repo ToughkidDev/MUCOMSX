@@ -574,10 +574,10 @@ index 027db7d..21958de 100644
      <Content Include="../ThirdParty/mucomDotNET/mucomDotNETCompiler/lang/*.txt" Link="lang/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
      <ProjectReference Include="../ThirdParty/mucomDotNET/Common_NET5/Common_NET6.csproj" />
 diff --git a/macos/MucomCompiler/README.md b/macos/MucomCompiler/README.md
-index de56a75..871ae59 100644
+index de56a75..fdf65b7 100644
 --- a/macos/MucomCompiler/README.md
 +++ b/macos/MucomCompiler/README.md
-@@ -1,16 +1,50 @@
+@@ -1,16 +1,54 @@
  # MUCOM compiler overlay
  
  `muc88.cs` derives from kuma4649/mucomDotNET f040376 (GPL-3.0); see
@@ -620,6 +620,10 @@ index de56a75..871ae59 100644
 +nothing (upstream: an error). In a slide (`{c<c}`) nothing stops them: the octave goes
 +on below `o1`, where the notes are those of `o8` down, and above `o8`, till an `o`.
 +A `&` right before a macro's `}` leaves no tie, whatever stands before it (`{r&}`).
++
++A part whose data is over 65,535 bytes is an error (E0700), for every part and at the
++row and column where it goes over. Upstream checks the last part only when the song has
++no pages, so a longer part was compiled without a word and had no sound.
 +
 +`expand.cs` is the same source with two changes. The search for an FM voice
 +(`FVTEXT`) passes over `  @Wn` waveform definitions. Upstream reads them as
@@ -1187,7 +1191,7 @@ index 0000000..dd48a92
 +    }
 +}
 diff --git a/macos/MucomCompiler/muc88.cs b/macos/MucomCompiler/muc88.cs
-index f6e14a6..d484cbc 100644
+index f6e14a6..424aaa3 100644
 --- a/macos/MucomCompiler/muc88.cs
 +++ b/macos/MucomCompiler/muc88.cs
 @@ -68,6 +68,7 @@ namespace mucomDotNET.Compiler
@@ -1511,13 +1515,17 @@ index f6e14a6..d484cbc 100644
  
                  COMPST();
                  if (mucInfo.ErrSign) return;
-@@ -5009,24 +4986,6 @@ namespace mucomDotNET.Compiler
+@@ -5009,24 +4986,19 @@ namespace mucomDotNET.Compiler
          CMPE2:
              mucInfo.bufDst.Set(work.MDATA++, new MmlDatum(0));   // SET END MARK = 0
  
 -
 -            if (work.CompEndCmdFlag)
--            {
++            // MDPlayer4Mac: a part's addresses are 16-bit. Upstream's check at the end of a song looks at
++            // the last part only when the format has no pages (bufCount[0][0][0]), so a longer part lost
++            // its sound without a word: every part is checked here, and the place it goes over is said.
++            if (work.MDATA - work.bufStartPtr > 0xffff)
+             {
 -                if (!mucInfo.isExtendFormat)
 -                {
 -                    //Jump先となるアドレスを0クリアする
@@ -1530,13 +1538,19 @@ index f6e14a6..d484cbc 100644
 -                {
 -                    work.loopPoint[work.ChipIndex][work.CHIP_CH][work.pageNow] = -1;
 -                }
--            }
--
++                LinePos over = mucInfo.bufDst.Get(work.bufStartPtr + 0xffff)?.linePos;
++                for (int i = work.bufStartPtr + 0xfffe; over == null && i > work.bufStartPtr + 0xff00; i--) over = mucInfo.bufDst.Get(i)?.linePos;
++                string name = work.GetTrackCharacterFromChipValue(work.ChipIndex, work.CHIP_CH).ToString() + (work.pageNow > 0 ? work.pageNow.ToString() : "");
++                throw new MucException(
++                    string.Format(msg.get("E0700"), name, work.MDATA - work.bufStartPtr)
++                    , over?.row ?? mucInfo.row, over?.col ?? mucInfo.col);
+             }
+ 
 -
              //KUMA:Result表示用のbufCountをセット
              if (!mucInfo.isExtendFormat)
              {
-@@ -5148,11 +5107,13 @@ namespace mucomDotNET.Compiler
+@@ -5148,11 +5120,13 @@ namespace mucomDotNET.Compiler
          {
              work.LFODAT[0] = 1;
              work.OCTAVE = 5;
@@ -1551,7 +1565,7 @@ index f6e14a6..d484cbc 100644
              work.compilerInfo.jumpRow = -1;
              work.compilerInfo.jumpCol = -1;
  
-@@ -5187,7 +5148,6 @@ namespace mucomDotNET.Compiler
+@@ -5187,7 +5161,6 @@ namespace mucomDotNET.Compiler
              work.color = -1;
  
              work.FMVolMode = 0;
@@ -1559,7 +1573,7 @@ index f6e14a6..d484cbc 100644
          }
  
          public void CMPEN1()
-@@ -5282,37 +5242,9 @@ namespace mucomDotNET.Compiler
+@@ -5282,37 +5255,9 @@ namespace mucomDotNET.Compiler
  
                  if (!work.usedFMVoiceNumber.Contains(vn)) work.usedFMVoiceNumber.Add(vn);
  
@@ -1600,7 +1614,7 @@ index f6e14a6..d484cbc 100644
  
                  //KUMA:最初の12byte分の音色データをコピー
  
-@@ -5816,7 +5748,7 @@ namespace mucomDotNET.Compiler
+@@ -5816,7 +5761,7 @@ namespace mucomDotNET.Compiler
                  // MucoMSX resumes after a macro body with its tie flag cleared (MAC_SET
                  // returns through FCOMP1), so a tie still pending at the end of a macro
                  // is dropped without an FD; remove the FD '&' wrote.

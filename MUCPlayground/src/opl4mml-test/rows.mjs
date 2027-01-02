@@ -145,5 +145,13 @@ for (const [rows, want] of [[['#*1{c}', '#*1{d}', 'D *1'], '1>2'], [['#*1{c}', '
   const got = replacedMacros(rows).map((x) => `${x.n}>${x.used}`).join();
   say(got === want, 'defined twice', rows, got);
 }
+// A part holds 65,535 bytes: one note more is an error that names the part and the row, for every part (not the last alone).
+const notes = (part, n) => { let t = ''; for (let i = 0; i < n; i += 100) t += `${part} l16 ${'cdefgab'.repeat(15).slice(0, Math.min(100, n - i))}\n`; return t; };
+for (const [head, part, most] of [['', 'D', 32765], ['#opl4\n', 'D', 32765], ['#mucomsx\n', 'D', 32765], ['OP3A @2 c\n', 'D', 32765], ['', 'A', 32765], ['', 'OP3D', 32765], ['', 'L', 40000]]) {
+  const text = (n) => `${head}${part} ${part === 'D' ? 'v8' : '@1'} o4\n${notes(part, n)}E v8 c\n${VOICE}  @2:{ 0,0 ${Array(24).fill(1).join(',')} }\n`, over = await compiled(text(most + 200), []);
+  const said = /^\[row:(\d+) column:\d+\].*65535.*Ch\.(\w+): \d+byte/.exec(String(over.error)), rows = text(0).split('\n').findIndex((l) => l.startsWith(part)) + 1;
+  say(!over.mub && said?.[2] === part && +said[1] > rows + 300, head.trim(), part, 'over 65,535 bytes', String(over.error).slice(0, 200));
+  if (part === 'D') say((await compiled(text(most), [])).mub, head.trim(), part, 'up to 65,535 bytes');
+}
 console.log(bad ? `${bad} of ${done} DIFFERENT` : `all ${done} the same`);
 process.exit(bad ? 1 : 0);

@@ -12,7 +12,7 @@ const HINTS = {
   E0200: { what: H('The compiled song is larger than 64 KiB.', '컴파일된 곡이 64 KiB를 넘었습니다.', 'コンパイル後の曲が64 KiBを超えました。'),
     fix: H('Use [ ] repeats instead of writing phrases out, and remove unused parts. Macros are expanded, so they do not shrink the output.', '같은 프레이즈는 [ ] 반복으로 쓰고 쓰지 않는 파트를 지우세요. 매크로는 펼쳐지므로 출력 크기를 줄이지 않습니다.', '同じフレーズは[ ]の繰り返しで書き、使わないパートを消してください。マクロは展開されるので出力は小さくなりません。') },
   E0700: { what: H('One part is longer than the 65,535 bytes a part can hold.', '한 파트가 파트당 한도 65,535바이트를 넘었습니다.', '1つのパートが上限65,535バイトを超えました。'),
-    fix: H('Shorten that part with [ ] repeats, or move phrases to another part.', '[ ] 반복으로 줄이거나 일부를 다른 파트로 옮기세요.', '[ ]の繰り返しで短くするか、一部を別パートへ移してください。') },
+    fix: H('The place shown is where it goes over. Shorten that part with [ ] repeats, or move phrases to another part. Macros are expanded, so they do not shrink it.', '표시된 자리에서 한도를 넘습니다. [ ] 반복으로 줄이거나 일부를 다른 파트로 옮기세요. 매크로는 펼쳐지므로 줄어들지 않습니다.', '表示の位置で上限を超えます。[ ]の繰り返しで短くするか、一部を別パートへ移してください。マクロは展開されるので短くなりません。') },
   E0400: { what: H('A macro *n is called but never defined.', '정의되지 않은 매크로 *n을 호출했습니다.', '定義されていないマクロ*nを呼び出しています。'),
     fix: H('Define it near the top, e.g. #*1{o4 l8 cdef}, or correct the number. Macros defined in this song are listed when you type *.', '파일 위쪽에 #*1{o4 l8 cdef}처럼 정의하거나 번호를 고치세요. *를 치면 이 곡에 정의된 매크로가 나옵니다.', '先頭付近で#*1{o4 l8 cdef}のように定義するか番号を直してください。*を入力すると定義済みマクロが表示されます。') },
   E0401: { what: H('A macro could not return to where it was called; macros may be nested too deep or call themselves.', '매크로가 호출 위치로 돌아오지 못했습니다. 너무 깊게 중첩됐거나 자기 자신을 부르는 경우입니다.', 'マクロが呼び出し元へ戻れません。入れ子が深すぎるか自分自身を呼んでいます。'),

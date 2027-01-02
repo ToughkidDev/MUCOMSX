@@ -974,13 +974,17 @@ public static class Opl4Mml
             foreach (CompileMessage w in r.Warnings) if (!Result.Warnings.Contains(w)) Result.Warnings.Add(w);
             if (!r.Ok)
             {
-                Result.Errors.AddRange(r.Errors.Select(e => Said(Question(e))));
+                Result.Errors.AddRange(r.Errors.Select(e => Named(Said(Question(e)))));
                 if (r.Errors.Count == 0) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled (as the YM2608's FM parts).");
                 return;
             }
             if (Opl4Mub.IsStream(r.Mub)) throw new Refused(row, 1, "The OP3 rows with YM2608 voices could not be compiled apart from the other rows.");
             Compat = Opl4Other.BuildFm(r.Mub, Open, out string error, r.Data, bends.Count > 0 ? Bent : null);
             if (Compat == null) throw new Refused(row, 1, error ?? "The OP3 rows with YM2608 voices could not be played.");
+
+            // A part that is too long is named by its letter in the song made here (A B C H I J): by its own.
+            CompileMessage Named(CompileMessage e)
+                => e.Code == "E0700" ? e with { Text = Regex.Replace(e.Text, @"Ch\.([ABCHIJ])(\d?):", m => $"Ch.OP3{"ABCDEF"["ABCHIJ".IndexOf(m.Groups[1].Value[0])]}{m.Groups[2].Value}:") } : e;
 
             // Another ? command on a row with a YM2608 voice: MUCOM88's compiler has none of them and does not say so.
             CompileMessage Question(CompileMessage e)
