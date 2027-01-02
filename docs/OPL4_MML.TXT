@@ -118,9 +118,6 @@ OPL4 채널과 태그 (OP3, WAV, RHTM, ADPB, #opl3voice, #opl4wav) — 명세 �
     OPL4_STREAM_MUB.TXT 5절) G와 K를 웨이브 채널 17~23에 놓으므로, 섞어 쓰게 하면 빈
     자리가 곡마다 달라집니다. 이 결정으로 그 문제도 없어집니다.
 
-  관련 영상 · 원래 음원을 유지하는 #mucomsx 태그의 용도와 사용법
-  https://www.youtube.com/watch?v=PYAtXS7C0qo
-
 2.5 RHTM: OPL4의 리듬 줄 [결정, 2026-12-22]
 
   OPNA의 G 파트처럼 쓰는 줄 하나입니다. 이름은 RHTM이고 뒤에 글자가 붙지 않습니다

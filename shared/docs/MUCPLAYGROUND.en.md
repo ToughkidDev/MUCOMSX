@@ -50,11 +50,11 @@ MUCPlayground's compiler, driver and chip emulation are MDPlayer4Mac's, built fo
 
 ### Saving a stream MUB in MUCPlayground
 
-To save an existing MUC as a stream MUB, put one tag on a line by itself. Use `#mucomsx` to keep the original chips or `#opl4` to convert the score for OPL4.
+To save a stream MUB for the original chips, add `#mucomsx` on its own line in the MUC.
 
 **▶ Video tutorial** [How to use the #mucomsx tag](https://www.youtube.com/watch?v=PYAtXS7C0qo)
 
-To write MoonSound FM and PCM parts directly, omit both tags and use channels such as `OP3A` and `WAVA`.
+To convert an existing MUC for OPL4, use only `#opl4` on a line by itself. To write MoonSound FM and PCM parts directly, omit both tags and use channels such as `OP3A` and `WAVA`.
 
 **▶ Video tutorial** [MSX MoonSound MML (OPL4)](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 

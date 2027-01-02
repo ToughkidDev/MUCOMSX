@@ -50,11 +50,11 @@ MUCPlaygroundのコンパイラ・ドライバ・チップエミュレーショ�
 
 ### MUCPlayground でストリーム MUB を保存する
 
-既存の MUC をストリーム MUB として保存するときは、元の音源を使う場合は `#mucomsx`、OPL4 用に変換する場合は `#opl4` を単独の行に記入します。指定するタグはどちらか一つです。
+元の音源用のストリーム MUB を保存するには、MUC に `#mucomsx` を単独の行で追加します。
 
 **▶ 動画で学ぶ** [#mucomsx タグの用途と使い方](https://www.youtube.com/watch?v=PYAtXS7C0qo)
 
-MoonSound の FM・PCM パートを直接書くときは両方のタグを省き、`OP3A` や `WAVA` などの専用チャンネルを使います。
+既存の MUC を OPL4 用に変換するには、`#opl4` だけを単独の行で指定します。 MoonSound の FM・PCM パートを直接書くときは両方のタグを省き、`OP3A` や `WAVA` などの専用チャンネルを使います。
 
 **▶ 動画で学ぶ** [MSX MoonSound MML（OPL4）](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 

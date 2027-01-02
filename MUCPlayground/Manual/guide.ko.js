@@ -328,7 +328,7 @@ export default [
   <tr><td>.mp3</td><td>여기서 들리는 그대로의 소리입니다. 칩 음량 보정과 채널 뷰 믹서에서 줄이거나 끈 채널이 반영되고, 속도 슬라이더와 상관없이 100% 속도로 만듭니다. 루프(<code>L</code>)가 있는 곡은 끝까지 한 번 + 루프 한 번 더(1+1) 연주한 뒤 3초 동안 페이드아웃하고, 루프가 없는 곡은 끝까지 한 번 연주합니다. 최대 60분입니다. 음질은 고정 192·320·128 kbps 또는 가변 VBR V0(평균 약 245 kbps)·V2(약 190 kbps) 중에서 고릅니다. 제목과 작곡가(<code>#title</code>, <code>#composer</code>)는 파일 태그에 들어갑니다. 재생 중인 곡을 멈추지 않고 따로, 실시간보다 훨씬 빠르게 만듭니다(1분 반 곡이 약 6초). 진행 창에서 취소(<kbd>Esc</kbd>)할 수 있습니다. 인코더는 LAME 3.100이고, MP3를 만들 때만 불러옵니다.</td></tr>
   <tr><td>.wav</td><td>같은 소리를 압축하지 않고 저장합니다. 44.1 kHz 16비트 스테레오, 1분에 약 10 MB이며 엔진이 내는 소리와 샘플 단위로 같습니다.</td></tr>
 </table>
-<p>기존 MUC를 스트림MUB로 저장할 때 원래 음원을 유지하려면 <code>#mucomsx</code>, OPL4용으로 변환하려면 <code>#opl4</code>를 한 줄에 단독으로 적으세요. 두 태그 중 하나만 선택합니다.</p>
+<p>원래 음원을 유지한 스트림MUB를 저장하려면 MUC에 <code>#mucomsx</code>를 한 줄로 추가하세요.</p>
 <p><strong>▶ 영상으로 배우기</strong> <a href="https://www.youtube.com/watch?v=PYAtXS7C0qo" target="_blank" rel="noopener noreferrer">#mucomsx 태그의 용도와 사용법</a></p>
 <div class="warn">주석에 한글을 쓰면 편집기에서는 보이지만 <code>.muc</code>로 저장할 때 <code>?</code>로 바뀝니다. 오래 보관할 메모는 영어나 일본어로 쓰거나 공유 링크로 보관하세요.</div>
 
@@ -426,7 +426,7 @@ export default [
 <p><b>🥁 PCM 뱅크</b>는 ADPCM 파트(<code>K</code>)의 샘플 <code>@1</code>–<code>@32</code>를 보여 줍니다. PCM 파일(<code>#pcm</code>, 이름이 없으면 <code>MUCOMPCM.BIN</code>)이나 MUC의 <code>#@pcm</code> 줄에서 읽으며, 파형, 길이, 크기, 쓰인 횟수와 칩 용량(256 KB) 중 사용량이 나옵니다. 누르면 칩과 같은 소리로 들립니다. <code>.wav</code>, mp3·ogg·flac 등 브라우저가 읽을 수 있는 소리, PCM 뱅크, <code>.mub</code>, <code>.vgm</code>/<code>.vgz</code>에서 가져올 수 있습니다.</p>
 
 <h3>OPL4 뱅크 (웨이브 패키지)</h3>
-<p>MoonSound용 FM·PCM 파트를 직접 쓸 때는 두 태그를 생략하고 <code>OP3A</code>·<code>WAVA</code> 같은 전용 채널을 사용하세요.</p>
+<p>기존 MUC를 OPL4용으로 변환하려면 <code>#opl4</code>만 한 줄로 추가하세요. MoonSound용 FM·PCM 파트를 직접 쓸 때는 두 태그를 생략하고 <code>OP3A</code>·<code>WAVA</code> 같은 전용 채널을 사용하세요.</p>
 <p><strong>▶ 영상으로 배우기</strong> <a href="https://www.youtube.com/watch?v=r5zDSzlPO6M" target="_blank" rel="noopener noreferrer">MSX MoonSound MML(OPL4) 지원</a></p>
 <p><b>🌊 OPL4 웨이브</b>는 OPL4 MML 곡(<code>WAVA</code>, <code>OP3A</code> 등의 줄이 있는 곡)이 쓰는 것을 보여 줍니다. 곡에 적은 것과 <code>#opl4wavs</code>로 지정한 패키지(<code>.o4w</code>)의 것이 함께 나오고, 같은 번호가 둘 다 있으면 곡의 것이 이깁니다. 탭은 셋입니다.</p>
 <table>

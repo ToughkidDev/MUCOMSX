@@ -50,11 +50,11 @@ MUCPlayground의 컴파일러·드라이버·칩 에뮬레이션은 MDPlayer4Mac
 
 ### MUCPlayground에서 스트림MUB 저장
 
-기존 MUC를 스트림MUB로 저장할 때 원래 음원을 유지하려면 `#mucomsx`, OPL4용으로 변환하려면 `#opl4`를 한 줄에 단독으로 적으세요. 두 태그 중 하나만 선택합니다.
+원래 음원을 유지한 스트림MUB를 저장하려면 MUC에 `#mucomsx`를 한 줄로 추가하세요.
 
 **▶ 영상으로 배우기** [#mucomsx 태그의 용도와 사용법](https://www.youtube.com/watch?v=PYAtXS7C0qo)
 
-MoonSound용 FM·PCM 파트를 직접 쓸 때는 두 태그를 생략하고 `OP3A`·`WAVA` 같은 전용 채널을 사용하세요.
+기존 MUC를 OPL4용으로 변환하려면 `#opl4`만 한 줄로 추가하세요. MoonSound용 FM·PCM 파트를 직접 쓸 때는 두 태그를 생략하고 `OP3A`·`WAVA` 같은 전용 채널을 사용하세요.
 
 **▶ 영상으로 배우기** [MSX MoonSound MML(OPL4) 지원](https://www.youtube.com/watch?v=r5zDSzlPO6M)
 

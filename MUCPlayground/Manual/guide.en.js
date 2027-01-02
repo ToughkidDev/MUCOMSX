@@ -328,7 +328,7 @@ export default [
   <tr><td>.mp3</td><td>The sound, as you hear it here: the chip levels, and the channels you turned down or off in the channel view's mixer, at 100% speed whatever the Speed slider says. A song with a loop (<code>L</code>) plays through and its loop once more (1+1), then fades out over 3 seconds; a song without one plays to its end; at most 60 minutes. You pick the quality: 192, 320 or 128 kbps constant, or VBR V0 (about 245 kbps) or V2 (about 190 kbps). The title and composer (<code>#title</code>, <code>#composer</code>) go into the file's tags. It is made beside the song playing, without stopping it, much faster than real time (a 1½-minute song in about 6 seconds), with a progress window and Cancel (<kbd>Esc</kbd>). The encoder is LAME 3.100, loaded only when you make an MP3.</td></tr>
   <tr><td>.wav</td><td>The same sound uncompressed: 44.1 kHz, 16-bit stereo, about 10 MB a minute, sample for sample what the engine plays.</td></tr>
 </table>
-<p>To save an existing MUC as a stream MUB, put one tag on a line by itself. Use <code>#mucomsx</code> to keep the original chips or <code>#opl4</code> to convert the score for OPL4.</p>
+<p>To save a stream MUB for the original chips, add <code>#mucomsx</code> on its own line in the MUC.</p>
 <p><strong>▶ Video tutorial</strong> <a href="https://www.youtube.com/watch?v=PYAtXS7C0qo" target="_blank" rel="noopener noreferrer">How to use the #mucomsx tag</a></p>
 <div class="warn">Korean text in comments shows in the editor, but turns into <code>?</code> when you save as <code>.muc</code>. Write notes you want to keep in English or Japanese, or keep them in a share link.</div>
 
@@ -426,7 +426,7 @@ export default [
 <p><b>🥁 PCM bank</b> shows the samples <code>@1</code>–<code>@32</code> of the ADPCM part (<code>K</code>). It reads them from the PCM file (<code>#pcm</code>; without a name, <code>MUCOMPCM.BIN</code>) or from the <code>#@pcm</code> lines of the MUC, and shows each sample's wave, length, size and how many times it is used, and how much of the chip's memory (256 KB) is in use. Click a sample to hear it as the chip plays it. It can import from <code>.wav</code>, any sound the browser can read (mp3, ogg, flac and so on), PCM banks, <code>.mub</code> and <code>.vgm</code>/<code>.vgz</code>.</p>
 
 <h3>OPL4 bank (wave packages)</h3>
-<p>To write MoonSound FM and PCM parts directly, omit both tags and use channels such as <code>OP3A</code> and <code>WAVA</code>.</p>
+<p>To convert an existing MUC for OPL4, use only <code>#opl4</code> on a line by itself. To write MoonSound FM and PCM parts directly, omit both tags and use channels such as <code>OP3A</code> and <code>WAVA</code>.</p>
 <p><strong>▶ Video tutorial</strong> <a href="https://www.youtube.com/watch?v=r5zDSzlPO6M" target="_blank" rel="noopener noreferrer">MSX MoonSound MML (OPL4)</a></p>
 <p><b>🌊 OPL4 waves</b> shows what an OPL4 MML song (one with <code>WAVA</code>, <code>OP3A</code> and such rows) uses: what the song itself defines, and what the package (<code>.o4w</code>) named by <code>#opl4wavs</code> has. Where both have a number, the song's own wins. There are three tabs.</p>
 <table>

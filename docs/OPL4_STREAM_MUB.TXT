@@ -2,8 +2,6 @@
 
   관련 영상 · MSX MoonSound MML(OPL4) 지원
   https://www.youtube.com/watch?v=r5zDSzlPO6M
-  관련 영상 · 원래 음원을 유지하는 #mucomsx 태그의 용도와 사용법
-  https://www.youtube.com/watch?v=PYAtXS7C0qo
 
 `#opl4` 태그가 있는 MUC를 MUCPlayground에서 MUB로 저장하면 이 형식이 나옵니다.
 보통의 MUB(음표와 명령의 열)와 달리, 드라이버가 한 틱마다 칩에 쓰는 레지스터
