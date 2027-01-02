@@ -12,7 +12,27 @@
 
 const HEADER = 64, SEG = 16384, DEPTH = 4;
 // How far a curve may be from the original: dB, cents; for an LFO more with its depth, up to lfoMost.
-export const TOL = { db: 0.5, cents: 2, lfoCents: 2.5, lfoPart: 0.2, lfoMost: 5 };
+export const TOL = { db: 0.5, cents: 2, lfoCents: 2.5, lfoPart: 0.2, lfoMost: 5, waitDb: 2, waitCents: 12 };
+// A tick is heavy when its writes take the Z80 more than HEAVY of what the song's heaviest tick takes
+// (below LIGHT of the time between two interrupts: more than the heaviest itself): what a curve would write in it waits for the next tick (WAIT
+// ticks at most, and only as long as the curve is within waitDb and waitCents of what sounds). From
+// NEAR of the heaviest on, no tick may take more than in the song. The T-states are OPL4TestPlayer's (3.58 MHz).
+const HEAVY = 0.7, NEAR = 0.85, LIGHT = 0.3, WAIT = 2, PASSES = 4, REFERENCE_T = 600, STEP_T = 2736 / 33868800 * 3579545;
+function costOf(w) {
+  const wave = (x) => x >> 16 === 2, header = (x) => wave(x) && (x >> 8 & 255) >= 8 && (x >> 8 & 255) < 0x20;
+  const lastWave = w.findLastIndex(wave);
+  let t = w.length ? 878 : 264;
+  for (let i = 0; i < w.length;) {
+    const port = w[i] >> 16;
+    let n = 1;
+    while (n < 16 && i + n < w.length && w[i + n] >> 16 === port) n++;
+    // (a group that begins while a wave's header is loaded: its own time is part of the wait)
+    t += port === 2 ? (i && header(w[i - 1]) ? 0 : 160) + 135 * n : 114 + 59 * n;
+    i += n;
+  }
+  for (let i = 0; i < lastWave; i++) if (header(w[i])) t += 1013;      // (the next wave write waits for the header)
+  return t;
+}
 const TL_DB = 0.375, EG_DB = 0.09375, RATE = 44100, CLOCK = 33868800 / 2736, SILENT = 45;
 
 // ---------- the stream ----------
@@ -47,8 +67,9 @@ function groups(out, w) {
     i += n;
   }
 }
-// The stream's bytes, as the compiler writes them (Opl4Stream.cs Assemble).
-function writeStream({ ticks, loop, end, tail }) {
+// The stream's bytes, as the compiler writes them (Opl4Stream.cs Assemble). plain(t): a tick that no
+// reference begins at, ends with or plays (each takes the player some of the tick's time).
+function writeStream({ ticks, loop, end, tail }, plain = () => false) {
   const bodies = [];
   let most = 0;
   ticks.forEach((x, t) => {
@@ -60,14 +81,15 @@ function writeStream({ ticks, loop, end, tail }) {
     if (t) most = Math.max(most, x.w.length + (x.f6 >= 0 ? 1 : 0));
     bodies.push([t, b]);
   });
-  const frames = [], ids = new Map(), id = [];
+  const frames = [], ids = new Map(), id = [], alone = new Set();
   let loopFrame = -1;
   bodies.forEach(([t, b], k) => {
     let wait = (bodies[k + 1]?.[0] ?? end) - t;
     if (t === loop) loopFrame = frames.length;
     do {
-      const w = Math.min(wait, 256), f = [...b, ...(w <= 16 ? [0xdf + w] : [0xf0, w - 1])], key = String.fromCharCode(...f);
+      const w = Math.min(wait, 256), f = [...b, ...(w <= 16 ? [0xdf + w] : [0xf0, w - 1])], key = (b.length && plain(t) ? t + ' ' : '') + String.fromCharCode(...f);
       if (!ids.has(key)) ids.set(key, ids.size);
+      if (b.length && plain(t)) alone.add(frames.length);
       id.push(ids.get(key)); frames.push(f);
       wait -= w; b = [];
     } while (wait > 0);
@@ -101,8 +123,10 @@ function writeStream({ ticks, loop, end, tail }) {
   const s = [], at = [];
   const room = (size) => { if (s.length % SEG + size <= SEG - 1) return; s.push(0xf5); while (s.length % SEG) s.push(0); };
   const jump = (code, a) => [code, a / SEG | 0, a % SEG & 255, a % SEG >> 8];
-  for (const u of units) {
-    room(u.size);
+  for (const [k, u] of units.entries()) {
+    // (the step into the next segment is not left to a tick that is to be short)
+    const next = units[k + 1];
+    room(u.size + (next && alone.has(next.start) && !alone.has(u.start) ? next.size : 0));
     at.push(s.length);
     for (const b of u.target < 0 ? frames[u.start] : [...jump(0xf1, at[u.target]), u.count - 1]) s.push(b);
   }
@@ -135,10 +159,22 @@ const LFO_CENTS = [0, 3.4, 5.1, 6.8, 10.1, 20.2, 40.1, 79.3];
 const centsOf = (oct, fn) => 1200 * (oct + Math.log2(1 + fn / 1024));
 const octOf = (v) => (v >> 4 ^ 8) - 8;
 
+// The first n numbers of the lists, as 106 bits.
+function digest(n, ...lists) {
+  let a = 0x811c9dc5, b = 0x9e3779b9, c = 0, d = 0;
+  for (const l of lists) for (let k = 0; k < n; k++) {
+    const x = l[k] | 0;
+    a = Math.imul(a ^ x, 0x01000193); a ^= a >>> 15;
+    b = Math.imul(b + x, 0x85ebca6b); b ^= b >>> 13;
+    c = (c * 31 + x) % 2097143; d = (d * 131 + x) % 2097131;
+  }
+  return [a, b, c, d].join();
+}
+
 // ---------- a note's volume ----------
 // n ticks of len seconds each: target[k] = the level register's 0-127; off: the tick of its key off (or n).
 // slopes(k) -> dB/s of each R in tick k; R, tl: what the registers hold. -> [[tick, 'R' | 'L', value]]
-function drawVolume(n, len, target, off, slopes, R, tl, db) {
+function drawVolume(n, len, target, off, slopes, R, tl, { db, waitDb }, heavy) {
   const lo = new Float64Array(n), hi = new Float64Array(n), most = new Float64Array(n + 1).fill(1e9), cmds = [];
   let top = 1e9;
   for (let k = 0; k < n; k++) top = Math.min(top, target[k] * TL_DB);
@@ -147,7 +183,7 @@ function drawVolume(n, len, target, off, slopes, R, tl, db) {
     if (target[k] >= 127 || y > SILENT) { lo[k] = SILENT - tol; hi[k] = 1e9; } else { lo[k] = y - tol; hi[k] = y + tol; }
     most[k] = Math.min(most[k + 1], hi[k]);
   }
-  let E = 0, at = 0;
+  let E = 0, at = 0, waited = 0;
   if (R < 0) { cmds.push([0, 'R', 0]); R = 0; }      // (the register holds something else)
   // How many ticks a line fits from a on, and the levels it does with (tl: the one the register has, or -1).
   const span = { n: 0, a: 0, b: 0 };
@@ -172,16 +208,23 @@ function drawVolume(n, len, target, off, slopes, R, tl, db) {
     for (let k = at; k < at + same; k++) if (k < off && R) E += slopes(k)[R] * len[k];
     at += same;
     if (at >= n) break;
+    if (same) waited = 0;
+    const down = at < off && R ? slopes(at)[R] * len[at] : 0, y = tl === 127 ? 1e6 : tl * TL_DB + E + down / 2;
+    if (at && heavy[at] && waited < WAIT && y > lo[at] - waitDb && y < hi[at] + waitDb && E + down <= most[at + 1]) { E += down; at++; waited++; continue; }
+    waited = 0;
     let best = null;
     const offer = (ticks, cost, r, l) => { const v = ticks / cost; if (ticks && (!best || v > best.v)) best = { v, r, l }; };
-    for (let r = 0; r < (slopes && at < off ? 15 : 1); r++) {
-      const now = slopes && at < off ? r : R, cost = now === R ? 0 : 1;
+    const line = (now) => {
+      const cost = now === R ? 0 : 1;
       if (cost) offer(fit(now, at, E, tl), cost, now, tl);
       if (fit(now, at, E, -1)) {
         // nearest to the curve where the line begins, within what fits
         offer(span.n, cost + 1, now, Math.max(span.a, Math.min(span.b, Math.round((span.a + span.b) / 2))));
       }
-    }
+    };
+    // In a heavy first tick the envelope stays what it is, if the curve can begin with it.
+    if (!slopes || at >= off || (at === 0 && heavy[0])) line(R);
+    if (!best && slopes && at < off) for (let r = 0; r < 15; r++) line(r);
     if (!best) best = { r: R, l: Math.max(0, Math.min(127, target[at] >= 127 ? 127 : Math.round(target[at] - E / TL_DB))) };
     if (best.r !== R) cmds.push([at, 'R', best.r]);
     if (best.l !== tl) cmds.push([at, 'L', best.l]);
@@ -197,11 +240,11 @@ function drawVolume(n, len, target, off, slopes, R, tl, db) {
 // -> [[tick, 'P', oct << 10 | fn] | [tick, 'V', speed << 3 | depth] | [tick, 'S']]  (S: the LFO begins)
 const regs = (p) => [((p >> 10) - 8 & 15) << 4 | p >> 7 & 7, p & 127];
 const pitchCost = (a, b) => { const x = regs(a), y = regs(b); return (x[0] !== y[0] ? 1 : 0) + (x[1] !== y[1] ? 1 : 0); };
-function drawPitch(n, len, target, now, lfo, tol) {
+function drawPitch(n, len, target, now, lfo, tol, heavy) {
   const mid = new Float64Array(n + 1), begin = new Float64Array(n + 1);      // samples from the note's start: a tick's middle, its start
   for (let k = 0; k < n; k++) { mid[k] = begin[k] + len[k] * RATE / 2; begin[k + 1] = begin[k] + len[k] * RATE; }
   const y = Float64Array.from(target, (p) => centsOf((p >> 10) - 8, p & 1023)), cmds = [];
-  let speed = 0, depth = 0, start = -1, at = 0;
+  let speed = 0, depth = 0, start = -1, at = 0, waited = 0;
   const cents = (p, k, s, d, from) => {
     if (!d) return centsOf((p >> 10) - 8, p & 1023);
     const fn = p & 1023, step = Math.floor((mid[k] - begin[from]) * LFO_STEP[s] / 4096) & 63;
@@ -228,8 +271,12 @@ function drawPitch(n, len, target, now, lfo, tol) {
     return { ticks: reach(pick, s, d, from, a), p: pick };
   };
   for (;;) {
-    at += reach(now, speed, depth, start, at);
+    const same = reach(now, speed, depth, start, at);
+    at += same;
     if (at >= n) break;
+    if (same) waited = 0;
+    if (at && heavy[at] && waited < WAIT && Math.abs(cents(now, at, speed, depth, start) - y[at]) < tol.waitCents) { at++; waited++; continue; }
+    waited = 0;
     let best = null;
     const offer = (ticks, cost, p, s, d, from) => { if (ticks && (!best || ticks / cost > best.v)) best = { v: ticks / cost, p, s, d, from }; };
     const look = (s, d, from, cost) => {
@@ -253,14 +300,14 @@ function drawPitch(n, len, target, now, lfo, tol) {
 
 // ---------- the song ----------
 const WAVE = 2;
-// The song with its wave channels' curves drawn again. heads: the headers of the waves from 384 on.
-async function draw(song, heads, reg, div, tol, pause) {
-  const { ticks, loop, end } = song, steps = new Uint16Array(end), cmds = Array.from({ length: end }, () => null), known = new Map();
+// The song's wave channels as notes, a list a channel. heads: the headers of the waves from 384 on.
+function notesIn({ ticks, end }, heads, reg, div) {
+  const steps = new Uint16Array(end), periods = new Uint16Array(end);
   for (let t = 0; t < end; t++) {
     if (ticks[t].f4 >= 0) { reg = ticks[t].f4 & 255; div = ticks[t].f4 >> 8; }
-    steps[t] = (256 - reg) * div;      // a tick's length in steps of the timer
+    steps[t] = (256 - reg) * div;      // a tick's length in steps of the timer, and its interrupts'
+    periods[t] = 256 - reg;
   }
-  const stats = { notes: 0, drawn: 0, lfo: 0 };
   // what the writes of a tick do to a channel, one list a channel
   const own = Array.from({ length: 24 }, () => new Map());
   ticks.forEach((x, t) => x.w.forEach((w) => {
@@ -272,17 +319,16 @@ async function draw(song, heads, reg, div, tol, pause) {
   }));
   const loads = (wave) => { const h = wave >= 384 ? heads?.subarray((wave - 384) * 12, (wave - 384) * 12 + 12) : null; return h?.some((v) => v) ? [...h.subarray(7)] : [-1, -1, -1, -1, -1]; };
   const ENV = [0x80, 0x98, 0xb0, 0xc8, 0xe0];
-  for (let c = 0; c < 24; c++) {
-    if (!own[c].size) continue;
-    await pause?.(c / 24);
+  const notesOf = own.map((mine) => {
+    if (!mine.size) return [];
     // The registers after each tick in which they are written, and the key ons and offs.
-    const o = { 8: 0, 0x20: 0, 0x38: 0, 0x50: 0, 0x68: 0, 0x80: -1, 0x98: -1, 0xb0: -1, 0xc8: -1, 0xe0: -1 }, notes = [], at = [...own[c].keys()].sort((a, b) => a - b);
+    const o = { 8: 0, 0x20: 0, 0x38: 0, 0x50: 0, 0x68: 0, 0x80: -1, 0x98: -1, 0xb0: -1, 0xc8: -1, 0xe0: -1 }, notes = [], at = [...mine.keys()].sort((a, b) => a - b);
     let note = null;
     const open = (t) => { if (note) note.to = t; note = { from: t, to: end, off: -1, writes: [], odd: false }; notes.push(note); };
     open(0);
     notes[0].raw = true;
     for (const t of at) {
-      const list = own[c].get(t);
+      const list = mine.get(t);
       let key = o[0x68] & 0x80, began = false;
       for (const [r, v] of list) if (r === 0x68) { if (v & 0x80 && !key) began = true; key = v & 0x80; }
       if (began) { open(t); if (!key) note.raw = true; }
@@ -298,11 +344,31 @@ async function draw(song, heads, reg, div, tol, pause) {
       if (!began && was && !key && note.off < 0) note.off = t;
       note.writes.push([t, { ...o }]);
     }
+    return notes;
+  });
+  return { steps, periods, own, loads, notesOf };
+}
+
+// The song with its wave channels' curves drawn again.
+// heavy: the ticks in which curves are to write nothing; known: notes drawn before.
+// keep: notes that stay as the song has them ('channel:tick').
+async function draw(song, { steps, own, loads, notesOf }, tol, heavy, known, keep, pause) {
+  const { ticks, loop, end } = song, cmds = Array.from({ length: end }, () => null);
+  const stats = { notes: 0, drawn: 0, lfo: 0 };
+  const hard = new Uint32Array(end + 1);
+  for (let t = 0; t < end; t++) hard[t + 1] = hard[t] + heavy[t];
+  const spans = Array.from({ length: 24 }, () => []);      // [a note's tick, the one of the note before]
+  for (let c = 0; c < 24; c++) {
+    if (!own[c].size) continue;
+    await pause?.(c / 24);
     // What the registers of the new stream hold, and the original's.
     const now = { 0x20: 0, 0x38: 0, 0x50: 0, 0x80: -1, 0xb0: -1 };
     const put = (t, reg, value, first = false) => { const x = cmds[t] ||= new Map(); if (!x.has(c)) x.set(c, []); const l = x.get(c); if (first) l.unshift([reg, value]); else l.push([reg, value]); };
-    for (const note of notes) {
+    let before = null;
+    for (const note of notesOf[c]) {
       const { from, to, writes } = note, first = writes[0]?.[1];
+      if (keep.has(c + ':' + from)) note.raw = true;
+      spans[c].push([from, before]); before = from;
       if (loop >= 0 && (to >= end || from <= loop && to > loop)) note.raw = true;
       if (!writes.length) continue;
       stats.notes++;
@@ -311,7 +377,10 @@ async function draw(song, heads, reg, div, tol, pause) {
       if (header) { now[0x80] = header[0]; now[0xb0] = header[2]; }
       for (const [r, v] of song) if (r === 0x80 || r === 0xb0) now[r] = v;      // (the song's own stay where they are)
       let plan = null;
-      if (!note.raw && writes[0][0] === from) {
+      // (drawn before, from the same registers and with the same heavy ticks: those only grow in number)
+      const id = c + ':' + from, now0 = Object.values(now).join() + ',' + (hard[Math.min(to, end)] - hard[from]), was = known.get(id);
+      if (!note.raw && was?.now0 === now0) plan = was.plan;
+      else if (!note.raw && writes[0][0] === from) {
         const all = to - from, R0 = first[0xb0];
         const free = !note.odd && first[0x98] >> 4 === 15 && R0 >= 0 && R0 >> 4 === 0 && (R0 & 15) === 0 && !writes.some(([, r]) => r[0x38] & 8);
         const vib = !note.odd && first[0x80] >= 0 && !(first[0x80] & 7) && first[0xe0] >= 0 && !(first[0xe0] & 7);
@@ -338,13 +407,14 @@ async function draw(song, heads, reg, div, tol, pause) {
         const r0 = slopes ? now[0xb0] & 15 : 0;
         const R = !slopes || now[0xb0] >= 0 && !(now[0xb0] >> 4) ? r0 : -1, tl = now[0x50] >> 1;
         // (the same note again is drawn the same)
-        const same = [heard, off, R, tl, held, vib, slopes ? rc : -1, level.subarray(0, heard).join(), pitch.subarray(0, heard).join(), steps.subarray(from, from + heard).join()].join('|');
+        const same = [heard, off, R, tl, held, vib, slopes ? rc : -1, digest(heard, level, pitch, steps.subarray(from), heavy.subarray(from))].join('|');
         let both = known.get(same);
-        if (!both) known.set(same, both = { v: drawVolume(heard, len, level, off, slopes, R, tl, tol.db), p: drawPitch(heard, len, pitch, held, vib, tol) });
+        if (!both) known.set(same, both = { v: drawVolume(heard, len, level, off, slopes, R, tl, tol, heavy.subarray(from, from + heard)), p: drawPitch(heard, len, pitch, held, vib, tol, heavy.subarray(from, from + heard)) });
         const { v, p } = both;
         const old = writes.reduce((m, [t]) => m + own[c].get(t).filter(([r]) => r === 0x50 || r === 0x38 || r === 0x20).length, 0);
         const size = v.cmds.length + p.cmds.reduce((m, [, k, x]) => m + (k === 'S' ? 1 + x : k === 'P' ? 1.1 : 1), 0);
-        if (size < old) plan = { v, p, slopes, vib };
+        if (size < old) plan = { v, p, env: !!slopes, vib };
+        known.set(id, { now0, plan });
       }
       const settle = (reg, value, t) => { if (now[reg] !== value && value >= 0) { put(t, reg, value); now[reg] = value; } };
       const bit = (r) => r[0x20] & 1;
@@ -360,7 +430,7 @@ async function draw(song, heads, reg, div, tol, pause) {
       stats.drawn++;
       if (plan.p.used) stats.lfo++;
       const ld = first[0x50] & 1, prvb = first[0x38] & 8;
-      if (!plan.slopes) settle(0xb0, first[0xb0], from);
+      if (!plan.env) settle(0xb0, first[0xb0], from);
       if (now[0x80] !== first[0x80] && (now[0x80] & 7 || !plan.vib)) settle(0x80, first[0x80], from);
       let begins = -1;       // the tick in which the LFO begins
       const list = [...plan.p.cmds, ...plan.v.cmds].sort((a, b) => a[0] - b[0]);
@@ -416,7 +486,7 @@ async function draw(song, heads, reg, div, tol, pause) {
     }
     return { w, f4: x.f4, f6: x.f6 };
   });
-  return { song: { ticks: out, loop, end, tail: song.tail }, stats };
+  return { song: { ticks: out, loop, end, tail: song.tail }, stats, spans, cmds };
 }
 
 // always: the drawn song even when it is not smaller (for tests).
@@ -430,9 +500,34 @@ export async function leanMub(mub, { tol = TOL, pause, always = false } = {}) {
   const v = new DataView(mub.buffer, mub.byteOffset, mub.byteLength), u32 = (a) => v.getUint32(a, true);
   const at = u32(0x18), size = u32(0x1c), sampleAt = u32(0x20), samples = u32(0x24), loop = u32(0x10);
   const song = readStream(mub.subarray(at, at + size), u32(0x0c), loop === 0xffffffff ? -1 : loop);
-  const drawn = await draw(song, sampleAt && samples >= 1536 ? mub.subarray(sampleAt, sampleAt + 1536) : null, mub[0x0a], mub[0x0b], tol, pause);
+  const heads = sampleAt && samples >= 1536 ? mub.subarray(sampleAt, sampleAt + 1536) : null, heavy = new Uint8Array(song.end), known = new Map();
+  let drawn;
+  const keep = new Set();
+  const notes = notesIn(song, heads, mub[0x0a], mub[0x0b]);
+  const part = (x) => Math.max(Math.min(limit, LIGHT), x * limit);
+  let limit;
+  for (let pass = 0; ; pass++) {
+    drawn = await draw(song, notes, tol, heavy, known, keep, pause && ((done) => pause(Math.min(1, (pass + done) / PASSES))));
+    let more = false;
+    const share = (w, t) => costOf(w) / (STEP_T * notes.periods[t]);
+    limit ??= song.ticks.reduce((m, x, t) => (t && t < song.end ? Math.max(m, share(x.w, t)) : m), 0);
+    drawn.song.ticks.forEach((x, t) => {
+      const cost = costOf(x.w);
+      if (!t || share(x.w, t) <= part(HEAVY)) return;
+      if (!heavy[t] && pass < PASSES - 1) { heavy[t] = 1; more = true; }
+      if (pass < PASSES - 1 || share(x.w, t) <= part(NEAR) || cost <= costOf(song.ticks[t].w)) return;
+      // Still heavier than the song has it: the notes that write here, and the ones before them, stay as they are.
+      for (const c of new Set([...drawn.cmds[t]?.keys() || [], ...song.ticks[t].w.filter((z) => z >> 16 === WAVE && (z >> 8 & 255) >= 8 && (z >> 8 & 255) < 0xf8).map((z) => ((z >> 8 & 255) - 8) % 24)])) {
+        const [from, before] = drawn.spans[c].findLast(([a]) => a <= t) || [];
+        for (const k of [from, before]) if (k != null && !keep.has(c + ':' + k)) { keep.add(c + ':' + k); more = true; }
+      }
+    });
+    if (!more && pass < PASSES - 1) { pass = PASSES - 2; continue; }
+    if (!more) break;
+  }
   await pause?.(1);
-  const made = writeStream(drawn.song);
+  // Near the song's heaviest tick the references' own time counts too.
+  const made = writeStream(drawn.song, (t) => t > 0 && costOf(drawn.song.ticks[t].w) + REFERENCE_T > limit * STEP_T * notes.periods[t]);
   if (made.bytes.length >= size && !always) return null;
   const out = new Uint8Array(mub.length - size + made.bytes.length), w = new DataView(out.buffer);
   out.set(mub.subarray(0, at)); out.set(made.bytes, at); out.set(mub.subarray(at + size), at + made.bytes.length);
@@ -445,4 +540,4 @@ export async function leanMub(mub, { tol = TOL, pause, always = false } = {}) {
   out[0x34] = made.deepest;
   return { mub: out, before: size, after: made.bytes.length, ...drawn.stats };
 }
-export const _test = { readStream, writeStream };
+export const _test = { readStream, writeStream, costOf, STEP_T };

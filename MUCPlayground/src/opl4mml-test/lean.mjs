@@ -3,6 +3,7 @@
 // OPL4's wave channels, written apart from mub-lean.js, twice through the repeat. Every note, wave and
 // pan must come in the same tick, every other chip's writes must be the same, and the level and pitch
 // of what sounds must stay within the limits. Without folders: the songs of samples/draft/ver2.
+// The heaviest tick for the Z80 may not become heavier, nor any tick near it (85% of it).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { compiled } from '../engine-node.mjs';
 import { leanMub, TOL, _test } from '../../mub-lean.js';
@@ -61,7 +62,7 @@ function play(mub) {
       pitch[c] = 1200 * (oct + Math.log2((1024 + fn + (i & 32 ? -add : add)) / 1024));
       run(half); turn();
     }
-    return { events: events.join(), level, pitch, n: x.w.length };
+    return { events: events.join(), level, pitch, n: x.w.length, load: _test.costOf(x.w) / ((256 - reg) * _test.STEP_T) };
   });
 }
 
@@ -71,21 +72,24 @@ async function check(name, mub) {
   const r = await leanMub(mub, { always: true });
   if (!r) return;
   const a = play(mub), b = play(r.mub);
-  let writes = 0, less = 0, db = 0, cents = 0, n = 0;
+  let writes = 0, less = 0, db = 0, cents = 0, n = 0, most = 0, now = 0;
   songs++; before += r.before; after += Math.min(r.before, r.after);
   if (a.length !== b.length) return fail(name, 'another length');
+  for (let t = 1; t < a.length; t++) { most = Math.max(most, a[t].load); now = Math.max(now, b[t].load); }
+  if (now > most + 1e-9) return fail(name, `the heaviest tick went from ${(100 * most).toFixed(1)}% to ${(100 * now).toFixed(1)}%`);
   for (let t = 0; t < a.length; t++) {
     writes += a[t].n; less += b[t].n;
+    if (t && b[t].load > Math.max(Math.min(most, 0.3), 0.85 * most) + 1e-9 && b[t].load > a[t].load + 1e-9) return fail(name, `tick ${t}: ${(100 * a[t].load).toFixed(1)}% of the Z80's time became ${(100 * b[t].load).toFixed(1)}%`);
     if (a[t].events !== b[t].events) return fail(name, `tick ${t}: ${a[t].events} became ${b[t].events}`);
     for (let c = 0; c < 24; c++) {
       const x = a[t].level[c], y = b[t].level[c];
       if (x > 44 && y > 42) continue;             // not heard
       n++; db += (x - y) ** 2; cents += (a[t].pitch[c] - b[t].pitch[c]) ** 2;
-      if (Math.abs(x - y) > 4 * TOL.db + 0.6) return fail(name, `tick ${t} channel ${c}: ${x.toFixed(1)} dB became ${y.toFixed(1)}`);
-      if (Math.abs(a[t].pitch[c] - b[t].pitch[c]) > TOL.lfoMost + 1) return fail(name, `tick ${t} channel ${c}: ${a[t].pitch[c].toFixed(0)} cents became ${b[t].pitch[c].toFixed(0)}`);
+      if (Math.abs(x - y) > 4 * TOL.db + TOL.waitDb + 0.6) return fail(name, `tick ${t} channel ${c}: ${x.toFixed(1)} dB became ${y.toFixed(1)}`);
+      if (Math.abs(a[t].pitch[c] - b[t].pitch[c]) > TOL.waitCents + 1) return fail(name, `tick ${t} channel ${c}: ${a[t].pitch[c].toFixed(0)} cents became ${b[t].pitch[c].toFixed(0)}`);
     }
   }
-  console.log(`${name}: ${r.before} -> ${r.after} bytes, writes ${writes} -> ${less}, level ${Math.sqrt(db / (n || 1)).toFixed(2)} dB, pitch ${Math.sqrt(cents / (n || 1)).toFixed(2)} cents`);
+  console.log(`${name}: ${r.before} -> ${r.after} bytes, writes ${writes} -> ${less}, heaviest tick ${(100 * most).toFixed(1)} -> ${(100 * now).toFixed(1)}%, level ${Math.sqrt(db / (n || 1)).toFixed(2)} dB, pitch ${Math.sqrt(cents / (n || 1)).toFixed(2)} cents`);
 }
 const args = process.argv.slice(2), part = args.find((x) => x.startsWith('--part='))?.slice(7).split('/').map(Number) || [1, 1];
 const given = args.filter((x) => !x.startsWith('--')), draft = new URL('../../samples/draft/ver2/', import.meta.url).pathname;
