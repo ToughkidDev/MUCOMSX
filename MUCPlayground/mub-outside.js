@@ -207,7 +207,7 @@ function samplePieces(block, bank, sounds, p, last) {
 }
 
 // The file with a block of it replaced (the blocks after it move).
-function withBlock(file, field, block, version) {
+export function withBlock(file, field, block, version) {
   const v = view(file), at = v.getUint32(field, true), size = v.getUint32(field + 4, true);
   const out = new Uint8Array(file.length - size + block.length), w = view(out);
   out.set(file.subarray(0, at));
